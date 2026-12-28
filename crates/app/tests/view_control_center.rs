@@ -277,3 +277,21 @@ fn wifi_details_and_password() {
     });
     assert!(!bare.contains("Mật khẩu") && !bare.contains("Băng tần") && !bare.contains("IPv6"), "{bare}");
 }
+
+/// The scrollbar covers the last 6 px of a scrolling area (`paint.rs`), so nothing may be drawn there.
+#[test]
+fn a_short_screen_scrolls_without_the_bar_running_over_the_content() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink, ControlPage::Main);
+    app.monitors[0].rect.h = (300.0 * app.monitors[0].scale) as i32;
+    let (node, laid) = view(&ink, &app, ControlPage::Main);
+    assert_eq!(laid.rect.w, 380.0);
+    let nodes = all(&node, &laid);
+    let (body, area) = nodes.iter().find(|(n, _)| n.scroll).expect("the page must scroll");
+    let (Kind::Row(kids) | Kind::Col(kids) | Kind::Stack(kids)) = &body.kind else { panic!() };
+    let grip = area.x + area.w - 6.0;
+    for kid in kids {
+        let (_, r) = nodes.iter().find(|(n, _)| std::ptr::eq(*n, kid)).unwrap();
+        assert!(r.x + r.w <= grip, "{r:?} runs under the scrollbar, grip at {grip}");
+    }
+}
