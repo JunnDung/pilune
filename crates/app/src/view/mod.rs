@@ -8,6 +8,7 @@ mod coding;
 pub mod control;
 mod library;
 mod lyrics;
+mod notice_pick;
 pub use lyrics::lyrics;
 mod math;
 pub mod panel;

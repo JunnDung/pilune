@@ -5,7 +5,8 @@
 use pilune::view::{self, Cluster, Cx};
 use pilune_core::app::App;
 use pilune_core::data::{Clock, Notice};
-use pilune_core::msg::{Action, Card, Event, Msg};
+use pilune_core::app::Open;
+use pilune_core::msg::{Action, Card, Event, Msg, Place};
 use pilune_core::sample;
 use pilune_core::settings::{Do as SettingsDo, Settings, Tab};
 use pilune_core::widget::mail::{self, BoxReport, BoxStatus, MailItem, MailReport};
@@ -361,6 +362,84 @@ fn chat_widget_draws_empty_and_grouped_messages() {
     assert_eq!(laid.rect.w, 380.0);
     let chip = look("chip-chat", &ink, &view::cluster(&cx, Cluster::Widget(intern("messages"))));
     assert!(chip.rect.w > 40.0, "cụm tin_nhan quá hẹp: {}", chip.rect.w);
+}
+
+fn collect_actions(n: &Node<Action>) -> Vec<Action> {
+    let mut out = Vec::new();
+    walk_nodes(n, &mut |x| out.extend(x.on.iter().map(|(_, a)| a.clone())));
+    out
+}
+
+fn walk_nodes(n: &Node<Action>, f: &mut impl FnMut(&Node<Action>)) {
+    f(n);
+    if let Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) = &n.kind {
+        k.iter().for_each(|c| walk_nodes(c, f));
+    }
+}
+
+#[test]
+fn messages_card_select_mode_actions_wiggle_and_no_overflow() {
+    let ink = Ink::new().unwrap();
+    let mut app = base_app(&ink);
+    app.notices = vec![
+        Notice {
+            toast: Default::default(),
+            id: 10,
+            app_id: "VNG.Zalo".into(),
+            app: "Zalo".into(),
+            icon: None,
+            title: "Lan Anh".into(),
+            body: "Chiều nay gặp nhé".into(),
+            at: NOW - 30 * 60,
+        },
+        Notice {
+            toast: Default::default(),
+            id: 11,
+            app_id: "com.squirrel.Discord.Discord".into(),
+            app: "Discord".into(),
+            icon: None,
+            title: "Dev".into(),
+            body: "Ping".into(),
+            at: NOW - 45 * 60,
+        },
+    ];
+    app.open = Some(Open {
+        monitor: 0,
+        place: Place::Card(Card::Widget(intern("messages"))),
+        held: true,
+    });
+    let card = Card::Widget(intern("messages"));
+    let cx = Cx::new(&app, 0, &ink);
+    let normal = view::card(&cx, &card);
+    let acts = collect_actions(&normal);
+    assert!(acts.contains(&Action::NoticePickStart));
+    assert!(acts.contains(&Action::NoticesRead));
+    assert!(acts.iter().any(|a| matches!(a, Action::NoticeClick(10))));
+    app.notices_picked = Some([10].into_iter().collect());
+    let pick_cx = Cx::new(&app, 0, &ink);
+    let pick_node = view::card(&pick_cx, &card);
+    look("card-chat-pick", &ink, &pick_node);
+    let pick_acts = collect_actions(&pick_node);
+    assert!(pick_acts.contains(&Action::NoticePick(10)));
+    assert!(pick_acts.contains(&Action::NoticePickAll));
+    assert!(pick_acts.contains(&Action::NoticePickEnd));
+    assert!(!pick_acts.iter().any(|a| matches!(a, Action::NoticeClick(_))));
+    let mut wiggles = 0;
+    walk_nodes(&pick_node, &mut |n| {
+        if n.wiggle.is_some() {
+            wiggles += 1;
+        }
+    });
+    assert_eq!(wiggles, 2);
+    app.reduced_motion = true;
+    let still_node = view::card(&Cx::new(&app, 0, &ink), &card);
+    let mut still_w = 0;
+    walk_nodes(&still_node, &mut |n| {
+        if n.wiggle.is_some() {
+            still_w += 1;
+        }
+    });
+    assert_eq!(still_w, 0);
 }
 
 #[test]

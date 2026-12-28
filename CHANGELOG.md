@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Press and hold a notification, or choose Select, to pick several and mark them read or delete them. It works on the Notifications page and in the Messages card, which also got Read all.
+- The Messages widget counts unread messages only.
+
 ## 0.1.2 (2026-12-28)
 
 - The bar starts simple: Start, your apps and the status icons. Projects, PC usage, AI usage, GitHub and the wallpaper button are still in Settings > Bar > Widgets. If you never changed the old layout, you get the simple one too.

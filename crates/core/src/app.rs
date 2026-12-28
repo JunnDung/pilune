@@ -331,6 +331,8 @@ pub struct App {
     pub agents: Option<Vec<Agent>>,
     pub quotas: Vec<Quota>,
     pub notices: Vec<Notice>,
+    /// Chế độ chọn trên trang Thông báo; `None` là bình thường.
+    pub notices_picked: Option<std::collections::HashSet<u32>>,
     pub reply_values: Vec<String>,
     pub sending: Option<u32>,
 
@@ -535,6 +537,7 @@ impl App {
             terminal_alert: None,
             quotas,
             notices: Vec::new(),
+            notices_picked: None,
             reply_values: Vec::new(),
             sending: None,
             sample: Sample::default(),
@@ -2224,6 +2227,7 @@ impl App {
                     self.set_open(None, fx);
                 }
                 self.notices = list;
+                self.prune_notices_picked();
             }
             Event::TaskbarBusy(reason) => {
                 self.state.pill.show_said(now, reason, ERROR_MS);
@@ -2474,6 +2478,10 @@ impl App {
             Action::Back => {
                 self.state.hover_open = None;
                 self.state.hover_close = None;
+                if self.notices_picked.is_some() && self.notice_pick_ui_open() {
+                    self.end_notice_pick();
+                    return;
+                }
                 if self.start_back(fx) {
                     return;
                 }
@@ -3026,13 +3034,80 @@ impl App {
                 fx.push(Effect::OpenNotice(id));
             }
             Action::NoticeClose(id) => {
-                self.state.pill.retain_notices(|n| n.id != id);
-                if self.reply_id() == Some(id) { self.set_open(None, fx); }
-                self.notices.retain(|n| n.id != id);
-                fx.push(Effect::CloseNotice(Some(id)));
+                self.close_notice(id, fx);
+            }
+            Action::NoticePickStart => {
+                if self.notices_in_pick_scope().is_empty() {
+                    return;
+                }
+                self.notices_picked = Some(std::collections::HashSet::new());
+            }
+            Action::NoticeHold(id) => {
+                if !self.notices.iter().any(|n| n.id == id) {
+                    return;
+                }
+                self.notices_picked = Some(std::collections::HashSet::from([id]));
+            }
+            Action::NoticePick(id) => {
+                let Some(picked) = &mut self.notices_picked else { return };
+                if !self.notices.iter().any(|n| n.id == id) {
+                    self.prune_notices_picked();
+                    return;
+                }
+                if !picked.insert(id) {
+                    picked.remove(&id);
+                }
+            }
+            Action::NoticePickAll => {
+                let scope = self.notices_in_pick_scope();
+                let Some(picked) = &mut self.notices_picked else { return };
+                if picked.len() == scope.len() && scope.iter().all(|id| picked.contains(id)) {
+                    picked.clear();
+                } else {
+                    *picked = scope;
+                }
+            }
+            Action::NoticesPickedClose => {
+                let Some(picked) = self.notices_picked.take() else { return };
+                for id in picked {
+                    self.close_notice(id, fx);
+                }
+            }
+            Action::NoticesPickedRead => {
+                let Some(picked) = self.notices_picked.take() else { return };
+                for id in picked {
+                    if self.notices.iter().any(|n| n.id == id)
+                        && !self.saved.notices_read_ids.contains(&id)
+                    {
+                        self.saved.notices_read_ids.push(id);
+                    }
+                }
+                self.prune_notices_read_ids();
+                fx.push(Effect::Save(Box::new(self.saved.clone())));
+            }
+            Action::NoticePickEnd => {
+                self.end_notice_pick();
             }
             Action::NoticesRead => {
-                self.saved.notices_read = self.notices.iter().map(|n| n.at).max().unwrap_or_default();
+                let scope = self.notices_in_pick_scope();
+                if self.messages_pick_scope() {
+                    for id in &scope {
+                        if self.notices.iter().any(|n| n.id == *id)
+                            && !self.saved.notices_read_ids.contains(id)
+                        {
+                            self.saved.notices_read_ids.push(*id);
+                        }
+                    }
+                } else {
+                    self.saved.notices_read = self.notices.iter().map(|n| n.at).max().unwrap_or_default();
+                    self.saved.notices_read_ids.retain(|id| {
+                        self.notices
+                            .iter()
+                            .find(|n| n.id == *id)
+                            .is_some_and(|n| n.at > self.saved.notices_read)
+                    });
+                }
+                self.prune_notices_read_ids();
                 fx.push(Effect::Save(Box::new(self.saved.clone())));
             }
             Action::NoticesClear => {
@@ -3353,6 +3428,13 @@ impl App {
         if self.open != next {
             self.group_preview = None;
             self.group_rename = None;
+        }
+        let pick_ui = |open: &Option<Open>| -> bool {
+            matches!(open, Some(Open { place: Place::Panel(Page::Notices), .. }))
+                || matches!(open, Some(Open { place: Place::Card(Card::Widget("messages")), .. }))
+        };
+        if pick_ui(&self.open) && !pick_ui(&next) {
+            self.end_notice_pick();
         }
         if !matches!(next, Some(Open { place: Place::Card(Card::Tray), .. })) {
             (self.tray_picked, self.tray_over) = (None, None);
@@ -4469,7 +4551,57 @@ impl App {
     }
 
     pub fn is_unread(&self, notice: &Notice) -> bool {
+        if self.saved.notices_read_ids.contains(&notice.id) {
+            return false;
+        }
         notice.at > self.saved.notices_read
+    }
+
+    fn notice_pick_ui_open(&self) -> bool {
+        matches!(self.open, Some(Open { place: Place::Panel(Page::Notices), .. }))
+            || matches!(self.open, Some(Open { place: Place::Card(Card::Widget("messages")), .. }))
+    }
+
+    fn messages_pick_scope(&self) -> bool {
+        matches!(self.open, Some(Open { place: Place::Card(Card::Widget("messages")), .. }))
+    }
+
+    /// Tin nằm trong phạm vi chọn / đọc hết theo màn hình đang mở.
+    pub fn notices_in_pick_scope(&self) -> std::collections::HashSet<u32> {
+        if self.messages_pick_scope() {
+            crate::widget::chat::chat_notice_ids(self)
+        } else {
+            self.notices.iter().map(|n| n.id).collect()
+        }
+    }
+
+    fn prune_notices_read_ids(&mut self) {
+        self.saved
+            .notices_read_ids
+            .retain(|id| self.notices.iter().any(|n| n.id == *id));
+    }
+
+    fn prune_notices_picked(&mut self) {
+        let live = self.notices_in_pick_scope();
+        let Some(picked) = &mut self.notices_picked else { return };
+        picked.retain(|id| live.contains(id));
+        if live.is_empty() {
+            self.notices_picked = None;
+        }
+    }
+
+    fn close_notice(&mut self, id: u32, fx: &mut Vec<Effect>) {
+        self.state.pill.retain_notices(|n| n.id != id);
+        if self.reply_id() == Some(id) {
+            self.set_open(None, fx);
+        }
+        self.notices.retain(|n| n.id != id);
+        fx.push(Effect::CloseNotice(Some(id)));
+        self.prune_notices_picked();
+    }
+
+    fn end_notice_pick(&mut self) {
+        self.notices_picked = None;
     }
 
     pub fn unread(&self) -> usize {
@@ -4550,6 +4682,7 @@ impl App {
         } else {
             self.state.pill.push(now, News::Notice(notice), focus);
         }
+        self.prune_notices_picked();
     }
 }
 
@@ -4669,7 +4802,7 @@ fn fallback_app_name(id: &str) -> String {
 mod tests {
     use super::*;
     use crate::config::{Edit, OpenBy};
-    use crate::msg::{Action, Card, Event, Page, Tab, Why};
+    use crate::msg::{Action, Card, Event, Page, Place, Tab, Why};
 
     fn mk_clock(unix: Unix) -> Clock {
         Clock { unix, year: 2026, month: 12, day: 24, weekday: 3, hour: 14, minute: 5 }
@@ -7261,6 +7394,98 @@ mod tests {
         assert_eq!(app.notices.iter().map(|n| n.id).collect::<Vec<_>>(), [4, 3, 1]);
         let fx = app.on(4, Msg::Do(0, Action::NoticesClear));
         assert!(fx.contains(&Effect::CloseNotice(None)) && app.notices.is_empty());
+    }
+
+    #[test]
+    fn notice_pick_mode_hold_toggle_dismiss_read_and_escape() {
+        let mut app = App::new(Config::default(), Saved::default());
+        let at = |id, at| Notice { at, ..mk_notice(id, "Discord", "Minh", &format!("Tin {id}")) };
+        app.on(0, Msg::Event(Event::Notices(vec![at(1, 100), at(2, 200), at(3, 300)])));
+        app.on(10, Msg::Do(0, Action::NoticeHold(2)));
+        assert_eq!(app.notices_picked.as_ref().map(|s| s.len()), Some(1));
+        assert!(app.notices_picked.as_ref().is_some_and(|s| s.contains(&2)));
+        app.on(20, Msg::Do(0, Action::NoticePick(1)));
+        app.on(21, Msg::Do(0, Action::NoticePick(1)));
+        assert_eq!(app.notices_picked.as_ref().map(|s| s.len()), Some(1));
+        app.on(22, Msg::Do(0, Action::NoticePickAll));
+        assert_eq!(app.notices_picked.as_ref().map(|s| s.len()), Some(3));
+        app.on(23, Msg::Do(0, Action::NoticePickAll));
+        assert!(app.notices_picked.as_ref().is_some_and(|s| s.is_empty()));
+        app.on(24, Msg::Do(0, Action::NoticePick(3)));
+        let fx = app.on(30, Msg::Do(0, Action::NoticesPickedRead));
+        assert!(fx.iter().any(|e| matches!(e, Effect::Save(s) if s.notices_read_ids == [3])));
+        let n3 = app.notices.iter().find(|n| n.id == 3).unwrap();
+        assert!(!app.is_unread(n3));
+        let n1 = app.notices.iter().find(|n| n.id == 1).unwrap();
+        assert!(app.is_unread(n1));
+        assert!(app.notices_picked.is_none());
+        app.on(40, Msg::Do(0, Action::NoticeHold(1)));
+        app.on(41, Msg::Do(0, Action::NoticePick(2)));
+        let fx = app.on(50, Msg::Do(0, Action::NoticesPickedClose));
+        assert_eq!(
+            fx.iter().filter(|e| matches!(e, Effect::CloseNotice(Some(1)))).count(),
+            1
+        );
+        assert_eq!(
+            fx.iter().filter(|e| matches!(e, Effect::CloseNotice(Some(2)))).count(),
+            1
+        );
+        assert_eq!(app.notices.iter().map(|n| n.id).collect::<Vec<_>>(), [3]);
+        app.on(60, Msg::Do(0, Action::Open(Place::Panel(Page::Notices))));
+        app.on(61, Msg::Do(0, Action::NoticePickStart));
+        app.on(62, Msg::Do(0, Action::Back));
+        assert!(app.notices_picked.is_none());
+        app.on(63, Msg::Do(0, Action::NoticePickStart));
+        app.on(64, Msg::Do(0, Action::Open(Place::Panel(Page::Home))));
+        assert!(app.notices_picked.is_none());
+        app.on(65, Msg::Event(Event::Notices(vec![at(9, 400)])));
+        app.on(66, Msg::Do(0, Action::NoticePickStart));
+        app.on(67, Msg::Do(0, Action::NoticePick(9)));
+        app.on(68, Msg::Event(Event::Notices(vec![])));
+        assert!(app.notices_picked.is_none());
+    }
+
+    #[test]
+    fn messages_card_pick_read_and_scope_skip_other_notices() {
+        let mut app = App::new(Config::default(), Saved::default());
+        let chat = |id| Notice {
+            app: "Zalo".into(),
+            app_id: "VNG.Zalo".into(),
+            ..mk_notice(id, "Zalo", "Lan", &format!("m{id}"))
+        };
+        let mut steam = mk_notice(2, "Steam", "Sale", "x");
+        steam.at = 5_000;
+        app.notices = vec![chat(1), steam, chat(3)];
+        app.set_open(
+            Some(Open {
+                monitor: 0,
+                place: Place::Card(Card::Widget("messages")),
+                held: true,
+            }),
+            &mut Vec::new(),
+        );
+        assert_eq!(app.notices_in_pick_scope().len(), 2);
+        app.on(10, Msg::Do(0, Action::NoticePickStart));
+        app.on(11, Msg::Do(0, Action::NoticePickAll));
+        assert_eq!(app.notices_picked.as_ref().map(|s| s.len()), Some(2));
+        assert!(!app.notices_picked.as_ref().is_some_and(|s| s.contains(&2)));
+        app.on(20, Msg::Do(0, Action::NoticesRead));
+        assert!(app.is_unread(app.notices.iter().find(|n| n.id == 2).unwrap()));
+        let zalo = app.notices.iter().find(|n| n.id == 1).unwrap();
+        assert!(!app.is_unread(zalo));
+        app.on(30, Msg::Do(0, Action::NoticeHold(1)));
+        app.on(31, Msg::Do(0, Action::NoticePick(3)));
+        let fx = app.on(40, Msg::Do(0, Action::NoticesPickedClose));
+        assert_eq!(
+            fx.iter().filter(|e| matches!(e, Effect::CloseNotice(Some(1)))).count(),
+            1
+        );
+        assert_eq!(
+            fx.iter().filter(|e| matches!(e, Effect::CloseNotice(Some(3)))).count(),
+            1
+        );
+        assert!(app.notices.iter().any(|n| n.id == 2));
+        assert_eq!(crate::widget::chat::chat_unread_count(&app), 0);
     }
 
     #[test]
