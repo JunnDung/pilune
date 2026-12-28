@@ -8,9 +8,10 @@ use std::collections::HashSet;
 use std::ffi::c_void;
 use std::mem::size_of;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering, fence};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, AtomicU64, Ordering, fence};
 use std::sync::{Arc, Condvar, Mutex, Once};
 
+use std::path::Path;
 use std::time::Duration;
 
 use pilune_core::data::{Battery, Clock, Net, Privacy, Volume};
@@ -55,7 +56,9 @@ use windows::Win32::NetworkManagement::WiFi::{
 };
 use windows::Win32::Networking::WinSock::AF_UNSPEC;
 use windows::Win32::Storage::FileSystem::{
-    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
+    FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE, FindCloseChangeNotification,
+    FindFirstChangeNotificationW, FindNextChangeNotification, GetFileVersionInfoSizeW,
+    GetFileVersionInfoW, VerQueryValueW,
 };
 use windows::Win32::Storage::Packaging::Appx::GetPackageFamilyName;
 use windows::Win32::System::Com::{
@@ -85,7 +88,7 @@ use windows::Win32::System::SystemServices::{
 use windows::Win32::System::Threading::{
     CreateEventW, GetCurrentThreadId, INFINITE, OpenProcess, PROCESS_NAME_WIN32,
     PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW,
-    RegisterWaitForSingleObject, UnregisterWaitEx, WT_EXECUTEDEFAULT, WT_EXECUTEONLYONCE,
+    RegisterWaitForSingleObject, UnregisterWaitEx, WT_EXECUTEDEFAULT, WT_EXECUTEINWAITTHREAD, WT_EXECUTEONLYONCE,
 };
 use windows::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
@@ -106,7 +109,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
     WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
 };
-use windows::core::{BOOL, GUID, HRESULT, IUnknown, IUnknown_Vtbl, Interface, PCWSTR, PWSTR, w};
+use windows::core::{BOOL, GUID, HSTRING, HRESULT, IUnknown, IUnknown_Vtbl, Interface, PCWSTR, PWSTR, w};
 
 use crate::worker::Worker;
 
@@ -416,6 +419,8 @@ fn wallpaper_touched(hwnd: HWND) {
 pub(crate) struct WallpaperHook {
     /// Đổi riêng hình nền một màn hình thì Windows không gửi tin nào, chỉ ghi vào khoá này.
     _watch: Option<RegWatch>,
+    _we_reg: Option<RegWatch>,
+    _we_dir: Option<DirWatch>,
     token: u64,
     ui_tid: u32,
     hwnd: isize,
@@ -433,13 +438,24 @@ pub(crate) fn register_wallpaper_hook(on_change: impl Fn() + 'static) -> Option<
     // SAFETY: Đọc mã luồng hiện tại.
     let ui_tid = unsafe { GetCurrentThreadId() };
     let host = hwnd.0 as isize;
-    let watch = RegWatch::start(HKEY_CURRENT_USER, r"Control Panel\Desktop", false, Arc::new(AtomicBool::new(false)), move || {
+    let post: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
         // SAFETY: Chỉ gửi một tin số nguyên. Cửa sổ đã huỷ thì Windows trả lỗi, không sao cả.
         unsafe {
             let _ = PostMessageW(Some(HWND(host as *mut c_void)), WM_APP_WALLPAPER, WPARAM(0), LPARAM(0));
         }
     });
-    Some(WallpaperHook { _watch: watch, token, ui_tid, hwnd: host })
+    let watch = RegWatch::start(HKEY_CURRENT_USER, r"Control Panel\Desktop", false, Arc::new(AtomicBool::new(false)), {
+        let post = post.clone();
+        move || post()
+    });
+    let (we_reg, we_dir) = crate::wallpaper_engine::install_dir().map_or((None, None), |dir| {
+        let (on_reg, on_file) = (post.clone(), post.clone());
+        let dead = Arc::new(AtomicBool::new(false));
+        // Wallpaper Engine writes to its key as it starts, and to config.json when the wallpaper changes.
+        let reg = RegWatch::start(HKEY_CURRENT_USER, r"Software\WallpaperEngine", false, dead, move || on_reg());
+        (reg, DirWatch::start(&dir, move || on_file()))
+    });
+    Some(WallpaperHook { _watch: watch, _we_reg: we_reg, _we_dir: we_dir, token, ui_tid, hwnd: host })
 }
 
 fn remove_wallpaper_slot(token: u64) {
@@ -1837,6 +1853,68 @@ impl Drop for RegWatch {
             unsafe {
                 let _ = CloseHandle(self.ctx.event.as_handle());
             }
+        }
+    }
+}
+
+// ================================================================================================
+// Folder watch: FindFirstChangeNotificationW + RegisterWaitForSingleObject, no thread of its own
+// ================================================================================================
+
+struct DirWatchCtx {
+    handle: RawHandle,
+    /// Thread pool wait, 0 once somebody has taken the job of unregistering it.
+    wait: AtomicIsize,
+    on_change: Box<dyn Fn() + Send + Sync>,
+}
+
+/// Calls back, on a thread pool wait thread, when a file directly inside the folder changes.
+struct DirWatch(Arc<DirWatchCtx>);
+
+impl DirWatch {
+    fn start(dir: &Path, on_change: impl Fn() + Send + Sync + 'static) -> Option<Self> {
+        let filter = FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_FILE_NAME;
+        // SAFETY: The path is NUL-terminated UTF-16 that outlives the call.
+        let handle = unsafe { FindFirstChangeNotificationW(&HSTRING::from(dir.as_os_str()), false, filter) }.ok()?;
+        // From here on Drop closes the handle.
+        let watch = Self(Arc::new(DirWatchCtx {
+            handle: RawHandle::from_handle(handle),
+            wait: AtomicIsize::new(0),
+            on_change: Box::new(on_change),
+        }));
+        let mut wait = HANDLE::default();
+        let ctx = Arc::as_ptr(&watch.0) as *const c_void;
+        // The change handle stays signaled until it is armed again, so the callback runs on the wait thread itself.
+        // SAFETY: Drop unregisters the wait and waits for running callbacks before it frees `ctx`.
+        unsafe { RegisterWaitForSingleObject(&mut wait, handle, Some(dir_wait_cb), Some(ctx), INFINITE, WT_EXECUTEINWAITTHREAD) }.ok()?;
+        watch.0.wait.store(wait.0 as isize, Ordering::Release);
+        Some(watch)
+    }
+}
+
+unsafe extern "system" fn dir_wait_cb(param: *mut c_void, _timed_out: u8) {
+    // SAFETY: `param` is the DirWatchCtx, alive until Drop has unregistered this wait.
+    let ctx = unsafe { &*(param as *const DirWatchCtx) };
+    // SAFETY: The handle stays open until Drop closes it.
+    let armed = unsafe { FindNextChangeNotification(ctx.handle.as_handle()) }.is_ok();
+    (ctx.on_change)();
+    if !armed {
+        // The folder is gone and the handle stays signaled: stop, or this would run forever.
+        let wait = ctx.wait.swap(0, Ordering::AcqRel);
+        if wait != 0 {
+            // SAFETY: The swap makes this the only unregister. `None` does not wait for this very callback.
+            unsafe { let _ = UnregisterWaitEx(HANDLE(wait as *mut c_void), None); }
+        }
+    }
+}
+
+impl Drop for DirWatch {
+    fn drop(&mut self) {
+        let wait = self.0.wait.swap(0, Ordering::AcqRel);
+        // SAFETY: The swap makes this the only unregister, and it waits for running callbacks before the handle closes.
+        unsafe {
+            if wait != 0 { let _ = UnregisterWaitEx(HANDLE(wait as *mut c_void), Some(INVALID_HANDLE_VALUE)); }
+            let _ = FindCloseChangeNotification(self.0.handle.as_handle());
         }
     }
 }
@@ -3625,5 +3703,34 @@ mod tests {
         drop(status);
         // SAFETY: Cả hai đã bỏ đi nên cửa sổ ẩn phải bị huỷ sạch.
         assert!(!unsafe { IsWindow(Some(hwnd)).as_bool() });
+    }
+
+    #[test]
+    fn dir_watch_fires_on_write_and_stops_after_drop() {
+        use std::sync::atomic::AtomicUsize;
+        use std::time::{Duration, Instant};
+
+        let dir = std::env::temp_dir().join(format!("pilune-we-dir-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let hits = Arc::new(AtomicUsize::new(0));
+        let h = hits.clone();
+        let watch = DirWatch::start(&dir, move || {
+            h.fetch_add(1, Ordering::SeqCst);
+        })
+        .expect("dir watch");
+        std::fs::write(dir.join("touch.txt"), b"a").unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while hits.load(Ordering::SeqCst) == 0 && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert!(hits.load(Ordering::SeqCst) > 0);
+        drop(watch);
+        std::thread::sleep(Duration::from_millis(300));
+        let before = hits.load(Ordering::SeqCst);
+        std::fs::write(dir.join("touch2.txt"), b"b").unwrap();
+        std::thread::sleep(Duration::from_millis(500));
+        assert_eq!(hits.load(Ordering::SeqCst), before);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
