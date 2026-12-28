@@ -1,6 +1,7 @@
-//! Hỏi hạn mức AI bằng chính công cụ đã cài, hoặc qua T3 Code. Không đọc file đăng nhập nào.
+//! Hỏi hạn mức AI bằng chính công cụ đã cài, hoặc qua T3 Code.
+//! Cursor và Command Code không có lệnh nào cho việc này, nên đọc file đăng nhập của chúng rồi hỏi thẳng máy chủ của hãng.
 
-use crate::worker::Worker;
+use crate::{google::base64_decode, http, worker::Worker};
 use pilune_core::{
     data::{Quota, QuotaSource, QuotaState, Tool, Unix},
     msg::{Emit, Event, Why},
@@ -20,7 +21,8 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use windows::Win32::{
-    Foundation::HANDLE,
+    Foundation::{HANDLE, HLOCAL, LocalFree},
+    Security::Cryptography::{CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptUnprotectData},
     System::{
         JobObjects::*,
         Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS},
@@ -33,6 +35,12 @@ use windows::Win32::{
 
 const LIMIT: u64 = 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(30);
+const HTTP_LIMIT: usize = 1024 * 1024;
+const API_TIMEOUT: Duration = Duration::from_secs(15);
+const AUTH_LIMIT: u64 = 64 * 1024;
+const CURSOR_USAGE: &str = "https://api2.cursor.sh/aiserver.v1.DashboardService/GetCurrentPeriodUsage";
+const CURSOR_PLAN: &str = "https://api2.cursor.sh/aiserver.v1.DashboardService/GetPlanInfo";
+const COMMAND_CODE_CREDITS: &str = "https://api.commandcode.ai/v1/billing/credits";
 
 pub(crate) fn job() -> Option<OwnedHandle> {
     let mut info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
@@ -344,6 +352,75 @@ fn due(tool: Tool, why: Why, age: Unix) -> bool {
 }
 
 const TOOLS: [Tool; 3] = [Tool::Claude, Tool::Codex, Tool::Antigravity];
+/// Asked over HTTPS with the sign-in their own app keeps on this PC. T3 Code does not know these.
+const ONLINE: [Tool; 2] = [Tool::Cursor, Tool::CommandCode];
+
+fn read_auth_file(path: &Path) -> Option<Vec<u8>> {
+    let mut buf = Vec::new();
+    fs::File::open(path).ok()?.take(AUTH_LIMIT + 1).read_to_end(&mut buf).ok()?;
+    (buf.len() as u64 <= AUTH_LIMIT).then_some(buf)
+}
+
+fn dpapi_decrypt(mut data: Vec<u8>) -> Option<Vec<u8>> {
+    let input = CRYPT_INTEGER_BLOB { cbData: u32::try_from(data.len()).ok()?, pbData: data.as_mut_ptr() };
+    let mut output = CRYPT_INTEGER_BLOB::default();
+    // SAFETY: `data` outlives the call. Windows allocates the output, which is copied and then freed once.
+    unsafe {
+        CryptUnprotectData(&input, None, None, None, None, CRYPTPROTECT_UI_FORBIDDEN, &mut output).ok()?;
+        if output.pbData.is_null() {
+            return None;
+        }
+        let plain = std::slice::from_raw_parts(output.pbData, output.cbData as usize).to_vec();
+        let _ = LocalFree(Some(HLOCAL(output.pbData.cast())));
+        Some(plain)
+    }
+}
+
+/// A non-empty text field of a JSON object.
+fn field(json: &[u8], name: &str) -> Option<String> {
+    let v: serde_json::Value = serde_json::from_slice(json).ok()?;
+    v.get(name)?.as_str().filter(|s| !s.is_empty()).map(str::to_string)
+}
+
+fn cursor_token() -> Option<String> {
+    let dir = PathBuf::from(env::var_os("APPDATA")?).join("Cursor");
+    let plain = read_auth_file(&dir.join("auth.json")).and_then(|b| field(&b, "accessToken"));
+    plain.or_else(|| {
+        let sealed = field(&read_auth_file(&dir.join("auth.dpapi"))?, "dpapi")?;
+        field(&dpapi_decrypt(base64_decode(&sealed).ok()?)?, "accessToken")
+    })
+}
+
+fn command_code_token() -> Option<String> {
+    let path = PathBuf::from(env::var_os("USERPROFILE")?).join(".commandcode").join("auth.json");
+    field(&read_auth_file(&path)?, "apiKey")
+}
+
+/// `Ok(None)` when the service refuses the sign-in.
+fn ask(method: &str, url: &str, token: &str, body: Option<&[u8]>) -> Result<Option<String>, QuotaState> {
+    let auth = format!("Bearer {token}");
+    let headers = [("Authorization", auth.as_str()), ("Content-Type", "application/json")];
+    let reply = http::send(method, url, &headers, body, HTTP_LIMIT, API_TIMEOUT, http::Redirects::SameHost);
+    match reply {
+        Ok(r) if matches!(r.status, 401 | 403) => Ok(None),
+        Ok(r) if (200..300).contains(&r.status) => Ok(Some(String::from_utf8_lossy(&r.body).into_owned())),
+        _ => Err(QuotaState::Stale),
+    }
+}
+
+/// No sign-in, a refused one or no plan gives no rows, so the provider is not shown.
+fn online(tool: Tool, now: Unix) -> Result<Vec<Quota>, QuotaState> {
+    if tool == Tool::Cursor {
+        let Some(token) = cursor_token() else { return Ok(vec![]) };
+        let Some(usage) = ask("POST", CURSOR_USAGE, &token, Some(b"{}"))? else { return Ok(vec![]) };
+        let Some(plan) = ask("POST", CURSOR_PLAN, &token, Some(b"{}"))? else { return Ok(vec![]) };
+        quota::cursor(&usage, &plan, now)
+    } else {
+        let Some(token) = command_code_token() else { return Ok(vec![]) };
+        let Some(credits) = ask("GET", COMMAND_CODE_CREDITS, &token, None)? else { return Ok(vec![]) };
+        quota::command_code(&credits, now)
+    }
+}
 
 pub struct Quotas {
     worker: Worker,
@@ -396,10 +473,34 @@ impl State {
         (self.emit)(Event::Quota(tool, rows));
     }
 
+    fn due(&self, tool: Tool, why: Why) -> bool {
+        let time = now();
+        let age = self.last.get(&tool).map(|i| i.elapsed().as_secs() as Unix).unwrap_or_else(|| {
+            let read = self.known.iter().filter(|q| q.tool == tool && q.read_at <= time);
+            read.map(|q| time.saturating_sub(q.read_at)).min().unwrap_or(Unix::MAX)
+        });
+        due(tool, why, age)
+    }
+
     fn refresh(&mut self, why: Why) {
         if blocked(why) {
             return;
         }
+        self.refresh_tools(why);
+        // Last, so a slow connection never delays the tools on this PC.
+        for tool in ONLINE {
+            if !self.due(tool, why) || blocked(why) {
+                continue;
+            }
+            self.last.insert(tool, Instant::now());
+            // Whatever went wrong, keep the last numbers and never show a row that had none.
+            let rows = online(tool, now())
+                .unwrap_or_else(|_| failed(tool, &self.known, QuotaState::Stale, QuotaSource::Tool));
+            self.send(tool, rows);
+        }
+    }
+
+    fn refresh_tools(&mut self, why: Why) {
         if self.use_t3 {
             let time = now();
             if self.t3_last.map_or_else(
@@ -435,27 +536,14 @@ impl State {
             if self.use_t3 && tool == Tool::Antigravity {
                 continue;
             }
-            let time = now();
-            let age = self
-                .last
-                .get(&tool)
-                .map(|i| i.elapsed().as_secs() as Unix)
-                .unwrap_or_else(|| {
-                    self.known
-                        .iter()
-                        .filter(|q| q.tool == tool && q.read_at <= time)
-                        .map(|q| time.saturating_sub(q.read_at))
-                        .min()
-                        .unwrap_or(Unix::MAX)
-                });
-            if !due(tool, why, age) {
+            if !self.due(tool, why) {
                 continue;
             }
             if blocked(why) {
                 return;
             }
             self.last.insert(tool, Instant::now());
-            let rows = native(tool, find(name).as_deref(), &self.known, time);
+            let rows = native(tool, find(name).as_deref(), &self.known, now());
             self.send(tool, rows);
         }
     }

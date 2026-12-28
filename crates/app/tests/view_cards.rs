@@ -152,6 +152,64 @@ fn quota_states_and_many_accounts_fit_a_small_screen() {
 }
 
 #[test]
+fn quota_card_hides_signed_out_when_others_have_numbers() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    let window = QuotaWindow { kind: QuotaKind::Week, used: 12, resets_at: Some(sample::NOW + 86_400) };
+    let live = Quota {
+        tool: Tool::Cursor,
+        plan: Some("Pro".into()),
+        windows: vec![window],
+        state: QuotaState::Ok,
+        read_at: sample::NOW,
+        ..app.quotas[0].clone()
+    };
+    let ghost = Quota {
+        tool: Tool::CommandCode,
+        windows: vec![],
+        state: QuotaState::NotSignedIn,
+        read_at: 0,
+        ..live.clone()
+    };
+    app.quotas = vec![ghost, live];
+    let text = all(&view::card(&Cx::new(&app, 0, &ink), &Card::Quota));
+    assert!(text.contains("Cursor"));
+    assert!(!text.contains("Command Code"));
+    assert!(!text.contains("chưa đăng nhập"));
+}
+
+#[test]
+fn quota_bar_fits_five_providers_at_1920() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    let w = QuotaWindow { kind: QuotaKind::Week, used: 22, resets_at: Some(sample::NOW + 86_400) };
+    let mk = |tool: Tool, n: u8| Quota {
+        tool,
+        plan: Some("Pro".into()),
+        windows: vec![QuotaWindow { used: n, ..w.clone() }],
+        state: QuotaState::Ok,
+        read_at: sample::NOW,
+        ..app.quotas[0].clone()
+    };
+    app.quotas = vec![
+        mk(Tool::Claude, 10),
+        mk(Tool::Codex, 20),
+        mk(Tool::Antigravity, 30),
+        mk(Tool::Cursor, 40),
+        mk(Tool::CommandCode, 50),
+    ];
+    app.config.quota.show = ["claude", "codex", "antigravity", "cursor", "commandcode"]
+        .into_iter()
+        .map(String::from)
+        .collect();
+    let cx = Cx::new(&app, 0, &ink);
+    let pill_w = layout(&ink, &view::pill(&cx), 440.0, 100.0).rect.w;
+    let bar = view::bar(&cx, 1920.0, pill_w);
+    let quota = bar.iter().find(|(c, _)| matches!(c, view::Cluster::Quota)).expect("quota cluster");
+    assert!(quota.1.w < 400.0, "five providers too wide: {}", quota.1.w);
+}
+
+#[test]
 fn empty_tray_and_overflowing_apps() {
     let ink = Ink::new().unwrap();
     let mut app = app(&ink);

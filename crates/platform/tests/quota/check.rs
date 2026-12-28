@@ -27,7 +27,7 @@ fn t3_accounts_and_cooldown() {
     );
     let mut state = quotas.state.lock().unwrap();
     state.t3_last = Some(Instant::now());
-    state.refresh(Why::CardOpened);
+    state.refresh_tools(Why::CardOpened);
     assert!(rx.try_recv().is_err());
     state.distribute(Ok(vec![
         Quota {
@@ -101,6 +101,8 @@ fn kills_descendants() {
 fn cooldowns() {
     assert!(!due(Tool::Claude, Why::Idle, 299));
     assert!(due(Tool::Codex, Why::AgentFinished, 300));
+    assert!(!due(Tool::Cursor, Why::Idle, 299));
+    assert!(due(Tool::CommandCode, Why::CardOpened, 300));
     assert!(!due(Tool::Antigravity, Why::ResetPassed, 901));
     assert!(!due(Tool::Antigravity, Why::CardOpened, 600));
     assert!(due(Tool::Antigravity, Why::CardOpened, 601));
@@ -115,4 +117,16 @@ fn missing_and_errors() {
     assert_eq!(rows[0].windows, old[0].windows);
     assert_eq!(rows[0].read_at, 1);
     assert_eq!(rows[0].state, QuotaState::Unreadable);
+}
+
+/// Asks the real services with the sign-ins on this PC. Run by hand only.
+#[test]
+#[ignore]
+fn online_tools_answer() {
+    for tool in ONLINE {
+        let rows = online(tool, now()).expect("the service answered");
+        for q in &rows {
+            println!("{tool:?} {:?}", q.windows);
+        }
+    }
 }

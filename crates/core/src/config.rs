@@ -1427,7 +1427,7 @@ motion_speed = \"normal\"
 show = [\"cpu\"]
 
 [quota]
-# AIs on the Quota cluster: \"claude\", \"codex\", \"antigravity\", \"opencode\". Empty shows the first two.
+# AIs on the Quota cluster: \"claude\", \"codex\", \"antigravity\", \"cursor\", \"commandcode\", \"opencode\". Empty shows the first two.
 show = []
 
 [color]

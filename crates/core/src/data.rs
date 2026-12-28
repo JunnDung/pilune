@@ -245,6 +245,8 @@ pub enum Tool {
     Claude,
     Codex,
     Antigravity,
+    Cursor,
+    CommandCode,
     OpenCode,
     Other,
 }
@@ -256,6 +258,8 @@ impl Tool {
             Tool::Claude => "claude",
             Tool::Codex => "codex",
             Tool::Antigravity => "antigravity",
+            Tool::Cursor => "cursor",
+            Tool::CommandCode => "commandcode",
             Tool::OpenCode => "opencode",
             Tool::Other => "other",
         }
