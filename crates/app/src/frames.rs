@@ -434,7 +434,7 @@ fn grown(cx: &Cx, mut content: Node<Action>, screen_w: f32, y: f32) -> Frame<Act
 }
 
 /// Cụm trên thanh mà thẻ này thuộc về.
-pub fn home(c: &Card) -> Cluster {
+pub fn home(app: &pilune_core::app::App, c: &Card) -> Cluster {
     match c {
         Card::Machine(_) => Cluster::Machine,
         Card::Quota => Cluster::Quota,
@@ -443,6 +443,7 @@ pub fn home(c: &Card) -> Cluster {
         Card::Project => Cluster::Project,
         Card::GitHub => Cluster::GitHub,
         Card::Walls(_) => Cluster::Walls,
+        Card::Widget("disks") if app.side_of("disks").is_none() => Cluster::Machine,
         Card::Widget(id) => Cluster::Widget(id),
     }
 }

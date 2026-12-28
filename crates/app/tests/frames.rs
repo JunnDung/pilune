@@ -18,7 +18,7 @@ fn app(ink: &Ink) -> App {
 
 fn cluster(app: &App, ink: &Ink, card: &Card) -> RectF {
     let (_, places) = frames::bar(&Cx::new(app, 0, ink), W);
-    places.into_iter().find(|p| p.0 == frames::home(card)).unwrap().1
+    places.into_iter().find(|p| p.0 == frames::home(app, card)).unwrap().1
 }
 
 #[test]
@@ -83,10 +83,10 @@ fn clusters_make_room_when_the_pill_opens_up() {
                     assert!(r.x >= 0.0 && r.x + r.w <= w, "{shape:?} {w} {place:?}: {c:?} ra ngoài màn hình");
                 }
                 // Cụm sát pill và cụm trạng thái ở góc phải luôn còn chỗ.
-                assert!(spread.iter().any(|p| p.0 == frames::home(&Card::Tray)));
+                assert!(spread.iter().any(|p| p.0 == frames::home(&app, &Card::Tray)));
                 if w >= W {
-                    assert!(spread.iter().any(|p| p.0 == frames::home(&Card::Quota)));
-                    assert!(spread.iter().any(|p| p.0 == frames::home(&Card::Windows(String::new()))));
+                    assert!(spread.iter().any(|p| p.0 == frames::home(&app, &Card::Quota)));
+                    assert!(spread.iter().any(|p| p.0 == frames::home(&app, &Card::Windows(String::new()))));
                 }
                 assert_eq!(frames::bar(&Cx::new(&app, 1, &ink), w).1, closed, "màn hình kia đứng yên");
             }
@@ -100,7 +100,7 @@ fn an_open_panel_keeps_every_cluster_on_a_full_hd_screen() {
     let mut app = sample::coding(&|name| sample_pic(&ink, name));
     let names = |app: &App| frames::bar(&Cx::new(app, 0, &ink), W).1.iter().map(|p| p.0).collect::<Vec<_>>();
     let closed = names(&app);
-    assert!(closed.contains(&frames::home(&Card::GitHub)));
+    assert!(closed.contains(&frames::home(&app, &Card::GitHub)));
     app.open = Some(Open { monitor: 0, place: Place::Panel(Page::Home), held: false });
     assert_eq!(names(&app), closed);
 }
@@ -150,6 +150,35 @@ fn machine_cluster_keeps_its_width_around_ten_percent() {
         cluster(&app, &ink, &Card::Machine(Tab::Cpu))
     };
     assert_eq!(at(9, 3), at(10, 42));
+}
+
+#[test]
+fn bar_shows_disk_busy_percent_on_the_machine_cluster() {
+    use pilune_ui::layout::layout;
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    app.config.machine.show = vec!["disk".into()];
+    app.widgets.machine.disk_busy = Some(55);
+    let (frames, _) = frames::bar(&Cx::new(&app, 0, &ink), W);
+    let cluster = frames.iter().find(|f| f.id == pilune_ui::node::Key::at("cluster", "machine")).unwrap();
+    let laid = layout(&ink, &cluster.content, cluster.rect.w, cluster.rect.h);
+    assert!(walk_contains_text(&cluster.content, &laid, "5", pilune_ui::node::Key::at("bar-Ổ đĩa", 1)));
+    assert!(walk_contains_text(&cluster.content, &laid, "5", pilune_ui::node::Key::at("bar-Ổ đĩa", 2)));
+}
+
+fn walk_contains_text<A>(n: &pilune_ui::node::Node<A>, l: &pilune_ui::layout::Laid, ch: &str, key: pilune_ui::node::Key) -> bool {
+    use pilune_ui::node::Kind;
+    let mut hit = false;
+    fn walk<A>(n: &pilune_ui::node::Node<A>, l: &pilune_ui::layout::Laid, key: pilune_ui::node::Key, ch: &str, hit: &mut bool) {
+        if n.key == Some(key) && let Kind::Text(s, _) = &n.kind && s == ch {
+            *hit = true;
+        }
+        if let Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) = &n.kind {
+            k.iter().zip(&l.kids).for_each(|(c, cl)| walk(c, cl, key, ch, hit));
+        }
+    }
+    walk(n, l, key, ch, &mut hit);
+    hit
 }
 
 #[test]
@@ -277,7 +306,7 @@ fn a_bar_at_the_bottom_mirrors_the_one_on_top() {
         let (bar, places) = frames::bar(&cx, W);
         let mut out: Vec<(Key, RectF)> = bar.iter().chain(&frames::pill(&cx, W)).map(|f| (f.id, f.rect)).collect();
         for card in [Card::Machine(Tab::Cpu), Card::Windows("vscode".into())] {
-            let anchor = places.iter().find(|p| p.0 == frames::home(&card)).unwrap().1;
+            let anchor = places.iter().find(|p| p.0 == frames::home(app, &card)).unwrap().1;
             let f = frames::pop(&cx, &Place::Card(card), W, anchor).unwrap();
             out.push((f.id, f.rect));
         }

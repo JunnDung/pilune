@@ -591,15 +591,16 @@ fn cluster_machine(cx: &Cx) -> Node<Action> {
     let s = cx.app.sample;
     let shown = cx.app.bar_parts("machine").into_iter().filter(|p| p.1);
     let items = shown.map(|(part, _)| {
-        let (tab, name, image, value) = match part {
-            Part::Machine(Tab::Gpu) => (Tab::Gpu, "GPU", "k-gpu", s.gpu.unwrap_or(0)),
-            Part::Machine(Tab::Ram) => (Tab::Ram, "RAM", "k-ram", s.ram.percent().min(100)),
-            _ => (Tab::Cpu, "CPU", "k-cpu", s.cpu),
+        let (card, name, image, value) = match part {
+            Part::Machine(Tab::Gpu) => (Card::Machine(Tab::Gpu), "GPU", "k-gpu", s.gpu.unwrap_or(0)),
+            Part::Machine(Tab::Ram) => (Card::Machine(Tab::Ram), "RAM", "k-ram", s.ram.percent().min(100)),
+            Part::Disk => (Card::Widget("disks"), t!("Ổ đĩa", "Disk"), "k-database", cx.app.widgets.machine.disk_busy.unwrap_or(0)),
+            _ => (Card::Machine(Tab::Cpu), "CPU", "k-cpu", s.cpu),
         };
         row([icon(image, 17.0), percent(cx, &format!("bar-{name}"), value)])
             .h(Len::Px(bar_h(cx)))
             .gap(6.0)
-            .button(name, Action::Toggle(Place::Card(Card::Machine(tab))))
+            .button(name, Action::Toggle(Place::Card(card)))
     });
     island(cx, row(items.collect::<Vec<_>>()).gap(12.0), PAD_X, 7.0)
 }

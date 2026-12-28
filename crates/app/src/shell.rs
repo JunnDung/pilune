@@ -2066,7 +2066,7 @@ impl Shell {
                     .or_else(|| self.app.group_of(id).and_then(|idx| key(Key::at("group", idx))))
                     .or_else(|| cluster(Cluster::Apps))
             }
-            Place::Card(card) => cluster(frames::home(card)),
+            Place::Card(card) => cluster(frames::home(&self.app, card)),
             Place::Menu(Menu::StartApp(id)) => m.pill.rect_of(Key::at("start-app", id)),
             // Opened from an empty part of the bar, the menu comes out where the pointer is.
             Place::Menu(Menu::Windows) => frames::BAR_SPACE.iter()
@@ -4206,6 +4206,7 @@ fn sample_dirty(app: &App, old: pilune_core::data::Sample, visible: bool) -> boo
             shown && match part {
                 settings::Part::Machine(Tab::Gpu) => old.gpu != new.gpu,
                 settings::Part::Machine(Tab::Ram) => old.ram.percent().min(100) != new.ram.percent().min(100),
+                settings::Part::Disk => false,
                 _ => old.cpu != new.cpu,
             }
         })
