@@ -726,7 +726,7 @@ impl Inner {
             let active = !minimized && wid == fg_wid;
             let attention = !active && self.attention.contains(&wid);
             let monitor = monitor_index_for(hwnd, &self.screens);
-            if self.watch_bounds && !minimized && let Some(rect) = visible_bounds(hwnd) {
+            if self.watch_bounds && !minimized && !crate::cloak::is_ours(wid) && let Some(rect) = visible_bounds(hwnd) {
                 // SAFETY: IsZoomed chỉ đọc trạng thái HWND vừa liệt kê.
                 let max = unsafe { windows::Win32::UI::WindowsAndMessaging::IsZoomed(hwnd).as_bool() };
                 bounds.push((monitor, max, rect));
@@ -804,7 +804,7 @@ impl Inner {
             self.front_icons.resize(self.screens.len(), None);
             for (mon, slot) in self.front_icons.iter_mut().enumerate() {
                 let icon = raw_windows.iter()
-                    .find(|w| !desktop && w.monitor == mon && !w.minimized)
+                    .find(|w| !desktop && w.monitor == mon && !w.minimized && !crate::cloak::is_ours(w.id))
                     .and_then(|w| meta_snapshot.get(&w.app_id))
                     .and_then(|m| m.icon.as_ref());
                 if slot.as_ref() != icon {
@@ -2197,6 +2197,10 @@ fn inspect_candidate(h: HWND, own: &[WindowId], desktop: HWND, shell: HWND) -> C
         .is_err();
         let small = IsIconic(h).as_bool();
         if cloak == DWM_CLOAKED_SHELL && small && store_frame(h) && current_desktop(h) {
+            cloak = 0;
+        }
+        // On another of Pilune's workspaces. It is still a window the user can pick.
+        if cloak == DWM_CLOAKED_SHELL && (crate::cloak::is_ours(h.0 as isize) || crate::cloak::is_coming(h.0 as isize)) {
             cloak = 0;
         }
         Candidate {
