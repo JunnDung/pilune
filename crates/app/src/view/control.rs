@@ -44,13 +44,16 @@ pub fn control(cx: &Cx, page: ControlPage) -> Node<Action> {
     let screen = cx.app.monitors.get(cx.monitor).map_or(1080.0, |m| m.rect.h as f32 / m.scale);
     let room = screen - CARD_TOP - EDGE - 2.0 * PAD;
     let motion = if cx.app.back { Motion::PageBack } else { Motion::PageForward };
+    let mut right = PAD;
     let mut body = col(kids).key(Key::at("control", page as u8), motion);
     if layout(cx.ink, &body, FULL, f32::INFINITY).rect.h > room {
-        body = body.max_h(room).scroll();
+        // As in the other cards: the right margin belongs to the scrolling area and holds the scrollbar.
+        body = body.pad(0.0, 0.0, PAD, 0.0).max_h(room).scroll();
+        right = 0.0;
     }
     col([body])
         .w(Len::Px(W))
-        .pad(PAD, PAD, PAD, PAD)
+        .pad(PAD, PAD, right, PAD)
         .fill(Fill::Down(vec![(0.0, cx.theme().top), (190.0, cx.theme().surface.bottom)]))
         .radius(30.0)
 }
