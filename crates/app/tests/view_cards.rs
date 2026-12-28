@@ -541,3 +541,20 @@ fn dot6_app_row_and_menu_scenes_render_cleanly() {
         save_png(&bmp_set, &dir.join("settings-apps.png")).unwrap();
     }
 }
+
+/// A logo must stand out both on the dark bar and in the white box of the card.
+#[test]
+fn single_colour_logos_are_visible_on_the_bar_and_in_the_card() {
+    use pilune::view::{tool_badge, tool_logo};
+    let ink = Ink::new().unwrap();
+    for tool in [Tool::Cursor, Tool::CommandCode] {
+        let logo = tool_logo(tool, 24.0);
+        let image = paint(&ink, &logo, &layout(&ink, &logo, 100.0, 100.0), 1.0);
+        let light = image.px.chunks_exact(4).filter(|p| p[3] > 200 && p[0] > 200).count();
+        assert!(light > 40, "{tool:?} on the bar: {light} light pixels");
+        let badge = tool_badge(tool, false);
+        let image = paint(&ink, &badge, &layout(&ink, &badge, 100.0, 100.0), 1.0);
+        let dark = image.px.chunks_exact(4).filter(|p| p[3] > 200 && p[0] < 60).count();
+        assert!(dark > 40, "{tool:?} in the card: {dark} dark pixels");
+    }
+}
