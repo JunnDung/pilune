@@ -604,13 +604,19 @@ fn cluster_machine(cx: &Cx) -> Node<Action> {
     island(cx, row(items.collect::<Vec<_>>()).gap(12.0), PAD_X, 7.0)
 }
 
-/// Số dưới 10 vẫn chiếm chỗ của hai chữ số, để cụm không xê dịch mỗi lần CPU lên xuống quanh 10%.
+/// A value below 10 keeps an invisible tens digit, so the units digit stays put when the value crosses 10
+/// instead of sliding over the digit that is fading out.
 fn percent(cx: &Cx, prefix: &str, value: u8) -> Node<Action> {
-    let of = |v: u8| digits(prefix, &format!("{v}%"), 14.5, 600, WHITE);
-    if value > 9 {
-        return of(value);
+    let mut node = digits(prefix, &format!("{value:02}%"), 14.5, 600, WHITE);
+    if value < 10
+        && let Kind::Row(kids) = &mut node.kind
+    {
+        kids[0].color = Some(WHITE.alpha(0.0));
     }
-    of(value).w(Len::Px(layout(cx.ink, &of(88), 200.0, FLOAT_H).rect.w))
+    if value > 99 {
+        return node;
+    }
+    node.w(Len::Px(layout(cx.ink, &digits(prefix, "88%", 14.5, 600, WHITE), 200.0, FLOAT_H).rect.w))
 }
 
 fn visible_quotas<'a>(cx: &Cx<'a>) -> Vec<&'a Quota> {

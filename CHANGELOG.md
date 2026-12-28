@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The digits of the PC cluster no longer overlap when a value crosses 10%.
+
 ## 0.1.2 (2026-12-28)
 
 - The bar starts simple: Start, your apps and the status icons. Projects, PC usage, AI usage, GitHub and the wallpaper button are still in Settings > Bar > Widgets. If you never changed the old layout, you get the simple one too.
