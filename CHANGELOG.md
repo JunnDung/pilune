@@ -1,8 +1,14 @@
 # Changelog
 
-## 0.1.3 (2026-12-28)
+## Unreleased
 
 - The bar can show GlazeWM workspaces, with the apps in each one, instead of the app icons. Turn it on in Settings > Apps.
+- Notifications can wait behind an icon on the bar instead of expanding the pill. Turn it on in Settings > Notifications.
+- One slider sets how round the floating clusters and the pill are, in Settings > Bar.
+- An old reminder no longer pops up again each time Pilune starts.
+
+## 0.1.3 (2026-12-28)
+
 - The scrollbar of a long card, such as Messages, no longer runs over the text.
 - Clicks in empty space around the bar and pill now reach the app underneath, including after the bar hides.
 - New notifications expand the pill to two lines and leave an unread dot until you view them.

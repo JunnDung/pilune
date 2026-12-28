@@ -18,7 +18,7 @@ pub fn changed(tab: Tab, cfg: &Config) -> Vec<Field> {
         }};
     }
     match tab {
-        Tab::Bar => check! { bar { left, right, hidden_clusters, position, other_screens, desktop_corner, gap, shadow, hidden_screens, apps_per_screen, notices_on,
+        Tab::Bar => check! { bar { left, right, hidden_clusters, position, other_screens, desktop_corner, gap, shadow, radius, hidden_screens, apps_per_screen, notices_on,
                 fullscreen, auto_hide, reveal_delay, slide, wheel, double_click, middle_click, height, icon_size, hidden_status } machine { show } quota { show } },
         Tab::Look => check! {
             appearance { language, size, font_weight, motion, motion_speed, glass, theme, material, background_top,
@@ -29,7 +29,7 @@ pub fn changed(tab: Tab, cfg: &Config) -> Vec<Field> {
         Tab::Pill => check! { pill { shape, edge, reserve_space, hide_after, stay_for_music, open_by, tiles, pages, lyrics_page_removed } clipboard { enabled } },
         Tab::Music => check! { music { lyrics, motion_cover, album_background, cover_quality } },
         Tab::Alerts => {
-            check! { pill { notice_seconds, hide_banners, ignored_apps, download_notices } downloads { folder, use_hyperdownload } }
+            check! { pill { notice_seconds, hide_banners, notice_icon, ignored_apps, download_notices } downloads { folder, use_hyperdownload } }
         }
         Tab::Apps => check! {
             dock { magnify, middle_click_closes, labels, split_windows, previews, workspaces }
