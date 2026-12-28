@@ -402,3 +402,39 @@ fn quote_widget_draws_folk_and_author_cards_and_chips() {
     }
     assert!(saw_folk && saw_author, "phải duyệt được cả ca dao lẫn danh ngôn");
 }
+
+/// The scrollbar covers the last 6 px of a scrolling area (`paint.rs`), so nothing may be drawn there.
+#[test]
+fn long_messages_card_keeps_its_scrollbar_clear_of_the_text() {
+    let ink = Ink::new().unwrap();
+    let mut app = base_app(&ink);
+    app.notices = (0..40)
+        .map(|i| Notice {
+            toast: Default::default(),
+            id: i,
+            app_id: "VNG.Zalo".into(),
+            app: "Zalo".into(),
+            icon: None,
+            title: format!("Nhóm dự án {i}"),
+            body: "Chiều nay họp lúc ba giờ, mọi người nhớ mang theo bản in của tuần trước nhé".into(),
+            at: NOW - i64::from(i) * 60,
+        })
+        .collect();
+    let cx = Cx::new(&app, 0, &ink);
+    let card = view::card(&cx, &Card::Widget(intern("messages")));
+    let laid = look("card-chat-long", &ink, &card);
+    assert_eq!(laid.rect.w, 380.0);
+    let mut areas = 0;
+    walk(&card, &laid, &mut |n, l| {
+        if n.scroll {
+            areas += 1;
+            let grip = l.rect.x + l.rect.w - 6.0;
+            walk(n, l, &mut |n, l| {
+                if let Kind::Text(s, _) = &n.kind {
+                    assert!(l.rect.x + l.rect.w <= grip, "{s:?} runs under the scrollbar: {:?}, grip at {grip}", l.rect);
+                }
+            });
+        }
+    });
+    assert_eq!(areas, 1, "the long card must scroll");
+}

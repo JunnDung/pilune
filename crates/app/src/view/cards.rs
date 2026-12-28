@@ -47,12 +47,15 @@ pub fn card(cx: &Cx, c: &Card) -> Node<Action> {
 }
 
 /// Khung chung của thẻ. Cao hơn màn hình thì phần trong cuộn được.
-fn sheet(cx: &Cx, w: f32, pad: [f32; 4], kids: Vec<Node<Action>>) -> Node<Action> {
+fn sheet(cx: &Cx, w: f32, mut pad: [f32; 4], kids: Vec<Node<Action>>) -> Node<Action> {
     let screen = cx.app.monitors.get(cx.monitor).map_or(1080.0, |m| m.rect.h as f32 / m.scale);
     let room = screen - CARD_TOP - EDGE - pad[1] - pad[3];
     let mut body = col(kids);
     if layout(cx.ink, &body, w - pad[0] - pad[2], f32::INFINITY).rect.h > room {
-        body = body.max_h(room).key(Key::of("card-scroll"), Motion::Slide).scroll();
+        // The scrollbar is drawn along the right edge of the scrolling area, so that area takes in the
+        // card's right margin and the bar stays clear of the content.
+        body = body.pad(0.0, 0.0, pad[2], 0.0).max_h(room).key(Key::of("card-scroll"), Motion::Slide).scroll();
+        pad[2] = 0.0;
     }
     col([body])
         .w(Len::Px(w))
