@@ -1819,6 +1819,13 @@ impl Shell {
                     let m = &mut self.monitors[i];
                     m.lyric_room = frames::steady_room(m.lyric_room, room);
                 }
+                let cx = self.cx(i);
+                let strip = if self.app.fullscreen.get(i) == Some(&true) {
+                    None
+                } else {
+                    frames::resting_strip(&self.app.config, self.app.config.bar_below(), cx.screen_w(), cx.screen_h())
+                };
+                self.monitors[i].bar.resting_strip(strip);
                 let busy = self.app.sorting.is_some() || self.app.open.is_some();
                 let bar = if layout_bar(self.app.bar_tucked(i), busy, !self.monitors[i].clusters.is_empty()) {
                     let (bar, clusters) = frames::bar(&self.cx(i), w);
@@ -1910,6 +1917,13 @@ impl Shell {
 
     fn render_pill(&mut self, i: MonitorId) {
         self.monitors[i].pill.compact_overlay(self.app.config.pill_below() || self.app.fullscreen.get(i) == Some(&true));
+        let cx = self.cx(i);
+        let strip = if self.app.fullscreen.get(i) == Some(&true) {
+            None
+        } else {
+            frames::resting_strip(&self.app.config, self.app.config.pill_below(), cx.screen_w(), cx.screen_h())
+        };
+        self.monitors[i].pill.resting_strip(strip);
         let count = if self.home_open(i) { self.app.config.pill.pages.len() + 1 } else { 0 };
         if self.monitors[i].pill.paging_motion(self.app.page_index(), count, |n| Action::Settings(settings::Do::PillPage(n)), self.app.config.bar.slide != 0) {
             return;

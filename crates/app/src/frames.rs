@@ -25,6 +25,16 @@ pub fn bar_strip(c: &Config) -> f32 {
     if c.bar_below() { -h } else { h }
 }
 
+/// Logical band at the screen edge that bar/pill HWNDs may occupy at rest. `None` when the bar auto-hides.
+pub fn resting_strip(c: &Config, below: bool, screen_w: f32, screen_h: f32) -> Option<RectF> {
+    if c.bar.auto_hide.enabled() {
+        return None;
+    }
+    // Slightly inside the reserved band, so rounding out to pixels never adds a row.
+    let h = c.bar_height_reserved() - 0.01;
+    Some(RectF { x: 0.0, y: if below { screen_h - h } else { 0.0 }, w: screen_w, h })
+}
+
 /// Chỗ cần giữ trên mỗi màn hình. Thanh hay pill tự ẩn thì không giữ chỗ nào.
 pub fn reserved(c: &Config) -> Vec<f32> {
     let pill = c.pill_apart() && c.pill.reserve_space;

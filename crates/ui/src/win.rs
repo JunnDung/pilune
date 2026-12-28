@@ -2028,6 +2028,59 @@ fn rect_union(a: RectF, b: RectF) -> RectF {
     }
 }
 
+const STRIP_TOL: f32 = 0.5;
+
+fn rect_vert_in_strip(r: RectF, strip: &RectF) -> bool {
+    r.y >= strip.y - STRIP_TOL && r.y + r.h <= strip.y + strip.h + STRIP_TOL
+}
+
+fn clip_rect_to_strip_vert(r: RectF, strip: &RectF) -> RectF {
+    let y0 = r.y.max(strip.y);
+    let y1 = (r.y + r.h).min(strip.y + strip.h);
+    if y1 <= y0 + STRIP_TOL {
+        return r;
+    }
+    RectF {
+        x: r.x,
+        y: y0,
+        w: r.w,
+        h: y1 - y0,
+    }
+}
+
+fn frame_at_rest_in_strip<A>(f: &FrameVisual<A>, strip: &RectF, following: Option<Key>) -> bool {
+    if f.held.is_some() {
+        return false;
+    }
+    if rect_vert_in_strip(f.frame.rect, strip) {
+        return true;
+    }
+    f.frame.content.follow.is_some()
+        && f.frame.rect.y >= strip.y - STRIP_TOL
+        && f.frame.rect.y < strip.y + strip.h + STRIP_TOL
+        && following != Some(f.id)
+}
+
+fn animated_frame_extends_outside_strip<A: Clone + PartialEq>(
+    f: &FrameVisual<A>,
+    strip: &RectF,
+    now: Instant,
+    scale: f32,
+) -> bool {
+    let (pos, _) = f.pos_track.current(now);
+    let (sz, _) = f.size_track.current(now);
+    let r = RectF {
+        x: pos.x / scale,
+        y: pos.y / scale,
+        w: sz.x / scale,
+        h: sz.y / scale,
+    };
+    let m = f.frame.shadow.margin();
+    let top = r.y - m[1];
+    let bottom = r.y + r.h + m[3];
+    top < strip.y - STRIP_TOL || bottom > strip.y + strip.h + STRIP_TOL
+}
+
 fn find_key_rect<A>(
     node: &Node<A>,
     laid: &Laid,
@@ -3018,6 +3071,8 @@ struct WinState<A> {
     pan: Option<paging::Pan<A>>,
     page_wheel: paging::WheelGesture,
     sort_scroll_timer: bool,
+    /// When set, resting frames are clipped to this band so the HWND does not block the desktop below.
+    strip: Option<RectF>,
 }
 
 type RawInput = Box<dyn Fn(u32, usize, isize) -> bool>;
@@ -3241,6 +3296,7 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
                 pan: None,
                 page_wheel: Default::default(),
                 sort_scroll_timer: false,
+                strip: None,
             }),
         });
 
@@ -3454,6 +3510,19 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
             let area = st.area;
             self.inner.apply_area(&mut st, area);
         }
+    }
+
+    /// Logical band at the screen edge; resting frames clip here so maximized windows stay clickable.
+    pub fn resting_strip(&self, strip: Option<RectF>) {
+        if self.inner.framed {
+            return;
+        }
+        let mut st = self.inner.state.borrow_mut();
+        if st.strip == strip {
+            return;
+        }
+        st.strip = strip;
+        self.inner.sync_hwnd_bounds(&mut st, true);
     }
 
     /// Lớp phủ thu gọn chứa món kéo được: giữ sẵn `room` phía trên và ghim mép trái vào mép màn hình,
@@ -3996,15 +4065,24 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
 
     fn sync_hwnd_bounds(&self, st: &mut WinState<A>, allow_shrink: bool) {
         if st.pages.as_ref().is_some_and(paging::Pages::busy) { return; }
+        let now = Instant::now();
+        let following_key = st.following.as_ref().map(|(k, _)| *k);
         let mut union: Option<RectF> = None;
         for f in &st.frames {
-            let r = if let Some(h) = f.held {
+            let mut r = if let Some(h) = f.held {
                 lifted_rect(h)
             } else if allow_shrink {
                 f.settled_padded_rect()
             } else {
                 f.padded_rect()
             };
+            if let Some(strip) = st.strip.as_ref() {
+                if !f.is_settled(now) && animated_frame_extends_outside_strip(f, strip, now, st.scale) {
+                    // Closing or zooming out: keep the full padded box until springs finish.
+                } else if frame_at_rest_in_strip(f, strip, following_key) {
+                    r = clip_rect_to_strip_vert(r, strip);
+                }
+            }
             union = Some(union.map_or(r, |u| rect_union(u, r)));
         }
         for ef in &st.exiting_frames {
@@ -4805,6 +4883,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             let f = st.frames.iter().find(|f| f.id == tr.frame_id)?;
             Some((f.id, f.frame.content.follow?))
         });
+        let prev_following = st.following.as_ref().map(|(k, _)| *k);
         if let Some((old, make)) = st.following
             && following.is_none_or(|(new, _)| new != old)
         {
@@ -4814,6 +4893,12 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             out.push(Input::Do(make(Some(lx))));
         }
         st.following = following;
+        let next_following = st.following.as_ref().map(|(k, _)| *k);
+        if prev_following != next_following {
+            let now = Instant::now();
+            self.sync_hwnd_bounds(&mut st, true);
+            self.arm_settle_timer(&st, now);
+        }
 
         if new_tr != st.hovered_target {
             self.hover_lyric(&st, st.hovered_target, false);
@@ -4914,8 +4999,14 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             ho.hide(self.ui.compositor(), reduced);
         }
         st.cursor = CursorKind::Arrow;
+        let had_following = st.following.is_some();
         if let Some((_, make)) = st.following.take() {
             out.push(Input::Do(make(None)));
+        }
+        if had_following {
+            let now = Instant::now();
+            self.sync_hwnd_bounds(&mut st, true);
+            self.arm_settle_timer(&st, now);
         }
 
         self.hover_lyric(&st, st.hovered_target, false);
@@ -5130,6 +5221,9 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             }
             st.hovered_target = None;
             st.following = None;
+            let now = Instant::now();
+            self.sync_hwnd_bounds(st, true);
+            self.arm_settle_timer(st, now);
             let mut held = vec![];
             for f in &mut st.frames {
                 if let Some(lk) = layer.filter(|lk| f.id == pressed && f.view.has_layer(*lk)) {
@@ -8797,6 +8891,110 @@ mod tests {
         unsafe { GetWindowRgnBox(win.hwnd(), &mut area) };
         let m = Shadow::Large.margin();
         assert_eq!((area.left, area.top), ((500.0 - m[0]) as i32, (52.0 - m[1]).max(0.0) as i32));
+    }
+
+    #[test]
+    fn resting_strip_clips_bar_hwnd_until_dock_needs_room() {
+        use windows::Win32::Graphics::Gdi::GetWindowRgnBox;
+        #[derive(Clone, Debug, PartialEq)]
+        enum Act {
+            Click,
+            At(Option<i32>),
+        }
+        let ui = Ui::new().unwrap();
+        let win: Win<Act> = Win::new(&ui, false, |_| {}).unwrap();
+        win.origin(0, 0, 1.0);
+        let icon = Key::of("icon");
+        let bar = Frame {
+            id: Key::of("bar"),
+            rect: RectF { x: 0.0, y: 10.0, w: 400.0, h: 34.0 },
+            radius: [0.0; 4],
+            fill: Fill::Color(BLACK.alpha(0.0)),
+            shadow: Shadow::Bar(18),
+            opacity: 1.0,
+            from: None,
+            into: None,
+            content: Node::new(Kind::Space).size(400.0, 34.0),
+            enter: None,
+            leave: None,
+        };
+        let dock = |by: f32| Frame {
+            id: Key::of("dock"),
+            rect: RectF { x: 10.0, y: 10.0, w: 80.0, h: 54.0 },
+            radius: [0.0; 4],
+            fill: Fill::Color(BLACK.alpha(0.0)),
+            shadow: Shadow::None,
+            opacity: 1.0,
+            from: None,
+            into: None,
+            content: row([row([Node::new(Kind::Space).size(31.0, 34.0).bg(OK).key(icon, Motion::Slide).zoom(by, 3.0)])
+                .size(40.0, 34.0)
+                .button("App", Act::Click)])
+            .align(crate::node::Align::Start)
+            .follow(|x| Act::At(x.map(|x| x as i32))),
+            enter: None,
+            leave: None,
+        };
+        let rgn_bottom = || {
+            let mut area = RECT::default();
+            // SAFETY: HWND is live and `area` is a valid write target.
+            let _ = unsafe { GetWindowRgnBox(win.hwnd(), &mut area) };
+            area.bottom
+        };
+        let strip = RectF {
+            x: 0.0,
+            y: 0.0,
+            w: 4000.0,
+            h: 48.0 - 0.01,
+        };
+        win.resting_strip(Some(strip));
+        win.set(vec![bar, dock(1.0)]);
+        assert!(win.settled());
+        assert_eq!(rgn_bottom(), 48);
+
+        let _ = win.inner.handle_mouse_move(20, 10);
+        assert!(rgn_bottom() >= 64, "dock magnification needs a taller region");
+
+        let _ = win.inner.handle_mouse_leave();
+        std::thread::sleep(Duration::from_millis(900));
+        assert!(win.settled());
+        assert_eq!(rgn_bottom(), 48);
+
+        win.set(vec![Frame {
+            id: Key::of("panel"),
+            rect: RectF { x: 0.0, y: 10.0, w: 200.0, h: 300.0 },
+            radius: [0.0; 4],
+            fill: Fill::Color(BLACK),
+            shadow: Shadow::None,
+            opacity: 1.0,
+            from: None,
+            into: None,
+            content: Node::new(Kind::Space).size(200.0, 300.0),
+            enter: None,
+            leave: None,
+        }]);
+        assert!(win.settled());
+        assert!(rgn_bottom() > 200, "tall panels are not clipped to the strip");
+
+        win.resting_strip(None);
+        win.set(vec![
+            Frame {
+                id: Key::of("bar"),
+                rect: RectF { x: 0.0, y: 10.0, w: 400.0, h: 34.0 },
+                radius: [0.0; 4],
+                fill: Fill::Color(BLACK.alpha(0.0)),
+                shadow: Shadow::Bar(18),
+                opacity: 1.0,
+                from: None,
+                into: None,
+                content: Node::new(Kind::Space).size(400.0, 34.0),
+                enter: None,
+                leave: None,
+            },
+            dock(1.0),
+        ]);
+        assert!(win.settled());
+        assert_eq!(rgn_bottom(), 66);
     }
 
     /// Số liệu mới tới thì thứ đang xem đứng yên: không trượt lại từ mép, không tối đi rồi sáng lại.

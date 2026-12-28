@@ -807,6 +807,35 @@ fn settings_scroll_grip() {
 }
 
 #[test]
+fn resting_strip_matches_physical_reserve() {
+    use pilune_core::config::{AutoHide, Edge, Shape};
+    let mut c = pilune_core::config::Config::default();
+    let screen_w = 1920.0;
+    let screen_h = 1080.0;
+    for shape in [Shape::Floating, Shape::Notch] {
+        c.pill.shape = shape;
+        for (edge, below) in [(Edge::Top, false), (Edge::Bottom, true)] {
+            c.bar.position = edge;
+            c.bar.auto_hide = AutoHide::Never;
+            for scale in [1.0_f32, 1.25, 1.5] {
+                let reserved = c.bar_height_reserved();
+                let s = frames::resting_strip(&c, below, screen_w, screen_h).unwrap();
+                assert_eq!(s.w, screen_w);
+                let y0 = (s.y * scale).floor() as i32;
+                let y1 = ((s.y + s.h) * scale).ceil() as i32;
+                assert_eq!(
+                    y1 - y0,
+                    (reserved * scale).round() as i32,
+                    "shape={shape:?} edge={edge:?} scale={scale}",
+                );
+            }
+        }
+    }
+    c.bar.auto_hide = AutoHide::Always;
+    assert!(frames::resting_strip(&c, false, screen_w, screen_h).is_none());
+}
+
+#[test]
 fn floating_gap_and_shadow_follow_config() {
     let ink = Ink::new().unwrap();
     let mut app = app(&ink);
