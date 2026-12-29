@@ -61,7 +61,7 @@ pub(super) fn cluster(cx: &Cx, id: WidgetId) -> Option<Node<Action>> {
         && let Some(mark) = super::billing::next_logo(cx, 18.0)
     {
         kids.push(mark);
-    } else if !matches!(face.chip.first(), Some(Bit::Glyph(_))) {
+    } else if !matches!(face.chip.first(), Some(Bit::Glyph(_) | Bit::New(_))) {
         match (find(id), plugin.and_then(|p| p.icon.as_ref())) {
             (Some(i), _) => kids.push(glyph(cx, &Glyph::Icon(i.icon), 17.0)),
             (_, Some(g)) => kids.push(glyph(cx, g, 17.0)),
@@ -127,6 +127,7 @@ fn bit(cx: &Cx, id: WidgetId, i: usize, b: &Bit) -> Node<Action> {
     let key = |what: &str| Key::at(what, format!("{id}/{i}"));
     match b {
         Bit::Glyph(g) => glyph(cx, g, 17.0),
+        Bit::New(g) => super::with_new_mark(glyph(cx, g, 17.0), 17.0),
         Bit::Text(s, t) => {
             let weight = if *t == Tone::Muted { 500 } else { 600 };
             ellipsis(s, 14.5, weight).color(tone(cx, *t)).max_w(170.0)

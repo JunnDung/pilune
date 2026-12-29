@@ -9,12 +9,12 @@ use pilune_core::config::{Magnify, group_key};
 use pilune_core::data::{AppEntry, Battery, Bitmap, Pic, Quota, QuotaKind, QuotaState, Rect, TrayClick, TrayIcon, TrayId};
 use pilune_core::msg::{Action, Card, Menu, Place, Tab};
 use pilune_core::settings::{self, Part};
-use pilune_core::widget::{WidgetId, intern};
+use pilune_core::widget::{WidgetId, chat, intern};
 use pilune_ui::node::{Align, Fill, Gesture, Key, Kind, Len, Motion, Node, Shape, col, icon, pic, row, shape, stack, text};
 use pilune_ui::{RectF, layout};
 
 use super::pill::{LYRIC_ALONE_W, LYRIC_MAX_W, LYRIC_W};
-use super::{Cx, digits, key_const, library, speaker_icon, tool_logo, widget, wifi_icon};
+use super::{Cx, digits, key_const, library, speaker_icon, tool_logo, widget, wifi_icon, with_new_mark};
 
 const FLOAT_H: f32 = 34.0;
 
@@ -785,7 +785,12 @@ fn cluster_apps(cx: &Cx) -> Node<Action> {
     }
     if !trimmed.is_empty() {
         let more_attn = trimmed.iter().any(BarItem::attention);
-        let dots = row([icon("f-more-horizontal", 18.0).color(if more_attn { WARN } else { MUTED })]);
+        let dots = icon("f-more-horizontal", 18.0).color(if more_attn { WARN } else { MUTED });
+        let more_new = trimmed.iter().any(|i| match i {
+            BarItem::App(a) | BarItem::Window(a, _) => chat::has_new(cx.app, a),
+            BarItem::Group { apps, .. } => apps.iter().any(|a| chat::has_new(cx.app, a)),
+        });
+        let dots = row([if more_new { with_new_mark(dots, 18.0) } else { dots }]);
         let more_bg = more_attn.then(|| amber_tile(cx, Key::of("app-more-attn"), h));
         let mut more_under = vec![];
         if more_attn {
@@ -860,6 +865,8 @@ fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWin
 
     let icon_size = cx.app.bar_icon();
     let pic_node = cx.app_pic(entry, icon_size).unwrap_or_else(|| Node::new(Kind::Space).size(icon_size, icon_size));
+    let new = chat::has_new(cx.app, entry);
+    let pic_node = if new { with_new_mark(pic_node, icon_size) } else { pic_node };
     let mut image = row([pic_node]).size(slot_width(cx), h).center();
     if carried {
         image = image.opacity(0.3);
@@ -907,7 +914,7 @@ fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWin
     };
     let slot = slot
         .wheel_for(entry.id.clone(), |id, steps| wheel(Some(id), steps))
-        .button(&entry.name, click)
+        .button(if new { tf!("{}, có tin mới", "{}, new messages", entry.name) } else { entry.name.clone() }, click)
         .on(Gesture::Middle, middle)
         .on(Gesture::Right, Action::Open(Place::Menu(Menu::App(entry.id.clone()))))
         .on(Gesture::Enter, Action::AppEnter(entry.id.clone()))
@@ -930,7 +937,10 @@ fn group_slot(cx: &Cx, index: usize, name: &str, apps: &[&AppEntry], h: f32, siz
         .as_ref()
         .is_some_and(|s| s.monitor == cx.monitor && s.merge_target.as_deref() == Some(gkey.as_str()));
 
-    let mut image = row([group_icon(apps, cx.app.bar_icon())]).size(slot_width(cx), h).center();
+    let image = group_icon(apps, cx.app.bar_icon());
+    let new = apps.iter().any(|a| chat::has_new(cx.app, a));
+    let image = if new { with_new_mark(image, cx.app.bar_icon()) } else { image };
+    let mut image = row([image]).size(slot_width(cx), h).center();
     if carried {
         image = image.opacity(0.3);
     }

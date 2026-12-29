@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Messages widget shows one icon per chat app with a red mark and its own count, and the icon of an app on the bar gets the same mark. Opening a chat app marks its messages read.
+
 ## 0.1.4 (2026-12-29)
 
 - Pilune now hides the Windows taskbar on every display even when another app holds the screen edge, and retries after a slow login or update.

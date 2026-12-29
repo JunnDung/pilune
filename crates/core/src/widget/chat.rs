@@ -3,7 +3,7 @@
 
 use super::{Bit, Block, Face, Glyph, Line, Tone};
 use crate::app::App;
-use crate::data::Notice;
+use crate::data::{AppEntry, Notice};
 use crate::fmt;
 use crate::msg::Action;
 
@@ -149,6 +149,61 @@ pub fn chat_unread_count(app: &App) -> usize {
     chat_notices(app).filter(|n| app.is_unread(n)).count()
 }
 
+/// More apps than this on the bar are summed up in one number.
+const CHIP_APPS: usize = 4;
+
+/// Unread messages per chat app, the app with the newest one first.
+fn new_by_app(app: &App) -> Vec<(ChatApp, usize)> {
+    let mut unread: Vec<(ChatApp, &Notice)> =
+        app.notices.iter().filter(|n| app.is_unread(n)).filter_map(|n| Some((classify(n)?, n))).collect();
+    unread.sort_by_key(|(_, n)| std::cmp::Reverse(n.at));
+    let mut out: Vec<(ChatApp, usize)> = Vec::new();
+    for (chat, _) in unread {
+        match out.iter_mut().find(|(c, _)| *c == chat) {
+            Some((_, count)) => *count += 1,
+            None => out.push((chat, 1)),
+        }
+    }
+    out
+}
+
+/// The own icon of a chat app. A message from a web page carries the icon of the browser, which looks the same for every
+/// chat, so that one is the last choice.
+fn chat_icon(app: &App, chat: ChatApp) -> Glyph {
+    let own = |name: &str, id: &str| classify_native(name, id) == Some(chat);
+    let notices = || app.notices.iter().filter(|n| classify(n) == Some(chat));
+    notices()
+        .filter(|n| !is_browser(&n.app, &n.app_id))
+        .find_map(|n| n.icon.clone())
+        .or_else(|| app.apps.iter().filter(|a| own(&a.name, &a.id)).find_map(|a| a.icon.clone()))
+        .or_else(|| app.start.apps.iter().filter(|a| own(&a.name, &a.id)).find_map(|a| app.start.icons.get(&a.id).cloned()))
+        .or_else(|| notices().find_map(|n| n.icon.clone()))
+        .map_or(Glyph::Icon("f-chat"), Glyph::Pic)
+}
+
+/// Whether a message was shown by this app: a chat app itself, or the browser with the chat page.
+fn sent_by(entry: &AppEntry, n: &Notice) -> bool {
+    let Some(chat) = classify(n) else { return false };
+    if n.app_id.eq_ignore_ascii_case(&entry.id) {
+        return true;
+    }
+    if is_browser(&n.app, &n.app_id) {
+        return n.app.eq_ignore_ascii_case(&entry.name);
+    }
+    classify_native(&entry.name, &entry.id) == Some(chat)
+}
+
+/// Whether the icon of an app on the bar gets the mark. Not while the user looks at the app.
+pub fn has_new(app: &App, entry: &AppEntry) -> bool {
+    !entry.windows.iter().any(|w| w.active) && app.notices.iter().any(|n| app.is_unread(n) && sent_by(entry, n))
+}
+
+/// Unread messages of a chat app the user looks at. A browser shows other pages too, so it tells nothing.
+pub(crate) fn seen_in<'a>(app: &'a App, entry: &'a AppEntry) -> impl Iterator<Item = u32> + 'a {
+    let chat = classify_native(&entry.name, &entry.id).is_some();
+    app.notices.iter().filter(move |n| chat && app.is_unread(n) && sent_by(entry, n)).map(|n| n.id)
+}
+
 pub fn face(app: &App, id: &str) -> Option<Face> {
     if id != "messages" {
         return None;
@@ -173,15 +228,19 @@ fn chat_face(app: &App) -> Face {
     matched.sort_by_key(|a| std::cmp::Reverse(a.1.at));
 
     let unread = matched.iter().filter(|(_, n)| app.is_unread(n)).count();
-    let newest_icon = matched[0].1.icon.clone();
-    let chip = if unread == 0 {
-        vec![Bit::Text(crate::t!("Không có tin mới", "No new messages").into(), Tone::Muted)]
-    } else {
-        match newest_icon {
-            Some(pic) => vec![Bit::Glyph(Glyph::Pic(pic)), Bit::Number(unread.to_string())],
-            None => vec![Bit::Number(unread.to_string()), Bit::Text("tin".into(), Tone::Muted)],
-        }
-    };
+    let mut chip = Vec::new();
+    if unread == 0 {
+        chip.push(Bit::Text(crate::t!("Không có tin mới", "No new messages").into(), Tone::Muted));
+    }
+    let new = new_by_app(app);
+    for (chat, count) in new.iter().take(CHIP_APPS) {
+        chip.push(Bit::New(chat_icon(app, *chat)));
+        chip.push(Bit::Number(count.to_string()));
+    }
+    let more: usize = new.iter().skip(CHIP_APPS).map(|n| n.1).sum();
+    if more > 0 {
+        chip.push(Bit::Text(format!("+{more}"), Tone::Muted));
+    }
 
     // Gom theo app theo thứ tự có tin gần nhất.
     let mut groups: Vec<(ChatApp, Vec<&Notice>)> = Vec::new();
@@ -210,10 +269,7 @@ fn chat_face(app: &App) -> Face {
                 if !body.is_empty() {
                     l = l.under(body);
                 }
-                if let Some(icon) = &n.icon {
-                    l = l.mark(Glyph::Pic(icon.clone()));
-                }
-                l
+                l.mark(chat_icon(app, chat))
             })
             .collect();
         card.push(Block::Lines(lines));
@@ -303,9 +359,9 @@ mod tests {
         ];
 
         let f1 = app.face("messages").unwrap();
-        // Trên thanh phải có icon thật của app có tin mới nhất (Zalo) và số tin chưa đọc (3).
-        assert_eq!(f1.chip.first(), Some(&Bit::Glyph(Glyph::Pic(zalo_icon))));
-        assert!(f1.chip.iter().any(|b| matches!(b, Bit::Number(n) if n == "3")));
+        // Trên thanh mỗi app một icon thật kèm số tin chưa đọc của app đó, app có tin mới nhất đứng trước.
+        let new = |p: &Pic, n: &str| [Bit::New(Glyph::Pic(p.clone())), Bit::Number(n.into())];
+        assert_eq!(f1.chip, [new(&zalo_icon, "2"), new(&tg_icon, "1")].concat());
 
         app.saved.notices_read_ids = vec![2, 3, 4];
         let f_read = app.face("messages").unwrap();
@@ -338,6 +394,41 @@ mod tests {
         let fx = app.on(10, Msg::Do(0, first_action));
         assert!(fx.contains(&Effect::OpenNotice(2)));
         assert!(!app.notices.iter().any(|n| n.id == 2));
+    }
+
+    #[test]
+    fn a_chat_in_the_browser_wears_its_own_icon_and_marks_the_browser() {
+        let colored = |c: u8| Pic(Arc::new(Bitmap { w: 1, h: 1, px: vec![c; 4] }));
+        let (browser, zalo) = (colored(1), colored(2));
+        let entry = |id: &str, name: &str, icon: &Pic, active| AppEntry {
+            id: id.into(),
+            name: name.into(),
+            icon: Some(icon.clone()),
+            windows: vec![crate::data::AppWindow { id: 1, title: String::new(), monitor: 0, minimized: false, active, attention: false, used: 0 }],
+        };
+        let mut app = App::new(Config::default(), Saved::default());
+        app.notices = vec![notice(1, "Brave", "Brave", "chat.zalo.me", "Hi", 50, Some(browser.clone()))];
+        let first = |app: &App| app.face("messages").unwrap().chip[0].clone();
+        assert_eq!(first(&app), Bit::New(Glyph::Pic(browser.clone())), "nothing better is known");
+        app.apps = vec![entry("Brave", "Brave", &browser, false), entry(r"c:\zalo\zalo.exe", "Zalo", &zalo, false)];
+        assert_eq!(first(&app), Bit::New(Glyph::Pic(zalo)));
+        assert!(has_new(&app, &app.apps[0]) && !has_new(&app, &app.apps[1]), "only the app that showed it");
+        assert_eq!(seen_in(&app, &app.apps[0]).count(), 0, "a browser in front does not mean the chat was read");
+        app.apps[0].windows[0].active = true;
+        assert!(!has_new(&app, &app.apps[0]));
+    }
+
+    #[test]
+    fn many_apps_are_summed_up_on_the_bar() {
+        let mut app = App::new(Config::default(), Saved::default());
+        app.notices = ["Zalo", "Telegram", "WhatsApp", "Discord", "Slack", "Viber"]
+            .iter()
+            .enumerate()
+            .map(|(i, name)| notice(i as u32, name, name, "A", "b", 100 - i as i64, Some(pic())))
+            .collect();
+        let chip = app.face("messages").unwrap().chip;
+        assert_eq!(chip.iter().filter(|b| matches!(b, Bit::New(_))).count(), 4);
+        assert_eq!(chip.last(), Some(&Bit::Text("+2".into(), Tone::Muted)));
     }
 
     #[test]

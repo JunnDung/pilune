@@ -4,7 +4,7 @@
 
 use pilune::view::{self, Cluster, Cx};
 use pilune_core::app::App;
-use pilune_core::data::{Clock, Notice};
+use pilune_core::data::{AppEntry, AppWindow, Clock, Notice};
 use pilune_core::app::Open;
 use pilune_core::msg::{Action, Card, Event, Msg, Place};
 use pilune_core::sample;
@@ -362,6 +362,34 @@ fn chat_widget_draws_empty_and_grouped_messages() {
     assert_eq!(laid.rect.w, 380.0);
     let chip = look("chip-chat", &ink, &view::cluster(&cx, Cluster::Widget(intern("messages"))));
     assert!(chip.rect.w > 40.0, "cụm tin_nhan quá hẹp: {}", chip.rect.w);
+
+    // The same apps on the bar: marked, alone, in a group, and not while one is in front.
+    let entry = |id: &str, name: &str, icon: &str, active| AppEntry {
+        id: id.into(),
+        name: name.into(),
+        icon: Some(sample_pic(&ink, icon)),
+        windows: vec![AppWindow { id: 900, title: name.into(), monitor: 0, minimized: false, active, attention: false, used: 1 }],
+    };
+    let apps = |zalo| vec![
+        entry("com.squirrel.Discord.Discord", "Discord", "i-app-discord", false),
+        entry("VNG.Zalo", "Zalo", "i-app-spotify", zalo),
+        entry("code", "Code", "i-app-vscode", true),
+    ];
+    app.apps = apps(false);
+    let marks = |app: &App| {
+        let mut n = 0;
+        walk_nodes(&view::cluster(&Cx::new(app, 0, &ink), Cluster::Apps), &mut |x| {
+            n += usize::from(x.fill == Some(pilune_ui::node::Fill::Color(pilune_core::color::Color::rgb(0xe5322d))));
+        });
+        n
+    };
+    assert_eq!(marks(&app), 2);
+    look("bar-apps-new-messages", &ink, &view::cluster(&Cx::new(&app, 0, &ink), Cluster::Apps));
+    look("chip-chat-apps", &ink, &view::cluster(&Cx::new(&app, 0, &ink), Cluster::Widget(intern("messages"))));
+    app.apps = apps(true);
+    assert_eq!(marks(&app), 1);
+    app.notices.clear();
+    assert_eq!(marks(&app), 0);
 }
 
 fn collect_actions(n: &Node<Action>) -> Vec<Action> {

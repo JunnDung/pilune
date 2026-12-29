@@ -2029,7 +2029,10 @@ impl App {
             Event::Apps(list) => {
                 let before: Vec<_> = self.apps.iter().flat_map(|a| &a.windows).map(|w| w.id).collect();
                 let changed = self.focus.is_some() && front_key(&list) != front_key(&self.state.raw_apps);
+                let front = |app: &Self| app.apps.iter().find(|a| a.windows.iter().any(|w| w.active)).cloned();
+                let left = front(self);
                 self.on_apps(list, fx);
+                self.see_messages(left, front(self), fx);
                 if changed {
                     self.focus_front(fx);
                 }
@@ -4652,6 +4655,21 @@ impl App {
         } else {
             self.notices.iter().map(|n| n.id).collect()
         }
+    }
+
+    /// Going to a chat app or leaving it: its messages have been seen there.
+    fn see_messages(&mut self, left: Option<AppEntry>, now: Option<AppEntry>, fx: &mut Vec<Effect>) {
+        if left.as_ref().map(|a| &a.id) == now.as_ref().map(|a| &a.id) {
+            return;
+        }
+        let seen: Vec<u32> = [left, now].iter().flatten().flat_map(|a| crate::widget::chat::seen_in(self, a)).collect();
+        if seen.is_empty() {
+            return;
+        }
+        self.state.pill_unseen.retain(|(id, _)| !seen.contains(id));
+        self.saved.notices_read_ids.extend(seen);
+        self.prune_notices_read_ids();
+        fx.push(Effect::Save(Box::new(self.saved.clone())));
     }
 
     fn prune_notices_read_ids(&mut self) {
@@ -7619,6 +7637,25 @@ mod tests {
         app.on(67, Msg::Do(0, Action::NoticePick(9)));
         app.on(68, Msg::Event(Event::Notices(vec![])));
         assert!(app.notices_picked.is_none());
+    }
+
+    #[test]
+    fn opening_or_leaving_a_chat_app_reads_only_its_messages() {
+        let mut app = App::new(Config::default(), Saved::default());
+        app.notices = vec![mk_notice(1, "Zalo", "Lan", "a"), mk_notice(2, "Telegram", "Minh", "b"), mk_notice(3, "Steam", "Sale", "c")];
+        let at = |zalo, other| Msg::Event(Event::Apps(vec![mk_entry("Zalo", vec![mk_win(1, zalo)]), mk_entry("Editor", vec![mk_win(2, other)])]));
+        let unread = |app: &App| app.notices.iter().filter(|n| app.is_unread(n)).map(|n| n.id).collect::<Vec<_>>();
+        app.on(1, at(false, true));
+        assert_eq!(unread(&app), [1, 2, 3]);
+        let fx = app.on(2, at(true, false));
+        assert_eq!(unread(&app), [2, 3]);
+        assert!(fx.iter().any(|e| matches!(e, Effect::Save(s) if s.notices_read_ids == [1])));
+        // One more while it is in front: read when the user goes on.
+        app.notices.push(mk_notice(4, "Zalo", "Lan", "d"));
+        app.on(3, at(true, false));
+        assert_eq!(unread(&app), [2, 3, 4]);
+        app.on(4, at(false, true));
+        assert_eq!(unread(&app), [2, 3]);
     }
 
     #[test]

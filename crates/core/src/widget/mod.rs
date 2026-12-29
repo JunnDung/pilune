@@ -68,6 +68,8 @@ pub enum Tone {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Bit {
     Glyph(Glyph),
+    /// An icon with the red mark of something new.
+    New(Glyph),
     Text(String, Tone),
     /// Số hay đổi: chỉ chữ số nào đổi mới trượt.
     Number(String),
