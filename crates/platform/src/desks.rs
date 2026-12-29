@@ -27,11 +27,11 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, 
 use windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, DispatchMessageW, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW,
     EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART,
-    EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZESTART, EnumWindows, GA_ROOTOWNER, GUI_INMOVESIZE, GUITHREADINFO, GWL_STYLE,
-    GetAncestor, GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetMessageW, GetWindowLongPtrW, GetWindowThreadProcessId,
+    EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZESTART, EnumWindows, GA_ROOTOWNER, GUI_INMOVESIZE, GUITHREADINFO, GW_OWNER, GWL_EXSTYLE, GWL_STYLE,
+    GetAncestor, GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetMessageW, GetWindow, GetWindowLongPtrW, GetWindowThreadProcessId,
     HWND_TOP, IsIconic, IsWindow, IsWindowVisible, KillTimer, MSG, OBJID_WINDOW, PM_NOREMOVE, PeekMessageW, PostMessageW,
     PostThreadMessageW, SW_MAXIMIZE, SetCursorPos, WindowFromPoint, SW_SHOWNOACTIVATE, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetTimer,
-    SetWindowPos, WINEVENT_OUTOFCONTEXT, WM_APP, WM_CLOSE, WM_TIMER, WS_THICKFRAME,
+    SetWindowPos, WINEVENT_OUTOFCONTEXT, WM_APP, WM_CLOSE, WM_TIMER, WS_EX_APPWINDOW, WS_THICKFRAME,
 };
 use windows::core::{BOOL, PCWSTR, w};
 
@@ -64,6 +64,8 @@ const STRIKES: u8 = 3;
 const SETTLED: Duration = Duration::from_millis(150);
 /// A window that will not take its place is asked this often, then left as it is for a while.
 const TRIES: u8 = 4;
+/// How long an app may take to tell its smallest size.
+const LEAST_MS: u32 = 40;
 const REST: Duration = Duration::from_secs(10);
 /// The mouse has to pull a tile this far to take it out.
 const PULL: i32 = 10;
@@ -465,6 +467,12 @@ struct State {
     moved_to: Option<WindowId>,
     outline: Outline,
     drag: Option<Drag>,
+    /// A window the mouse just brought in from outside the workspaces, with the pointer and if it is maximized.
+    landing: Option<(WindowId, (i32, i32), bool)>,
+    /// The last window in use that was seen on the primary display without a workspace.
+    entered: Option<WindowId>,
+    /// The display each window was on when it told its smallest size, and that size.
+    leasts: HashMap<WindowId, (usize, (i32, i32))>,
     paused: Option<Active>,
     /// The window being resized with the keys.
     resizing: Option<(WindowId, Active)>,
@@ -510,6 +518,9 @@ impl State {
             moved_to: None,
             outline: Outline::default(),
             drag: None,
+            landing: None,
+            entered: None,
+            leasts: HashMap::new(),
             paused: None,
             resizing: None,
             places: options.rules.map(|_| Hooks::places()),
@@ -611,6 +622,11 @@ impl State {
         let id = root(foreground());
         let moved = self.desks.holds(id) && self.display_of(id).is_some_and(|d| self.desks.display_of(id) != Some(d));
         let entered = self.options.primary_only && !self.desks.holds(id) && self.display_of(id) == Some(0);
+        // Settings and windows left alone stay outside, so one look is enough.
+        let entered = entered && self.entered.replace(id) != Some(id);
+        if !entered && self.display_of(id) != Some(0) {
+            self.entered = None;
+        }
         if moved || entered || !self.desks.astray().is_empty() || self.displays_changed() {
             self.later();
         }
@@ -686,6 +702,7 @@ impl State {
                 *self.strikes.entry(root(id)).or_default() += 1;
             }
         }
+        self.desks.hand(self.drag.as_ref().map(|d| d.id));
         // SAFETY: Only reads.
         let own = unsafe { GetCurrentProcessId() };
         let mut seen: Vec<Seen> = vec![];
@@ -714,7 +731,7 @@ impl State {
             // SAFETY: Only reads.
             let (minimized, style) = unsafe { (IsIconic(face).as_bool(), GetWindowLongPtrW(face, GWL_STYLE) as u32) };
             let rect = arrange::visible(face).unwrap_or_default();
-            seen.push(Seen { id, pid, display, minimized, zoomed: arrange::zoomed(face), fixed: style & WS_THICKFRAME.0 == 0, rect, float: fate.float, desk: fate.desk });
+            seen.push(Seen { id, pid, display, minimized, zoomed: arrange::zoomed(face), fixed: style & WS_THICKFRAME.0 == 0, rect, float: fate.float, desk: fate.desk, least: self.least(id, face, display, minimized) });
         }
         // The list runs from front to back, and what comes in last counts as last used.
         seen.reverse();
@@ -725,11 +742,17 @@ impl State {
         // SAFETY: Only reads.
         let visible = |id| unsafe { IsWindowVisible(before.get(&id).copied().unwrap_or(hwnd(id))) }.as_bool();
         self.fates.retain(|&(id, pid), _| alive(id, pid));
+        self.leasts.retain(|id, _| owner(*id).is_some());
         let fates = &self.fates;
         let front = root(foreground());
         let known = self.desks.holds(front);
         self.desks.sync(now, &seen, |id, pid| alive(id, pid) && visible(id) && fates.get(&(id, pid)).is_none_or(|f| !f.ignored));
         self.fill.extend(self.desks.arrived());
+        if let Some((id, at, zoomed)) = self.landing.take()
+            && self.desks.lift(id)
+        {
+            self.desks.drop_at(now, id, at, zoomed);
+        }
         for (id, face) in before {
             if self.desks.holds(id) {
                 self.faces.entry(id).or_insert(face);
@@ -738,7 +761,7 @@ impl State {
         // A rule opened it in another workspace. The user just opened it, so go there.
         // A known one may only still have the keyboard from the workspace just left.
         let elsewhere = if known { None } else { self.desks.reveal(now, front) };
-        match elsewhere {
+        match elsewhere.or_else(|| self.desks.opened(now, front)) {
             Some(then) => self.switch(then),
             None => self.apply(Then::default()),
         }
@@ -856,6 +879,34 @@ impl State {
         self.desks.alone(Area { full, work: screen.work, scale: screen.info.scale })
     }
 
+    /// The size this window needs at least. Each is asked once per display, because its scale matters.
+    fn least(&mut self, id: WindowId, face: HWND, display: usize, minimized: bool) -> (i32, i32) {
+        let known = self.leasts.get(&id).copied();
+        if let Some((_, least)) = known.filter(|k| k.0 == display || minimized) {
+            return least;
+        }
+        if minimized || display == usize::MAX || self.options.rules.is_none() {
+            return (0, 0);
+        }
+        let least = arrange::least(face, LEAST_MS).unwrap_or_default();
+        self.leasts.insert(id, (display, least));
+        least
+    }
+
+    /// It did not get as small as its tile. An app may have been too busy to say so, or only shows it by staying large.
+    fn too_large(&mut self, id: WindowId, h: HWND, tile: Rect, last: bool) {
+        let (Some(now), Some((_, known))) = (arrange::visible(h), self.leasts.get(&id).copied()) else { return };
+        if now.w <= tile.w + 1 && now.h <= tile.h + 1 {
+            return;
+        }
+        let Some(told) = arrange::least(h, 2 * LEAST_MS) else { return };
+        let needs = |told: i32, now: i32, tile: i32| if last && now > tile + 1 { now } else { told.min(now) };
+        let least = (needs(told.0, now.w, tile.w).max(known.0), needs(told.1, now.h, tile.h).max(known.1));
+        if let Some(k) = self.leasts.get_mut(&id) {
+            k.1 = least;
+        }
+    }
+
     /// Bring every tile to its place, also in workspaces that are hidden, so a switch shows them in place.
     fn place(&mut self) {
         if self.paused.is_some() {
@@ -890,6 +941,10 @@ impl State {
                 self.fill.remove(&id);
                 continue;
             }
+            // Moving it now would fight with the mouse. Letting go brings another look.
+            if in_hand(h.0 as WindowId) {
+                continue;
+            }
             let told = self.told.get(&id).filter(|t| t.place == place);
             let tries = match told {
                 Some(t) if t.at.elapsed() < SETTLED => {
@@ -904,6 +959,12 @@ impl State {
                 Some(t) => t.tries,
                 None => 0,
             };
+            if let Place::At(r) = place
+                && !zoomed
+                && tries > 0
+            {
+                self.too_large(id, h, r, tries + 1 == TRIES);
+            }
             self.told.insert(id, Told { place, tries: tries + 1, at: Instant::now() });
             self.later();
             match place {
@@ -967,15 +1028,35 @@ impl State {
         self.outline();
     }
 
+    /// The window that gets the frame when this one is in use: a window of the workspaces, its dialog in front of it, or one
+    /// of Pilune's own such as Settings. Not the bar, menus or windows left alone.
+    fn framed(&self, front: WindowId) -> Option<HWND> {
+        let h = hwnd(front);
+        // `root` stops at a dialog that is no popup, although it has an owner.
+        // SAFETY: Only reads. Windows does not let owners form a circle.
+        let owner_of = |&id: &WindowId| unsafe { GetWindow(hwnd(id), GW_OWNER) }.ok().filter(|o| !o.is_invalid()).map(|o| root(o.0 as WindowId));
+        if let Some(id) = std::iter::successors(Some(root(front)), owner_of).find(|&id| self.desks.holds(id)) {
+            let face = self.face(id);
+            return Some(if h != face && dress::has_title(h) { h } else { face });
+        }
+        // SAFETY: Only reads.
+        let (own, style) = unsafe { (GetCurrentProcessId(), GetWindowLongPtrW(h, GWL_EXSTYLE) as u32) };
+        (owner(front) == Some(own) && style & WS_EX_APPWINDOW.0 != 0).then_some(h)
+    }
+
     /// Draw the thick frame around the window in use, as long as it is on screen and does not fill it.
     fn outline(&mut self) {
         let around = || {
-            let color = self.options.borders[0].filter(|_| self.active.is_some() && self.options.border_width > 1)?;
-            let id = root(foreground());
-            let h = self.face(id);
+            let color = self.options.borders[0].filter(|_| self.active.is_some())?;
+            let front = foreground();
+            let h = self.framed(front)?;
+            // Windows itself draws a single pixel, but only around the windows Pilune dresses.
+            if self.options.border_width < 2 && h == self.face(root(front)) && self.desks.holds(root(front)) {
+                return None;
+            }
             // SAFETY: Only reads.
             let gone = unsafe { IsIconic(h).as_bool() || !IsWindowVisible(h).as_bool() };
-            if !self.desks.holds(id) || gone || cloak::is_hidden(h.0 as WindowId) || arrange::zoomed(h) {
+            if gone || cloak::is_hidden(h.0 as WindowId) || arrange::zoomed(h) {
                 return None;
             }
             let screen = &self.screens[self.display_of(h.0 as WindowId)?];
@@ -986,7 +1067,7 @@ impl State {
             Some((Around { window: h, at, room: screen.work, scale: screen.info.scale }, color))
         };
         match around() {
-            Some((around, color)) => self.outline.show(around, color, self.options.border_width),
+            Some((around, color)) => self.outline.show(around, color, self.options.border_width.max(1)),
             None => self.outline.hide(),
         }
     }
@@ -1007,9 +1088,10 @@ impl State {
         }
         let main = root(id);
         let h = self.face(main);
-        if h.0 as WindowId != id || !self.desks.holds(main) {
+        if h.0 as WindowId != id {
             return;
         }
+        // Also one from outside the workspaces, because it may come in.
         if let Some(from) = arrange::visible(h) {
             self.drag = Some(Drag { id: main, from, zoomed: arrange::zoomed(h), lifted: false });
         }
@@ -1039,7 +1121,8 @@ impl State {
         let Some(d) = self.drag.take() else { return };
         let h = self.face(d.id);
         self.told.remove(&d.id);
-        if d.lifted {
+        let outside = !self.desks.holds(d.id);
+        if d.lifted || outside {
             let mut at = POINT::default();
             // SAFETY: Only writes the point. On a locked screen it stays where the window is.
             if unsafe { GetCursorPos(&mut at) }.is_err()
@@ -1047,8 +1130,12 @@ impl State {
             {
                 at = POINT { x: r.x + r.w / 2, y: r.y + r.h / 2 };
             }
-            let now = self.now();
-            self.desks.drop_at(now, d.id, (at.x, at.y), arrange::zoomed(h));
+            let (now, at, zoomed) = (self.now(), (at.x, at.y), arrange::zoomed(h));
+            if outside {
+                self.landing = Some((d.id, at, zoomed));
+            } else {
+                self.desks.drop_at(now, d.id, at, zoomed);
+            }
         } else if let Some(r) = arrange::visible(h).filter(|r| (r.w, r.h) != (d.from.w, d.from.h) && !arrange::zoomed(h)) {
             self.desks.stretched(d.id, r);
         }
@@ -1321,7 +1408,7 @@ impl State {
 mod tests {
     use super::*;
     use windows::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, FindWindowExW, PM_REMOVE, PeekMessageW, PostQuitMessage, SW_HIDE, SW_SHOWNOACTIVATE, ShowWindow, WINDOW_EX_STYLE, WM_CLOSE, WS_OVERLAPPEDWINDOW, WS_POPUPWINDOW,
+        CreateWindowExW, FindWindowExW, PM_REMOVE, PeekMessageW, PostQuitMessage, SW_HIDE, SW_SHOWNOACTIVATE, ShowWindow, WINDOW_EX_STYLE, WM_CLOSE, WS_CAPTION, WS_OVERLAPPEDWINDOW, WS_POPUPWINDOW,
         PostMessageW,
     };
 
@@ -1340,6 +1427,32 @@ mod tests {
         restore(&path);
         let left = Journal::read(&path);
         assert!(left.hidden.is_empty() && left.painted.is_empty());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_frame_goes_to_dialogs_and_to_windows_of_pilune_too() {
+        let dir = std::env::temp_dir().join(format!("pilune-framed-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let mut s = State::new(journal_path(&dir), Options::default(), Box::new(|_| {}), Box::new(|_| {}));
+        let make = |ex, style, parent: Option<HWND>| {
+            // SAFETY: A window of this thread that is never shown, destroyed below.
+            unsafe { CreateWindowExW(ex, w!("STATIC"), w!("Pilune test"), style, 0, 0, 400, 300, parent, None, None, None) }.unwrap()
+        };
+        let main = make(WINDOW_EX_STYLE(0), WS_OVERLAPPEDWINDOW, None);
+        let dialog = make(WINDOW_EX_STYLE(0), WS_POPUPWINDOW | WS_CAPTION, Some(main));
+        let no_popup = make(WINDOW_EX_STYLE(0), WS_OVERLAPPEDWINDOW, Some(main));
+        let menu = make(WINDOW_EX_STYLE(0), WS_POPUPWINDOW, Some(main));
+        let settings = make(WS_EX_APPWINDOW, WS_OVERLAPPEDWINDOW, None);
+        let framed = |s: &State, h: HWND| s.framed(h.0 as WindowId);
+        assert_eq!((framed(&s, settings), framed(&s, main)), (Some(settings), None));
+        s.desks.displays(0, &["a".into()]);
+        s.desks.sync(0, &[Seen { id: main.0 as WindowId, pid: std::process::id(), ..Seen::default() }], |_, _| true);
+        assert_eq!([main, dialog, no_popup, menu].map(|h| framed(&s, h)), [Some(main), Some(dialog), Some(no_popup), Some(main)]);
+        for h in [settings, main] {
+            // SAFETY: Made above on this thread. The windows it owns go with it.
+            unsafe { windows::Win32::UI::WindowsAndMessaging::DestroyWindow(h) }.unwrap();
+        }
         fs::remove_dir_all(dir).unwrap();
     }
 
@@ -1477,7 +1590,7 @@ mod tests {
         (all, thread, ui)
     }
 
-    /// Opens its own windows, which cannot be seen. No other window is touched, and the keyboard stays where it is.
+    /// Opens its own windows, which cannot be seen. No other window is touched. One of them takes the keyboard for a moment.
     #[test]
     #[ignore = "real desktop"]
     fn tiles_real_windows() {
@@ -1590,11 +1703,10 @@ mod tests {
             scale: s.screens[0].info.scale,
         };
         assert!(s.outline.try_out(around, color), "right in front of the window");
-        // Smaller than the window can be: asked a few times, then left alone.
+        // Not smaller than the window can be, so none covers another.
         step(&mut s, all[2], Tile::Resize(Axis::Column, -900));
         pump(&mut s, 2_000);
-        println!("too small: tries {:?}", s.told.get(&all[2]).map(|t| t.tries));
-        assert!(s.told.get(&all[2]).is_some_and(|t| t.tries == TRIES));
+        check(&mut s, "as small as it gets");
 
         s.active = None;
         s.show_all();
@@ -1730,6 +1842,69 @@ mod tests {
         ui.join().unwrap();
         fs::remove_dir_all(dir).unwrap();
         assert!(wrong.is_empty(), "{wrong:?}");
+    }
+
+    /// Needs a second display. Opens its own windows, which cannot be seen. No other window is moved.
+    #[test]
+    #[ignore = "real desktop"]
+    fn a_window_in_hand_is_left_alone_on_every_display() {
+        let dir = std::env::temp_dir().join(format!("pilune-hand-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        screens::ensure_dpi_aware();
+        let (all, thread, ui) = frames(2);
+        let _hooks = Hooks::install();
+        let options = Options { rules: Some(Rules::default()), primary_only: true, ..Options::default() };
+        let mut s = State::new(journal_path(&dir), options, Box::new(|e| println!("log: {e}")), Box::new(|_| {}));
+        s.only.clone_from(&all);
+        s.fates = all.iter().map(|&id| ((id, std::process::id()), Fate::default())).collect();
+        s.active = Active::hold(w!("Local\\Pilune.Workspaces.Test"));
+        s.sync();
+        pump(&mut s, 600);
+        assert!(s.desks.is_tiled(all[0]) && s.screens.len() > 1);
+        let h = hwnd(all[0]);
+        let mut wrong = vec![];
+        // The mouse puts it there and nothing else moves it.
+        let mut carry = |s: &mut State, display: usize, what: &str| {
+            let work = s.screens[display].work;
+            for step in 0..5 {
+                let to = Rect { x: work.x + 100 + 20 * step, y: work.y + 80, w: 500, h: 400 };
+                // Its borders change with the scale of the display, so the first time over it only comes close.
+                for _ in 0..2 {
+                    arrange::set(h, arrange::fit(h, to).unwrap());
+                    pump(s, 60);
+                }
+                // Not through the timer, which sees that no mouse holds it.
+                s.sync();
+                pump(s, 60);
+                if !arrange::visible(h).is_some_and(|r| near(r, to)) {
+                    wrong.push(format!("{what} {step}: {:?}, not {to:?}", arrange::visible(h)));
+                }
+            }
+        };
+        s.grab(all[0]);
+        assert!(s.drag.is_some());
+        carry(&mut s, 0, "out of its tile");
+        carry(&mut s, 1, "over the other display");
+        carry(&mut s, 0, "back in one go");
+        carry(&mut s, 1, "over it again");
+        s.let_go();
+        pump(&mut s, 1200);
+        assert!(!s.desks.holds(all[0]), "it went to the other display");
+        s.grab(all[0]);
+        assert!(s.drag.is_some());
+        carry(&mut s, 0, "in from the other display");
+        s.let_go();
+        pump(&mut s, 1200);
+        let (tiled, place) = (s.desks.is_tiled(all[0]), s.desks.places().into_iter().find(|p| p.0 == all[0]));
+        let there = matches!(place, Some((_, Place::At(r))) if arrange::visible(h).is_some_and(|now| near(now, r)));
+        println!("tiled {tiled}, in its place {there}");
+        s.active = None;
+        s.show_all();
+        // SAFETY: Ends the loop of the windows.
+        unsafe { PostThreadMessageW(thread, WM_WAKE, WPARAM(0), LPARAM(0)) }.unwrap();
+        ui.join().unwrap();
+        fs::remove_dir_all(dir).unwrap();
+        assert!(wrong.is_empty() && tiled && there, "{wrong:#?}");
     }
 
     /// Needs a real Windows 11 desktop. Opens and closes its own Character Map and Calculator, no other window is touched.
