@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- AI usage on the bar and card can include Cursor and Command Code when you are signed in on this PC and have a paid plan; providers without usable limits are omitted.
+- The digits of the PC cluster no longer overlap when a value crosses 10%.
 
 ## 0.1.3 (2026-12-28)
 

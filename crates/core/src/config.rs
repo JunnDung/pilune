@@ -345,7 +345,8 @@ impl MotionSpeed {
     }
 }
 
-/// Số nào hiện trên cụm Máy tính: `cpu`, `gpu`, `ram`. Thẻ của cụm luôn có đủ cả ba.
+/// Số nào hiện trên cụm Máy tính: `cpu`, `gpu`, `ram`, `disk` (phần trăm bận của ổ cố định bận nhất).
+/// Thẻ của cụm luôn có cpu, gpu và ram.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MachineBar {
@@ -1423,7 +1424,8 @@ motion = \"bouncy\"
 motion_speed = \"normal\"
 
 [machine]
-# Numbers on the Computer cluster: \"cpu\", \"gpu\", \"ram\". Its card always shows all of them.
+# Numbers on the Computer cluster: \"cpu\", \"gpu\", \"ram\", \"disk\" (busy % of the busiest fixed disk).
+# Its card always shows cpu, gpu and ram.
 show = [\"cpu\"]
 
 [quota]

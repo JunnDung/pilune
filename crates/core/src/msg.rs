@@ -631,6 +631,20 @@ pub enum Action {
     NoticeClose(u32),
     NoticesRead,
     NoticesClear,
+    /// Vào chế độ chọn trên trang Thông báo (không chọn dòng nào).
+    NoticePickStart,
+    /// Giữ một dòng: vào chế độ chọn và chọn dòng đó.
+    NoticeHold(u32),
+    /// Bật/tắt chọn một dòng trong chế độ chọn.
+    NoticePick(u32),
+    /// Chọn tất cả hoặc bỏ chọn hết.
+    NoticePickAll,
+    /// Đóng các dòng đang chọn.
+    NoticesPickedClose,
+    /// Đánh dấu đã đọc các dòng đang chọn.
+    NoticesPickedRead,
+    /// Thoát chế độ chọn.
+    NoticePickEnd,
     FocusTodo(u32),
     FocusAnswer(bool),
     FocusBreaks,

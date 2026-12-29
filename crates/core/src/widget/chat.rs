@@ -136,6 +136,19 @@ fn has_word(haystack: &str, word: &str) -> bool {
     haystack.split(|c: char| !c.is_alphanumeric()).any(|tok| tok == word)
 }
 
+/// Thông báo thuộc các app nhắn tin đang hiện trên thẻ Tin nhắn.
+pub fn chat_notices<'a>(app: &'a App) -> impl Iterator<Item = &'a Notice> + 'a {
+    app.notices.iter().filter(|n| classify(n).is_some())
+}
+
+pub fn chat_notice_ids(app: &App) -> std::collections::HashSet<u32> {
+    chat_notices(app).map(|n| n.id).collect()
+}
+
+pub fn chat_unread_count(app: &App) -> usize {
+    chat_notices(app).filter(|n| app.is_unread(n)).count()
+}
+
 pub fn face(app: &App, id: &str) -> Option<Face> {
     if id != "messages" {
         return None;
@@ -159,11 +172,15 @@ fn chat_face(app: &App) -> Face {
     // Tin mới nhất đứng trước; giữ thứ tự ban đầu nếu cùng giây.
     matched.sort_by_key(|a| std::cmp::Reverse(a.1.at));
 
-    let total = matched.len();
+    let unread = matched.iter().filter(|(_, n)| app.is_unread(n)).count();
     let newest_icon = matched[0].1.icon.clone();
-    let chip = match newest_icon {
-        Some(pic) => vec![Bit::Glyph(Glyph::Pic(pic)), Bit::Number(total.to_string())],
-        None => vec![Bit::Number(total.to_string()), Bit::Text("tin".into(), Tone::Muted)],
+    let chip = if unread == 0 {
+        vec![Bit::Text(crate::t!("Không có tin mới", "No new messages").into(), Tone::Muted)]
+    } else {
+        match newest_icon {
+            Some(pic) => vec![Bit::Glyph(Glyph::Pic(pic)), Bit::Number(unread.to_string())],
+            None => vec![Bit::Number(unread.to_string()), Bit::Text("tin".into(), Tone::Muted)],
+        }
     };
 
     // Gom theo app theo thứ tự có tin gần nhất.
@@ -186,7 +203,10 @@ fn chat_face(app: &App) -> Face {
                 let title = if title.is_empty() { chat.name() } else { title };
                 let body = n.body.trim();
                 let time = if n.at > 0 { fmt::reset(&app.clock, n.at) } else { String::new() };
-                let mut l = Line::new(title, time).tone(Tone::Muted).action(Action::NoticeClick(n.id));
+                let mut l = Line::new(title, time)
+                    .tone(if app.is_unread(n) { Tone::Plain } else { Tone::Muted })
+                    .action(Action::NoticeClick(n.id));
+                l.dim = !app.is_unread(n);
                 if !body.is_empty() {
                     l = l.under(body);
                 }
@@ -283,9 +303,16 @@ mod tests {
         ];
 
         let f1 = app.face("messages").unwrap();
-        // Trên thanh phải có icon thật của app có tin mới nhất (Zalo) và số tin (3).
+        // Trên thanh phải có icon thật của app có tin mới nhất (Zalo) và số tin chưa đọc (3).
         assert_eq!(f1.chip.first(), Some(&Bit::Glyph(Glyph::Pic(zalo_icon))));
         assert!(f1.chip.iter().any(|b| matches!(b, Bit::Number(n) if n == "3")));
+
+        app.saved.notices_read_ids = vec![2, 3, 4];
+        let f_read = app.face("messages").unwrap();
+        assert!(
+            f_read.chip.iter().any(|b| matches!(b, Bit::Text(s, Tone::Muted) if s == "Không có tin mới")),
+            "all chat messages read -> muted chip"
+        );
 
         // Gom theo app: Zalo (2 tin) đứng trước Telegram (1 tin).
         let sections: Vec<&str> = f1

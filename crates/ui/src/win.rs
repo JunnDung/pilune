@@ -146,8 +146,11 @@ const TIMER_SORT_SCROLL: usize = 6;
 mod paging;
 mod region;
 const TIMER_PAGE: usize = 7;
+/// Nhấn giữ một nút có [`Node::on_hold`].
+const TIMER_HOLD: usize = 8;
 const FIRST_FRAME_WAIT: Duration = Duration::from_millis(2);
 const TIMER_TRIM: usize = 10;
+const HOLD_DELAY_MS: u32 = 500;
 
 const TRIM_DELAY_MS: u32 = 15_000;
 const TIP_DELAY_MS: u32 = 400;
@@ -2957,6 +2960,9 @@ struct ActivePress<A> {
     /// Vùng nút và hành động lúc bắt đầu nhấn: hàng đổi chỗ giữa lúc nhấn và lúc thả vẫn mở đúng nút đã nhấn.
     down_rect: RectF,
     click: Option<A>,
+    hold: Option<A>,
+    hold_at: (f32, f32),
+    hold_fired: bool,
     frame_press: bool,
     press_scale: f32,
     drag: Option<u64>,
@@ -3141,6 +3147,7 @@ impl<A: Clone + PartialEq + 'static> Drop for Win<A> {
                 let _ = KillTimer(Some(self.inner.hwnd), TIMER_TIP);
                 let _ = KillTimer(Some(self.inner.hwnd), TIMER_HIDDEN_DISCARD);
                 let _ = KillTimer(Some(self.inner.hwnd), TIMER_SORT_SCROLL);
+                let _ = KillTimer(Some(self.inner.hwnd), TIMER_HOLD);
                 let _ = DestroyWindow(self.inner.hwnd);
             }
         }
@@ -3585,6 +3592,7 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
                 unsafe {
                     let _ = KillTimer(Some(self.inner.hwnd), TIMER_TIP);
                     let _ = KillTimer(Some(self.inner.hwnd), TIMER_SORT_SCROLL);
+                    let _ = KillTimer(Some(self.inner.hwnd), TIMER_HOLD);
                     let _ = SetTimer(
                         Some(self.inner.hwnd),
                         TIMER_HIDDEN_DISCARD,
@@ -4679,7 +4687,15 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         }
     }
 
+    fn cancel_hold_timer(&self) {
+        // SAFETY: Huỷ hẹn giữ — nhả sớm, rê quá ngưỡng, mất bắt chuột hoặc lăn chuột.
+        unsafe {
+            let _ = KillTimer(Some(self.hwnd), TIMER_HOLD);
+        }
+    }
+
     fn release_active_press(&self, st: &mut WinState<A>) {
+        self.cancel_hold_timer();
         self.stop_sort_scroll(st);
         if let Some(p) = st.active_press.take() {
             let reduced = self.ui.is_reduced_motion();
@@ -4724,6 +4740,15 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         st.pointer = (lx, ly);
         let scale = st.scale;
         let reduced = self.ui.is_reduced_motion();
+
+        if let Some(ap) = st.active_press.as_mut()
+            && ap.hold.is_some()
+            && !ap.hold_fired
+            && (lx - ap.hold_at.0).hypot(ly - ap.hold_at.1) >= CARRY_THRESHOLD_PX
+        {
+            ap.hold = None;
+            self.cancel_hold_timer();
+        }
 
         if st.grip_drag.is_some() {
             self.drag_scroll(&mut st, ly);
@@ -5014,6 +5039,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             }
 
             let (lx, ly) = self.client_to_logical(&st, cx, cy);
+            st.pointer = (lx, ly);
             if let Some(f) = self.find_frame_at(&st, lx, ly)
                 && let Some((key, grab)) = hit::grip_at(&f.hit, &st.scrolls, lx, ly)
             {
@@ -5129,17 +5155,27 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     out.push(Input::Do(drag.value(lx - target.rect.x, ly - target.rect.y, target.rect.w, target.rect.h)));
                 }
 
+                let hold = target.hold.clone();
                 st.active_press = Some(ActivePress {
                     target: tr,
                     layer_key: target.key,
                     down_rect: target.rect,
                     click: target.gesture(Gesture::Click).cloned(),
+                    hold,
+                    hold_at: (lx, ly),
+                    hold_fired: false,
                     frame_press,
                     press_scale: target.press,
                     drag,
                     carry: target.carry.map(|cid| (cid, (lx, ly), target.rect, false)),
                     sort,
                 });
+                if st.active_press.as_ref().is_some_and(|p| p.hold.is_some()) {
+                    // SAFETY: Hẹn một lần cho lần nhấn này; huỷ khi nhả sớm hoặc hủy giữ.
+                    unsafe {
+                        let _ = SetTimer(Some(self.hwnd), TIMER_HOLD, HOLD_DELAY_MS, None);
+                    }
+                }
             }
         }
 
@@ -5402,6 +5438,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                         None => elsewhere = Some((carry_id, cx + st.hwnd_rect.left, cy + st.hwnd_rect.top)),
                     }
                 } else if p.drag.is_none()
+                    && !p.hold_fired
                     && let Some(click) = p.click
                     && let Some(frame) = st.frames.iter().find(|f| f.id == p.target.frame_id)
                 {
@@ -5472,6 +5509,10 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         // WM_MOUSEWHEEL truyền toạ độ màn hình; quy đổi về `origin`.
         let lx = (cx - st.origin.0) as f32 / st.scale;
         let ly = (cy - st.origin.1) as f32 / st.scale;
+
+        if st.active_press.as_mut().is_some_and(|p| p.hold.take().is_some()) {
+            self.cancel_hold_timer();
+        }
 
         let wheel_hit = st.frames.iter().rev().find_map(|f| {
             if !hit::rect_contains(f.frame.rect, lx, ly) {
@@ -6225,6 +6266,31 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     TIMER_PAGE => self.emit(self.tick_page(Instant::now())),
                     TIMER_SORT_SCROLL => {
                         let out = self.tick_sort_scroll();
+                        self.emit(out);
+                    }
+                    TIMER_HOLD => {
+                        // SAFETY: Mỗi lần nhấn chỉ hẹn một lần.
+                        unsafe {
+                            let _ = KillTimer(Some(hwnd), TIMER_HOLD);
+                        }
+                        let mut out = Vec::new();
+                        let mut st = self.state.borrow_mut();
+                        let fire = st.active_press.as_ref().and_then(|ap| {
+                            if ap.hold_fired {
+                                return None;
+                            }
+                            let hold = ap.hold.clone()?;
+                            self.get_target(&st, ap.target)?;
+                            if (st.pointer.0 - ap.hold_at.0).hypot(st.pointer.1 - ap.hold_at.1) >= CARRY_THRESHOLD_PX {
+                                return None;
+                            }
+                            Some(hold)
+                        });
+                        if let (Some(ap), Some(hold)) = (st.active_press.as_mut(), fire) {
+                            ap.hold_fired = true;
+                            out.push(Input::Do(hold));
+                        }
+                        drop(st);
                         self.emit(out);
                     }
                     TIMER_SETTLE => {
@@ -7135,6 +7201,82 @@ mod tests {
             vec![Input::Do(Act::Drop(7, 99))]
         );
         assert!(win.inner.state.borrow().ghost.is_none());
+    }
+
+    #[test]
+    fn hold_fires_once_and_suppresses_click() {
+        #[derive(Clone, Debug, PartialEq)]
+        enum Act {
+            Click,
+            Held,
+        }
+        let ui = Ui::new().unwrap();
+        let win: Win<Act> = Win::new(&ui, false, |_| {}).unwrap();
+        win.origin(0, 0, 1.0);
+        win.set(vec![Frame {
+            id: Key::of("f"),
+            rect: RectF { x: 0.0, y: 0.0, w: 80.0, h: 40.0 },
+            radius: [10.0; 4],
+            fill: Fill::Color(BLACK),
+            shadow: Shadow::None,
+            opacity: 1.0,
+            from: None,
+            into: None,
+            content: Node::new(Kind::Space)
+                .size(80.0, 40.0)
+                .button("tap", Act::Click)
+                .on_hold(Act::Held),
+            enter: None,
+            leave: None,
+        }]);
+
+        let _ = win.inner.handle_lbutton_down(40, 20);
+        win.inner.on_msg(win.hwnd(), WM_TIMER, WPARAM(TIMER_HOLD), LPARAM(0));
+        assert_eq!(win.inner.handle_lbutton_up(40, 20), Vec::<Input<Act>>::new());
+
+        let _ = win.inner.handle_lbutton_down(40, 20);
+        assert_eq!(win.inner.handle_lbutton_up(40, 20), [Input::Do(Act::Click)]);
+
+        let _ = win.inner.handle_lbutton_down(40, 20);
+        let _ = win.inner.handle_mouse_move(48, 20);
+        win.inner.on_msg(win.hwnd(), WM_TIMER, WPARAM(TIMER_HOLD), LPARAM(0));
+        assert_eq!(win.inner.handle_lbutton_up(48, 20), [Input::Do(Act::Click)]);
+    }
+
+    #[test]
+    fn hold_after_rebuild_does_not_click() {
+        #[derive(Clone, Debug, PartialEq)]
+        enum Act {
+            Click,
+            Held,
+        }
+        let ui = Ui::new().unwrap();
+        let win: Win<Act> = Win::new(&ui, false, |_| {}).unwrap();
+        win.origin(0, 0, 1.0);
+        let row = |hold_id: u64| {
+            Frame {
+                id: Key::of("f"),
+                rect: RectF { x: 0.0, y: 0.0, w: 80.0, h: 40.0 },
+                radius: [10.0; 4],
+                fill: Fill::Color(BLACK),
+                shadow: Shadow::None,
+                opacity: 1.0,
+                from: None,
+                into: None,
+                content: Node::new(Kind::Space)
+                    .size(80.0, 40.0)
+                    .button("tap", Act::Click)
+                    .on_hold(Act::Held)
+                    .key(Key::at("row", hold_id), Motion::Slide),
+                enter: None,
+                leave: None,
+            }
+        };
+        win.set(vec![row(1)]);
+        let _ = win.inner.handle_lbutton_down(40, 20);
+        win.inner.on_msg(win.hwnd(), WM_TIMER, WPARAM(TIMER_HOLD), LPARAM(0));
+        win.set(vec![row(2)]);
+        assert_eq!(win.inner.handle_lbutton_up(40, 20), Vec::<Input<Act>>::new());
     }
 
     #[derive(Clone, Copy, Debug, PartialEq)]
