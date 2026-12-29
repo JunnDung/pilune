@@ -108,7 +108,11 @@ fn round(cx: &Cx, key: Key, image: &'static str, on: bool) -> Node<Action> {
 }
 
 fn round_button(cx: &Cx, name: &str, image: &'static str, on: bool, action: Action) -> Node<Action> {
-    round(cx, Key::at("control-round", name), image, on).button(name, action)
+    round(cx, Key::at("control-round", name), image, on)
+        .radius(17.0)
+        .hover(HOVER)
+        .key(Key::at("control-press", name), Motion::Slide)
+        .button(name, action)
 }
 
 fn switch(cx: &Cx, name: &str, on: bool, action: Action) -> Node<Action> {
@@ -256,12 +260,13 @@ fn radio(cx: &Cx, name: &str, sub: &str, image: &'static str, on: bool, set: Act
     if page.is_some() {
         kids.push(icon("f-chevron-right", 13.0).color(MUTED));
     }
-    let label = row(kids).h(Len::Px(34.0)).gap(10.0).grow();
+    // The light of the pointer reaches a little beyond the words, which stay where they are.
+    let label = row(kids).h(Len::Px(34.0)).gap(6.0).pad(6.0, 0.0, 4.0, 0.0).radius(10.0).grow();
     let label = match page {
-        Some(page) => label.button(tf!("Mở {name}", "Open {name}"), go(page)),
+        Some(page) => label.hover(HOVER).button(tf!("Mở {name}", "Open {name}"), go(page)),
         None => label,
     };
-    row([round_button(cx, name, image, on, set), label]).gap(10.0).h(Len::Px(34.0))
+    row([round_button(cx, name, image, on, set), label]).gap(4.0).h(Len::Px(34.0))
 }
 
 fn top(cx: &Cx) -> Node<Action> {
@@ -324,11 +329,14 @@ fn top(cx: &Cx) -> Node<Action> {
     let label = col([tight(t!("Giữ máy thức", "Stay awake")), ellipsis(sub, 12.0, 500).color(MUTED)])
         .justify(Align::Center)
         .h(Len::Px(34.0))
+        .pad(6.0, 0.0, 4.0, 0.0)
+        .radius(10.0)
+        .hover(HOVER)
         .grow()
         .button(t!("Chọn cách giữ máy thức", "Choose how to stay awake"), go(ControlPage::Awake));
     let keep = row([round_button(cx, t!("Giữ máy thức", "Stay awake"), "f-drink-coffee", on, Action::Awake(next)), label])
         .size(HALF, 69.0)
-        .gap(10.0)
+        .gap(4.0)
         .pad(12.0, 0.0, 12.0, 0.0)
         .bg(TILE)
         .radius(18.0);
@@ -345,6 +353,7 @@ fn top(cx: &Cx) -> Node<Action> {
         .bg(TILE)
         .hover(HOVER)
         .radius(18.0)
+        .key(Key::at("control-square", name), Motion::Slide)
         .button(name, Action::Set(set(!is_on)))
     };
     let pair = row([
@@ -569,7 +578,13 @@ fn segments(key: &str, w: f32, h: f32, picked: usize, all: Vec<(Option<&'static 
             Some(image) => icon(image, 18.0),
             None => text(&name, 13.0, 600),
         };
-        row([inside.color(color)]).center().size(cell, h).radius(10.0).button(name, action)
+        row([inside.color(color)])
+            .center()
+            .size(cell, h)
+            .radius(10.0)
+            .hover(HOVER)
+            .key(Key::at(key, i), Motion::Slide)
+            .button(name, action)
     });
     let at = |i: usize, size: f32| 2.0 + i as f32 * (size + 2.0);
     let buttons = buttons.collect::<Vec<_>>();
@@ -603,6 +618,7 @@ fn actions(cx: &Cx) -> Node<Action> {
         .pad(0.0, 5.0, 0.0, 5.0)
         .radius(12.0)
         .hover(TILE)
+        .key(Key::at("control-action", image), Motion::Slide)
         .button(name, Action::Sys(what))
     });
     row(Vec::from(cells)).pad(0.0, 4.0, 0.0, 2.0)

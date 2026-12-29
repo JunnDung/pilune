@@ -2366,16 +2366,29 @@ fn find_node_by_rect_rec<'a, A>(
 
 // ---- Lớp phụ (rê chuột, vòng chọn phím, tooltip, bóng kéo thả, ô gõ IME) ----
 
+/// The light under the pointer. Two plates take turns, so that going to the next button fades one out while the other
+/// fades in, instead of one that leaps.
 struct HoverOverlay {
     root: ContainerVisual,
-    visual: ShapeVisual,
-    geom: CompositionRoundedRectangleGeometry,
+    plates: [HoverPlate; 2],
+    /// The plate that is lit, or was last.
+    at: usize,
     visible: bool,
     /// Chỗ, vùng cắt, góc bo, màu và tỉ lệ đang vẽ.
     drawn: Option<(RectF, Option<RectF>, f32, Color, f32)>,
 }
 
-impl HoverOverlay {
+const HOVER_IN_MS: u64 = 110;
+/// Longer than coming in: the light leaves a short trail behind a moving pointer.
+const HOVER_OUT_MS: u64 = 220;
+
+struct HoverPlate {
+    root: ContainerVisual,
+    visual: ShapeVisual,
+    geom: CompositionRoundedRectangleGeometry,
+}
+
+impl HoverPlate {
     fn new(comp: &Compositor, parent: &ContainerVisual) -> windows::core::Result<Self> {
         let root = comp.CreateContainerVisual()?;
         root.SetOpacity(0.0)?;
@@ -2386,31 +2399,18 @@ impl HoverOverlay {
         visual.Shapes()?.Append(&sprite)?;
         root.Children()?.InsertAtTop(&visual)?;
         parent.Children()?.InsertAtTop(&root)?;
-        Ok(Self {
-            root,
-            visual,
-            geom,
-            visible: false,
-            drawn: None,
-        })
+        Ok(Self { root, visual, geom })
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn show(
-        &mut self,
-        comp: &Compositor,
-        rect: RectF,
-        clip: Option<RectF>,
-        radius: f32,
-        color: Color,
-        scale: f32,
-        reduced: bool,
-    ) {
-        let now = Some((rect, clip, radius, color, scale));
-        if self.visible && self.drawn == now {
-            return;
+    fn fade(&self, comp: &Compositor, from: Option<f32>, to: f32, ms: u64, reduced: bool) {
+        if reduced {
+            let _ = jump_to(comp, &self.root, h!("Opacity"), to);
+        } else if let Ok(v) = self.root.cast::<Visual>() {
+            start_scalar_fade(comp, &v, h!("Opacity"), from, to, ms, 0);
         }
-        self.drawn = now;
+    }
+
+    fn place(&self, comp: &Compositor, rect: RectF, clip: Option<RectF>, radius: f32, color: Color, scale: f32) {
         let x = (rect.x * scale).round();
         let y = (rect.y * scale).round();
         let w = (rect.w * scale).round().max(1.0);
@@ -2448,13 +2448,52 @@ impl HoverOverlay {
         {
             let _ = ss.SetFillBrush(&brush);
         }
-        if !self.visible {
-            self.visible = true;
-            if reduced {
-                let _ = jump_to(comp, &self.root, h!("Opacity"), 1.0);
-            } else if let Ok(v) = self.root.cast::<Visual>() {
-                start_scalar_fade(comp, &v, h!("Opacity"), None, 1.0, 120, 0);
-            }
+    }
+
+    fn close(self) {
+        let _ = self.geom.Close();
+        let _ = self.visual.Close();
+        let _ = self.root.Close();
+    }
+}
+
+impl HoverOverlay {
+    fn new(comp: &Compositor, parent: &ContainerVisual) -> windows::core::Result<Self> {
+        let root = comp.CreateContainerVisual()?;
+        let plates = [HoverPlate::new(comp, &root)?, HoverPlate::new(comp, &root)?];
+        parent.Children()?.InsertAtTop(&root)?;
+        Ok(Self { root, plates, at: 0, visible: false, drawn: None })
+    }
+
+    /// `next`: the pointer has gone to another button. Otherwise the light stays with the one it is on.
+    #[allow(clippy::too_many_arguments)]
+    fn show(
+        &mut self,
+        comp: &Compositor,
+        rect: RectF,
+        clip: Option<RectF>,
+        radius: f32,
+        color: Color,
+        scale: f32,
+        reduced: bool,
+        next: bool,
+    ) {
+        let now = Some((rect, clip, radius, color, scale));
+        if self.visible && self.drawn == now {
+            return;
+        }
+        self.drawn = now;
+        // Also after a gap between two buttons: the light that is still going out must not leap to the new place.
+        let fresh = next || !self.visible;
+        if fresh {
+            self.plates[self.at].fade(comp, None, 0.0, HOVER_OUT_MS, reduced);
+            self.at = 1 - self.at;
+        }
+        self.visible = true;
+        let plate = &self.plates[self.at];
+        plate.place(comp, rect, clip, radius, color, scale);
+        if fresh {
+            plate.fade(comp, Some(0.0), 1.0, HOVER_IN_MS, reduced);
         }
     }
 
@@ -2463,19 +2502,14 @@ impl HoverOverlay {
             return;
         }
         self.visible = false;
-        if reduced {
-            let _ = jump_to(comp, &self.root, h!("Opacity"), 0.0);
-        } else if let Ok(v) = self.root.cast::<Visual>() {
-            start_scalar_fade(comp, &v, h!("Opacity"), None, 0.0, 120, 0);
-        }
+        self.plates[self.at].fade(comp, None, 0.0, HOVER_OUT_MS, reduced);
     }
 
     fn close(self, parent: &ContainerVisual) {
         if let Ok(kids) = parent.Children() {
             let _ = kids.Remove(&self.root);
         }
-        let _ = self.geom.Close();
-        let _ = self.visual.Close();
+        self.plates.into_iter().for_each(HoverPlate::close);
         let _ = self.root.Close();
     }
 }
@@ -3961,7 +3995,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         let (comp, reduced, scale) = (self.ui.compositor(), self.ui.is_reduced_motion(), st.scale);
         let Some(ho) = &mut st.hover_overlay else { return };
         match lit {
-            Some((rect, clip, radius, color)) => ho.show(comp, rect, clip, radius, color, scale, reduced),
+            Some((rect, clip, radius, color)) => ho.show(comp, rect, clip, radius, color, scale, reduced, false),
             None => ho.hide(comp, reduced),
         }
     }
@@ -4947,6 +4981,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                             hc,
                             scale,
                             reduced || t.instant_tip,
+                            true,
                         );
                     }
                 } else if let Some(ho) = &mut st.hover_overlay {
@@ -8925,6 +8960,12 @@ mod tests {
             let overlay = st.hover_overlay.as_ref().unwrap();
             assert!(overlay.visible);
             assert_eq!(overlay.drawn.unwrap().0.y, offset as f32);
+            // The other plate stays where it was and fades out there.
+            let y = |plate: &HoverPlate| plate.visual.Offset().unwrap().Y;
+            assert_eq!(y(&overlay.plates[overlay.at]), offset as f32);
+            if offset != 0 {
+                assert_eq!(y(&overlay.plates[1 - overlay.at]), 0.0);
+            }
         }
     }
 
@@ -8952,8 +8993,11 @@ mod tests {
         };
         let _ = win.inner.handle_mouse_move(x, y);
         assert_eq!(glow(), Some(28.0));
+        let plate = || win.inner.state.borrow().hover_overlay.as_ref().unwrap().at;
+        let lit = plate();
         show(52.0, true);
         assert_eq!(glow(), Some(52.0));
+        assert_eq!(plate(), lit, "the same button does not fade");
         show(52.0, false);
         assert_eq!(glow(), None);
     }

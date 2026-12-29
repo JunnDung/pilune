@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The light under the pointer fades from one button to the next, and every button of Control Center lights up and gives way when pressed.
+
 ## 0.1.4 (2026-12-29)
 
 - Pilune now hides the Windows taskbar on every display even when another app holds the screen edge, and retries after a slow login or update.
