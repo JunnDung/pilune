@@ -136,7 +136,7 @@ fn verses(cx: &Cx, lyr: &Lyrics, pos: u64, id: u64, w: f32, h: f32) -> Node<Acti
             } else { 0. };
             let delay = a.saturating_sub(pos) as u32;
             let duration = if current && moving { b.saturating_sub(pos.max(a)) as u32 } else { 0 };
-            space().size(8., 8.).radius(4.).bg(WHITE).opacity(0.28 + 0.72 * progress)
+            space().size(8., 8.).radius(4.).bg(WHITE).color(WHITE).opacity(0.28 + 0.72 * progress)
                 .key(Key::at("lyric-dot", key.0.wrapping_add(i)), Motion::Interlude { delay, duration })
         }).collect::<Vec<_>>()).h(Len::Px(46.)).gap(7.).pad(20., 0., 0., 0.)
     };

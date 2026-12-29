@@ -1,6 +1,7 @@
 //! Dựng bốn cụm trên thanh (máy tính, hạn mức AI, ứng dụng, trạng thái) và tính chỗ cho từng cụm.
 
 use pilune_core::{t, tf};
+use pilune_core::config::Edge;
 use std::sync::{Arc, OnceLock};
 
 use pilune_core::app::{BarItem, Pill};
@@ -128,19 +129,43 @@ fn wheel(id: Option<String>, steps: i32) -> Action {
 
 /// Dựng cây giao diện của một cụm trên thanh. Cầm vào đâu cũng kéo được cả cụm; riêng hình nền đứng yên ở góc trái.
 pub fn cluster(cx: &Cx, c: Cluster) -> Node<Action> {
-    let n = body(cx, c).wheel(bar_wheel);
+    let mut n = body(cx, c).wheel(bar_wheel);
+    // Dock magnification already follows the pointer and scales the icon on press.
+    if c != Cluster::Apps || cx.pointer.is_none() || cx.app.config.dock.labels {
+        super::button_feedback(&mut n, None);
+    }
     match c {
-        Cluster::Walls => n.on(Gesture::Right, Action::Open(Place::Menu(Menu::Cluster(c.id())))),
-        _ => movable(n, c.id()).on(Gesture::Right, Action::Open(Place::Menu(Menu::Cluster(c.id())))),
+        Cluster::Walls if !cx.edge.vertical() => n.on(Gesture::Right, Action::Open(Place::Menu(Menu::Cluster(c.id())))),
+        _ => movable(cx, n, c.id()).on(Gesture::Right, Action::Open(Place::Menu(Menu::Cluster(c.id())))),
     }
 }
 
-/// Cho kéo `n` như cụm `id` trên thanh.
-pub fn movable(n: Node<Action>, id: WidgetId) -> Node<Action> {
+/// Cho kéo `n` như cụm `id` trên thanh, trừ khi thanh đang khoá.
+pub fn movable(cx: &Cx, n: Node<Action>, id: WidgetId) -> Node<Action> {
+    if cx.app.config.bar.locked {
+        return n;
+    }
     n.sort(settings::code(id), Some(|id, step| Action::Settings(settings::Do::Sort { id, step, bar: true })))
 }
 
 fn body(cx: &Cx, c: Cluster) -> Node<Action> {
+    if cx.edge.vertical() {
+        let inner = match c {
+            Cluster::Machine => cluster_machine(cx),
+            Cluster::Quota => cluster_quota(cx),
+            Cluster::Apps => cluster_apps(cx),
+            Cluster::Status => cluster_status(cx),
+            Cluster::Project => icon("k-code-bracket", 19.).button("Git", Action::Toggle(Place::Card(Card::Project))),
+            Cluster::GitHub => icon("i-github", 20.).button("GitHub", Action::Toggle(Place::Card(Card::GitHub))),
+            Cluster::Walls => library::walls_cluster(cx),
+            Cluster::Widget(id) => widget::cluster(cx, id).unwrap_or_else(|| row([])),
+        };
+        let mut node = col([inner]).align(Align::Center).w(Len::Px(cx.thickness())).pad(0., 8., 0., 8.);
+        if !cx.notch() {
+            node = node.fill(Fill::Fade(vec![(0., cx.theme().top), (1., cx.theme().deep)])).radius(17.);
+        }
+        return node;
+    }
     match c {
         Cluster::Machine => cluster_machine(cx),
         Cluster::Quota => cluster_quota(cx),
@@ -171,6 +196,7 @@ fn fit_apps(cx: &Cx, pad: f32, total: usize, room: f32) -> usize {
 /// Tính số ô app được hiện trên thanh từ chỗ còn lại. Cụm app giữ được 12 ô (và mọi app ghim)
 /// thì mới xét tới cụm khác; thiếu chỗ thì app chưa ghim ngoài 12 ô vào nút "…" trước rồi mới ẩn cụm khác.
 pub fn apps_limit(cx: &Cx, screen_w: f32, pill_w: f32) -> usize {
+    if cx.edge.vertical() { return side_layout(cx).0; }
     app_space(cx, screen_w, pill_w).0
 }
 
@@ -335,10 +361,12 @@ fn bar_pill_w(cx: &Cx) -> f32 {
 ///
 /// `pill_w` là bề rộng đo được của [`super::pill`]. Ở dáng Notch, `pill_w` đã gồm hai vai cong 9 px.
 pub fn bar(cx: &Cx, screen_w: f32, pill_w: f32) -> Vec<(Cluster, RectF)> {
+    if cx.edge.vertical() { return side_layout(cx).1; }
     let cap = cx.apps_cap.unwrap_or_else(|| apps_limit(cx, screen_w, pill_w));
     let cx = &Cx { apps_cap: Some(cap), ..*cx };
     // Cụm nào có mặt là do lúc icon đứng yên quyết định. Xét theo lúc phóng to thì hàng app vừa chạm chuột đã mất chỗ.
     let mut out = still(&Cx { pointer: None, ..*cx }, screen_w, pill_w);
+    align_apps(cx, &mut out, screen_w, pill_w);
     spread(cx, screen_w, &mut out, cx.pointer);
     out
 }
@@ -465,6 +493,7 @@ fn still(cx: &Cx, screen_w: f32, pill_w: f32) -> Vec<(Cluster, RectF)> {
 
 /// Pill rộng được tới đâu mà mọi cụm đang hiện vẫn đủ chỗ, kể cả lúc hàng app phóng to.
 pub fn lyric_room(cx: &Cx, screen_w: f32) -> f32 {
+    if cx.edge.vertical() { return LYRIC_MAX_W.min(screen_w - 2. * (cx.thickness() + cx.bar_gap())); }
     if cx.apart() {
         return LYRIC_ALONE_W.min((screen_w * 0.6).floor());
     }
@@ -552,6 +581,7 @@ fn push(cx: &Cx, away: f32, zoom: f32) -> f32 {
 }
 
 fn island(cx: &Cx, content: Node<Action>, pad_x_float: f32, pad_x_notch: f32) -> Node<Action> {
+    if cx.edge.vertical() { return content; }
     let notch = cx.notch();
     if notch {
         content.h(Len::Px(bar_h(cx))).pad(pad_x_notch, 0.0, pad_x_notch, 0.0)
@@ -567,6 +597,14 @@ fn island(cx: &Cx, content: Node<Action>, pad_x_float: f32, pad_x_notch: f32) ->
 }
 
 /// Vạch đang chạy cách đáy cụm. Đáy là mép màn hình thì chừa ra một chút cho vạch khỏi bị nuốt vào viền máy.
+fn indicator(cx: &Cx, ind: Node<Action>, length: f32) -> Node<Action> {
+    if cx.edge.vertical() {
+        let align = if cx.edge == Edge::Left { Align::Start } else { Align::End };
+        return row([ind.size(2.5, length)]).align(Align::Center).justify(align).pad(2., 0., 2., 0.);
+    }
+    row([ind]).justify(Align::Center).align(Align::End).pad(0., 0., 0., indicator_pad(cx))
+}
+
 fn indicator_pad(cx: &Cx) -> f32 {
     match (cx.notch(), cx.below()) {
         (true, false) => 0.0,
@@ -597,12 +635,18 @@ fn cluster_machine(cx: &Cx) -> Node<Action> {
             Part::Disk => (Card::Widget("disks"), t!("Ổ đĩa", "Disk"), "k-database", cx.app.widgets.machine.disk_busy.unwrap_or(0)),
             _ => (Card::Machine(Tab::Cpu), "CPU", "k-cpu", s.cpu),
         };
+        if cx.edge.vertical() {
+            return col([icon(image, 16.), text(format!("{value}%"), 11., 600).color(WHITE)])
+                .align(Align::Center).button(name, Action::Toggle(Place::Card(card)));
+        }
         row([icon(image, 17.0), percent(cx, &format!("bar-{name}"), value)])
             .h(Len::Px(bar_h(cx)))
             .gap(6.0)
             .button(name, Action::Toggle(Place::Card(card)))
     });
-    island(cx, row(items.collect::<Vec<_>>()).gap(12.0), PAD_X, 7.0)
+    let items = items.collect::<Vec<_>>();
+    let items = if cx.edge.vertical() { col(items).align(Align::Center).gap(6.) } else { row(items).gap(12.) };
+    island(cx, items, PAD_X, 7.0)
 }
 
 /// A value below 10 keeps an invisible tens digit, so the units digit stays put when the value crosses 10
@@ -647,12 +691,17 @@ fn cluster_quota(cx: &Cx) -> Node<Action> {
         )
         .key(Key::at("quota-w", idx), Motion::Value);
         let logo = row([tool_logo(q.tool, 12.0)]).size(22.0, 22.0).center();
+        if cx.edge.vertical() {
+            return col([stack([ring, logo]).size(22., 22.), text(format!("{week}%"), 11., 600).color(WHITE)]).align(Align::Center);
+        }
         let number = digits(&format!("quota-d-{idx}"), &format!("{week}%"), 14.5, 600, WHITE);
         row([stack([ring, logo]).size(22.0, 22.0), number])
             .gap(6.0)
             .opacity(if q.state == QuotaState::Stale { 0.55 } else { 1.0 })
     });
-    island(cx, row(items.collect::<Vec<_>>()).gap(12.0), PAD_X, 7.0)
+    let items = items.collect::<Vec<_>>();
+    let items = if cx.edge.vertical() { col(items).align(Align::Center).gap(6.) } else { row(items).gap(12.) };
+    island(cx, items, PAD_X, 7.0)
         .button(t!("Hạn mức AI", "AI usage"), Action::Toggle(Place::Card(Card::Quota)))
 }
 
@@ -752,7 +801,7 @@ fn cluster_apps(cx: &Cx) -> Node<Action> {
     let h = bar_h(cx);
     let (visible, trimmed) = split_items(cx);
     let named = visible.iter().filter(|a| a.running() && !matches!(a, BarItem::Group { .. })).count();
-    let label = if cx.app.config.dock.labels && named > 0 && trimmed.is_empty() {
+    let label = if !cx.edge.vertical() && cx.app.config.dock.labels && named > 0 && trimmed.is_empty() {
         let free = app_space(cx, cx.screen_w(), bar_pill_w(cx)).1;
         let room = cx.preview_width.map_or(free, |width| {
             (width - apps_width(cx, apps_pad(cx), visible.len(), visible.len())).max(0.)
@@ -764,6 +813,12 @@ fn cluster_apps(cx: &Cx) -> Node<Action> {
     let sorting = label > 0. || cx.app.sorting.is_some() || cx.app.app_sorting.is_some();
     // Bề rộng ô thứ `i`, và độ phóng của icon trong ô.
     let size = |i: usize| {
+        if cx.edge.vertical() {
+            let step = side_step(cx);
+            let zoom = cx.pointer.filter(|_| !sorting && cx.app.config.dock.magnify != Magnify::Off)
+                .map(|p| icon_zoom(cx, (i as f32 + 0.5) * step - p, most.min((step.min(cx.thickness() - 6.) - 2.) / cx.app.bar_icon()).max(1.)));
+            return (step, zoom);
+        }
         if sorting {
             return (slot_width(cx), None);
         }
@@ -805,8 +860,7 @@ fn cluster_apps(cx: &Cx) -> Node<Action> {
                 .bg(WARN)
                 .radius(1.25)
                 .key(Key::of("app-more-ind"), Motion::Stretch);
-            let bottom_pad = indicator_pad(cx);
-            more_under.push(row([ind]).justify(Align::Center).align(Align::End).pad(0.0, 0.0, 0.0, bottom_pad));
+            more_under.push(indicator(cx, ind, 15.));
         }
         let more = dock_slot(more_bg, dots, Key::of("app-more"), more_under, h, size(kids.len()), cx)
             .button(message_label(t!("Ứng dụng khác", "More apps"), more_new), Action::Toggle(Place::Card(Card::Windows(String::new()))));
@@ -814,6 +868,7 @@ fn cluster_apps(cx: &Cx) -> Node<Action> {
     }
 
     let pad = apps_pad(cx);
+    if cx.edge.vertical() { return col(kids).align(Align::Center); }
     island(cx, row(kids).align(Align::Start), pad, pad)
 }
 
@@ -828,6 +883,16 @@ fn dock_slot(
     (w, zoom): (f32, Option<f32>),
     cx: &Cx,
 ) -> Node<Action> {
+    if cx.edge.vertical() {
+        let width = cx.thickness();
+        let step = side_step(cx);
+        let mut layers = Vec::new();
+        if let Some(bg) = back { layers.push(bg); }
+        let image = image.size(width, step).center().key(key, Motion::Slide);
+        layers.push(if let Some(z) = zoom { image.zoom(z, step * 0.5) } else { image });
+        layers.extend(under.into_iter().map(|n| n.size(width, step)));
+        return stack(layers).size(width, step).center();
+    }
     let below = cx.below();
     let mut image = image.size(slot_width(cx), h).center().key(key, Motion::Slide);
     if let Some(z) = zoom {
@@ -896,14 +961,13 @@ fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWin
         };
         let mut ind = Node::new(Kind::Space)
             .size(iw, 2.5)
-            .bg(col)
+            .bg(col).color(col)
             .radius(1.25)
             .key(Key::at("app-ind", &slot_id), Motion::Stretch);
         if carried {
             ind = ind.opacity(0.3);
         }
-        let bottom_pad = indicator_pad(cx);
-        under.push(row([ind]).justify(Align::Center).align(Align::End).pad(0.0, 0.0, 0.0, bottom_pad));
+        under.push(indicator(cx, ind, iw));
     }
 
     let slot = dock_slot(back, image, Key::at("app", &slot_id), under, h, size, cx);
@@ -975,8 +1039,7 @@ fn group_slot(cx: &Cx, index: usize, name: &str, apps: &[&AppEntry], h: f32, siz
         if carried {
             ind = ind.opacity(0.3);
         }
-        let bottom_pad = indicator_pad(cx);
-        under.push(row([ind]).justify(Align::Center).align(Align::End).pad(0.0, 0.0, 0.0, bottom_pad));
+        under.push(indicator(cx, ind, iw));
     }
 
     let label = if !name.is_empty() { name.to_string() } else { tf!("Nhóm ({} app)", "Group ({} apps)", apps.len()) };
@@ -1005,15 +1068,18 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
         };
         let node = match id {
             "wifi" | "sound" | "battery_percent" | "battery" => stack([row([]).size(28., 28.), node]).center(),
-            "time" | "date" if !cx.app.config.clock.two_lines => row([node]).h(Len::Px(28.)).center(),
+            "time" | "date" if !cx.edge.vertical() && !cx.app.config.clock.two_lines => row([node]).h(Len::Px(28.)).center(),
             _ => node,
         };
         let node = if node.on.iter().any(|(g, _)| *g == Gesture::Click) {
             node
         } else {
-            node.on(Gesture::Click, Action::StatusClick)
+            let mut node = node.on(Gesture::Click, Action::StatusClick);
+            node.press = 0.96;
+            node
         };
         let node = node.on(Gesture::Right, Action::Open(Place::Menu(Menu::StatusIcon(id))));
+        if cx.edge.vertical() { return node; }
         if inset > 0. { row([node]).pad(-inset, 0., -inset, 0.) } else { node }
     };
 
@@ -1021,7 +1087,10 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
 
     // Phần khay: mũi tên (28 px) và các icon ghim (28×28, gap 2).
     // Khi cả hai cùng hiện, `pins` chồng 2 px mép phải `trb` để khớp `margin-right:-7 + gap:8 + margin-left:-3`.
-    match (has_arrow, has_pins) {
+    if cx.edge.vertical() {
+        if has_arrow { outer_kids.push(part(tray_arrow(cx, 28.), "tray")); }
+        outer_kids.extend(cx.app.tray_pinned.iter().map(tray_pin_cell));
+    } else { match (has_arrow, has_pins) {
         (true, true) => {
             let arrow = part(tray_arrow(cx, h), "tray");
             let pins = row(cx.app.tray_pinned.iter().map(tray_pin_cell).collect::<Vec<_>>())
@@ -1042,7 +1111,7 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
             outer_kids.push(pins);
         }
         (false, false) => {}
-    }
+    } }
 
     // Phần trạng thái hệ thống (bấm mở cài đặt nhanh, tách khỏi mũi tên và icon khay).
     let mut info_kids = Vec::new();
@@ -1086,6 +1155,34 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
             digits("bar-time", &label, size, 600, WHITE)
         }
     };
+    if cx.edge.vertical() {
+        outer_kids.extend(info_kids);
+        let columns = if cx.thickness() >= 56. { 2 } else { 1 };
+        let mut cells = outer_kids.into_iter();
+        let mut rows = Vec::new();
+        while let Some(first) = cells.next() {
+            let mut pair = vec![first];
+            if columns == 2 && let Some(second) = cells.next() { pair.push(second); }
+            rows.push(row(pair).center());
+        }
+        if bar.shows("time") {
+            let clock = cx.app.bar_time();
+            let time = clock.split([':', ' ']).take(2).map(|s| text(s, 17., 600).color(WHITE)).collect::<Vec<_>>();
+            rows.push(part(col(time).align(Align::Center).tip(clock), "time"));
+        }
+        if bar.shows("date") {
+            let c = cx.app.clock;
+            rows.push(part(text(format!("{:02}/{:02}", c.day, c.month), 10., 550).color(color).tip(cx.app.bar_date()), "date"));
+        }
+        if rows.is_empty() { rows.push(icon("f-settings", 17.)); }
+        let room = (cx.screen_h() - 2. * side_step(cx) - 72.).max(28.);
+        let mut status = col(rows).align(Align::Center);
+        if layout(cx.ink, &status, cx.thickness(), f32::INFINITY).rect.h > room {
+            status = status.max_h(room).key(Key::of("status-scroll"), Motion::Slide).scroll();
+        }
+        return status.button(t!("Trạng thái", "Status"), Action::StatusClick)
+            .accept(0, |id, _| Action::TrayDrop { id, pinned: true, before: None });
+    }
     if cfg.two_lines && show_date && bar.shows("time") {
         info_kids.push(col([part(time(12.5), "time"), part(date(11.), "date")]).center());
     } else {
@@ -1134,7 +1231,7 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
 
 /// Chỉ về phía bảng khay sẽ mở ra: thanh ở dưới thì bảng nằm phía trên.
 fn tray_arrow(cx: &Cx, h: f32) -> Node<Action> {
-    row([icon(if cx.below() { "f-chevron-up" } else { "f-chevron-down" }, 14.0).color(MUTED)])
+    row([icon(match cx.edge { Edge::Left => "f-chevron-right", Edge::Right => "f-chevron-left", Edge::Bottom => "f-chevron-up", Edge::Top => "f-chevron-down" }, 14.0).color(MUTED)])
         .size(28.0, h)
         .center()
         .key(ARROW, Motion::Slide)
@@ -1179,14 +1276,14 @@ fn battery_widget(bat: Battery) -> Node<Action> {
     };
     let bar = Node::new(Kind::Space)
         .size(fill_w, 8.0)
-        .bg(fill_col)
+        .bg(fill_col).color(fill_col)
         .radius(2.0)
         .key(Key::of("bat-fill"), Motion::Value);
     let fill_layer = row([bar]).pad(2.7, 3.0, 0.0, 0.0);
 
     // Chiều cao chẵn 14 px để canh vào lưới pixel nguyên trên thanh 34/32 px, tránh mờ viền 1 px.
     // Rộng 31 px (thân 26 + đầu cực + 5 px chừa khoảng cách) để cộng gap 8 = 13 px khớp mockup.
-    stack([pic(battery_shell_pic(), 29.0, 14.0), fill_layer]).size(31.0, 14.0)
+    stack([pic(battery_shell_pic(), 29.0, 14.0).color(WHITE), fill_layer]).size(31.0, 14.0)
 }
 
 fn battery_shell_pic() -> &'static Pic {
@@ -1232,4 +1329,88 @@ fn build_battery_shell() -> Pic {
         }
     }
     Pic(Arc::new(Bitmap { w: W, h: H, px }))
+}
+
+
+fn side_step(cx: &Cx) -> f32 {
+    slot_width(cx).max(32.)
+}
+
+/// Measure the fixed clusters first. Always budget Start and, if needed, More.
+pub(crate) fn side_layout(cx: &Cx) -> (usize, Vec<(Cluster, RectF)>) {
+    let (mut top, mut bottom) = sides(cx);
+    if Cluster::Walls.shows(cx) {
+        for (list, shown) in [(&cx.app.config.bar.left, &mut top), (&cx.app.config.bar.right, &mut bottom)] {
+            if let Some(i) = list.iter().position(|s| s == "wallpaper") {
+                let at = shown.iter().take_while(|c| list[..i].iter().any(|s| s == c.id())).count();
+                shown.insert(at, Cluster::Walls);
+            }
+        }
+    }
+    if !top.contains(&Cluster::Status) && !bottom.contains(&Cluster::Status) && Cluster::Status.shows(cx) {
+        bottom.push(Cluster::Status);
+    }
+    let w = cx.thickness();
+    let x = if cx.edge == Edge::Left { cx.bar_gap() } else { cx.screen_w() - cx.bar_gap() - w };
+    let step = side_step(cx);
+    let total = cx.app.slots_on(cx.monitor).len();
+    let mut entries: Vec<_> = top.into_iter().map(|c| (c, false)).chain(bottom.into_iter().map(|c| (c, true)))
+        .map(|(c, lower)| {
+            let h = if c == Cluster::Apps { 16. + step * if total > 0 { 2. } else { 1. } }
+                else { layout(cx.ink, &cluster(cx, c), w, f32::INFINITY).rect.h };
+            (c, lower, h)
+        }).collect();
+    let room = cx.screen_h() - 28. + CLUSTER_GAP;
+    let used = |items: &[(Cluster, bool, f32)]| items.iter().map(|e| e.2 + CLUSTER_GAP).sum::<f32>();
+    while used(&entries) > room {
+        let Some(i) = entries.iter().rposition(|e| !matches!(e.0, Cluster::Apps | Cluster::Status))
+            .or_else(|| entries.iter().position(|e| e.0 == Cluster::Status)) else { break };
+        entries.remove(i);
+    }
+    let extra = room - used(&entries);
+    let mut cap = 0;
+    if let Some(apps) = entries.iter_mut().find(|e| e.0 == Cluster::Apps) {
+        let slots = ((extra + apps.2 - 16.) / step).floor() as usize;
+        cap = if total < slots { total } else { slots.saturating_sub(2) };
+        apps.2 = 16. + step * (1 + cap + usize::from(cap < total)) as f32;
+    }
+    let mut y = 14.;
+    let mut end = cx.screen_h() - 14. + CLUSTER_GAP;
+    let mut out = Vec::new();
+    for &(c, lower, h) in entries.iter().filter(|e| !e.1).chain(entries.iter().rev().filter(|e| e.1)) {
+        let at = if lower { end -= h + CLUSTER_GAP; end } else { y += h + CLUSTER_GAP; y - h - CLUSTER_GAP };
+        out.push((c, RectF { x, y: at, w, h }));
+    }
+    out.sort_by(|a, b| a.1.y.total_cmp(&b.1.y));
+    align_apps(cx, &mut out, cx.screen_h(), 0.);
+    (cap, out)
+}
+
+/// Keep the configured order. The pill and adjacent clusters bound the free interval.
+fn align_apps(cx: &Cx, places: &mut [(Cluster, RectF)], length: f32, pill: f32) {
+    use pilune_core::config::AppAlignment;
+    let Some(alignment) = cx.app.config.bar.app_alignment else { return };
+    let Some(i) = places.iter().position(|p| p.0 == Cluster::Apps) else { return };
+    let vertical = cx.edge.vertical();
+    let axis = |r: RectF| if vertical { (r.y, r.h) } else { (r.x, r.w) };
+    let (start, size) = axis(places[i].1);
+    let mut lo = 14.;
+    let mut hi = length - 14.;
+    if !cx.apart() {
+        if start < length * 0.5 { hi = (length - pill.ceil()) * 0.5 - 14.; }
+        else { lo = (length + pill.ceil()) * 0.5 + 14.; }
+    }
+    for &(c, r) in places.iter() {
+        if c == Cluster::Apps { continue; }
+        let (pos, span) = axis(r);
+        if pos < start { lo = lo.max(pos + span + CLUSTER_GAP); }
+        else { hi = hi.min(pos - CLUSTER_GAP); }
+    }
+    if hi - lo < size { return; }
+    let at = match alignment {
+        AppAlignment::Start => lo,
+        AppAlignment::Center => (lo + hi - size) * 0.5,
+        AppAlignment::End => hi - size,
+    };
+    if vertical { places[i].1.y = at; } else { places[i].1.x = at; }
 }

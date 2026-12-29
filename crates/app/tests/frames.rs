@@ -425,9 +425,9 @@ fn the_notch_grows_out_of_the_edge_the_bar_is_on() {
     assert_eq!((panel.rect.y + panel.rect.h, panel.radius[2]), (1080.0, 0.0));
     let band = &frames::bar(&Cx::new(&app, 0, &ink), W).0[0];
     assert_eq!((band.rect.y, band.rect.h), (1048.0, 32.0));
-    assert_eq!(frames::reserved(&app.config), [-34.0]);
+    assert_eq!(frames::reserved(&app.config, app.bar_edge(0)), [(Edge::Bottom, 34.0)]);
     app.config.bar.position = Edge::Top;
-    assert_eq!(frames::reserved(&app.config), [34.0]);
+    assert_eq!(frames::reserved(&app.config, app.bar_edge(0)), [(Edge::Top, 34.0)]);
 }
 
 #[test]
@@ -442,7 +442,7 @@ fn an_auto_hiding_bar_leaves_a_thin_strip_and_takes_no_room() {
     for (shape, edge) in [(Shape::Floating, Edge::Top), (Shape::Floating, Edge::Bottom), (Shape::Notch, Edge::Top), (Shape::Notch, Edge::Bottom)] {
         app.config.pill.shape = shape;
         app.config.bar.position = edge;
-        assert!(frames::reserved(&app.config).is_empty());
+        assert!(frames::reserved(&app.config, app.bar_edge(0)).is_empty());
         let touches = |r: RectF| if edge == Edge::Top { r.y == 0.0 } else { r.y + r.h == 1080.0 };
 
         app.bar_up = None;
@@ -1065,4 +1065,96 @@ fn empty_bar_space_yields_to_apps_on_both_edges() {
     }
     drop(stop);
     other.join().unwrap();
+}
+
+
+#[test]
+fn side_bar_popups_reveal_and_slide_point_inwards() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    for edge in [Edge::Left, Edge::Right] {
+        app.config.bar.position = edge;
+        app.config.bar.auto_hide = pilune_core::config::AutoHide::Always;
+        app.bar_up = Some(0);
+        let cx = Cx::new(&app, 0, &ink);
+        let w = cx.screen_w();
+        let (frames, places) = frames::bar(&cx, w);
+        let reveal = frames::tucked_strip(&cx, w);
+        assert_eq!(reveal.rect.w, 2.);
+        assert_eq!(reveal.rect.h, cx.screen_h());
+        assert_eq!(reveal.rect.x, if edge == Edge::Left { 0. } else { w - 2. });
+        assert!(frames.iter().filter_map(|f| f.from).any(|r| r.x + r.w < 0. || r.x > w));
+        let anchor = places.iter().find(|p| p.0 == Cluster::Apps).unwrap().1;
+        for place in [Place::Card(Card::Machine(Tab::Cpu)), Place::Menu(Menu::Windows), Place::Card(Card::Windows(String::new()))] {
+            let r = frames::pop(&cx, &place, w, anchor).unwrap().rect;
+            assert!(r.y >= 0. && r.y + r.h <= cx.screen_h());
+            assert!(if edge == Edge::Left { r.x > anchor.x + anchor.w } else { r.x + r.w < anchor.x });
+        }
+    }
+}
+
+#[test]
+fn side_bar_empty_lists_accept_drops_at_the_middle() {
+    use pilune_core::msg::{Msg, Sorted};
+    use pilune_core::settings::{Do, LEFT_END, RIGHT_END, code};
+    let ink = Ink::new().unwrap();
+    for edge in [Edge::Left, Edge::Right] {
+        let mut app = app(&ink);
+        app.config.bar.position = edge;
+        app.config.bar.left = vec!["machine".into()];
+        app.config.bar.right = vec!["disks".into()];
+        let render = |app: &App| frames::bar(&Cx::new(app, 0, &ink), W).0;
+        app.config.bar.locked = true;
+        assert!(render(&app).iter().all(|f| f.content.sort.is_none()));
+        app.config.bar.locked = false;
+        let step = |app: &mut App, step| {
+            app.on(0, Msg::Do(0, Action::Settings(Do::Sort { id: code("disks"), step, bar: true })));
+        };
+        step(&mut app, Sorted::Start);
+        step(&mut app, Sorted::Near(code("machine"), true));
+        let zone = |app: &App, id| render(app).into_iter().find(|f| f.content.sort.as_ref().is_some_and(|s| s.id == id)).unwrap().rect;
+        assert_eq!(zone(&app, RIGHT_END).y, 540.);
+        step(&mut app, Sorted::Near(RIGHT_END, false));
+        assert_eq!(app.config.bar.right, ["disks"]);
+        step(&mut app, Sorted::Drop);
+        app.config.bar.left.clear();
+        step(&mut app, Sorted::Start);
+        let upper = zone(&app, LEFT_END);
+        assert_eq!(upper.y + upper.h, 540.);
+    }
+}
+
+#[test]
+fn side_bar_short_displays_keep_start_and_overflow_at_all_scales() {
+    use pilune_core::config::AppAlignment;
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    app.config.bar.left = vec!["machine".into(), "music".into()];
+    app.config.bar.right = vec!["apps".into()];
+    app.config.bar.width = 40;
+    for scale in [1., 1.25, 1.5, 2.] {
+        app.monitors[0].scale = scale;
+        app.monitors[0].rect.h = 800;
+        for shape in [Shape::Notch, Shape::Floating] {
+            app.config.pill.shape = shape;
+            for alignment in [AppAlignment::Start, AppAlignment::Center, AppAlignment::End] {
+                app.config.bar.app_alignment = Some(alignment);
+                for edge in [Edge::Left, Edge::Right] {
+                    app.config.bar.position = edge;
+                    let cx = Cx::new(&app, 0, &ink);
+                    let (_, places) = frames::bar(&cx, cx.screen_w());
+                    assert!(places.iter().any(|p| p.0 == Cluster::Apps));
+                    assert!(places.iter().any(|p| p.0 == Cluster::Status));
+                    assert!(places.windows(2).all(|p| p[0].1.y + p[0].1.h <= p[1].1.y + 0.01));
+                    assert!(places.iter().all(|(_, r)| r.y >= 0. && r.y + r.h <= cx.screen_h()));
+                    let cap = pilune::view::apps_limit(&cx, cx.screen_w(), 0.);
+                    let total = app.slots_on(0).len();
+                    let apps = places.iter().find(|p| p.0 == Cluster::Apps).unwrap().1;
+                    assert!(apps.h >= 32. * (cap + 1 + usize::from(cap < total)) as f32);
+                    let pill = frames::pill(&cx, cx.screen_w());
+                    assert!(pill.iter().all(|f| f.rect.x >= 40. && f.rect.x + f.rect.w <= cx.screen_w() - 40.));
+                }
+            }
+        }
+    }
 }

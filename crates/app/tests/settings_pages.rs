@@ -66,7 +66,7 @@ fn original_literal_config_keys_remain_in_the_settings_view() {
         task_manager history
         downloads use_hyperdownload folder
         terminal enabled height font font_size shortcut admin shell
-        bar hidden_screens apps_per_screen desktop_corner wheel other_screens notices_on fullscreen reveal_delay slide auto_hide position
+        bar hidden_screens apps_per_screen desktop_corner locked wheel other_screens notices_on fullscreen reveal_delay slide auto_hide position
         coding_time apps enabled
         screen_time enabled
         weather place

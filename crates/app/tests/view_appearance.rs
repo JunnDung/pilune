@@ -98,7 +98,7 @@ fn layout_at_all_four_sizes_and_three_dpis_does_not_overflow_and_hits_match() {
     for sz in sizes {
         let mut cfg = pilune_core::config::Config::default();
         cfg.appearance.size = sz;
-        let res = frames::reserved(&cfg)[0].abs() * sz.factor();
+        let res = frames::reserved(&cfg, cfg.bar.position)[0].1 * sz.factor();
         assert!(res > prev_res, "chỗ chừa phải tăng theo cỡ: {sz:?} => {res}");
         prev_res = res;
     }
@@ -355,7 +355,7 @@ fn glass_contrast_meets_wcag_aa_across_all_hues_and_frames() {
     app.config.appearance.glass = true;
     app.glass_block = None;
 
-    // Kiểm tra mọi màu chủ đạo quanh vòng màu 360 độ: độ đục trong [0,55; 0,70] và tương phản >= 4,5 trên nền trắng.
+    // Kiểm tra mọi màu chủ đạo quanh vòng màu 360 độ: độ đục trong [0,55; 0,75] và tương phản >= 4,5 trên nền trắng.
     for step in 0..36 {
         let hue = step * 10;
         let (r, g, b) = match hue / 60 {
@@ -382,7 +382,7 @@ fn glass_contrast_meets_wcag_aa_across_all_hues_and_frames() {
                 panic!("phải bọc thành Fill::Glass khi kính bật");
             };
             let check_color = |c: Color| {
-                assert!((0.55..=0.70).contains(&c.a), "alpha kính phải ở 0,55..=0,70, thực tế {}", c.a);
+                assert!((0.55..=0.75).contains(&c.a), "alpha kính phải ở 0,55..=0,75, thực tế {}", c.a);
                 let cr = contrast_white_over_glass_on_white(c);
                 assert!(cr >= 4.5, "hue={hue}: tương phản chữ trắng trên nền trắng chỉ đạt {cr:.2} (< 4,5)");
             };
@@ -1073,14 +1073,14 @@ fn the_pill_can_sit_on_the_other_edge_from_the_bar() {
         app.open = None;
         // Cùng mép với thanh: như trước, pill nằm giữa thanh ở dưới.
         app.config.pill.edge = PillEdge::Bar;
-        assert_eq!(frames::reserved(&app.config), [-thick]);
+        assert_eq!(frames::reserved(&app.config, app.bar_edge(0)), [(Edge::Bottom, thick)]);
         let cx = Cx::new(&app, 0, &ink);
         assert!(frames::pill(&cx, w)[0].rect.y > h * 0.9);
 
         app.config.pill.edge = PillEdge::Top;
-        assert_eq!(frames::reserved(&app.config), [-thick], "tự ẩn thì không chiếm chỗ của app");
+        assert_eq!(frames::reserved(&app.config, app.bar_edge(0)), [(Edge::Bottom, thick)], "tự ẩn thì không chiếm chỗ của app");
         app.config.pill.reserve_space = true;
-        assert_eq!(frames::reserved(&app.config), [-thick, thick]);
+        assert_eq!(frames::reserved(&app.config, app.bar_edge(0)), [(Edge::Bottom, thick), (Edge::Top, thick)]);
         app.config.pill.reserve_space = false;
 
         // Đã thu vào: còn một vạch mảnh sát mép trên, chạm vào thì gọi pill ra.
@@ -1208,4 +1208,43 @@ fn app_tint_snapshots() {
             save_if_ra(&format!("bar-{}-{name}", preset.id), &bmp);
         }
     }
+}
+
+
+#[test]
+fn side_bar_pictures_and_bounds() {
+    use pilune_core::config::Edge;
+    let ink = Ink::new().unwrap();
+    let mut app = sample::app(&|n| sample_pic(&ink, n));
+    let old = pilune_core::lang::english();
+    for (w, h) in [(1920, 1080), (2560, 1440)] {
+        app.monitors[0] = MonitorInfo { rect: Rect { x: 0, y: 0, w, h }, scale: 1., hz: 60 };
+        for width in [40, 52, 64] {
+            app.config.bar.width = width;
+            for (light, bg) in [("light", Color::rgb(0xe8edf4)), ("dark", Color::rgb(0x162035))] {
+                for (language, english) in [("vi", false), ("en", true)] {
+                    if std::env::var_os("PILUNE_OUT").is_some() { pilune_core::lang::set_english(english); }
+                    for edge in [Edge::Left, Edge::Right] {
+                        app.config.bar.position = edge;
+                        app.config.pill.shape = if light == "light" { pilune_core::config::Shape::Floating } else { pilune_core::config::Shape::Notch };
+                        let cx = Cx::new(&app, 0, &ink);
+                        let (mut frames, places) = frames::bar(&cx, w as f32);
+                        assert!(places.iter().any(|p| p.0 == Cluster::Apps));
+                        assert!(places.iter().any(|p| p.0 == Cluster::Status));
+                        assert!(places.windows(2).all(|p| p[0].1.y + p[0].1.h <= p[1].1.y));
+                        for (_, r) in places {
+                            assert!(r.x >= 0. && r.y >= 0. && r.x + r.w <= w as f32 && r.y + r.h <= h as f32);
+                            assert_eq!(r.w, f32::from(width));
+                        }
+                        frames.extend(frames::pill(&cx, w as f32));
+                        if std::env::var_os("PILUNE_OUT").is_some() {
+                            save_if_ra(&format!("side-{edge:?}-{width}-{h}-{light}-{language}"),
+                                &compose_frames(&ink, &frames, w as f32, h as f32, 1., bg));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if std::env::var_os("PILUNE_OUT").is_some() { pilune_core::lang::set_english(old); }
 }

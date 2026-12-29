@@ -6,7 +6,7 @@ use crate::artwork::{self, ArtworkState};
 use crate::code;
 use crate::coding::Coding;
 use crate::settings::Settings;
-use crate::widget::Widgets;
+use crate::widget::{Widgets, chat};
 use crate::color::{Color, Theme};
 use crate::config::{Config, Edit, OpenBy};
 use crate::control::Control;
@@ -284,6 +284,8 @@ pub struct App {
     pub reduced_motion: bool,
     /// Đang bật chế độ tiết kiệm pin của Windows.
     pub power_saver: bool,
+    /// Windows shows its own bar in light colors.
+    windows_light: bool,
     /// Thứ đang ngăn Windows hiện kính mờ.
     pub glass_block: Option<crate::data::GlassBlock>,
     pub away: bool,
@@ -404,6 +406,7 @@ pub struct App {
     pub bar_up: Option<MonitorId>,
     /// Icon riêng đã nạp theo mã app.
     pub custom_icons: HashMap<String, Pic>,
+    pub browser_profiles: HashMap<String, (String, Pic)>,
     pub large_icons: HashMap<String, Pic>,
     /// Tác vụ trong Jump List của ứng dụng đang mở menu.
     pub menu_tasks: Vec<String>,
@@ -512,6 +515,7 @@ impl App {
             fullscreen: Vec::new(),
             reduced_motion: false,
             power_saver: false,
+            windows_light: false,
             glass_block: None,
             away: false,
             idle: false,
@@ -593,6 +597,7 @@ impl App {
             tucked: false,
             bar_up: None,
             custom_icons: HashMap::new(),
+            browser_profiles: HashMap::new(),
             large_icons: HashMap::new(),
             menu_tasks: Vec::new(),
             menu_hung: Vec::new(),
@@ -745,6 +750,10 @@ impl App {
             }
         }
 
+        // Plain answers may finish out of sight. Changes to files and other systems may not.
+        if self.chat.busy && self.config.chat.can_act() && !matches!(self.open, Some(Open { place: Place::Chat, .. })) {
+            self.chat.act(crate::ask::Do::Stop, &mut fx);
+        }
         self.coding_after(now, &mut fx);
         self.watch_trees(&mut fx);
         self.sweep_after(&mut fx);
@@ -773,10 +782,22 @@ impl App {
     pub fn look(&self) -> crate::look::Look {
         use crate::look::Material;
         let mut look = crate::look::Look::resolve(&self.config, &self.custom_themes);
+        if self.config.appearance.brightness == crate::look::Brightness::System {
+            look.light = self.windows_light;
+        }
         if self.glass_block.is_some() && matches!(look.material, Material::FrostedGlass | Material::LiquidGlass) {
             look.material = Material::Wallpaper;
         }
         look
+    }
+
+    pub fn set_windows_light(&mut self, light: bool) {
+        if self.windows_light != light {
+            self.windows_light = light;
+            if self.config.appearance.brightness == crate::look::Brightness::System {
+                self.tint();
+            }
+        }
     }
 
     pub fn set_glass_block(&mut self, reason: Option<crate::data::GlassBlock>) {
@@ -876,9 +897,8 @@ impl App {
             (self.state.bar_show, self.state.bar_hide) = (None, None);
             return;
         }
-        let apart = self.config.pill_apart();
-        let of_bar = |o: &&Open| !apart || !matches!(o.place, Place::Chat | Place::Panel(_) | Place::Menu(Menu::Pill));
-        let near = self.state.bar_near.or(self.state.pill_hovered.filter(|_| !apart));
+        let of_bar = |o: &&Open| !self.apart_on(o.monitor) || !matches!(o.place, Place::Chat | Place::Panel(_) | Place::Menu(Menu::Pill));
+        let near = self.state.bar_near.or(self.state.pill_hovered.filter(|&i| !self.apart_on(i)));
         let held = (self.open.as_ref().filter(of_bar).map(|o| o.monitor))
             .or(self.sorting.as_ref().and_then(|s| s.bar))
             .or(self.app_sorting.as_ref().map(|s| s.monitor))
@@ -918,10 +938,18 @@ impl App {
             AutoHide::Maximized => self.state.bar_windows.iter().any(|&(id, max, _)| id == mon && max),
             AutoHide::Touching => self.monitors.get(mon).is_some_and(|m| {
                 let screen = m.rect;
-                let h = (self.config.bar_height_reserved() * m.scale).round() as i32;
-                let y = if self.config.bar_below() { screen.y + screen.h - h } else { screen.y };
+                use crate::config::Edge;
+                let edge = self.bar_edge(mon);
+                let px = (self.config.reserved_at(edge) * m.scale).round() as i32;
+                let mut band = screen;
+                match edge {
+                    Edge::Top => band.h = px,
+                    Edge::Bottom => { band.y += band.h - px; band.h = px; }
+                    Edge::Left => band.w = px,
+                    Edge::Right => { band.x += band.w - px; band.w = px; }
+                }
                 self.state.bar_windows.iter().any(|&(_, _, r)| {
-                    r.x < screen.x + screen.w && r.x + r.w > screen.x && r.y < y + h && r.y + r.h > y
+                    r.x < band.x + band.w && r.x + r.w > band.x && r.y < band.y + band.h && r.y + r.h > band.y
                 })
             }),
         }
@@ -929,15 +957,19 @@ impl App {
 
     /// Pill đang thu lại còn một vạch trên màn hình này. Nằm giữa thanh thì thanh hiện là nó hiện theo.
     pub fn pill_tucked(&self, mon: MonitorId) -> bool {
-        self.state.hidden_pill == Some(mon)
-            || (self.state.hidden_once == Some(mon) && !self.config.pill_apart() && self.bar_tucked(mon))
-            || (self.tucked && (self.config.pill_apart() || self.bar_tucked(mon)))
+        if self.apart_on(mon) {
+            self.state.hidden_pill == Some(mon) || (!self.config.pill.reserve_space && self.tucked)
+        } else {
+            (self.state.hidden_once == Some(mon) || self.tucked) && self.bar_tucked(mon)
+        }
     }
 
     /// Pill tự ẩn thì hiện khi có thứ mới, khi đang được dùng, rồi tự thu vào mép cho khỏi che app.
     fn sync_tuck(&mut self, now: Ms) {
         let pill = &self.config.pill;
-        if !self.config.pill_hides() {
+        let separate = (0..self.monitors.len()).any(|i| self.apart_on(i));
+        let attached = (0..self.monitors.len()).any(|i| !self.apart_on(i));
+        if !(separate && !pill.reserve_space || attached && self.config.bar.auto_hide.enabled()) {
             (self.tucked, self.state.tuck_at, self.state.topic) = (false, None, None);
             return;
         }
@@ -960,7 +992,7 @@ impl App {
             (self.tucked, self.state.tuck_at) = (false, None);
         } else if fresh || (!self.tucked && self.state.tuck_at.is_none()) {
             // Nằm giữa thanh mà vừa được dùng xong thì đi cùng lúc với thanh.
-            let wait = if fresh || self.config.pill_apart() { wait } else { BAR_HIDE_MS };
+            let wait = if fresh || separate { wait } else { BAR_HIDE_MS };
             (self.tucked, self.state.tuck_at) = (false, Some(now.saturating_add(wait)));
         } else if self.state.tuck_at.is_some_and(|at| now >= at) {
             (self.tucked, self.state.tuck_at) = (true, None);
@@ -1966,6 +1998,7 @@ impl App {
                     self.state.pill.push(now, News::DownloadDone(done), self.is_focus());
                 }
             }
+            Event::Mcp(id, data) => crate::settings::mcp_result(self, id, data, fx),
             Event::Chat(u) => self.chat.update(u),
             Event::Snap(ev) => self.on_snap_event(now, ev, fx),
             Event::Copied(code, true) => {
@@ -2034,6 +2067,11 @@ impl App {
             Event::ReducedMotion(on) => {
                 self.reduced_motion = on;
             }
+            Event::BrowserProfiles(profiles) => {
+                self.browser_profiles = profiles;
+                self.rebuild_apps();
+                self.start_pins();
+            }
             Event::LargeIcons(icons) => self.large_icons = icons,
             Event::FrontIcons(icons) => {
                 if icons != self.state.front_icons {
@@ -2042,6 +2080,7 @@ impl App {
                         && self.state.front_icons != self.state.settled_icons).then_some(now.saturating_add(150));
                 }
             }
+            Event::AppPopup(id) => self.on_app_popup(now, id),
             Event::Apps(list) => {
                 let before: Vec<_> = self.apps.iter().flat_map(|a| &a.windows).map(|w| w.id).collect();
                 let changed = self.focus.is_some() && front_key(&list) != front_key(&self.state.raw_apps);
@@ -2252,7 +2291,7 @@ impl App {
             Event::Notices(list) => {
                 let list = dedup_phone_link_notices(list);
                 let live = |n: &Notice| list.iter().any(|m| m.id == n.id && m.app_id == n.app_id && m.toast == n.toast);
-                self.state.pill.retain_notices(live);
+                self.state.pill.retain_notices(|n| n.id == POPUP_NOTICE || live(n));
                 if let Some(id) = self.reply_id() && !self.notices.iter().any(|n| n.id == id && live(n)) {
                     self.set_open(None, fx);
                 }
@@ -2345,7 +2384,7 @@ impl App {
                 self.state.pill_hovered = None;
                 self.state.hover_open = None;
                 self.set_open(None, fx);
-                if self.config.pill_apart() {
+                if self.apart_on(mon) {
                     self.state.hidden_pill = Some(mon);
                 } else {
                     self.hide_bar_once(mon);
@@ -2444,6 +2483,11 @@ impl App {
                             }
                             News::Renewal(id, _) => {
                                 self.edit_plan(mon, id, fx);
+                            }
+                            News::Notice(n) if n.id == POPUP_NOTICE => {
+                                let front = self.apps.iter().find(|a| a.id == n.app_id)
+                                    .and_then(|a| a.windows.iter().max_by_key(|w| w.used));
+                                fx.push(front.map_or(Effect::Launch(n.app_id), |w| Effect::Activate(w.id)));
                             }
                             News::Notice(n) => {
                                 self.notices.retain(|item| item.id != n.id);
@@ -2885,7 +2929,7 @@ impl App {
                 }
             }
             Action::Chat(a) => {
-                if self.config.chat.enabled {
+                if self.config.chat.enabled && matches!(self.open, Some(Open { place: Place::Chat, .. })) {
                     self.chat.act(a, fx)
                 }
             }
@@ -3655,6 +3699,15 @@ impl App {
         self.monitor_keys.get(i).map_or("", String::as_str)
     }
 
+    pub fn bar_edge(&self, i: usize) -> crate::config::Edge {
+        self.config.bar.edge_for(i, self.monitor_key(i))
+    }
+
+    pub fn apart_on(&self, i: usize) -> bool {
+        let edge = self.bar_edge(i);
+        self.config.pill_at(edge) != edge
+    }
+
     pub fn bar_enabled(&self, i: usize) -> bool {
         self.config.bar.enabled_for(i, self.monitor_key(i))
     }
@@ -4254,7 +4307,7 @@ impl App {
                 continue;
             }
             used.push(id.clone());
-            let mut entry = if let Some(entry) = self.state.raw_apps.iter().find(|a| a.id == *id) {
+            let entry = if let Some(entry) = self.state.raw_apps.iter().find(|a| a.id == *id) {
                 entry.clone()
             } else if let Some((name, icon)) = self.state.known_apps.get(id) {
                 AppEntry { id: id.clone(), name: name.clone(), icon: icon.clone(), windows: Vec::new() }
@@ -4268,19 +4321,21 @@ impl App {
             } else {
                 AppEntry { id: id.clone(), name: fallback_app_name(id), icon: None, windows: Vec::new() }
             };
-            if let Some(custom) = self.custom_icons.get(&entry.id) {
-                entry.icon = Some(custom.clone());
-            }
             base.push(entry);
         }
         for entry in &self.state.raw_apps {
             if !used.iter().any(|u| u == &entry.id) {
                 used.push(entry.id.clone());
-                let mut entry = entry.clone();
-                if let Some(custom) = self.custom_icons.get(&entry.id) {
-                    entry.icon = Some(custom.clone());
-                }
-                base.push(entry);
+                base.push(entry.clone());
+            }
+        }
+        for entry in &mut base {
+            if let Some((name, icon)) = self.browser_profiles.get(&entry.id) {
+                entry.name.clone_from(name);
+                entry.icon = Some(icon.clone());
+            }
+            if let Some(custom) = self.custom_icons.get(&entry.id) {
+                entry.icon = Some(custom.clone());
             }
         }
         if self.config.apps.order.is_empty() {
@@ -4685,7 +4740,7 @@ impl App {
     /// The icon to draw `px` real pixels wide. The normal one has artwork made for small sizes.
     pub fn icon_at<'a>(&'a self, entry: &'a AppEntry, px: f32) -> Option<&'a Pic> {
         let normal = entry.icon.as_ref();
-        if normal.is_some_and(|p| p.0.w.max(p.0.h) as f32 >= px) || self.custom_icons.contains_key(&entry.id) {
+        if self.browser_profiles.contains_key(&entry.id) || normal.is_some_and(|p| p.0.w.max(p.0.h) as f32 >= px) || self.custom_icons.contains_key(&entry.id) {
             return normal;
         }
         self.large_icons.get(&entry.id).or(normal)
@@ -4755,6 +4810,33 @@ impl App {
             && self.notices.iter().any(|n| self.is_unread(n) && self.state.pill_unseen.contains(&(n.id, n.at)))
     }
 
+    /// Chat apps such as Zalo draw their own popup and never tell Windows, so the pill can only say that
+    /// something arrived. A toast from the same app already said more.
+    fn on_app_popup(&mut self, now: Ms, id: String) {
+        let known = self.state.known_apps.get(&id);
+        let Some(chat) = chat::native_entry(known.map_or("", |k| &k.0), &id) else { return };
+        let at = self.clock.unix;
+        if self.notices.iter().any(|n| n.at.abs_diff(at) < 10 && chat::classify(n) == Some(chat)) {
+            return;
+        }
+        let (name, icon) = known.cloned().unwrap_or_else(|| (chat.name().into(), None));
+        if self.notice_ignored(&name, &id) {
+            return;
+        }
+        let notice = Notice {
+            toast: Default::default(), id: POPUP_NOTICE, app_id: id, app: name.clone(), icon,
+            title: name, body: crate::t!("Có tin nhắn mới", "New message").into(), at,
+        };
+        self.state.pill.retain_notices(|n| n.id != POPUP_NOTICE || n.app_id != notice.app_id);
+        let focus = self.is_focus();
+        self.state.pill.push(now, News::Notice(notice), focus);
+    }
+
+    fn notice_ignored(&self, app: &str, id: &str) -> bool {
+        let (app, id) = (app.to_lowercase(), id.to_lowercase());
+        self.config.pill.ignored_apps.iter().map(|s| s.to_lowercase()).any(|s| s == app || s == id)
+    }
+
     fn on_notice(&mut self, now: Ms, notice: Notice) {
         self.state.pill_unseen.retain(|&(id, _)| id != notice.id);
         let pl = notice.is_phone_link();
@@ -4808,15 +4890,10 @@ impl App {
         self.notices.retain(|n| n.id != notice.id);
         self.notices.insert(0, notice.clone());
 
-        let app_lower = notice.app.to_lowercase();
-        let id_lower = notice.app_id.to_lowercase();
-        if self.config.pill.ignored_apps.iter().any(|skip| {
-            let s = skip.to_lowercase();
-            s == app_lower || s == id_lower
-        }) {
+        if self.notice_ignored(&notice.app, &notice.app_id) {
             return;
         }
-        if self.config.t3code.enabled && app_lower.starts_with("t3 code") {
+        if self.config.t3code.enabled && notice.app.to_lowercase().starts_with("t3 code") {
             return;
         }
 
@@ -5206,6 +5283,32 @@ mod tests {
 
     fn mk_win(id: WindowId, active: bool) -> AppWindow {
         AppWindow { id, title: format!("Win {id}"), monitor: 0, minimized: false, active, attention: false, used: 0 }
+    }
+
+    #[test]
+    fn a_popup_drawn_by_a_chat_app_reaches_the_pill() {
+        let mut app = mk_app();
+        let zalo = r"C:\Programs\Zalo\Zalo.exe";
+        let popup = |id: &str| Msg::Event(Event::AppPopup(id.into()));
+        app.on(0, popup(r"C:\Programs\Player\Player.exe"));
+        assert_eq!(app.pill, Pill::Date);
+
+        app.on(1, popup(zalo));
+        assert!(matches!(&app.pill, Pill::Notice(n) if n.app == "Zalo" && !n.body.is_empty()));
+        // Windows does not know this notice, so its own list must not remove it.
+        app.on(2, Msg::Event(Event::Notices(vec![])));
+        assert!(matches!(app.pill, Pill::Notice(_)));
+        assert!(app.notices.is_empty());
+        let fx = app.on(3, Msg::Do(0, Action::PillClick));
+        assert!(fx.contains(&Effect::Launch(zalo.into())) && !fx.iter().any(|e| matches!(e, Effect::OpenNotice(_))));
+
+        app.on(4, Msg::Event(Event::Apps(vec![mk_entry(zalo, vec![mk_win(7, false)])])));
+        app.on(5, popup(zalo));
+        assert!(app.on(6, Msg::Do(0, Action::PillClick)).contains(&Effect::Activate(7)));
+
+        app.config.pill.ignored_apps = vec![zalo.into()];
+        app.on(7, popup(zalo));
+        assert!(!matches!(app.pill, Pill::Notice(_)));
     }
 
     #[test]
@@ -6756,6 +6859,30 @@ mod tests {
         assert_eq!(app.icon_at(&app.apps[0], 58.0), Some(&large));
         app.on(2, Msg::Event(Event::AppIconPicked("vscode".into(), "deadbeef.png".into(), own.clone())));
         assert_eq!(app.icon_at(&app.apps[0], 58.0), Some(&own));
+    }
+
+    #[test]
+    fn browser_profiles_follow_app_ids_and_restore_plain_icons() {
+        let mut app = mk_app();
+        assert!(app.config.dock.browser_profiles);
+        let plain = Pic(std::sync::Arc::new(Bitmap { w: 1, h: 1, px: vec![255; 4] }));
+        let photo = plain.0.shrunk(1);
+        let mut work = mk_entry("Edge.Work", vec![mk_win(1, false)]);
+        work.icon = Some(plain.clone());
+        app.config.apps.pinned = Some(vec![work.id.clone()]);
+        let home = mk_entry("Edge.Home", vec![mk_win(2, true)]);
+        app.on(0, Msg::Event(Event::Apps(vec![home, work.clone()])));
+        app.on(1, Msg::Event(Event::BrowserProfiles([
+            (work.id.clone(), ("Edge (Work)".into(), photo.clone())),
+            ("Edge.Home".into(), ("Edge (Home)".into(), plain.clone())),
+        ].into())));
+        assert_eq!(app.apps.len(), 2);
+        assert_eq!(app.apps[0].windows[0].id, 1);
+        assert_eq!(app.app_display_name(&work.id), "Edge (Work)");
+        assert_eq!(app.icon_at(&app.apps[0], 96.), Some(&photo));
+        assert_eq!(app.apps[1].name, "Edge (Home)");
+        app.on(2, Msg::Event(Event::BrowserProfiles(Default::default())));
+        assert_eq!(app.apps[0], work);
     }
 
     #[test]

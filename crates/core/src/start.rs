@@ -523,7 +523,7 @@ impl App {
         let hidden = &self.start.hidden;
         let known = |id: &String| {
             !hidden.iter().any(|h| h == id)
-                && (self.start.apps.is_empty() || self.start.apps.iter().any(|a| a.id == *id))
+                && (self.browser_profiles.contains_key(id) || self.start.apps.is_empty() || self.start.apps.iter().any(|a| a.id == *id))
         };
         self.start.pinned = self.config.start.pinned.iter().flatten().filter(|id| known(id)).cloned().collect();
     }

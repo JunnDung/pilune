@@ -26,7 +26,7 @@ mod widget;
 
 use pilune_core::app::App;
 use pilune_core::color::{BLACK, Color, Theme, WHITE};
-use pilune_core::config::Shape;
+use pilune_core::config::{Edge, Shape};
 use pilune_core::data::{MonitorId, Net, Tool, TrayIcon, Volume};
 use pilune_core::msg::Action;
 use pilune_ui::Ink;
@@ -59,7 +59,7 @@ pub struct Cx<'a> {
     pub apps_cap: Option<usize>,
     pub preview_width: Option<f32>,
     /// Phần đang vẽ nằm ở mép dưới màn hình. Mặc định là mép của thanh, xem [`Cx::for_pill`].
-    pub below: bool,
+    pub edge: Edge,
     /// Mặt vẽ bìa album động đang sẵn sàng cho bảng chính (`None` trên pill thu gọn và pill giả lập).
     pub video: Option<&'a pilune_ui::Surface>,
     pub art: Option<&'a pilune_ui::Surface>,
@@ -78,7 +78,11 @@ static FALLBACK_THEME: Theme = Theme {
 
 impl<'a> Cx<'a> {
     pub fn new(app: &'a App, monitor: MonitorId, ink: &'a Ink) -> Self {
-        Self { app, monitor, ink, wave: [1.0; 4], pointer: None, zoom: f32::INFINITY, lyric_room: LYRIC_W, apps_cap: None, preview_width: None, below: app.config.bar_below(), video: None, art: None }
+        Self { app, monitor, ink, wave: [1.0; 4], pointer: None, zoom: f32::INFINITY, lyric_room: LYRIC_W, apps_cap: None, preview_width: None, edge: app.bar_edge(monitor), video: None, art: None }
+    }
+
+    pub fn thickness(&self) -> f32 {
+        if self.edge.vertical() { f32::from(self.app.side_width()) } else { self.app.bar_height() }
     }
 
     pub fn bar_gap(&self) -> f32 {
@@ -91,17 +95,17 @@ impl<'a> Cx<'a> {
     }
 
     pub fn below(&self) -> bool {
-        self.below
+        self.edge == Edge::Bottom
     }
 
     /// Ngữ cảnh để vẽ pill và những gì bung ra từ nó.
     pub fn for_pill(&self) -> Self {
-        Self { below: self.app.config.pill_below(), ..*self }
+        Self { edge: self.app.config.pill_at(self.app.bar_edge(self.monitor)), ..*self }
     }
 
     /// Pill nằm ở mép kia của màn hình, không ở giữa thanh.
     pub fn apart(&self) -> bool {
-        self.app.config.pill_apart()
+        self.app.apart_on(self.monitor)
     }
 
     /// The app's icon at `size`, drawn from the source that stays sharp on this display.
@@ -154,6 +158,28 @@ pub fn single_line(s: &str) -> String {
 /// Một dòng chữ tự co gọn và cắt bằng dấu ba chấm khi thiếu chỗ.
 pub fn ellipsis(s: impl AsRef<str>, size: f32, weight: u32) -> Node<Action> {
     text(single_line(s.as_ref()), size, weight)
+}
+
+/// Give ordinary buttons a press layer without changing layout or using translated labels as IDs.
+/// Keep explicit keys, custom hover colours and controls that opt out of press feedback.
+fn button_feedback(node: &mut Node<Action>, scope: Option<&str>) {
+    // Long lists use the shared hover plate for press feedback instead of a surface per row.
+    fn visit(n: &mut Node<Action>, scope: Option<&str>, index: &mut usize) {
+        if n.press < 1.0 {
+            n.hover.get_or_insert(WHITE.alpha(0.07));
+            if n.key.is_none() && let Some(scope) = scope {
+                n.key = Some(Key::at(scope, *index));
+                n.motion = Motion::Jump;
+            }
+            *index += 1;
+        }
+        if let Kind::Row(kids) | Kind::Col(kids) | Kind::Stack(kids) = &mut n.kind {
+            for child in kids {
+                visit(child, scope, index);
+            }
+        }
+    }
+    visit(node, scope, &mut 0);
 }
 
 /// Nút nhỏ dùng chung (kiểu `.sm`, cao 28 px, bo 9 px).
@@ -240,7 +266,7 @@ pub(crate) fn tray_image(t: &TrayIcon, max: f32) -> Node<Action> {
     };
     let (w, h) = (p.0.w as f32, p.0.h as f32);
     let s = (max / w).min(max / h).min(1.0);
-    pic(p, w * s, h * s)
+    pic(p, w * s, h * s).color(WHITE)
 }
 
 /// Icon mạng theo trạng thái và số vạch sóng Wi-Fi.

@@ -138,7 +138,7 @@ pub fn settings(cx: &Cx, s: &Settings) -> N {
             }
             Tab::Apps if !searching => {
                 // Thanh ở dưới thì ô app cao hơn hẳn để icon nở lên trên, tràn khỏi ô xem trước này.
-                let demo = Cx { apps_cap: Some(8), preview_width: Some(W), pointer: None, below: false, ..*cx };
+                let demo = Cx { apps_cap: Some(8), preview_width: Some(W), pointer: None, edge: Edge::Top, ..*cx };
                 let apps = super::cluster(&demo, super::Cluster::Apps).inert();
                 (Some(row([apps]).center().size(win_w - SIDE_W, 66.)), 66.)
             }
@@ -188,10 +188,12 @@ pub fn settings(cx: &Cx, s: &Settings) -> N {
         model.into_iter().chain([body]).collect()
     };
     let page: Vec<N> = std::iter::once(head(cx, s, !changes.is_empty())).chain(main).collect();
-    row([side(s, win_h), col(page).w(Len::Px(win_w - SIDE_W)).h(Len::Px(win_h))])
+    let mut window = row([side(s, win_h), col(page).w(Len::Px(win_w - SIDE_W)).h(Len::Px(win_h))])
         .align(Align::Start)
         .size(win_w, win_h)
-        .fill(Fill::Down(vec![(0.0, theme.top), (300.0, theme.surface.window_bottom)]))
+        .fill(Fill::Down(vec![(0.0, theme.top), (300.0, theme.surface.window_bottom)]));
+    super::button_feedback(&mut window, None);
+    window
 }
 
 fn related(tab: Tab) -> Vec<N> {
@@ -614,7 +616,7 @@ fn admin_switch(cx: &Cx) -> N {
 }
 
 fn onoff(cx: &Cx, name: &str, on: bool, a: Action) -> N {
-    row([switch(cx, &format!("settings/{name}"), on)]).center().size(46.0, 30.0).button(name, a)
+    row([switch(cx, &format!("settings/{name}"), on)]).center().size(46.0, 30.0).radius(15.0).button(name, a)
 }
 
 fn monitor_options(cx: &Cx, s: &Settings) -> Option<N> {
@@ -666,6 +668,20 @@ fn monitor_options(cx: &Cx, s: &Settings) -> Option<N> {
         rows.push(setting(&title, note, onoff(cx, &title, on || last, change)));
     }
     if cx.app.has_bar(i) {
+        let stable = cx.app.monitor_key(i);
+        let selected = b.override_for(i, stable).unwrap_or("");
+        let number = (i + 1).to_string();
+        let id = if stable.is_empty() { number.as_str() } else { stable };
+        let option = |label, key: &str| {
+            let mut next = b.screen_edges.clone();
+            next.retain(|s| !s.rsplit_once(':').is_some_and(|(k, _)| k == id || k == number));
+            if !key.is_empty() { next.push(format!("{id}:{key}")); }
+            (label, selected == key, put("bar", "screen_edges", Value::List(next)))
+        };
+        let mut choices = vec![option(t!("Mặc định", "Default"), "")];
+        choices.extend(edges().map(|(label, _, key)| option(label, key)));
+        let label = t!("Vị trí thanh", "Bar position");
+        rows.push(setting(label, "", segments(cx, label, &choices)));
         let mut chips = vec![];
         for id in b.left.iter().chain(&b.right) {
             if matches!(id.as_str(), "apps" | "status") {
@@ -898,13 +914,15 @@ const GAP: f32 = 10.0;
 fn model(cx: &Cx, s: &Settings) -> N {
     const PILL: f32 = 58.0;
     const STATUS: f32 = 74.0;
+    const DROP: f32 = 92.0;
     let (left, right) = cx.app.bar_order();
     let walls = left.contains(&"wallpaper");
     let left: Vec<WidgetId> = left.into_iter().filter(|id| *id != "wallpaper").collect();
     // Đang kéo ra ngoài thì vẫn tính chỗ của nó, để các ô khác không phình ra.
     let out = usize::from(cx.app.sorting.as_ref().is_some_and(|x| x.away));
     let count = (left.len() + right.len() + out + usize::from(walls)).max(1) as f32;
-    let cell = ((W - 20.0 - PILL - STATUS) / count).clamp(30.0, 84.0);
+    let empty = if left.is_empty() || right.is_empty() { DROP } else { 0.0 };
+    let cell = ((W - 20.0 - PILL - STATUS - empty) / count).clamp(30.0, 84.0);
     let missing = missing(cx, &left, &right);
 
     let chip = |id: WidgetId| {
@@ -963,7 +981,7 @@ fn model(cx: &Cx, s: &Settings) -> N {
             .sort(settings::code(settings::STATUS_ID), Some(|id, step| act(Do::Sort { id, step, bar: false })));
         if on { n.bg(cx.theme().accent.alpha(0.24)) } else { n.bg(WHITE.alpha(0.07)) }
     } else {
-        row([text(t!("Góc phải", "Right corner"), 11.0, 500).color(MUTED)])
+        row([text(if cx.edge.vertical() { t!("Góc dưới", "Bottom corner") } else { t!("Góc phải", "Right corner") }, 11.0, 500).color(MUTED)])
             .size(STATUS - 4.0, 54.0)
             .center()
             .radius(12.0)
@@ -973,11 +991,11 @@ fn model(cx: &Cx, s: &Settings) -> N {
     let mut kids: Vec<N> = vec![];
     kids.extend(walls.then(|| chip("wallpaper")));
     kids.push(blank(Len::Fill(1.0), 1.0));
-    if left.is_empty() {
-        kids.push(row([text(t!("Kéo vào đây", "Drop here"), 12.0, 500).color(MUTED)]).size(92.0, 54.0).center().sort(LEFT_END, None));
-    }
+    let drop = |slot| row([text(t!("Kéo vào đây", "Drop here"), 12.0, 500).color(MUTED)]).size(DROP, 54.0).center().sort(slot, None);
+    kids.extend(left.is_empty().then(|| drop(LEFT_END)));
     kids.extend(left.iter().map(|&id| drag(id)));
     kids.push(row([pill]).size(PILL, 54.0).center());
+    kids.extend(right.is_empty().then(|| drop(RIGHT_END)));
     kids.extend(right.iter().map(|&id| drag(id)));
     kids.push(blank(Len::Fill(1.0), 1.0));
     kids.push(corner_slot);
@@ -1019,8 +1037,8 @@ fn about_picked(cx: &Cx, s: &Settings, missing: &[(WidgetId, &'static str)]) -> 
         return base(vec![if full.is_empty() {
             ellipsis(
                 t!(
-                    "Kéo để đổi chỗ, kéo ra ngoài để bỏ. Kéo ngay trên thanh thật cũng được.",
-                    "Drag to move, drag out to remove. You can also drag on the bar."
+                    "Kéo để đổi chỗ, kéo ra ngoài để bỏ.",
+                    "Drag to move, drag out to remove."
                 ),
                 13.0,
                 500,
@@ -1040,9 +1058,9 @@ fn about_picked(cx: &Cx, s: &Settings, missing: &[(WidgetId, &'static str)]) -> 
     };
     let why = missing.iter().find(|m| m.0 == id).map(|m| m.1);
     let place = match side {
-        Some(Side::Left) => t!("bên trái pill", "left of pill"),
-        Some(Side::Right) => t!("bên phải pill", "right of pill"),
-        None => t!("góc phải mặc định", "default right corner"),
+        Some(Side::Left) => if cx.edge.vertical() { t!("phía trên", "upper part") } else { t!("bên trái pill", "left of pill") },
+        Some(Side::Right) => if cx.edge.vertical() { t!("phía dưới", "lower part") } else { t!("bên phải pill", "right of pill") },
+        None => if cx.edge.vertical() { t!("Góc dưới", "Bottom corner") } else { t!("góc phải mặc định", "default right corner") },
     };
     let mut kids = vec![
         col([
@@ -1071,16 +1089,16 @@ fn about_picked(cx: &Cx, s: &Settings, missing: &[(WidgetId, &'static str)]) -> 
     if id == settings::STATUS_ID {
         match side {
             Some(Side::Left) => {
-                kids.push(button(t!("Sang bên phải", "Move right"), act(Do::Place(id, Some(Side::Right)))));
-                kids.push(button(t!("Về góc phải", "Back to right corner"), act(Do::Place(id, None))));
+                kids.push(button(if cx.edge.vertical() { t!("Xuống dưới", "Move down") } else { t!("Sang bên phải", "Move right") }, act(Do::Place(id, Some(Side::Right)))));
+                kids.push(button(if cx.edge.vertical() { t!("Về góc dưới", "Back to bottom corner") } else { t!("Về góc phải", "Back to right corner") }, act(Do::Place(id, None))));
             }
             Some(Side::Right) => {
-                kids.push(button(t!("Sang bên trái", "Move left"), act(Do::Place(id, Some(Side::Left)))));
-                kids.push(button(t!("Về góc phải", "Back to right corner"), act(Do::Place(id, None))));
+                kids.push(button(if cx.edge.vertical() { t!("Lên trên", "Move up") } else { t!("Sang bên trái", "Move left") }, act(Do::Place(id, Some(Side::Left)))));
+                kids.push(button(if cx.edge.vertical() { t!("Về góc dưới", "Back to bottom corner") } else { t!("Về góc phải", "Back to right corner") }, act(Do::Place(id, None))));
             }
             None => {
-                kids.push(button(t!("Sang bên trái", "Move left"), act(Do::Place(id, Some(Side::Left)))));
-                kids.push(button(t!("Sang bên phải", "Move right"), act(Do::Place(id, Some(Side::Right)))));
+                kids.push(button(if cx.edge.vertical() { t!("Lên trên", "Move up") } else { t!("Sang bên trái", "Move left") }, act(Do::Place(id, Some(Side::Left)))));
+                kids.push(button(if cx.edge.vertical() { t!("Xuống dưới", "Move down") } else { t!("Sang bên phải", "Move right") }, act(Do::Place(id, Some(Side::Right)))));
             }
         }
     } else {
@@ -1088,9 +1106,9 @@ fn about_picked(cx: &Cx, s: &Settings, missing: &[(WidgetId, &'static str)]) -> 
             && let Some(side) = side
         {
             let (name, to) = if side == Side::Left {
-                (t!("Sang bên phải", "Move right"), Side::Right)
+                (if cx.edge.vertical() { t!("Xuống dưới", "Move down") } else { t!("Sang bên phải", "Move right") }, Side::Right)
             } else {
-                (t!("Sang bên trái", "Move left"), Side::Left)
+                (if cx.edge.vertical() { t!("Lên trên", "Move up") } else { t!("Sang bên trái", "Move left") }, Side::Left)
             };
             kids.push(button(name, act(Do::Place(id, Some(to)))));
         }
@@ -1259,6 +1277,10 @@ fn roomier(cx: &Cx) -> Side {
     let w = cx.screen_w();
     let status_in_corner = cx.app.side_of(settings::STATUS_ID).is_none();
     let shown = super::bar(cx, w, pilune_ui::layout(cx.ink, &super::pill(cx), w, 100.0).rect.w);
+    if cx.edge.vertical() {
+        let height = |side| shown.iter().filter(|(c, _)| cx.app.side_of(c.id()) == side).map(|p| p.1.h).sum::<f32>();
+        return if height(Some(Side::Left)) <= height(Some(Side::Right)) { Side::Left } else { Side::Right };
+    }
     let inner = || shown.iter().filter(|x| x.0 != Cluster::Walls && (!status_in_corner || x.0 != Cluster::Status));
     let left = inner().map(|x| x.1.x).fold(w * 0.5, f32::min);
     let end = if status_in_corner {
@@ -1331,7 +1353,9 @@ fn theme_card(
     active: bool,
     card_w: f32,
 ) -> N {
-    let (top, deep, accent) = if is_wallpaper {
+    let (top, deep, accent) = if cx.theme().surface.light {
+        pilune_core::color::light_palette(top, deep, accent)
+    } else if is_wallpaper {
         (top, deep, accent)
     } else {
         let (t, _) = look::clamp_bg(top);
@@ -1527,16 +1551,23 @@ fn spacing_slider(cx: &Cx) -> N {
     setting(t!("Khoảng cách biểu tượng", "Icon spacing"), "", row([bar, num]).gap(6.).align(Align::Center))
 }
 
-fn size_slider(cx: &Cx, height: bool, name: &str, min: u8, max: u8) -> N {
-    let value = cx.app.bar_size(height);
+enum BarSize { Icon, Height, Width }
+
+fn size_slider(cx: &Cx, size: BarSize) -> N {
+    let (slot, value, name, min, max) = match size {
+        BarSize::Icon => (0, cx.app.bar_size(false), t!("Cỡ biểu tượng ứng dụng", "App icon size"), 16, 32),
+        BarSize::Height => (1, cx.app.bar_size(true), t!("Chiều cao thanh", "Bar height"), 30, 50),
+        BarSize::Width => (2, cx.app.side_width(), t!("Chiều rộng thanh", "Bar width"), 40, 64),
+    };
     let fraction = f32::from(value - min) / f32::from(max - min);
     let bar = track(fraction, cx.theme().accent)
-        .drag(u64::from(height), 10., |slot, f| {
+        .drag(slot, 10., |slot, f| {
+            if slot == 2 { return act(Do::SideWidth(40 + (f * 24.).round() as u8)); }
             let (min, range) = if slot == 1 { (30, 20.) } else { (16, 16.) };
             act(Do::BarSize(slot == 1, min + (f * range).round() as u8))
         })
         .on(Gesture::DragEnd, act(Do::FinishSize))
-        .key(Key::at("bar-size", height), Motion::Slide);
+        .key(Key::at("bar-size", slot), Motion::Slide);
     let num = row([text(format!("{value} px"), 12.5, 600).color(MUTED)]).w(Len::Px(46.)).justify(Align::End);
     setting(name, "", row([bar, num]).gap(6.).align(Align::Center))
 }
@@ -1547,7 +1578,7 @@ fn track(fraction: f32, accent: Color) -> N {
     stack([
         row([blank(Len::Px(TRACK_W), 6.0).bg(WHITE.alpha(0.18)).radius(3.0)]).pad(0.0, 11.0, 0.0, 0.0),
         row([blank(Len::Px(at), 6.0).bg(accent).radius(3.0)]).pad(0.0, 11.0, 0.0, 0.0),
-        row([blank(Len::Px(16.0), 16.0).bg(WHITE).radius(8.0)]).pad(at - 8.0, 6.0, 0.0, 0.0),
+        row([blank(Len::Px(16.0), 16.0).bg(WHITE).color(WHITE).radius(8.0)]).pad(at - 8.0, 6.0, 0.0, 0.0),
     ])
     .size(TRACK_W, 28.0)
 }
@@ -1692,7 +1723,7 @@ fn material_group(cx: &Cx, s: &Settings) -> N {
             line(vec![
                 row([icon("f-sparkle", 16.0).color(accent)]).size(22.0, 22.0).center(),
                 words(
-                    t!("Tuỳ chỉnh kính mờ", "Adjust frosted glass"),
+                    t!("Tuỳ chỉnh kính", "Adjust glass"),
                     t!("Thay đổi hiển thị ngay trên thanh, bảng, thẻ và Start", "Preview live on the bar, panels, cards and Start"),
                 ),
                 button(t!("Về mặc định", "Reset"), act(Do::ResetGlass)),
@@ -1706,7 +1737,7 @@ fn material_group(cx: &Cx, s: &Settings) -> N {
         ));
         rows.push(setting(
             t!("Độ phủ màu kính", "Glass tint"),
-            t!("Độ đậm lớp nền tối giúp chữ trắng luôn đọc rõ", "Darken the background for readable white text"),
+            t!("Độ đậm của màu nền giúp chữ dễ đọc", "Adjust the tint to keep text readable"),
             glass_slider(t!("Độ phủ màu", "Opacity"), g.glass_tint, 1, accent),
         ));
         rows.push(setting(
@@ -1830,7 +1861,20 @@ fn glass(cx: &Cx, s: &Settings) -> Vec<N> {
     vec![material_group(cx, s), group("", rows)]
 }
 fn look(cx: &Cx, s: &Settings) -> Vec<N> {
+    use pilune_core::look::Brightness::{Dark, Light, System};
+    let brightness = (spec(207).title)();
+    let choice = |label, mode| (label, cx.app.config.appearance.brightness == mode, act(Do::SetBrightness(mode)));
+    let brightness_row =
+        line(vec![
+            text(brightness, 13.5, 600).grow(),
+            segments(cx, brightness, &[
+                choice(t!("Tối", "Dark"), Dark),
+                choice(t!("Sáng", "Light"), Light),
+                choice(t!("Theo Windows", "Follow Windows"), System),
+            ]),
+        ]).h(Len::Px(52.0));
     let mut out = vec![
+        group("", vec![brightness_row]),
         theme_presets_group(cx),
         group(
             "",
@@ -1959,7 +2003,7 @@ fn text_motion(cx: &Cx, s: &Settings) -> Vec<N> {
                         cx,
                         t!("Chữ", "Text"),
                         &[
-                            weight(t!("Mảnh", "Light"), FontWeight::Light, "light"),
+                            weight(t!("Mảnh", "Light weight"), FontWeight::Light, "light"),
                             weight(t!("Thường", "Regular"), FontWeight::Regular, "regular"),
                             weight(t!("Đậm", "Bold"), FontWeight::Bold, "bold"),
                         ],
@@ -2238,14 +2282,33 @@ fn theme_catalog_page(cx: &Cx, s: &Settings, avail_h: f32) -> N {
         .size(SIZE.0 - SIDE_W, avail_h)
 }
 
+fn edges() -> [(&'static str, Edge, &'static str); 4] {
+    [
+        (t!("Ở trên", "Top"), Edge::Top, "top"),
+        (t!("Ở dưới", "Bottom"), Edge::Bottom, "bottom"),
+        (t!("Trái", "Left"), Edge::Left, "left"),
+        (t!("Phải", "Right"), Edge::Right, "right"),
+    ]
+}
+
+fn edge_choices(cx: &Cx) -> [(&'static str, bool, Action); 4] {
+    edges().map(|(name, e, key)| (name, cx.app.config.bar.position == e, choose("bar", "position", key)))
+}
+
 fn bar_position(cx: &Cx) -> N {
-    let c = &cx.app.config;
-    let edge = |name, e: Edge, key| (name, c.bar.position == e, choose("bar", "position", key));
-    setting(
-        t!("Vị trí thanh", "Bar position"),
-        "",
-        segments(cx, t!("Vị trí", "Position"), &[edge(t!("Ở trên", "Top"), Edge::Top, "top"), edge(t!("Ở dưới", "Bottom"), Edge::Bottom, "bottom")]),
-    )
+    let name = t!("Vị trí thanh", "Bar position");
+    setting(name, "", segments(cx, t!("Vị trí", "Position"), &edge_choices(cx)))
+}
+
+fn app_alignment(cx: &Cx) -> N {
+    use pilune_core::config::AppAlignment;
+    let name = t!("Vị trí ứng dụng", "App alignment");
+    let option = |label, value, key| (label, cx.app.config.bar.app_alignment == Some(value), choose("bar", "app_alignment", key));
+    setting(name, "", segments(cx, name, &[
+        option(t!("Đầu", "At start"), AppAlignment::Start, "start"),
+        option(t!("Giữa", "Center"), AppAlignment::Center, "center"),
+        option(t!("Cuối", "At end"), AppAlignment::End, "end"),
+    ]))
 }
 
 /// Trang Thanh, phần "Kiểu dáng": mọi thứ của thanh trừ tiện ích nằm trên nó.
@@ -2260,7 +2323,15 @@ fn bar_style(cx: &Cx, s: &Settings) -> Vec<N> {
     let mut out = vec![
         group(
             t!("Vị trí và kích cỡ", "Position and size"),
-            vec![bar_position(cx), size_slider(cx, true, t!("Chiều cao thanh", "Bar height"), 30, 50), opacity_slider(cx)],
+            {
+                let mut rows = vec![bar_position(cx)];
+                let has_axis = |vertical| bar.position.vertical() == vertical
+                    || (0..cx.app.monitors.len()).any(|i| cx.app.has_bar(i) && cx.app.bar_edge(i).vertical() == vertical);
+                if has_axis(false) { rows.push(size_slider(cx, BarSize::Height)); }
+                if has_axis(true) { rows.push(size_slider(cx, BarSize::Width)); }
+                rows.extend([app_alignment(cx), opacity_slider(cx)]);
+                rows
+            },
         ),
         group(
             t!("Tự ẩn", "Auto-hide"),
@@ -2312,11 +2383,19 @@ fn bar_style(cx: &Cx, s: &Settings) -> Vec<N> {
             push_blank_choice(cx, s, (spec(8).title)(), true, bar.middle_click, &mut mouse_rows);
             mouse_rows.push(toggle(
                 cx,
-                (spec(9).title)(),
+                if cx.edge.vertical() { t!("Bấm góc dưới để hiện màn hình nền", "Bottom corner shows desktop") } else { (spec(9).title)() },
                 t!("Bấm lần nữa để trả lại cửa sổ", "Press again to restore windows"),
                 bar.desktop_corner,
                 "bar",
                 "desktop_corner",
+            ));
+            mouse_rows.push(toggle(
+                cx,
+                t!("Khoá vị trí tiện ích", "Lock widgets in place"),
+                t!("Không kéo nhầm tiện ích trên thanh được nữa", "Widgets on the bar can no longer be dragged by accident"),
+                bar.locked,
+                "bar",
+                "locked",
             ));
             group(t!("Chuột trên thanh", "Bar mouse actions"), mouse_rows)
         },
@@ -2383,7 +2462,7 @@ fn apps(cx: &Cx, s: &Settings) -> Vec<N> {
         };
         line(vec![img, words(&cx.app.app_display_name(id), ""), button(action_label, action)]).h(Len::Px(46.0))
     };
-    let mut out = vec![group("", vec![size_slider(cx, false, t!("Cỡ biểu tượng ứng dụng", "App icon size"), 16, 32), spacing_slider(cx)])];
+    let mut out = vec![group("", vec![size_slider(cx, BarSize::Icon), spacing_slider(cx)])];
 
     out.push(group(
         t!("Hàng app trên thanh", "Bar apps"),
@@ -2401,7 +2480,12 @@ fn apps(cx: &Cx, s: &Settings) -> Vec<N> {
                     ],
                 ),
             ),
-            toggle(cx, (spec(17).title)(), t!("Tự ẩn tên khi thiếu chỗ", "Hide labels if space is tight"), c.dock.labels, "dock", "labels"),
+            if cx.edge.vertical() {
+                note(t!("Tên ứng dụng chỉ hiện trên thanh ngang.", "App names are only shown on horizontal bars."))
+            } else {
+                toggle(cx, (spec(17).title)(), t!("Tự ẩn tên khi thiếu chỗ", "Hide labels if space is tight"), c.dock.labels, "dock", "labels")
+            },
+            toggle(cx, t!("Hiện hồ sơ trình duyệt trên biểu tượng", "Show browser profiles on icons"), "", c.dock.browser_profiles, "dock", "browser_profiles"),
             toggle(cx, (spec(18).title)(), t!("Mỗi cửa sổ một icon", "One icon per window"), c.dock.split_windows, "dock", "split_windows"),
             toggle(
                 cx,
@@ -2666,7 +2750,15 @@ fn tiny_screen(cx: &Cx, shape: BarShape, w: f32) -> N {
     let dots = |n: usize| row((0..n).map(|_| blank(5.0, 5.0).bg(WHITE.alpha(0.8)).radius(2.5)).collect::<Vec<_>>()).gap(4.0);
     let label = || blank(28.0, 3.0).bg(WHITE.alpha(0.8)).radius(1.5);
     let mut layers = vec![blank(w, H).fill(wall)];
-    if shape == BarShape::Floating {
+    if cx.edge.vertical() {
+        let floating = shape == BarShape::Floating;
+        let side = col((0..7).map(|_| blank(5., 5.).bg(WHITE).color(WHITE).radius(2.5)).collect::<Vec<_>>())
+            .gap(5.).center().size(14., if floating { H - 10. } else { H }).bg(theme.deep).radius(if floating { 7. } else { 0. });
+        let inset = if floating { 5. } else { 0. };
+        layers.push(row([side]).size(w, H).align(Align::Center).justify(if cx.edge == Edge::Left { Align::Start } else { Align::End })
+            .pad(inset, 0., inset, 0.));
+        layers.push(place_at(row([label()]).size(PILL, 13.).center().bg(BLACK).radius(6.), pill_cx.below()));
+    } else if shape == BarShape::Floating {
         let island = |w: f32, n: usize| row([dots(n)]).size(w, 13.0).center().fill(Fill::Fade(vec![(0.0, theme.top), (1.0, theme.deep)])).radius(6.5);
         let pill = row([label()]).size(PILL, 13.0).center().bg(theme.deep).radius(6.5);
         if apart {
@@ -3025,7 +3117,7 @@ fn pill(cx: &Cx) -> Vec<N> {
         ));
     }
     let pill_edge = |name, below: bool| {
-        let key = if below == c.bar_below() {
+        let key = if !c.bar.position.vertical() && below == c.bar_below() {
             "bar"
         } else if below {
             "bottom"
@@ -3097,11 +3189,11 @@ fn music(cx: &Cx, s: &Settings) -> Vec<N> {
                 "lyrics",
             ),
             setting(
-                (spec(199).title)(),
+                (spec(209).title)(),
                 t!("Dùng phiên âm khi có", "Uses romanization when available"),
                 segments(
                     cx,
-                    (spec(199).title)(),
+                    (spec(209).title)(),
                     &[
                         script(t!("Gốc", "Original"), Original, "original"),
                         script(t!("Phiên âm", "Romanized"), Romanized, "romanized"),
@@ -3888,7 +3980,7 @@ fn capture(cx: &Cx, s: &Settings) -> Vec<N> {
                 "print_screen",
             ),
             screenshot_shortcut(s, &ch.shortcut),
-            toggle(cx, (spec(198).title)(), "", ch.include_settings, "screenshot", "include_settings"),
+            toggle(cx, (spec(208).title)(), "", ch.include_settings, "screenshot", "include_settings"),
             editable(
                 cx,
                 s,
@@ -4042,6 +4134,167 @@ fn ai(cx: &Cx, _s: &Settings) -> Vec<N> {
     }
     out
 }
+fn mcp_profile_picks(picks: Vec<(&str, bool, Action)>) -> N {
+    const ROOM: f32 = W - 30.0;
+    let mut lines: Vec<Vec<N>> = vec![vec![]];
+    let mut used = 0.0;
+    for (label, on, action) in picks {
+        let w = (label.chars().count() as f32 * 8.5 + 24.0).min(200.0);
+        if used > 0.0 && used + w > ROOM {
+            lines.push(vec![]);
+            used = 0.0;
+        }
+        used += w + 6.0;
+        lines.last_mut().unwrap().push(
+            row([ellipsis(label, 13.0, 600).color(if on { WHITE } else { MUTED })])
+                .w(Len::Px(w))
+                .h(Len::Px(28.0))
+                .pad(8.0, 0.0, 8.0, 0.0)
+                .center()
+                .radius(8.0)
+                .bg(WHITE.alpha(if on { 0.22 } else { 0.08 }))
+                .button(label, action),
+        );
+    }
+    col(lines.into_iter().map(|l| row(l).gap(6.0)).collect::<Vec<_>>()).gap(6.0).pad(15.0, 2.0, 13.0, 6.0).w(Len::Px(W))
+}
+
+fn chat_mcp_rows(cx: &Cx, s: &Settings, chat: &pilune_core::config::ChatConfig) -> Vec<N> {
+    let mut rows = vec![];
+    if !chat.mcp_profile.is_empty() && !matches!(s.mcp, Some(Ok(_))) {
+        rows.push(button(t!("Tắt MCP", "Turn off MCP"), act(Do::McpProfilePick(String::new()))));
+    }
+    let store = match &s.mcp {
+        None => {
+            rows.push(card_note(t!("Đang đọc…", "Reading…")));
+            return rows;
+        }
+        Some(Err(e)) => {
+            rows.push(setting(e, "", button(t!("Thử lại", "Retry"), act(Do::McpRetry))));
+            return rows;
+        }
+        Some(Ok(store)) => store,
+    };
+    let picked = store.profiles.iter().find(|p| p.name.eq_ignore_ascii_case(chat.mcp_profile.trim()));
+    let mut picks = vec![(t!("Không", "None"), chat.mcp_profile.is_empty(), act(Do::McpProfilePick(String::new())))];
+    picks.extend(store.profiles.iter().map(|p| {
+        (p.name.as_str(), picked.is_some_and(|x| x.name == p.name), act(Do::McpProfilePick(p.name.clone())))
+    }));
+    rows.push(mcp_profile_picks(picks));
+    if picked.is_none() && !chat.mcp_profile.is_empty() {
+        rows.push(card_note(pilune_core::mcp::mcp_setup_error()));
+    }
+    let editing = |key: &str| s.editing == Some(Slot::Text("mcp".into(), key.into()));
+    if editing("profile_new") || editing("profile_rename") {
+        rows.push(typing(cx, s, t!("Tên hồ sơ", "Profile name"), false));
+    } else {
+        let mut tools = vec![button(t!("Tạo hồ sơ", "New profile"), act(Do::McpProfileNew))];
+        if picked.is_some() {
+            tools.push(button(t!("Đổi tên", "Rename"), act(Do::McpProfileRename)));
+            tools.push(button(t!("Xoá hồ sơ", "Delete profile"), act(Do::McpProfileDelete)));
+        }
+        rows.push(line(tools));
+    }
+    if let Some(e) = s.mcp_err {
+        rows.push(card_note(e));
+    }
+    for server in &store.servers {
+        let mut tail = vec![];
+        if s.mcp_remove_ask.as_ref() == Some(&server.name) {
+            tail.push(button(t!("Xoá?", "Remove?"), act(Do::McpRemoveServerConfirm(server.name.clone()))));
+            tail.push(button(t!("Thôi", "Cancel"), act(Do::Escape)));
+        } else {
+            if let Some(p) = picked {
+                let on = p.servers.iter().any(|n| n.eq_ignore_ascii_case(&server.name));
+                tail.push(onoff(cx, &server.name, on, act(Do::McpToggle(server.name.clone()))));
+            }
+            tail.push(
+                row([icon("f-dismiss", 12.0).color(MUTED)])
+                    .size(30.0, 30.0)
+                    .center()
+                    .radius(9.0)
+                    .hover(CHIP)
+                    .button(tf!("Bỏ {}", "Remove {}", server.name), act(Do::McpRemoveServer(server.name.clone()))),
+            );
+        }
+        rows.push(setting(&server.name, &server.url, row(tail).gap(8.0)));
+    }
+    if s.mcp_draft.add_open {
+        rows.extend(mcp_add_rows(cx, s));
+    } else {
+        let mut tools = vec![button(t!("Thêm máy chủ", "Add server"), act(Do::McpAddOpen))];
+        if !s.mcp_import_open {
+            tools.push(button(t!("Nhập từ công cụ khác", "Import from another tool"), act(Do::McpImport)));
+        }
+        rows.push(line(tools));
+    }
+    if s.mcp_import_open {
+        match &s.mcp_import {
+            None => rows.push(card_note(t!("Đang đọc…", "Reading…"))),
+            Some(list) if list.is_empty() => rows.push(card_note(t!("Không tìm thấy máy chủ MCP nào.", "No MCP servers found."))),
+            Some(list) => rows.extend(list.iter().map(|item| {
+                let title = format!("{} · {}", item.name, item.source.label());
+                match &item.server {
+                    Some(_) if store.servers.iter().any(|s| s.name.eq_ignore_ascii_case(&item.name)) => {
+                        setting(&title, t!("Đã có", "Already added"), row([])).opacity(0.55)
+                    }
+                    Some(server) => {
+                        let mut about = server.url.clone();
+                        if !item.secrets.is_empty() {
+                            about = format!("{} · {about}", item.secrets.join(", "));
+                        }
+                        setting(&title, &about, button(t!("Thêm", "Add"), act(Do::McpImportAdd(item.source, item.name.clone()))))
+                    }
+                    None => setting(&title, item.reason.unwrap_or_default(), row([])).opacity(0.55),
+                }
+            })),
+        }
+    }
+    if picked.is_some_and(|p| !p.servers.is_empty()) {
+        rows.push(card_note(t!(
+            "AI gọi được mọi công cụ của các máy chủ này mà không hỏi lại.",
+            "The AI can call every tool of these servers without asking.",
+        )));
+        if chat.run_commands && picked.is_some_and(|p| store.servers.iter().any(|s|
+            !s.secrets.is_empty() && p.servers.iter().any(|name| name.eq_ignore_ascii_case(&s.name)))) {
+            rows.push(card_note(t!(
+                "Tắt Chạy lệnh để dùng máy chủ có khoá.",
+                "Turn off Run commands to use servers with keys."
+            )));
+        }
+    }
+    rows
+}
+
+fn mcp_add_rows(cx: &Cx, s: &Settings) -> Vec<N> {
+    let d = &s.mcp_draft;
+    let slot = |key: &str| Slot::Text("mcp".into(), key.into());
+    let mut rows = vec![card_note(t!("Chỉ dùng địa chỉ công khai. Nhập khoá ở phần giá trị header.", "Use a public URL. Enter keys only as header values.")), editable(cx, s, t!("Tên máy chủ", "Server name"), &d.name, t!("Chữ, số, - và _", "Letters, digits, - and _"), slot("name"))];
+    rows.extend(d.name_err.map(card_note));
+    rows.push(editable(cx, s, t!("Địa chỉ HTTPS", "HTTPS URL"), &d.endpoint, "https://example.org/mcp", slot("endpoint")));
+    rows.extend(d.endpoint_err.map(card_note));
+    let kind = t!("Tên header", "Header name");
+    for (i, key) in d.secret_names.iter().enumerate() {
+        let (name, value) = (slot(&format!("kn:{i}")), Slot::Secret("mcp", format!("s:{i}")));
+        rows.push(if s.editing.as_ref() == Some(&name) {
+            typing(cx, s, kind, false)
+        } else if s.editing.as_ref() == Some(&value) {
+            typing(cx, s, t!("Giá trị", "Value"), true)
+        } else {
+            let state = if d.secrets.contains_key(&format!("s:{i}")) { t!("Đã nhập giá trị", "Value entered") } else { t!("Chưa có giá trị", "No value yet") };
+            let tools = [button(t!("Tên", "Name"), act(Do::Edit(Some(name)))), button(t!("Giá trị", "Value"), act(Do::Edit(Some(value))))];
+            setting(if key.is_empty() { kind } else { key }, state, row(tools).gap(8.0))
+        });
+        rows.extend(d.secret_err.filter(|(at, _)| *at == i).map(|(_, e)| card_note(e)));
+    }
+    rows.push(line(vec![
+        button(t!("Thêm giá trị", "Add value"), act(Do::McpAddSecret)),
+        button(t!("Lưu", "Save"), act(Do::McpAddSave)),
+        button(t!("Thôi", "Cancel"), act(Do::McpAddCancel)),
+    ]));
+    rows
+}
+
 fn chat(cx: &Cx, s: &Settings) -> Vec<N> {
     let c = &cx.app.config;
     use pilune_core::config::{Api, Provider};
@@ -4071,7 +4324,20 @@ fn chat(cx: &Cx, s: &Settings) -> Vec<N> {
             ),
         ),
     ];
-    if chat.provider == Provider::ApiKey {
+    if chat.provider == Provider::ClaudeCode {
+        let mut models = vec![(t!("Mặc định", "Default"), chat.claude_model.is_empty(), choose("chat", "claude_model", ""))];
+        for &id in pilune_core::ask::CLAUDE_CODE_MODELS {
+            models.push((id, chat.claude_model == id, choose("chat", "claude_model", id)));
+        }
+        rows.push(setting("Model", "", segments(cx, "Model", &models)));
+    } else if chat.provider == Provider::Codex {
+        rows.push(field("Model", &chat.codex_model, t!("Mặc định của công cụ", "Tool default"), "codex_model"));
+        if matches!(&s.editing, Some(Slot::Text(section, key)) if section == "chat" && key == "codex_model")
+            && !s.text.trim().is_empty() && let Err(err) = pilune_core::ask::valid_cli_model_name(&s.text)
+        {
+            rows.push(card_note(err));
+        }
+    } else {
         rows.push(setting(
             t!("Kiểu API", "API type"),
             "",
@@ -4107,7 +4373,19 @@ fn chat(cx: &Cx, s: &Settings) -> Vec<N> {
         "Khi gửi, nguồn AI nhận cả cuộc trò chuyện. Đổi cấu hình trò chuyện sẽ xoá cuộc hiện tại.",
         "Sending shares the full chat with the AI provider. Changing chat settings clears it."
     )));
-    vec![group(t!("Hỏi AI", "Ask AI"), rows)]
+    let mut out = vec![group(t!("Hỏi AI", "Ask AI"), rows)];
+    if chat.provider == Provider::ClaudeCode {
+        out.push(group(t!("Quyền của Claude Code", "Claude Code permissions"), vec![
+            toggle(cx, (spec(201).title)(), t!("Nội dung tệp có thể được gửi cho Claude.", "Claude may receive file contents."), chat.read_files, "chat", "read_files"),
+            toggle(cx, (spec(202).title)(), t!("Từ khoá và đường dẫn có thể được gửi ra ngoài.", "Searches and URLs may be shared externally."), chat.use_web, "chat", "use_web"),
+            toggle(cx, (spec(203).title)(), t!("Claude có thể ghi đè tệp mà không hỏi lại.", "Claude can overwrite files without asking."), chat.edit_files, "chat", "edit_files"),
+            toggle(cx, (spec(204).title)(), t!("Lệnh có mọi quyền của bạn, kể cả khi tắt các mục trên.", "Commands have your full access, even with the switches above off."), chat.run_commands, "chat", "run_commands"),
+            field((spec(205).title)(), &chat.folder, t!("Để trống để dùng thư mục tạm", "Blank for a temporary folder"), "folder"),
+            card_note(t!("Thư mục chỉ là nơi bắt đầu, không giới hạn quyền truy cập.", "The working folder does not limit access.")),
+        ]));
+        out.push(group((spec(206).title)(), chat_mcp_rows(cx, s, chat)));
+    }
+    out
 }
 fn developer(cx: &Cx, s: &Settings) -> Vec<N> {
     let c = &cx.app.config;
@@ -4755,6 +5033,55 @@ fn style_slider_and_search_at_both_edges() {
 }
 
 #[test]
+fn ask_ai_pictures() {
+    if std::env::var_os("PILUNE_OUT").is_none() { return; }
+    if std::env::var_os("PILUNE_ASK_PICTURES").is_none() {
+        assert!(std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "view::settings::ask_ai_pictures"])
+            .env("PILUNE_ASK_PICTURES", "1")
+            .status().unwrap().success());
+        return;
+    }
+    use pilune_core::config::Provider;
+    use pilune_ui::{Ink, layout, paint, sample_pic, save_png};
+    let dir = std::path::PathBuf::from(std::env::var_os("PILUNE_OUT").unwrap());
+    std::fs::create_dir_all(&dir).unwrap();
+    let ink = Ink::new().unwrap();
+    let mut app = pilune_core::sample::app(&|name| sample_pic(&ink, name));
+    app.config.chat.enabled = true;
+    app.config.chat.claude_model = "sonnet".into();
+    app.config.chat.codex_model = "example-model".into();
+    for lang in ["vi", "en"] {
+        pilune_core::lang::set_english(lang == "en");
+        for (name, provider) in [("claude", Provider::ClaudeCode), ("codex", Provider::Codex), ("api", Provider::ApiKey)] {
+            app.config.chat.provider = provider;
+            let cx = Cx::new(&app, 0, &ink);
+            let mut s = Settings {
+                tab: Tab::Chat,
+                mcp: Some(Ok(pilune_core::mcp::Store {
+                    profiles: vec![pilune_core::mcp::Profile { name: "Work".into(), servers: vec![] }],
+                    servers: vec![pilune_core::mcp::Server { name: "Docs".into(), url: "https://example.org/mcp".into(), secrets: vec![] }],
+                })),
+                ..Default::default()
+            };
+            let node = col(chat(&cx, &s)).gap(12.).pad(20., 16., 20., 16.).bg(cx.theme().deep).color(WHITE);
+            let laid = layout(&ink, &node, W + 40., 1800.);
+            save_png(&paint(&ink, &node, &laid, 1.), &dir.join(format!("{name}-{lang}.png"))).unwrap();
+            if provider == Provider::ClaudeCode {
+                s.mcp_draft.add_open = true;
+                s.mcp_draft.secret_names.push("Authorization".into());
+                let node = col(chat_mcp_rows(&cx, &s, &app.config.chat)).pad(20., 16., 20., 16.).bg(cx.theme().deep).color(WHITE);
+                let laid = layout(&ink, &node, W + 40., 1200.);
+                save_png(&paint(&ink, &node, &laid, 1.), &dir.join(format!("mcp-{lang}.png"))).unwrap();
+            }
+            let panel = super::ask::panel(&cx);
+            let laid = layout(&ink, &panel, 1024., 1200.);
+            save_png(&paint(&ink, &panel, &laid, 1.), &dir.join(format!("chat-{name}-{lang}.png"))).unwrap();
+        }
+    }
+}
+
+#[test]
 fn terminal_pictures() {
     use pilune_ui::{Ink, layout, paint, sample_pic, save_png};
     let Some(dir) = std::env::var_os("PILUNE_OUT") else { return };
@@ -4924,7 +5251,7 @@ fn navigation_and_search_targets_exist() {
     let ink = pilune_ui::Ink::new().unwrap();
     let app = pilune_core::sample::app(&|s| pilune_ui::sample_pic(&ink, s));
     let cx = Cx::new(&app, 0, &ink);
-    assert_eq!(ROWS.len(), 199);
+    assert_eq!(ROWS.len(), 209);
     const QUERIES: &[(&str, usize)] = &[
         ("doi ngon ngu", 175),
         ("tu an thanh", 4),
@@ -4935,7 +5262,7 @@ fn navigation_and_search_targets_exist() {
         ("tat thong bao zalo", 76),
         ("am lich", 127),
         ("chup man hinh", 107),
-        ("include pilune settings", 198),
+        ("include pilune settings", 208),
         ("dat lai tu dau", 193),
         ("tiếng anh", 175),
         ("khởi động cùng windows", 176),
@@ -4957,6 +5284,12 @@ fn navigation_and_search_targets_exist() {
         ("sort downloads folder", 151),
         ("second monitor", 181),
         ("backup settings", 190),
+        ("bar width", 198),
+        ("app alignment", 199),
+        ("bar position per display", 200),
+        ("mcp", 206),
+        ("giao dien sang", 207),
+        ("light theme", 207),
     ];
     for &(query, id) in QUERIES {
         let target = spec(id);

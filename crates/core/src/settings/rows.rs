@@ -7,7 +7,7 @@ pub struct Row {
     pub advanced: bool,
 }
 pub static ROWS: &[Row] = &[
-    Row { tab: Tab::Bar, title: || crate::t!("Vị trí thanh", "Bar position"), terms: &["Vị trí thanh", "Bar position"], advanced: false }, // 1
+    Row { tab: Tab::Bar, title: || crate::t!("Vị trí thanh", "Bar position"), terms: &["Vị trí thanh", "Bar position", "trái", "phải", "left", "right", "thanh dọc", "vertical bar"], advanced: false }, // 1
     Row { tab: Tab::Bar, title: || crate::t!("Chiều cao thanh", "Bar height"), terms: &["Chiều cao thanh", "Bar height"], advanced: false }, // 2
     Row { tab: Tab::Bar, title: || crate::t!("Độ đục nền thanh", "Bar background opacity"), terms: &["Độ đục nền thanh", "Bar background opacity", "transparent", "trong suot"], advanced: false }, // 3
     Row { tab: Tab::Bar, title: || crate::t!("Tự ẩn thanh", "Auto-hide bar"), terms: &["Tự ẩn thanh", "Auto-hide bar", "an thanh", "hide bar", "tu an thanh"], advanced: false }, // 4
@@ -65,7 +65,7 @@ pub static ROWS: &[Row] = &[
     Row { tab: Tab::Look, title: || crate::t!("Màu nền đã chỉnh riêng", "Custom background"), terms: &["Màu nền đã chỉnh riêng", "Custom background"], advanced: true }, // 56
     Row { tab: Tab::Look, title: || crate::t!("Chia sẻ chủ đề", "Share theme"), terms: &["Chia sẻ chủ đề", "Share theme"], advanced: true }, // 57
     Row { tab: Tab::Glass, title: || crate::t!("Chất liệu nền", "Background"), terms: &["Chất liệu nền", "Background", "kính mờ", "kính", "frosted glass"], advanced: false }, // 58
-    Row { tab: Tab::Glass, title: || crate::t!("Tuỳ chỉnh kính mờ", "Adjust frosted glass"), terms: &["Tuỳ chỉnh kính mờ", "Adjust frosted glass"], advanced: false }, // 59
+    Row { tab: Tab::Glass, title: || crate::t!("Tuỳ chỉnh kính", "Adjust glass"), terms: &["Tuỳ chỉnh kính", "Adjust glass"], advanced: false }, // 59
     Row { tab: Tab::Glass, title: || crate::t!("Độ nhòe kính mờ", "Glass blur"), terms: &["Độ nhòe kính mờ", "Glass blur", "Độ mờ", "Blur"], advanced: false }, // 60
     Row { tab: Tab::Glass, title: || crate::t!("Độ phủ màu kính", "Glass tint"), terms: &["Độ phủ màu kính", "Glass tint"], advanced: false }, // 61
     Row { tab: Tab::Glass, title: || crate::t!("Độ rực màu trên kính", "Glass color intensity"), terms: &["Độ rực màu trên kính", "Glass color intensity", "Độ đậm màu", "Tint"], advanced: false }, // 62
@@ -171,7 +171,7 @@ pub static ROWS: &[Row] = &[
     Row { tab: Tab::Chat, title: || crate::t!("Nguồn trả lời AI", "AI provider"), terms: &["Nguồn trả lời AI", "AI provider", "Nguồn", "Provider"], advanced: false }, // 162
     Row { tab: Tab::Chat, title: || crate::t!("Kiểu API", "API type"), terms: &["Kiểu API", "API type"], advanced: false }, // 163
     Row { tab: Tab::Chat, title: || crate::t!("Địa chỉ máy chủ API", "API endpoint URL"), terms: &["Địa chỉ máy chủ API", "API endpoint URL", "Địa chỉ máy chủ API (HTTPS)", "API endpoint URL (HTTPS)", "Địa chỉ", "URL"], advanced: false }, // 164
-    Row { tab: Tab::Chat, title: || crate::t!("Model", "Model"), terms: &["Model", "Model"], advanced: false }, // 165
+    Row { tab: Tab::Chat, title: || crate::t!("Model", "Model"), terms: &["Model", "Model", "Claude Code", "Codex", "mô hình"], advanced: false }, // 165
     Row { tab: Tab::Chat, title: || crate::t!("Khoá API", "API key"), terms: &["Khoá API", "API key"], advanced: false }, // 166
     Row { tab: Tab::Developer, title: || crate::t!("Kết nối GitHub", "GitHub integration"), terms: &["Kết nối GitHub", "GitHub integration", "Kết nối GitHub (qua lệnh gh)", "GitHub integration (via gh)", "GitHub"], advanced: false }, // 167
     Row { tab: Tab::Developer, title: || crate::t!("Server cần theo dõi", "Servers to monitor"), terms: &["Server cần theo dõi", "Servers to monitor", "Thêm server", "Add server"], advanced: false }, // 168
@@ -204,8 +204,18 @@ pub static ROWS: &[Row] = &[
     Row { tab: Tab::About, title: || crate::t!("Tự cập nhật", "Update automatically"), terms: &["Tự cập nhật", "Update automatically"], advanced: false }, // 195
     Row { tab: Tab::About, title: || crate::t!("Báo lỗi", "Bug report"), terms: &["Báo lỗi", "Bug report", "Báo lỗi (Chép thông tin báo lỗi)", "Bug report (Copy bug report details)"], advanced: false }, // 196
     Row { tab: Tab::About, title: || crate::t!("Mã nguồn mở đã dùng", "Open source credits"), terms: &["Mã nguồn mở đã dùng", "Open source credits", "Pilune & Mã nguồn mở đã dùng", "Pilune & Open source credits"], advanced: false }, // 197
-    Row { tab: Tab::Capture, title: || crate::t!("Chụp cả cửa sổ Cài đặt Pilune", "Include Pilune settings in screenshots"), terms: &["Chụp cả cửa sổ Cài đặt Pilune", "Include Pilune settings in screenshots"], advanced: false }, // 198
-    Row { tab: Tab::Music, title: || crate::t!("Chữ hiển thị lời bài hát", "Lyrics script"), terms: &["Chữ hiển thị lời bài hát", "Lyrics script", "Phiên âm", "Romanized", "Romanization", "Original", "Both"], advanced: false }, // 199
+    Row { tab: Tab::Bar, title: || crate::t!("Chiều rộng thanh", "Bar width"), terms: &["Chiều rộng thanh", "Bar width", "thanh dọc", "sidebar width"], advanced: false }, // 198
+    Row { tab: Tab::Bar, title: || crate::t!("Vị trí ứng dụng", "App alignment"), terms: &["Vị trí ứng dụng", "App alignment", "căn giữa", "center apps"], advanced: false }, // 199
+    Row { tab: Tab::Displays, title: || crate::t!("Vị trí thanh", "Bar position"), terms: &["Vị trí từng màn hình", "Bar position per display"], advanced: false }, // 200
+    Row { tab: Tab::Chat, title: || crate::t!("Đọc tệp", "Read files"), terms: &["Đọc tệp", "Read files", "Claude Code"], advanced: false }, // 201
+    Row { tab: Tab::Chat, title: || crate::t!("Dùng web", "Use the web"), terms: &["Dùng web", "Use the web", "Claude Code"], advanced: false }, // 202
+    Row { tab: Tab::Chat, title: || crate::t!("Sửa tệp", "Edit files"), terms: &["Sửa tệp", "Edit files", "Claude Code"], advanced: false }, // 203
+    Row { tab: Tab::Chat, title: || crate::t!("Chạy lệnh", "Run commands"), terms: &["Chạy lệnh", "Run commands", "Claude Code"], advanced: false }, // 204
+    Row { tab: Tab::Chat, title: || crate::t!("Thư mục làm việc", "Working folder"), terms: &["Thư mục làm việc", "Working folder", "Claude Code"], advanced: false }, // 205
+    Row { tab: Tab::Chat, title: || crate::t!("Hồ sơ máy chủ MCP", "MCP server profile"), terms: &["MCP", "Hồ sơ máy chủ MCP", "MCP server profile"], advanced: false }, // 206
+    Row { tab: Tab::Look, title: || crate::t!("Sáng tối", "Brightness"), terms: &["Sáng tối", "Brightness", "giao diện sáng", "chế độ tối", "light theme", "dark theme"], advanced: false }, // 207
+    Row { tab: Tab::Capture, title: || crate::t!("Chụp cả cửa sổ Cài đặt Pilune", "Include Pilune settings in screenshots"), terms: &["Chụp cả cửa sổ Cài đặt Pilune", "Include Pilune settings in screenshots"], advanced: false }, // 208
+    Row { tab: Tab::Music, title: || crate::t!("Chữ hiển thị lời bài hát", "Lyrics script"), terms: &["Chữ hiển thị lời bài hát", "Lyrics script", "Phiên âm", "Romanized", "Romanization", "Original", "Both"], advanced: false }, // 209
 ];
 pub fn row(id: usize) -> &'static Row { &ROWS[id-1] }
 

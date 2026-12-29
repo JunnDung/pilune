@@ -106,7 +106,7 @@ impl Change {
             super::Value::Text(_)
                 if !matches!(
                     (section, key),
-                    ("bar", "position" | "fullscreen" | "auto_hide")
+                    ("bar", "position" | "app_alignment" | "fullscreen" | "auto_hide")
                         | (
                             "appearance",
                             "size" | "language" | "font_weight" | "motion" | "motion_speed"

@@ -6,7 +6,6 @@ pub(super) fn hello(cx: &Cx, s: &Settings) -> Vec<N> {
     let shape = |name, v: BarShape, key| (name, c.pill.shape == v, choose("pill", "shape", key));
 
     use pilune_core::config::AutoHide;
-    let edge = |name, value, key| (name, c.bar.position == value, choose("bar", "position", key));
     let hide = |name, value, key| (name, c.bar.auto_hide == value, choose("bar", "auto_hide", key));
     let size = |name, value, key| (name, c.appearance.size == value, choose("appearance", "size", key));
     let jump_row = |id, label: &str| {
@@ -55,7 +54,7 @@ pub(super) fn hello(cx: &Cx, s: &Settings) -> Vec<N> {
         tile(
             1,
             (spec(1).title)(),
-            segments(cx, (spec(1).title)(), &[edge(t!("Ở trên", "Top"), Edge::Top, "top"), edge(t!("Ở dưới", "Bottom"), Edge::Bottom, "bottom")]),
+            compact((spec(1).title)(), &edge_choices(cx)),
         ),
         tile(
             4,
@@ -183,7 +182,17 @@ fn screen_map(cx: &Cx) -> N {
         part("k-calendar", t!("Giờ", "Clock"), t!("Chỉnh đồng hồ và lịch", "Edit the clock and calendar"), Do::Open(Tab::Clock)),
     ]);
     let edge = if floating { 10.0 } else { 0.0 };
-    let ends = row([left, space(), right]).align(Align::Center).size(W, BAR + edge * 2.0).pad(edge, 0.0, edge, 0.0);
+    let ends = if cx.edge.vertical() {
+        let part = |image, tip, to| row([icon(image, 16.)]).size(32., 32.).center().hover(CHIP_HOVER).radius(10.)
+            .button(tip, act(to)).tip(tip);
+        col([
+            part("i-windows11", t!("Chỉnh Start và phím tắt", "Edit Start and shortcuts"), Do::Open(Tab::Start)),
+            part("k-apps", t!("Chỉnh ứng dụng trên thanh", "Edit apps on the bar"), Do::Open(Tab::Apps)),
+            space(),
+            part("k-puzzle-piece", t!("Chỉnh tiện ích trên thanh", "Edit widgets on the bar"), Do::Widgets),
+            part("k-calendar", t!("Chỉnh đồng hồ và lịch", "Edit the clock and calendar"), Do::Open(Tab::Clock)),
+        ]).align(Align::Center).size(38., H).pad(0., edge, 0., edge).bg(theme.deep)
+    } else { row([left, space(), right]).align(Align::Center).size(W, BAR + edge * 2.0).pad(edge, 0.0, edge, 0.0) };
     let ends = if floating {
         ends
     } else {
@@ -217,7 +226,10 @@ fn screen(cx: &Cx, w: f32, h: f32, middle: N, ends: N, pill: N) -> N {
         None => Fill::Down(vec![(0., theme.top), (h, theme.deep)]),
     };
     let at = |n: N, below| row([n]).size(w, h).justify(Align::Center).align(if below { Align::End } else { Align::Start });
-    stack([blank(Len::Px(w), h).fill(wall), middle, at(ends, cx.below()), at(pill, cx.for_pill().below())])
+    let ends = if cx.edge.vertical() {
+        row([ends]).size(w, h).justify(if cx.edge == Edge::Left { Align::Start } else { Align::End })
+    } else { at(ends, cx.below()) };
+    stack([blank(Len::Px(w), h).fill(wall), middle, ends, at(pill, cx.for_pill().below())])
 }
 
 pub(super) fn miniature(cx: &Cx, area: settings::nav::Area) -> N {
@@ -234,6 +246,10 @@ pub(super) fn miniature(cx: &Cx, area: settings::nav::Area) -> N {
         .size(66., 11.)
         .pad(3., 0., 3., 0.)
         .bg(BLACK.alpha(0.65));
+    let ends = if cx.edge.vertical() {
+        col([part(Start, 5.), part(Apps, 5.), space(), part(Bar, 5.), part(Clock, 5.)])
+            .align(Align::Center).gap(2.).size(11., 38.).pad(0., 3., 0., 3.).bg(BLACK.alpha(0.65))
+    } else { ends };
     let middle = match area {
         Panel => {
             let panel = blank(Len::Px(24.), 17.).radius(3.).bg(accent.alpha(0.85));

@@ -157,7 +157,7 @@ pub fn chat_unread_count(app: &App) -> usize {
 const CHIP_APPS: usize = 4;
 
 // A Windows app ID can be a full executable path. Parent folders are not app identities.
-fn native_entry(name: &str, id: &str) -> Option<ChatApp> {
+pub(crate) fn native_entry(name: &str, id: &str) -> Option<ChatApp> {
     if let Some((_, file)) = id.rsplit_once(['/', '\\']) {
         let exe = file.to_ascii_lowercase();
         let stem = exe.strip_suffix(".exe")?;
@@ -484,6 +484,10 @@ mod tests {
         app.apps = vec![entry("Brave", "Brave", &browser, false), entry(r"c:\zalo\zalo.exe", "Zalo", &zalo, false)];
         assert_eq!(first(&app), Bit::New(Glyph::Pic(zalo)));
         assert!(Marks::new(&app).has_new(&app.apps[0]) && !Marks::new(&app).has_new(&app.apps[1]), "only the app that showed it");
+        app.apps[0].name = "Brave (Work)".into();
+        app.apps.push(entry("Brave.Other", "Brave (Other)", &browser, false));
+        assert!(Marks::new(&app).has_new(&app.apps[0]));
+        assert!(!Marks::new(&app).has_new(&app.apps[2]));
         app.apps[0].windows[0].active = true;
         assert!(!Marks::new(&app).has_new(&app.apps[0]));
     }

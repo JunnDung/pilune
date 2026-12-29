@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use pilune_core::app::{App, EdgePeek, Open, Pill};
-use pilune_core::config::{Config, Edit, FullscreenBar, MotionFeel, SnapTool};
+use pilune_core::config::{Config, Edge, Edit, FullscreenBar, MotionFeel, SnapTool};
 use pilune_core::data::{MonitorId, Ms, Rect, Tool, TrayClick, TrayId, WindowId};
 use pilune_core::msg::{Action, Card, Effect, Emit, Event, Hot, Menu, Msg, Place, Why};
 use pilune_core::update::{Update, ready_notice};
@@ -43,7 +43,7 @@ use pilune_platform::screens::{self, Screen};
 use pilune_platform::shelf::{self, Shelf};
 use pilune_platform::sites::Sites;
 use pilune_platform::status::{self, Status};
-use pilune_platform::taskbar::Hidden;
+use pilune_platform::taskbar::{Hidden, Reservation};
 use pilune_platform::taskmgr::{self as platform_taskmgr, TaskMgr};
 use pilune_platform::tokens::TokenCount;
 use pilune_platform::tray::{self, MenuWatch, Step, Tray};
@@ -508,7 +508,7 @@ fn start(opt: Options) -> windows::core::Result<()> {
     #[cfg(feature = "measure")]
     pilune_ui::measure::startup("cấu hình");
     // Ẩn taskbar trước rồi mới nhận khay, để icon khay không nháy trên taskbar cũ.
-    let hidden = opt.take_over.then(|| Hidden::start(&with_bar(&screens, &config), &frames::reserved(&config), emit.clone()));
+    let hidden = opt.take_over.then(|| Hidden::start(&with_bar(&screens, &config), &reservations(&screens, &config), emit.clone()));
     let hidden = match hidden {
         Some(Err(reason)) => {
             files.log("taskbar", &reason);
@@ -593,7 +593,7 @@ fn start(opt: Options) -> windows::core::Result<()> {
         hidden,
     };
     src.apps.watch_bounds(config.bar.auto_hide.smart());
-    src.apps.pinned(&config.apps.meta_ids());
+    src.apps.configure(&config);
     if !config.apps.icons.is_empty() {
         let icon_dir = files.local().join("icon");
         let entries = config.apps.icons.clone();
@@ -650,7 +650,9 @@ fn start(opt: Options) -> windows::core::Result<()> {
     app.name = name;
     app.home_dir = std::env::var("USERPROFILE").unwrap_or_default();
     app.taskbar_shown = src.hidden.is_none();
+    app.set_windows_light(pilune_ui::win::windows_light());
     app.set_glass_block(ui.glass_block());
+    ui.set_light(app.look().light);
     app.power_saver = pilune_platform::artwork::is_power_saver();
     if first_open && !opt.check {
         app.settings = Some(settings::Settings {
@@ -781,12 +783,14 @@ fn apply_look_ui(ui: &Ui, c: &Config) {
     ui.set_ui_scale(c.appearance.size.factor());
     ui.set_weight_shift(c.appearance.font_weight.delta());
     ui.set_motion(c.appearance.motion == MotionFeel::Smooth, c.appearance.motion_speed.factor());
+    ui.set_liquid(c.appearance.material == pilune_core::look::Material::LiquidGlass);
     ui.set_glass_blur(glass_blur_sigma(c));
 }
 
 /// Đồng bộ độ mờ kính mờ với `Ui` sau mỗi đợt xử lý tin nhắn, xoá bộ nhớ đệm khung khi độ mờ thật sự đổi.
 fn sync_glass_blur_after_batch(ui: &Ui, c: &Config, clear_frames: impl FnOnce()) -> bool {
-    if !ui.set_glass_blur(glass_blur_sigma(c)) {
+    let material_changed = ui.set_liquid(c.appearance.material == pilune_core::look::Material::LiquidGlass);
+    if !ui.set_glass_blur(glass_blur_sigma(c)) && !material_changed {
         return false;
     }
     clear_frames();
@@ -846,6 +850,17 @@ fn with_bar(screens: &[Screen], c: &Config) -> Vec<Screen> {
         .filter(|(i, s)| c.bar.enabled_for(*i, &s.key)).map(|(_, s)| s.clone()).collect();
     if shown.is_empty() { shown.extend(screens.first().cloned()); }
     shown
+}
+
+fn reservations(screens: &[Screen], c: &Config) -> Vec<Reservation> {
+    let mut out = Vec::new();
+    for (i, screen) in screens.iter().enumerate() {
+        let edge = c.bar.edge_for(i, &screen.key);
+        out.extend(frames::reserved(c, edge).into_iter().map(|(edge, thickness)| {
+            Reservation { display: screen.handle, edge, thickness }
+        }));
+    }
+    out
 }
 
 fn walls(worker: &Worker, files: &Files, config: &Config, screens: &[Screen], emit: &Emit) -> WallLibrary {
@@ -1215,7 +1230,7 @@ impl Shell {
                             }
                         }
                     }
-                    Item::GlassCheck => {}
+                    Item::GlassCheck => self.app.set_windows_light(pilune_ui::win::windows_light()),
                     Item::OverlayReady | Item::ArtReady => {}
                     Item::VideoSource(id, source) => {
                         let queue = self.queue.clone();
@@ -1231,7 +1246,13 @@ impl Shell {
             }
             // Dựng lại trước, để thẻ trả quyền gõ rồi mới đưa cửa sổ khác lên.
             let blur_changed = self.sync_glass_blur();
-            let redraw = blur_changed
+            let light_changed = self.ui.set_light(self.app.themes.first().is_some_and(|t| t.surface.light));
+            if light_changed {
+                self.clear_frames();
+                self.term_config_changed();
+                if let Some(p) = &self.prompt { p.refresh_theme(); }
+            }
+            let redraw = light_changed || blur_changed
                 || if only_glass {
                     old_glass != (self.app.glass_block, self.app.power_saver)
                 } else if let Some(old) = old_face
@@ -1349,7 +1370,7 @@ impl Shell {
         };
         let msg = match msg {
             Msg::Do(m, Action::TrayClick(id, click, _)) => {
-                Msg::Do(m, Action::TrayClick(id, click, self.tray_rect(m, id)))
+                Msg::Do(m, Action::TrayClick(id, click, self.tray_rect(m, id, click)))
             }
             Msg::Do(_, Action::Hot(Hot::TaskManager)) => {
                 let foreground = self.taskmgr.as_ref().is_some_and(|w| {
@@ -1508,7 +1529,7 @@ impl Shell {
     }
 
     fn config_changed(&mut self, old: &Config, effects: &mut Vec<Effect>) {
-        if old.terminal != self.app.config.terminal || old.bar.position != self.app.config.bar.position { self.term_config_changed(); }
+        if old.terminal != self.app.config.terminal || old.bar.position != self.app.config.bar.position || old.bar.screen_edges != self.app.config.bar.screen_edges { self.term_config_changed(); }
         let hidden = self.src.hidden.is_some();
         if self.app.config.appearance != old.appearance || self.app.config.color != old.color {
             apply_language(&self.app.config);
@@ -1549,7 +1570,7 @@ impl Shell {
             self.src.repos.count_commits(c.github.enabled);
         }
         self.src.apps.watch_bounds(c.bar.auto_hide.smart());
-        self.src.apps.pinned(&c.apps.meta_ids());
+        self.src.apps.configure(c);
         if c.apps.icons != old.apps.icons {
             let icon_dir = self.files.local().join("icon");
             let entries = c.apps.icons.clone();
@@ -1589,12 +1610,12 @@ impl Shell {
             self.src.taskmgr.set_history_enabled(c.task_manager.history);
         }
         self.src.update.auto(c.updates.auto);
-        let kept = |c: &Config| (c.bar.position, c.bar.other_screens, c.bar.auto_hide, c.bar.height, c.pill.shape, c.pill.edge, c.pill.reserve_space);
-        if (kept(c) != kept(old) || c.bar.hidden_screens != old.bar.hidden_screens || c.bar.gap != old.bar.gap)
+        let kept = |c: &Config| (c.bar.position, c.bar.other_screens, c.bar.auto_hide, c.bar.height, c.bar.width, c.pill.shape, c.pill.edge, c.pill.reserve_space);
+        if (kept(c) != kept(old) || c.bar.screen_edges != old.bar.screen_edges || c.bar.hidden_screens != old.bar.hidden_screens || c.bar.gap != old.bar.gap)
             && let Some(hidden) = &mut self.src.hidden
         {
             let screens: Vec<Screen> = self.monitors.iter().map(|m| m.screen.clone()).collect();
-            hidden.update(&with_bar(&screens, c), &frames::reserved(c));
+            hidden.update(&with_bar(&screens, c), &reservations(&screens, c));
         }
         if c != old {
             self.src.widgets.config(c);
@@ -1693,7 +1714,7 @@ impl Shell {
         self.term_config_changed();
         if let Some(hidden) = &mut self.src.hidden {
             let c = &self.app.config;
-            hidden.update(&with_bar(&screens, c), &frames::reserved(c));
+            hidden.update(&with_bar(&screens, c), &reservations(&screens, c));
         }
         Ok(())
     }
@@ -1720,7 +1741,7 @@ impl Shell {
         effects.extend(self.app.on(now(), Msg::Event(Event::Monitors(infos))));
         if let Some(hidden) = &mut self.src.hidden {
             let c = &self.app.config;
-            hidden.update(&with_bar(&screens, c), &frames::reserved(c));
+            hidden.update(&with_bar(&screens, c), &reservations(&screens, c));
         }
     }
 
@@ -1815,7 +1836,6 @@ impl Shell {
             return;
         }
         let now_ms = now();
-        let edges = [self.app.config.bar_below(), self.app.config.pill_below()];
         let mut changed = false;
         for i in 0..self.monitors.len() {
             let fs = self.app.fullscreen.get(i).copied().unwrap_or(false);
@@ -1828,10 +1848,17 @@ impl Shell {
             let open_here = self.app.open.as_ref().is_some_and(|o| o.monitor == i);
             let (at_edge, in_bar) = match apps::fullscreen_cursor_pos(r) {
                 Some((x, y)) if (r.x..r.x + r.w).contains(&x) && (r.y..r.y + r.h).contains(&y) => {
-                    let band = (54.0 * info.scale).ceil() as i32;
-                    let edge = edges.iter().any(|&below| if below { y >= r.y + r.h - 3 } else { y <= r.y + 2 });
-                    let near = |&below: &bool| if below { y >= r.y + r.h - band } else { y < r.y + band };
-                    let bar = open_here || edges.iter().any(near);
+                    let side = self.app.bar_edge(i);
+                    let thickness = if side.vertical() { self.app.config.reserved_at(side) } else { 54. };
+                    let band = (54.0_f32.max(thickness) * info.scale).ceil() as i32;
+                    let distances = [side, self.app.config.pill_at(side)].map(|edge| match edge {
+                        Edge::Top => y - r.y,
+                        Edge::Bottom => r.y + r.h - 1 - y,
+                        Edge::Left => x - r.x,
+                        Edge::Right => r.x + r.w - 1 - x,
+                    });
+                    let edge = distances.iter().any(|&d| d < 3);
+                    let bar = open_here || distances.iter().any(|&d| d < band);
                     (edge, bar)
                 }
                 _ => (false, open_here),
@@ -1935,8 +1962,9 @@ impl Shell {
                     }
                 }
                 if m.bar_frames != bar {
-                    let crossing = !self.app.config.pill_apart() && crosses_pill(&m.bar_frames, &bar, w);
+                    let crossing = !self.app.apart_on(i) && crosses_pill(&m.bar_frames, &bar, w);
                     m.bar_frames.clone_from(&bar);
+                    m.bar.bar_edge(self.app.bar_edge(i));
                     m.bar.clip_to_cluster(frames::dock_clip(&m.clusters));
                     let tucked = self.app.bar_tucked(i);
                     let changed = std::mem::replace(&mut m.bar_tucked, tucked) != tucked;
@@ -2020,7 +2048,7 @@ impl Shell {
     }
 
     fn render_pill(&mut self, i: MonitorId) {
-        self.monitors[i].pill.compact_overlay(self.app.config.pill_below() || self.app.fullscreen.get(i) == Some(&true));
+        self.monitors[i].pill.compact_overlay(self.app.config.pill_at(self.app.bar_edge(i)) == Edge::Bottom || self.app.fullscreen.get(i) == Some(&true));
         let count = if self.home_open(i) { self.app.config.pill.pages.len() + 1 } else { 0 };
         if self.monitors[i].pill.paging_motion(self.app.page_index(), count, |n| Action::Settings(settings::Do::PillPage(n)), self.app.config.bar.slide != 0) {
             return;
@@ -2034,7 +2062,7 @@ impl Shell {
         if m.pill_frames != pill {
             m.pill_frames.clone_from(&pill);
             let tucked = self.app.pill_tucked(i);
-            if std::mem::replace(&mut m.pill_tucked, tucked) != tucked && !self.app.config.pill_apart() {
+            if std::mem::replace(&mut m.pill_tucked, tucked) != tucked && !self.app.apart_on(i) {
                 m.pill.set_slide(pill, self.app.config.bar.slide);
             } else {
                 m.pill.set(pill);
@@ -2805,14 +2833,22 @@ impl Shell {
     }
 
     /// Chỗ của icon trên màn hình, để app đặt menu của nó sát icon.
-    fn tray_rect(&self, i: MonitorId, id: TrayId) -> Rect {
+    fn tray_rect(&self, i: MonitorId, id: TrayId, click: TrayClick) -> Rect {
         let i = i.min(self.monitors.len().saturating_sub(1));
         let Some(m) = self.monitors.get(i) else {
             return Rect { x: 0, y: 0, w: 0, h: 0 };
         };
         let in_card = (self.pop_on == Some(i)).then(|| self.pop.rect_of(tray_key(id))).flatten();
         let rect = in_card.or_else(|| m.bar.rect_of(tray_key(id))).or_else(|| m.bar.rect_of(ARROW));
-        self.to_screen(i, rect.unwrap_or(m.pill_rect))
+        let mut anchor = rect.unwrap_or(m.pill_rect);
+        let cx = self.cx(i);
+        if in_card.is_none() && cx.edge.vertical() && click == TrayClick::Right {
+            // The receiving app positions its native menu at the supplied center.
+            let inset = cx.bar_gap() + cx.thickness() + 4.;
+            anchor.x = if cx.edge == Edge::Left { inset } else { cx.screen_w() - inset };
+            anchor.w = 0.;
+        }
+        self.to_screen(i, anchor)
     }
 
     fn tray_open(&self) -> bool {
@@ -2913,6 +2949,9 @@ impl Shell {
         let at = now() + LAND_MS;
         let new: Vec<Hop> =
             self.app.apps.iter().filter(landed).map(|a| Hop { app: a.id.clone(), at, jumps: None, windows: 0 }).collect();
+        // A window may open and close again between two hops. The app got the click, so stop here.
+        let apps = &self.app.apps;
+        self.hops.retain(|h| h.jumps.is_none() || apps.iter().find(|a| a.id == h.app).is_none_or(|a| a.windows.len() <= h.windows));
         if !new.is_empty() {
             // Bấm dồn dập thì mỗi icon chỉ chờ một lần phồng.
             self.hops.retain(|h| h.jumps.is_some() || new.iter().all(|n| n.app != h.app));
@@ -2925,7 +2964,7 @@ impl Shell {
     fn jump_until_open(&mut self, id: &str) {
         let windows = self.app.apps.iter().find(|a| a.id == id).map_or(0, |a| a.windows.len());
         self.hops.retain(|h| h.app != id);
-        let jumps = Some(if windows == 0 { 10 } else { 3 });
+        let jumps = Some(if windows == 0 { 5 } else { 3 });
         self.hops.push(Hop { app: id.into(), at: now(), jumps, windows });
         self.hop_tick();
     }
@@ -2942,9 +2981,10 @@ impl Shell {
             }
         });
         for h in hops.iter_mut().filter(|h| h.at <= now) {
-            let how = if h.jumps.is_some() { Kick::Hop { down: !self.app.config.bar_below() } } else { Kick::Swell };
             for i in (0..self.monitors.len()).filter(|&i| self.bar_visible(i)) {
                 if let Some(key) = self.icon_key(i, &h.app) {
+                    let edge = self.app.bar_edge(i);
+                    let how = if h.jumps.is_some() && !edge.vertical() { Kick::Hop { down: edge == Edge::Top } } else { Kick::Swell };
                     self.monitors[i].bar.kick(key, how);
                 }
             }
@@ -3089,11 +3129,12 @@ impl Shell {
             }
             Effect::Launch(id) => {
                 self.jump_until_open(&id);
+                let launch = self.src.apps.launcher(&id);
                 self.aside("open-app", move || {
                     if let Some(appid) = pilune_platform::steam::app_id(&id) {
                         pilune_platform::steam::launch(appid)
                     } else {
-                        apps::launch(&id)
+                        launch()
                     }
                 });
             }
@@ -3339,6 +3380,9 @@ impl Shell {
                 let text = pilune_ui::win::clipboard_text(hwnd).unwrap_or_default();
                 self.queue.push(Item::Msg(Msg::Do(0, Action::Settings(settings::Do::ApplyShareCode(text)))));
             }
+            Effect::Settings(settings::Ask::Mcp(id, job)) => {
+                pilune_platform::ask::run_mcp_settings(id, job, self.emit.clone());
+            }
             Effect::Settings(what) => {
                 if let settings::Ask::Secret(owner, key, value) = &what
                     && matches!(owner.as_str(), settings::CALENDARS | settings::MAIL)
@@ -3453,7 +3497,7 @@ impl Shell {
             Effect::TrayClick(id, click, at) => {
                 if let Some(tray) = &self.src.tray {
                     let at = if at.w == 0 && at.h == 0 {
-                        self.tray_rect(self.pop_on.unwrap_or(0), id)
+                        self.tray_rect(self.pop_on.unwrap_or(0), id, click)
                     } else {
                         at
                     };
@@ -3544,7 +3588,7 @@ impl Shell {
             Effect::Save(saved) => self.files.save(&saved),
             Effect::EditConfig(edit) => {
                 self.files.edit(&edit);
-                self.src.apps.pinned(&self.app.config.apps.meta_ids());
+                self.src.apps.configure(&self.app.config);
             }
             Effect::OpenConfig => self.perform(Effect::OpenFile(self.files.config_path().to_string_lossy().into())),
             Effect::OpenLicenses => {
@@ -3595,10 +3639,10 @@ impl Shell {
         }
     }
 
-    fn taskbar_targets(&self) -> (Vec<Screen>, Vec<f32>) {
+    fn taskbar_targets(&self) -> (Vec<Screen>, Vec<Reservation>) {
         let screens: Vec<_> = self.monitors.iter().map(|m| m.screen.clone()).collect();
         let c = &self.app.config;
-        (with_bar(&screens, c), frames::reserved(c))
+        (with_bar(&screens, c), reservations(&screens, c))
     }
 
     fn retry_taskbar(&mut self) {

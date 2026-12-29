@@ -1,8 +1,11 @@
 Türkçe
 Ctrl/Shift to select and drag multiple files. Press Space to preview.	Birden çok dosyayı seçip birlikte sürüklemek için Ctrl/Shift kullanın. Önizlemek için boşluk tuşuna basın.
+Lock widgets in place	Araçları yerinde kilitle
+New message	Yeni mesaj
 Preview (F3)	Önizle (F3)
 Preview unavailable	Önizleme yok
 Switch Windows keyboard (Win + Space)	Windows klavyesini değiştir (Win + Space)
+Widgets on the bar can no longer be dragged by accident	Çubuktaki araçlar artık yanlışlıkla sürüklenemez
 \n… ({} more lines)	\n… ({} satır daha)
  AM	 ÖÖ
  PM	 ÖS
@@ -114,7 +117,7 @@ Added to calendar	Takvime eklendi
 Adding to Start	Başlat'a ekleniyor
 Adjust app icon size, hover zoom, window grouping and previews	Uygulama simge boyutunu, büyüteci, pencere gruplamayı ve önizlemeleri ayarla
 Adjust corners. Circles and pills stay rounded	Köşeleri ayarla. Daireler ve Pill yuvarlak kalır
-Adjust frosted glass	Buzlu camı ayarla
+Adjust glass	Camı ayarla
 Adjust text and UI size, font weight and animation feel	Metin ve arayüz boyutunu, yazı kalınlığını ve animasyon hissini ayarla
 Admin	Yönetici
 Admin scan failed	Yönetici taraması başarısız
@@ -184,6 +187,7 @@ Apps blocked during focus	Odak sırasında engellenen uygulamalar
 Apps hidden from Start	Başlat'tan gizlenen uygulamalar
 Apps hidden from bar	Çubuktan gizlenen uygulamalar
 Apps may lag when reopened	Uygulamalar yeniden açılırken yavaşlayabilir
+Show browser profiles on icons	Tarayıcı profillerini simgelerde göster
 Apps on the bar	Çubuktaki uygulamalar
 Archives	Arşivler
 Area	Alan
@@ -259,7 +263,7 @@ Battery saver is on	Pil tasarrufu açık
 Belgium	Belçika
 Below normal	Normalin altı
 Below size limit	Boyut sınırının altında
-Bend and blur with the GPU (coming soon).	GPU ile kır ve bulanıklaştır (yakında).
+Light blur with a softly lit glass edge.	Hafif bulanıklık ve yumuşak ışıklı cam kenarı.
 Binary (2)	İkili (2)
 Blank for off	Kapatmak için boş bırak
 Block Win alone in fullscreen apps	Tam ekran uygulamalarda tek başına Win tuşunu engelle
@@ -746,7 +750,7 @@ Czechia	Çekya
 Daily quote	Günün sözü
 Damaged data saved as {name}	Hasarlı veri {name} olarak kaydedildi
 Dark mode for apps	Uygulamalar için koyu mod
-Darken the background for readable white text	Beyaz metnin okunabilmesi için arka planı karart
+Adjust the tint to keep text readable	Metni okunaklı tutmak için renk yoğunluğunu ayarlayın
 Darkened for contrast	Kontrast için karartıldı
 Data exceeds Content-Length	Veri Content-Length değerini aşıyor
 Date	Tarih
@@ -861,7 +865,7 @@ Downloads on pill	Pill'de indirmeler
 Draft question	Taslak soru
 Drag icons here to hide	Gizlemek için simgeleri buraya sürükle
 Drag to a page number to move a tile, or outside to remove it.	Taşımak için bir sayfa numarasına, kaldırmak için dışarı sürükle.
-Drag to move, drag out to remove. You can also drag on the bar.	Taşımak için sürükle, kaldırmak için dışarı çek. Çubukta da sürükleyebilirsin.
+Drag to move, drag out to remove.	Taşımak için sürükle, kaldırmak için dışarı sürükle.
 Drag to select	Seçmek için sürükle
 Drag to the bar to keep visible	Görünür tutmak için çubuğa sürükle
 Dragon Boat Festival	Ejderha Teknesi Festivali
@@ -1389,7 +1393,7 @@ Layouts	Düzenler
 Leave blank to find projects from VS Code and T3 Code history.	VS Code ve T3 Code geçmişinden projeleri otomatik bulmak için boş bırak.
 Length	Uzunluk
 Length, weight, storage, temperature and more	Uzunluk, ağırlık, depolama, sıcaklık ve fazlası
-Light	İnce
+Light weight	İnce
 Light drizzle	Hafif çiseleme
 Light rain	Hafif yağmur
 Light showers	Hafif sağanak
@@ -1983,7 +1987,7 @@ Pinned	Sabitlenenler
 Pinned and open apps	Sabitli ve açık uygulamalar
 Pinned apps only	Yalnızca sabitli uygulamalar
 Pins changed in another session	Sabitlenenler başka bir oturumda değişti
-Place the bar top or bottom, adjust size, auto-hide and mouse actions	Çubuğu üste veya alta yerleştir, boyutu, otomatik gizlemeyi ve fare eylemlerini ayarla
+Choose a screen edge, size, auto-hide and mouse actions	Ekran kenarını, boyutu, otomatik gizlemeyi ve fare eylemlerini seç
 Play	Oynat
 Please shorten your question	Lütfen sorunu kısalt
 Plug in or disable battery saver to restore frosted glass	Buzlu camı geri getirmek için şarja tak veya pil tasarrufunu kapat
@@ -3383,3 +3387,70 @@ yields to the active timer	etkin zamanlayıcıya yer verir
 · Click window · F full screen · Esc cancel	· Pencereye tıkla · F tam ekran · Esc iptal
 ↑ Upload	↑ Yükleme
 ↓ Download	↓ İndirme
+Left	Sol
+Right	Sağ
+At start	Başta
+At end	Sonda
+Center	Orta
+App alignment	Uygulama hizalaması
+Bar width	Çubuk genişliği
+Bottom corner	Alt köşe
+upper part	üst bölüm
+lower part	alt bölüm
+Move down	Aşağı taşı
+Move up	Yukarı taşı
+Back to bottom corner	Alt köşeye dön
+Bottom corner shows desktop	Alt köşe masaüstünü gösterir
+App names are only shown on horizontal bars.	Uygulama adları yalnızca yatay çubuklarda gösterilir.
+Brightness	Parlaklık
+Dark	Koyu
+Light	Açık
+Follow Windows	Windows’u izle
+The model name is not valid.	Model adı geçerli değil.
+Tool default	Araç varsayılanı
+Read files	Dosyaları oku
+Claude may receive file contents.	Dosya içeriği Claude’a gönderilebilir.
+Use the web	Web’i kullan
+Searches and URLs may be shared externally.	Aramalar ve adresler dışarıyla paylaşılabilir.
+Edit files	Dosyaları düzenle
+Claude can overwrite files without asking.	Claude sormadan dosyaların üzerine yazabilir.
+Run commands	Komut çalıştır
+Commands have your full access, even with the switches above off.	Üstteki seçenekler kapalı olsa bile komutlar tüm yetkilerinize sahiptir.
+Working folder	Çalışma klasörü
+Blank for a temporary folder	Geçici klasör için boş bırakın
+Claude Code permissions	Claude Code izinleri
+The working folder does not limit access.	Çalışma klasörü erişimi sınırlamaz.
+Choose an existing local folder without links.	Bağlantı içermeyen mevcut bir yerel klasör seçin.
+Use the native Claude Code executable for tools.	Araçlar için yerel Claude Code uygulamasını kullanın.
+Could not read the MCP file.	MCP dosyası okunamadı.
+Add value	Değer ekle
+Already added	Zaten eklendi
+Delete profile	Profili sil
+Import from another tool	Başka bir araçtan içe aktar
+MCP is missing a required value. Check your settings.	MCP için gerekli bir değer eksik. Ayarları kontrol edin.
+MCP is not ready. Check your settings.	MCP hazır değil. Ayarları kontrol edin.
+Name cannot be used	Ad kullanılamıyor
+Name is already taken	Ad zaten alınmış
+New profile	Yeni profil
+Profile name	Profil adı
+Reading…	Okunuyor…
+Value	Değer
+Value is missing	Değer eksik
+Remove?	Kaldırılsın mı?
+Server name	Sunucu adı
+The AI can call every tool of these servers without asking.	Yapay zeka bu sunucuların her aracını tekrar sormadan çağırabilir.
+Value entered	Değer girildi
+Could not save the key in Credential Manager.	Anahtar Credential Manager'a kaydedilemedi.
+Letters, digits, - and _	Harf, rakam, - ve _
+No MCP servers found.	MCP sunucusu bulunamadı.
+No value yet	Henüz değer yok
+Settings are not valid	Ayarlar geçerli değil
+Turned off	Kapalı
+Uses variables, add it by hand	Değişken kullanıyor, elle ekleyin
+Use an HTTPS URL without keys.	Anahtar içermeyen bir HTTPS adresi kullanın.
+HTTPS URL	HTTPS adresi
+Header name	Başlık adı
+Turn off Run commands to use servers with keys.	Anahtarlı sunucuları kullanmak için Komut çalıştır seçeneğini kapatın.
+Turn off MCP	MCP’yi kapat
+MCP server profile	MCP sunucu profili
+Use a public URL. Enter keys only as header values.	Herkese açık bir adres kullanın. Anahtarları yalnızca başlık değeri olarak girin.

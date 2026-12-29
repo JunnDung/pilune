@@ -10,12 +10,13 @@ use pilune_core::wifi::{Joining, KeyView};
 use pilune_ui::node::{Kind, Node};
 use pilune_ui::{Diff, Ink, Laid, RectF, compare_with, layout, paint, sample_pic, save_png};
 
-const PAGES: [ControlPage; 7] = [
+const PAGES: [ControlPage; 8] = [
     ControlPage::Main,
     ControlPage::Wifi,
     ControlPage::Bluetooth,
     ControlPage::Sound,
     ControlPage::Display,
+    ControlPage::Batteries,
     ControlPage::Power,
     ControlPage::Awake,
 ];
@@ -82,9 +83,14 @@ fn every_target_is_at_least_28_px_and_named() {
     for page in PAGES {
         let app = app(&ink, page);
         let (node, laid) = view(&ink, &app, page);
+        let mut keys = std::collections::HashSet::new();
         for (n, r) in all(&node, &laid) {
             if n.on.is_empty() && n.drag.is_none() {
                 continue;
+            }
+            assert!(n.hover.is_some(), "{page:?}: {:?}", n.label);
+            if n.drag.is_none() {
+                assert!(n.press < 1.0 && keys.insert(n.key.unwrap()), "{page:?}: {:?}", n.label);
             }
             let name = n.label.clone().unwrap_or_default();
             assert!(!name.is_empty(), "{page:?}: có nút không tên");
@@ -192,7 +198,7 @@ fn many_apps_and_screens_scroll_on_a_small_screen() {
         let scrolls = all(&node, &laid).iter().any(|(n, _)| n.scroll);
         assert_eq!(
             scrolls,
-            !matches!(page, ControlPage::Wifi | ControlPage::Bluetooth | ControlPage::Power | ControlPage::Awake),
+            !matches!(page, ControlPage::Wifi | ControlPage::Bluetooth | ControlPage::Batteries | ControlPage::Power | ControlPage::Awake),
             "{page:?}"
         );
     }

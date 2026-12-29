@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.6 (2026-12-30)
+
+- Choose light or dark colors, or follow Windows. Liquid glass adds a softly lit rim and a lighter blur. Transparent bars adjust text and status marks to the wallpaper.
+- Ask AI can connect Claude Code to an optional profile of HTTPS MCP servers. Header values stay in Windows Credential Manager.
+- Icons on a see-through bar are drawn as they are, without the hard black edge. Text and glyphs get a soft shadow so they stay readable.
+- The light under the pointer fades from one button to the next, and every button of Control Center lights up and gives way when pressed.
+- Buttons on the bar, pill, tiles, Start, calendar, notifications, mail, shelf, menus, Alt+Tab and Settings now respond more consistently to hovering and pressing.
+- The popup that Zalo draws for a new message no longer counts as a second window, so one click on the icon opens Zalo. The pill now says that a message arrived.
+- A widget dragged from the right of the pill to the left can be dropped back right next to the pill, no longer only near the corner of the screen.
+- Widgets on the bar can be locked in place, so a stray drag does not move or remove them. Right-click a widget to lock or unlock.
+- The icon of an app that you open and close right away stops bouncing sooner.
+- After the pill or Start closes, the area where it was reacts to the mouse again.
+- Chromium browser windows and pins can show their profile picture and name. Turn this off in Settings → Apps on the bar.
+- Place the bar on any screen edge, choose a different edge per display, and align apps at the start, center or end. Side bars remember their width and keep the pill horizontal.
+- Claude Code can read files, use the web, edit files or run commands in Ask AI. Each tool group starts off. Closing the chat stops an answer that may edit files, run commands or use MCP servers.
+- Ask AI remembers a separate model for Claude Code and Codex. Leave it blank to use the tool default.
+
 ## 0.1.5 (2026-12-29)
 
 - Connecting a game controller while the device battery widget is on no longer makes Pilune fill the memory.

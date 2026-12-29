@@ -49,7 +49,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 <img src="docs/media/bar.webp" width="100%" alt="Window previews, the app menu, the system tray and the quick menu">
 
-- Replaces the Windows taskbar at the top or bottom edge, on every display or only the ones you choose. Each display can show only its own apps.
+- Replaces the Windows taskbar on any edge, with a separate position for each display. On shared edges, pause on the last two pixels before crossing to reveal a hidden bar. Each display can show only its own apps.
 - Floats away from the edge, or attaches to it with a notch like a MacBook. The pill can sit on the bar, stand apart, or move to the opposite edge.
 - Pinned and open apps with their real icons. Magnify on hover, labels, one icon per window, a “not responding” mark, custom icons.
 - Window previews on hover. Drag to reorder, or drop apps into named groups that open together.
@@ -214,7 +214,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 - Colors from your wallpaper, 16 built-in themes, or 1,276 more in the gallery, including Catppuccin, Nord, Dracula and Tokyo Night.
 - When Wallpaper Engine is your desktop, Pilune takes colors and the wallpaper preview from its active wallpaper on each screen.
-- Wallpaper, vivid wallpaper, frosted glass or solid background. Your own accent and background colors, with contrast fixed for you.
+- Choose dark, light or follow Windows. Pair it with wallpaper, vivid wallpaper, frosted glass, liquid glass or a solid background. Your own accent and background colors, with contrast fixed for you.
 - Adjust corners, outline, shadow, edge gap, bar height, icon size, text size and weight, and animation style and speed.
 - Search Settings for **Icon spacing** to adjust the gap between apps from 6 to 18 px (default 9 px). The bar updates as you drag. With 16 px icons, the minimum gap is 12 px to keep each button at least 28 px wide.
 - Save themes, or share one as a short `pilune-1:` code.
@@ -261,7 +261,8 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 <img src="docs/media/chat.webp" width="100%" alt="Asking a question and reading the answer">
 
-- Alt+C opens a chat that uses Claude Code, Codex or an API key of your own.
+- Alt+C opens a chat that uses Claude Code, Codex or an API key of your own. Each tool remembers its own model.
+- Claude Code can read files, use the web, edit files, run commands or call your MCP servers. All of this stays off until you turn it on.
 - Shows Markdown, code and math. Chats stay in memory and disappear when Pilune exits.
 
 ### Widgets and plugins

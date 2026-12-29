@@ -354,6 +354,13 @@ fn draw_fill(rt: &ID2D1RenderTarget, r: RectF, rad: f32, fill: &Fill, scale: f32
     }
 }
 
+/// Offset and strength of the copies that make up the shadow of text and glyphs on a clear bar.
+const SOFT_SHADOW: [(f32, f32, f32); 9] = [
+    (0.0, 1.0, 0.30),
+    (-1.0, 0.0, 0.20), (1.0, 0.0, 0.20), (0.0, -1.0, 0.16), (0.0, 2.0, 0.14),
+    (-1.0, 1.0, 0.16), (1.0, 1.0, 0.16), (-1.5, 1.5, 0.08), (1.5, 1.5, 0.08),
+];
+
 fn draw_kind<A>(
     ink: &Ink,
     rt: &ID2D1RenderTarget,
@@ -364,12 +371,11 @@ fn draw_kind<A>(
     skip_keyed: bool,
 ) {
     let ir = inset_rect(l.rect, n.pad);
-    // A glyph-local outline keeps the wallpaper visible between icons.
+    // A soft shadow like the one under desktop labels. A hard edge makes glyphs look redrawn.
     let outline = |draw: &dyn Fn(RectF, Color)| {
         if n.outline && color.a > 0.0 {
-            let dark = pilune_core::color::BLACK.alpha(0.78);
-            for (dx, dy) in [(-1., 0.), (1., 0.), (0., -1.), (0., 1.)] {
-                draw(RectF { x: ir.x + dx, y: ir.y + dy, ..ir }, dark);
+            for (dx, dy, alpha) in SOFT_SHADOW {
+                draw(RectF { x: ir.x + dx, y: ir.y + dy, ..ir }, pilune_core::color::BLACK.alpha(alpha));
             }
         }
     };
@@ -400,6 +406,7 @@ fn draw_kind<A>(
             let dots = live.as_ref().filter(|_| *secret).map(|l| "•".repeat(l.value.chars().count()));
             let (s, color) = match live {
                 Some(l) if !l.value.is_empty() => (dots.as_ref().unwrap_or(&l.value), color),
+                Some(_) if color.alpha(1.) == pilune_core::color::LIGHT_INK => (hint, color.alpha(0.72)),
                 Some(_) => (hint, MUTED),
                 None => (hint, color),
             };
@@ -422,20 +429,6 @@ fn draw_kind<A>(
             draw_icon(ink, rt, name, ix, iy, *size, scale, color);
         }
         Kind::Pic(pic) => {
-            if n.outline {
-                // Keep the icon's transparent corners. Only build a mask on repaint.
-                let b = &pic.0;
-                let mut pixels = vec![0; b.px.len()];
-                for (dst, src) in pixels.as_chunks_mut::<4>().0.iter_mut().zip(b.px.as_chunks::<4>().0) {
-                    dst[3] = src[3];
-                }
-                if let Some(mask) = upload_pbgra(rt, b.w, b.h, &pixels) {
-                    // SAFETY: The mask was uploaded to this render target.
-                    outline(&|r, _| unsafe {
-                        rt.DrawBitmap(&mask, Some(&d2d_rect(r)), 0.48, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, None);
-                    });
-                }
-            }
             let centered = matches!((n.w, n.h), (crate::node::Len::Fill(_), crate::node::Len::Fill(_)));
             draw_cover_at(rt, pic, ir, scale, centered);
         }
@@ -1401,6 +1394,20 @@ mod tests {
                 assert!(out.px[from..from + len].iter().zip(&small.px[to..to + len]).all(|(a, b)| a.abs_diff(*b) <= 1), "{scale} row {y}");
             }
         }
+    }
+
+    #[test]
+    fn a_colored_icon_is_never_redrawn_with_an_edge() {
+        let ink = Ink::new().unwrap();
+        let px = (0..48 * 48).flat_map(|_| [40, 200, 90, 255]).collect();
+        let pic = Pic(std::sync::Arc::new(Bitmap { w: 48, h: 48, px }));
+        let draw = |outline| {
+            let mut kid: Node<()> = crate::node::pic(&pic, 22.0, 22.0);
+            kid.outline = outline;
+            let node = row([kid]).pad(4.0, 4.0, 4.0, 4.0);
+            paint(&ink, &node, &layout(&ink, &node, 30.0, 30.0), 1.0).px.clone()
+        };
+        assert_eq!(draw(true), draw(false));
     }
 
     #[test]

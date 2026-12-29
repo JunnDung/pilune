@@ -1,6 +1,7 @@
 //! Theo dõi ứng dụng đang mở, cửa sổ, toàn màn hình theo từng màn hình và thao tác cửa sổ.
 
 pub mod jump;
+mod profiles;
 
 use pilune_core::t;
 use std::cell::RefCell;
@@ -135,6 +136,7 @@ enum RefreshKind {
 
 #[derive(Clone, Debug)]
 struct WindowIdentity {
+    profile: Option<profiles::Profile>,
     id: String,
     exe: Option<String>,
 }
@@ -156,6 +158,9 @@ enum MetaState {
 }
 
 struct Inner {
+    profiles: Arc<Mutex<profiles::Cache>>,
+    profile_options: Option<(Vec<String>, bool)>,
+    profiles_dirty: bool,
     worker: Worker,
     emit: Emit,
     helper_hwnd: HWND,
@@ -168,6 +173,8 @@ struct Inner {
     open_order: Vec<String>,
     tracked_windows: HashSet<WindowId>,
     attention: HashSet<WindowId>,
+    /// Notification windows an app draws itself, until they hide or are activated.
+    popups: HashSet<WindowId>,
     last_used: HashMap<WindowId, u64>,
     use_seq: u64,
     steam_parents: HashMap<u32, Option<String>>,
@@ -242,6 +249,9 @@ impl Apps {
         }
 
         let inner = Rc::new(RefCell::new(Inner {
+            profiles: Default::default(),
+            profile_options: None,
+            profiles_dirty: false,
             worker: worker.clone(),
             emit,
             helper_hwnd,
@@ -254,6 +264,7 @@ impl Apps {
             open_order: Vec::new(),
             tracked_windows: HashSet::new(),
             attention: HashSet::new(),
+            popups: HashSet::new(),
             last_used: HashMap::new(),
             use_seq: 0,
             steam_parents: HashMap::new(),
@@ -336,6 +347,26 @@ impl Apps {
         let mut st = self.inner.borrow_mut();
         st.own_hwnds = hwnds.to_vec();
         st.scan_and_emit();
+    }
+
+    pub fn configure(&self, config: &pilune_core::config::Config) {
+        let ids = config.apps.meta_ids();
+        let mut pins = ids.clone();
+        pins.extend(config.start.pinned.iter().flatten().cloned());
+        {
+            let mut st = self.inner.borrow_mut();
+            st.profile_options = Some((pins, config.dock.browser_profiles));
+            st.profiles_dirty = true;
+        }
+        self.pinned(&ids);
+    }
+
+    pub fn launcher(&self, id: &str) -> impl FnOnce() -> io::Result<()> + Send + 'static {
+        let st = self.inner.borrow();
+        let profile = st.hwnd_cache.values().find(|(_, w)| w.id == id).and_then(|(_, w)| w.profile.clone());
+        let cache = st.profiles.clone();
+        let id = id.to_owned();
+        move || profiles::launch(&cache, &id, profile).unwrap_or_else(|| launch(&id))
     }
 
     /// Báo danh sách app ghim để đọc tên và icon ngay cả khi app chưa mở.
@@ -574,7 +605,21 @@ impl Inner {
         self.scan_and_emit();
     }
 
+    fn refresh_profiles(&mut self) {
+        // Ignore bounds-only scans during window drags.
+        if !std::mem::take(&mut self.profiles_dirty) { return }
+        let Some((pins, enabled)) = self.profile_options.clone() else { return };
+        let live = self.hwnd_cache.values().filter_map(|(_, w)| Some((w.id.clone(), w.profile.clone()?))).collect();
+        let cache = self.profiles.clone();
+        let emit = self.emit.clone();
+        self.worker.run(move || {
+            ensure_worker_com();
+            cache.lock().unwrap().refresh(live, &pins, enabled, &emit);
+        });
+    }
+
     fn refresh_title(&mut self, id: WindowId) -> bool {
+        self.refresh_profiles();
         let hwnd = HWND(id as _);
         let mut pid = 0;
         // SAFETY: HWND có thể đã biến mất trong lúc chờ timer. Khi đó quét lại.
@@ -702,11 +747,17 @@ impl Inner {
             self.attention.remove(&fg_wid);
         }
 
-        let hwnds = app_window_states(&all_own);
+        self.popups.remove(&fg_wid);
+        let mut hwnds = app_window_states(&all_own);
+        hwnds.retain(|(h, _)| !self.popups.contains(&(h.0 as isize)));
         let live_set: HashSet<WindowId> = hwnds.iter().map(|(h, _)| h.0 as isize).collect();
         self.attention.retain(|wid| live_set.contains(wid));
         self.last_used.retain(|wid, _| live_set.contains(wid));
-        self.hwnd_cache.retain(|wid, _| live_set.contains(wid));
+        self.hwnd_cache.retain(|wid, (_, w)| {
+            let keep = live_set.contains(wid);
+            self.profiles_dirty |= !keep && w.profile.is_some();
+            keep
+        });
         self.tracked_windows = live_set;
 
         let mut live_pids = HashSet::new();
@@ -757,6 +808,7 @@ impl Inner {
         self.steam_parents.retain(|pid, _| live_pids.contains(pid));
         self.pid_cache.retain(|pid, _| live_pids.contains(pid));
         self.ensure_meta_batch(meta_requests);
+        self.refresh_profiles();
 
         // Mã cửa sổ đã giải bí danh, mục ghim giữ cả đích của lối tắt.
         let active = raw_windows.iter().map(|w| w.app_id.as_str())
@@ -874,14 +926,19 @@ impl Inner {
             .or_insert_with(|| query_process_identity(effective_pid))
             .clone();
 
-        let id = win_aumid
+        let profile = exe.as_deref().and_then(|path| profiles::Profile::window(hwnd, path));
+        let pinned_profile = profile.as_ref().map(profiles::Profile::fallback_id)
+            .filter(|id| self.profile_options.as_ref().is_some_and(|(pins, _)| pins.contains(id)));
+        let id = pinned_profile.or(win_aumid)
             .or(child_aumid)
+            .or_else(|| profile.as_ref().map(profiles::Profile::fallback_id))
             .or(proc_aumid)
             .or_else(|| exe.clone())?;
         if exe.as_deref().is_some_and(is_ignored_launcher) || is_ignored_launcher(&id) {
             return None;
         }
-        let ident = WindowIdentity { id, exe };
+        self.profiles_dirty |= profile.is_some();
+        let ident = WindowIdentity { id, exe, profile };
         self.hwnd_cache.insert(wid, (pid, ident.clone()));
         Some((effective_pid, ident))
     }
@@ -896,6 +953,15 @@ impl Inner {
         // Đổi tiêu đề. Không nghe `EVENT_OBJECT_NAMECHANGE`: Windows bắn nó cho mọi nút, tab và mỗi lần con trỏ chuột đổi hình.
         if code == HSHELL_REDRAW as usize {
             if self.tracked_windows.contains(&wid) {
+                if let Some((_, w)) = self.hwnd_cache.get(&wid)
+                    && w.exe.as_deref().is_some_and(profiles::browser)
+                {
+                    // Chromium can set the properties after showing the window.
+                    self.profiles_dirty = true;
+                    if w.profile.is_none() || w.id.starts_with("Pilune.Browser.") {
+                        self.hwnd_cache.remove(&wid);
+                    }
+                }
                 self.schedule_refresh(RefreshKind::Title(wid));
             }
         } else if code == HSHELL_FLASH {
@@ -929,9 +995,11 @@ impl Inner {
                 }
             }
             EVENT_SYSTEM_FOREGROUND => {
+                self.profiles_dirty |= self.hwnd_cache.get(&wid).is_some_and(|(_, w)| w.profile.is_some());
                 self.sync_fg_location_hook(hwnd, weak);
                 self.mark_used(wid);
                 self.attention.remove(&wid);
+                self.popups.remove(&wid);
                 self.schedule_refresh(RefreshKind::Fast);
             }
             EVENT_OBJECT_DESTROY => {
@@ -939,13 +1007,15 @@ impl Inner {
                     || wid == self.fg_hwnd
                     || self.any_fullscreen();
                 self.attention.remove(&wid);
+                self.popups.remove(&wid);
                 self.last_used.remove(&wid);
-                self.hwnd_cache.remove(&wid);
+                self.profiles_dirty |= self.hwnd_cache.remove(&wid).is_some_and(|(_, w)| w.profile.is_some());
                 if was_tracked {
                     self.schedule_refresh(RefreshKind::Fast);
                 }
             }
             EVENT_OBJECT_HIDE => {
+                self.popups.remove(&wid);
                 if self.tracked_windows.contains(&wid)
                     || wid == self.fg_hwnd
                     || self.any_fullscreen()
@@ -979,6 +1049,13 @@ impl Inner {
                 };
                 if relevant {
                     self.hwnd_cache.remove(&wid);
+                    if notification_popup(hwnd)
+                        && self.popups.insert(wid)
+                        && let Some((_, ident)) = self.identify_window(hwnd)
+                    {
+                        let id = self.alias.get(&ident.id).cloned().unwrap_or(ident.id);
+                        (self.emit)(Event::AppPopup(id));
+                    }
                     self.schedule_refresh(RefreshKind::Fast);
                 }
             }
@@ -2134,6 +2211,26 @@ fn current_desktop(h: HWND) -> bool {
     }
 }
 
+/// A frameless always-on-top window shown without focus, such as the message popup of Zalo. Electron keeps
+/// it off the Windows taskbar with `ITaskbarList::DeleteTab`, which leaves nothing to read on the window.
+fn notification_popup(h: HWND) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GWL_STYLE, WS_CAPTION, WS_THICKFRAME};
+    let mut r = RECT::default();
+    // SAFETY: Only reads attributes of a window from a WinEvent.
+    let (style, ex) = unsafe {
+        if h == GetForegroundWindow() || !IsWindowVisible(h).as_bool() || GetWindowRect(h, &mut r).is_err() {
+            return false;
+        }
+        (GetWindowLongW(h, GWL_STYLE) as u32, GetWindowLongW(h, GWL_EXSTYLE) as u32)
+    };
+    ex & (WS_EX_TOPMOST.0 | WS_EX_APPWINDOW.0) == WS_EX_TOPMOST.0
+        && style & WS_CAPTION.0 != WS_CAPTION.0
+        && style & WS_THICKFRAME.0 == 0
+        && !monitor_bounds(h).is_some_and(|m| rect_covers(Rect {
+            x: r.left, y: r.top, w: r.right - r.left, h: r.bottom - r.top,
+        }, m))
+}
+
 fn monitor_bounds(h: HWND) -> Option<Rect> {
     let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
     // SAFETY: info có đúng cỡ MONITORINFO.
@@ -2924,9 +3021,13 @@ pub(crate) fn window_aumid(hwnd: HWND) -> Option<String> {
 }
 
 fn prop_store_aumid(store: &IPropertyStore) -> Option<String> {
-    // SAFETY: Đọc PKEY_AppUserModel_ID và luôn giải phóng PROPVARIANT bằng PropVariantClear.
+    property(store, &PKEY_AppUserModel_ID)
+}
+
+fn property(store: &IPropertyStore, key: &windows::Win32::Foundation::PROPERTYKEY) -> Option<String> {
+    // SAFETY: release the value after converting the property to a string.
     unsafe {
-        let mut pv: PROPVARIANT = store.GetValue(&PKEY_AppUserModel_ID).ok()?;
+        let mut pv: PROPVARIANT = store.GetValue(key).ok()?;
         let res = PropVariantToStringAlloc(&pv).ok().and_then(take_cotask_pwstr);
         let _ = PropVariantClear(&mut pv);
         res
@@ -3541,7 +3642,7 @@ mod tests {
             unsafe { let _ = UnhookWinEvent(hook); }
         }
         inner().sync_fg_location_hook(win.0, &weak);
-        let wait_event = |ready: &dyn Fn() -> bool| {
+        let wait_event = |at: u32, ready: &dyn Fn() -> bool| {
             let deadline = Instant::now() + Duration::from_secs(2);
             while !ready() {
                 // Deliver out-of-context WinEvents without dispatching the helper timers.
@@ -3550,7 +3651,7 @@ mod tests {
                     let _ = PeekMessageW(&mut MSG::default(), None, 0, 0,
                         windows::Win32::UI::WindowsAndMessaging::PM_NOREMOVE);
                 }
-                assert!(Instant::now() < deadline, "WinEvent was not delivered");
+                assert!(Instant::now() < deadline, "WinEvent was not delivered {at} {:?} hook {} watch {} pending {:?}", EVENT_COUNTS.get(), inner().fg_hook.is_some(), inner().frame_watch.is_some(), inner().pending_refresh);
                 std::thread::yield_now();
             }
         };
@@ -3558,7 +3659,7 @@ mod tests {
 
         // Chuột đi: sự kiện đầu tới qua hook thật, nhịp kế gỡ hook.
         cursor_event(win.0);
-        wait_event(&|| inner().frame_watch.is_some());
+        wait_event(1, &|| inner().frame_watch.is_some());
         inner().on_frame_tick(&weak, (0, 0));
         assert!(inner().fg_hook.is_none());
         let before = EVENT_COUNTS.get()[1];
@@ -3588,13 +3689,13 @@ mod tests {
         assert!(inner().fg_hook.is_some());
         inner().pending_refresh = None;
         move_to(500);
-        wait_event(&|| inner().pending_refresh.is_some());
+        wait_event(2, &|| inner().pending_refresh.is_some());
         assert!(EVENT_COUNTS.get()[1] - before < 50);
         assert_eq!(inner().pending_refresh, Some(RefreshKind::Slow));
 
         // Đổi cửa sổ giữa lúc chuột đi thì dọn hẹn giờ.
         cursor_event(win.0);
-        wait_event(&|| inner().frame_watch.is_some());
+        wait_event(3, &|| inner().frame_watch.is_some());
         inner().on_frame_tick(&weak, (0, 0));
         inner().sync_fg_location_hook(HWND::default(), &weak);
         assert!(inner().fg_hook.is_none() && inner().frame_watch.is_none());
@@ -3873,6 +3974,22 @@ mod tests {
         while !renamed(&apps.inner.borrow().last_apps) {
             assert!(Instant::now() < until, "tiêu đề mới phải tới qua SHELLHOOK");
             pump_for(Duration::from_millis(10));
+        }
+
+        // The popup Zalo draws: frameless, on top, shown without focus. It is news, not a second window.
+        {
+            let ids = |st: &Inner| -> Vec<WindowId> { st.last_apps.iter().flatten().flat_map(|a| &a.windows).map(|w| w.id).collect() };
+            let popup = TestWindow::create(WS_EX_TOPMOST, WS_POPUP, "popup", Rect { x: -32000, y: -32000, w: 352, h: 82 }, None);
+            let wid = popup.0.0 as isize;
+            let weak = Rc::downgrade(&apps.inner);
+            pump_for(Duration::from_millis(80));
+            let mut st = apps.inner.borrow_mut();
+            assert!(st.popups.contains(&wid), "popup must be noticed through its WinEvent");
+            st.scan_and_emit();
+            assert!(!ids(&st).contains(&wid));
+            st.on_win_event(EVENT_SYSTEM_FOREGROUND, popup.0, &weak);
+            st.scan_and_emit();
+            assert!(ids(&st).contains(&wid), "a window the user went to is a window");
         }
 
         // Kiểm tra cờ đòi chú ý HSHELL_FLASH bật lên rồi tắt khi cửa sổ đó được đưa lên trước.

@@ -49,7 +49,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 <img src="docs/media/bar.webp" width="100%" alt="Xem trước cửa sổ, menu của app, khay hệ thống và menu nhanh">
 
-- Thay taskbar Windows ở mép trên hoặc dưới, trên mọi màn hình hoặc chỉ màn hình bạn chọn. Mỗi màn hình có thể chỉ hiện app của mình.
+- Thay taskbar Windows ở bất kỳ mép nào, mỗi màn hình chọn một vị trí riêng. Ở mép giáp màn hình khác, dừng chuột ở hai pixel cuối trước khi đi qua để gọi thanh đang ẩn. Mỗi màn hình có thể chỉ hiện app của mình.
 - Nổi cách mép, hoặc dính vào mép với tai thỏ như MacBook. Pill nằm trên thanh, tách riêng hoặc dời sang mép đối diện.
 - App ghim và app đang mở với icon thật. Phóng to khi rê chuột, hiện tên, mỗi cửa sổ một icon, đánh dấu app không phản hồi, đổi icon tuỳ ý.
 - Xem trước cửa sổ khi rê chuột. Kéo để đổi chỗ, hoặc thả app vào nhóm có tên rồi mở cả nhóm.
@@ -214,7 +214,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 - Màu theo hình nền, 16 chủ đề có sẵn, hoặc 1.276 chủ đề trong kho, có Catppuccin, Nord, Dracula và Tokyo Night.
 - Khi Wallpaper Engine là màn hình nền, Pilune lấy màu và ảnh xem trước hình nền theo wallpaper đang chạy trên từng màn hình.
-- Nền theo hình nền, đậm màu, kính mờ hoặc màu đơn. Tự chọn màu nhấn và màu nền, Pilune giữ độ tương phản cho dễ đọc.
+- Chọn giao diện tối, sáng hoặc theo Windows. Nền theo hình nền, đậm màu, kính mờ, kính lỏng hoặc màu đơn. Tự chọn màu nhấn và màu nền, Pilune giữ độ tương phản cho dễ đọc.
 - Chỉnh độ bo góc, viền, bóng, khoảng cách mép, chiều cao thanh, cỡ icon, cỡ và độ đậm của chữ, kiểu và tốc độ chuyển động.
 - Tìm **Khoảng cách biểu tượng** trong Cài đặt để chỉnh khoảng cách giữa các ứng dụng từ 6 đến 18 px (mặc định 9 px). Thanh cập nhật ngay khi kéo. Với icon 16 px, khoảng cách tối thiểu là 12 px để mỗi nút rộng ít nhất 28 px.
 - Lưu chủ đề, hoặc chia sẻ bằng một mã `pilune-1:` ngắn.
@@ -261,7 +261,8 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 <img src="docs/media/chat.webp" width="100%" alt="Đặt câu hỏi và đọc câu trả lời">
 
-- Alt+C mở khung trò chuyện dùng Claude Code, Codex hoặc khoá API của bạn.
+- Alt+C mở khung trò chuyện dùng Claude Code, Codex hoặc khoá API của bạn. Mỗi công cụ nhớ một model riêng.
+- Claude Code có thể đọc tệp, dùng web, sửa tệp, chạy lệnh hoặc gọi máy chủ MCP của bạn. Tất cả đều tắt cho tới khi bạn bật.
 - Hiện được Markdown, mã và công thức toán. Nội dung chỉ nằm trong bộ nhớ và mất khi thoát Pilune.
 
 ### Tiện ích và plugin

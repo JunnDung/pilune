@@ -495,6 +495,9 @@ pub struct ToastInput {
     pub initial: String,
 }
 
+/// Id of a notice Pilune made for an app that draws its own notification windows. Windows does not know it.
+pub const POPUP_NOTICE: u32 = 0;
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Notice {
     pub toast: std::sync::Arc<Toast>,

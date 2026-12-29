@@ -49,6 +49,58 @@ fn targets(n: &Node<Action>, l: &Laid, out: &mut Vec<(f32, f32, String)>) {
 }
 
 #[test]
+fn every_context_menu_item_receives_its_own_click() {
+    use pilune_ui::{hit, node::Gesture};
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    app.config.apps.groups.push(pilune_core::config::AppGroup {
+        name: "Work".into(),
+        apps: vec!["vscode".into(), "t3".into()],
+    });
+    let cx = Cx::new(&app, 0, &ink);
+    for menu in [
+        Menu::App("vscode".into()), Menu::Group(0), Menu::Pill, Menu::Windows,
+        Menu::Cluster(pilune_core::widget::intern("machine")), Menu::StatusIcon("wifi"),
+        Menu::StartApp("vscode".into()), Menu::Tray(4),
+    ] {
+        let node = view::menu(&cx, &menu);
+        let laid = layout(&ink, &node, 600., 2000.);
+        let tree = hit::build(&node, &laid, (0., 0.), &Default::default());
+        let mut checked = 0;
+        for target in &tree.targets {
+            if target.gesture(Gesture::Click).is_none() { continue; }
+            let r = target.rect;
+            let (x, y) = (r.x + r.w * 0.5, r.y + r.h * 0.5);
+            if target.clip.is_some_and(|clip| !hit::rect_contains(clip, x, y)) { continue; }
+            assert_eq!(hit::at(&tree, x, y).map(|t| t.id), Some(target.id), "{menu:?} {:?}", target.label);
+            assert!(target.hover.is_some() && target.press < 1. && target.key.is_some(), "{menu:?} {:?}", target.label);
+            checked += 1;
+        }
+        assert!(checked > 0, "{menu:?}");
+    }
+}
+
+#[test]
+fn bar_pill_start_and_panel_buttons_have_feedback() {
+    use pilune::view::Cluster;
+    use pilune_core::msg::Page;
+    let ink = Ink::new().unwrap();
+    let app = app(&ink);
+    let cx = Cx::new(&app, 0, &ink);
+    for node in [
+        view::cluster(&cx, Cluster::Apps), view::cluster(&cx, Cluster::Status),
+        view::cluster(&cx, Cluster::Machine), view::pill(&cx), view::start(&cx),
+        view::panel(&cx, Page::Home), view::panel(&cx, Page::Notices), view::panel(&cx, Page::Shelf),
+    ] {
+        let laid = layout(&ink, &node, 1600., 2000.);
+        let tree = pilune_ui::hit::build(&node, &laid, (0., 0.), &Default::default());
+        for target in tree.targets.iter().filter(|t| t.press < 1.) {
+            assert!(target.hover.is_some(), "{:?}", target.label);
+        }
+    }
+}
+
+#[test]
 fn cards_match_the_mockup() {
     let ink = Ink::new().unwrap();
     let pic = |name: &str| sample_pic(&ink, name);

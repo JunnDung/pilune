@@ -133,6 +133,7 @@ fn every_window_can_be_clicked_and_has_a_name() {
     let nodes = all(&node, &laid);
     let buttons: Vec<_> = nodes.iter().filter(|(n, _)| !n.on.is_empty()).collect();
     assert_eq!(buttons.len(), 5);
+    assert!(buttons.iter().all(|(n, _)| n.hover.is_some() && n.press < 1. && n.key.is_some()));
     assert!(buttons.iter().all(|(n, r)| n.label.as_ref().is_some_and(|l| !l.is_empty()) && r.w >= 28.0));
 }
 

@@ -1608,6 +1608,16 @@ fn overlay_buttons_win_over_rows() {
         app.on(1_000_810, Msg::Do(0, Action::TaskMgr(Do::ToggleHeaderMenu)));
         check("menu tiêu đề", render_tm(&ink, &app), true);
     }
+    app.on(1_000_820, Msg::Do(0, Action::TaskMgr(Do::CloseContextMenu)));
+    app.on(1_000_830, Msg::Event(Event::TaskMgr(Data::Startup(sample_startup(&ink)))));
+    app.on(1_000_840, Msg::Do(0, Action::TaskMgr(Do::StartupContextMenu { row_id: 1, anchor_row: 0 })));
+    check("startup", render_tm(&ink, &app), true);
+    app.on(1_000_850, Msg::Do(0, Action::TaskMgr(Do::Page(Page::Connections))));
+    app.on(1_000_860, Msg::Event(Event::TaskMgr(Data::Connections {
+        self_pid: 99_999, list: sample_connections(&ink),
+    })));
+    app.on(1_000_870, Msg::Do(0, Action::TaskMgr(Do::ConnContextMenu { id: 101, row_idx: 0 })));
+    check("connections", render_tm(&ink, &app), true);
     for i in 0..8 {
         app.shelf.push(pilune_core::data::ShelfItem {
             path: format!(r"C:\Demo\{i}.txt"), name: format!("{i}.txt"), folder: "Demo".into(),

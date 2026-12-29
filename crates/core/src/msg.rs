@@ -42,9 +42,12 @@ pub enum Event {
     Fullscreen(MonitorId, bool),
     /// Danh sách đầy đủ, theo thứ tự mở. Đã gộp cửa sổ theo app.
     Apps(Vec<AppEntry>),
+    /// An app showed its own notification window. Carries the app id.
+    AppPopup(String),
     FrontIcons(Vec<Option<Pic>>),
     /// Sharper app icons by app id, for places larger than the normal icon.
     LargeIcons(HashMap<String, Pic>),
+    BrowserProfiles(HashMap<String, (String, Pic)>),
     /// Trạng thái treo và quyền buộc tắt cho menu chuột phải của một app.
     AppTasks(String, Vec<String>),
     AppMenuStatus { app_id: String, hung: Vec<WindowId>, can_kill: bool },
@@ -164,6 +167,7 @@ pub enum Event {
     DownloadDone(DownloadDone),
     /// Tin từ công cụ chụp màn hình.
     Chat(crate::ask::Update),
+    Mcp(u64, crate::settings::McpData),
     Snap(snap::SnapEvent),
 }
 

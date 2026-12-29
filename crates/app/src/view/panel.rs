@@ -57,7 +57,11 @@ pub fn panel(cx: &Cx, page: Page) -> Node<Action> {
         Page::Layouts => page_layouts(cx, max_h),
         Page::Sort => super::sort::page_sort(cx, max_h),
     };
-    wrap_panel(cx, page, content, max_h)
+    let mut panel = wrap_panel(cx, page, content, max_h);
+    if matches!(page, Page::Home | Page::Notices | Page::Reply(_) | Page::Shelf | Page::Sort) {
+        super::button_feedback(&mut panel, (page == Page::Home).then_some("tile-button"));
+    }
+    panel
 }
 
 fn max_panel_h(cx: &Cx) -> f32 {
@@ -122,7 +126,9 @@ pub(super) fn panel_layers(cx: &Cx, scale: f32) -> Vec<Node<Action>> {
                 .fill(Fill::Pic(bg.clone())),
         );
         let scrim_col = if theme.surface.rich_scrim { theme.deep } else { BLACK };
-        let scrim = if notch {
+        let scrim = if theme.surface.light {
+            Fill::Fade(vec![(0., theme.top.alpha(0.96)), (0.48, theme.deep.alpha(0.87)), (1., theme.deep)])
+        } else if notch {
             // Phía dính mép phải đen hẳn để liền với viền máy.
             let (top, bottom) = if cx.below() { (0.62, 1.0) } else { (1.0, 0.94) };
             Fill::Fade(vec![
@@ -269,7 +275,7 @@ fn home_art_aura(cx: &Cx) -> Option<Node<Action>> {
     if full {
         // Chỉ nền đặc theo chiều cao bảng. Khung ngoài cắt phần ảnh thừa ở dưới.
         let backdrop = cover.map(blurred_cover);
-        let deep = backdrop.as_ref().map_or(cx.theme().deep, |b| b.deep);
+        let deep = if cx.theme().surface.light { cx.theme().deep } else { backdrop.as_ref().map_or(cx.theme().deep, |b| b.deep) };
         let mut layers = vec![fill(space()).bg(deep).key(Key::of("home-base"), Motion::Jump)];
         let h = if cx.art.is_some_and(|a| a.portrait) {
             PANEL_W * 4. / 3.
@@ -302,7 +308,9 @@ fn home_art_aura(cx: &Cx) -> Option<Node<Action>> {
         if let Some(art) = cx.art {
             layers.push(surface(art.clone(), PANEL_W, h).key(Key::at("home-video", art.id), Motion::Slide));
         }
-        let stops = if cx.app.lyrics_open() {
+        let stops = if cx.theme().surface.light {
+            vec![(0., cx.theme().top.alpha(0.85)), (0.46, deep.alpha(0.8)), (0.97, deep), (1., deep)]
+        } else if cx.app.lyrics_open() {
             lyric_scrim(scrim, cx.art.is_some(), h)
         } else {
             let middle = if cx.art.is_some() { 0.46 } else { (scrim[1] - 0.12).max(0.28) };
@@ -426,8 +434,8 @@ fn page_home(cx: &Cx, max_h: f32) -> Node<Action> {
     if count > 1 {
         let dots = (0..count).map(|i| {
             let active = page == i;
-            let dot = space().size(if active { 18.0 } else { 6.0 }, 6.0).radius(3.0)
-                .bg(WHITE.alpha(if active { 0.94 } else { 0.38 }));
+            let color = WHITE.alpha(if active { 0.94 } else { 0.38 });
+            let dot = space().size(if active { 18.0 } else { 6.0 }, 6.0).radius(3.0).bg(color).color(color);
             let name = page_title(cx, i);
             let n = i + 1;
             row([dot]).size(28.0, 28.0).center().radius(14.0).hover(WHITE.alpha(0.08))
@@ -834,7 +842,7 @@ pub(super) fn seek_bar(cx: &Cx, media: &Media, frac: f32, remaining: Option<u32>
     let mut layers = vec![line(bar)];
     if cx.app.seek_near || cx.app.seeking() {
         let part = |v: f32| Node::new(Kind::Space).w(Len::Fill(v.max(0.001))).h(Len::Px(1.0));
-        let knob = Node::new(Kind::Space).size(KNOB, KNOB).bg(WHITE).radius(KNOB * 0.5);
+        let knob = Node::new(Kind::Space).size(KNOB, KNOB).bg(WHITE).color(WHITE).radius(KNOB * 0.5);
         layers.push(line(row([part(frac), knob, part(1.0 - frac)]).w(Len::Fill(1.0)).align(Align::Center)));
     }
     let track = pilune_core::lyrics::track_key(media).map_or(0, |key| key.id());
@@ -967,7 +975,7 @@ pub(super) fn tile_body(cx: &Cx, id: WidgetId, full: bool) -> Node<Action> {
 /// Một ô: kéo để đổi chỗ, kéo ra ngoài để bỏ, bấm phải để mở phần tuỳ chỉnh.
 fn tile(cx: &Cx, id: WidgetId, full: bool) -> Node<Action> {
     let mut body = tile_body(cx, id, full);
-    if full_art(cx) && body.fill.is_some() {
+    if !cx.theme().surface.light && full_art(cx) && body.fill.is_some() {
         body = body.bg(Color::rgb(0x20222a).alpha(0.46));
     }
     let carried = cx.app.tile_sorting.as_ref().is_some_and(|s| s.id == id);

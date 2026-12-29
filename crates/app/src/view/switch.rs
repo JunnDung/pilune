@@ -154,7 +154,11 @@ pub fn switch(cx: &Cx, max_w: f32) -> N {
     let mut title = String::new();
     for (i, &id) in s.windows.iter().enumerate() {
         let Some((app, window)) = find(cx, id) else { continue };
-        let name = window_name(app, window);
+        let name = if cx.app.browser_profiles.contains_key(&app.id) && !window.title.trim().is_empty() {
+            tf!("{} · {}", "{} · {}", app.name, window.title)
+        } else {
+            window_name(app, window)
+        };
         if show_title && i == s.picked {
             title.clone_from(&name);
         }
@@ -201,11 +205,13 @@ pub fn switch(cx: &Cx, max_w: f32) -> N {
     }
     parts.push(hint(s, c.alt_tab_hints).pad(6.0, 8.0, 6.0, 0.0));
     let min_width: f32 = if c.alt_tab_hints { 520.0 } else if show_title { 340.0 } else { 260.0 };
-    col(parts)
+    let mut panel = col(parts)
         .w(Len::Px(grid.width().max(min_width.min(room)) + 2.0 * PAD))
         .pad(PAD, PAD, PAD, 14.0)
         .fill(Fill::Down(vec![(0.0, cx.theme().top), (190.0, cx.theme().surface.bottom)]))
-        .radius(28.0)
+        .radius(28.0);
+    super::button_feedback(&mut panel, Some("switch-button"));
+    panel
 }
 
 fn picked_title(name: &str) -> N {

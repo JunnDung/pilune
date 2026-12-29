@@ -58,9 +58,14 @@ pub struct Config {
 #[serde(default, deny_unknown_fields)]
 pub struct BarConfig {
     pub position: Edge,
+    pub screen_edges: Vec<String>,
+    pub width: u8,
+    pub app_alignment: Option<AppAlignment>,
     /// Màn hình phụ cũng có thanh.
     pub other_screens: bool,
     pub desktop_corner: bool,
+    /// Widgets on the bar stay where they are. Settings can still move them.
+    pub locked: bool,
     pub gap: u8,
     pub shadow: u8,
     pub hidden_screens: Vec<String>,
@@ -145,6 +150,26 @@ pub const MIN_ICON_SPACING: u8 = 6;
 pub const MAX_ICON_SPACING: u8 = 18;
 
 impl BarConfig {
+    pub fn override_for(&self, i: usize, key: &str) -> Option<&str> {
+        let find = |id: &str| self.screen_edges.iter().find_map(|s| {
+            let (screen, edge) = s.rsplit_once(':')?;
+            (screen == id).then_some(edge)
+        });
+        if !key.is_empty() && let Some(edge) = find(key) { return Some(edge); }
+        if self.screen_edges.is_empty() { return None; }
+        find(&(i + 1).to_string())
+    }
+
+    pub fn edge_for(&self, i: usize, key: &str) -> Edge {
+        match self.override_for(i, key) {
+            Some("top") => Edge::Top,
+            Some("bottom") => Edge::Bottom,
+            Some("left") => Edge::Left,
+            Some("right") => Edge::Right,
+            _ => self.position,
+        }
+    }
+
     pub fn enabled_for(&self, i: usize, key: &str) -> bool {
         self.enabled_on(i) && (key.is_empty() || !self.hidden_screens.iter().any(|s| s == key))
     }
@@ -174,8 +199,12 @@ impl Default for BarConfig {
         let list = |v: &[&str]| v.iter().map(|s| s.to_string()).collect();
         Self {
             position: Edge::Top,
+            screen_edges: vec![],
+            width: 52,
+            app_alignment: None,
             other_screens: true,
             desktop_corner: true,
+            locked: false,
             gap: 10,
             shadow: 18,
             hidden_screens: vec![],
@@ -238,6 +267,7 @@ pub enum FullscreenBar {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct LookConfig {
+    pub brightness: crate::look::Brightness,
     pub language: Language,
     pub size: UiSize,
     pub font_weight: FontWeight,
@@ -273,6 +303,7 @@ impl Default for LookConfig {
             motion_speed: MotionSpeed::default(),
             glass: false,
             theme: WALLPAPER_ID.into(),
+            brightness: crate::look::Brightness::Dark,
             material: Material::Wallpaper,
             background_top: String::new(),
             background_bottom: String::new(),
@@ -383,6 +414,18 @@ pub enum Edge {
     #[default]
     Top,
     Bottom,
+    Left,
+    Right,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AppAlignment { Start, Center, End }
+
+impl Edge {
+    pub fn vertical(self) -> bool {
+        matches!(self, Self::Left | Self::Right)
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -400,13 +443,14 @@ pub struct DockConfig {
     pub middle_click_closes: bool,
     pub labels: bool,
     pub split_windows: bool,
+    pub browser_profiles: bool,
     /// Dừng chuột trên app thì hiện hình các cửa sổ của nó.
     pub previews: bool,
 }
 
 impl Default for DockConfig {
     fn default() -> Self {
-        Self { magnify: Magnify::Large, previews: true, middle_click_closes: false, labels: false, split_windows: false }
+        Self { magnify: Magnify::Large, previews: true, middle_click_closes: false, labels: false, split_windows: false, browser_profiles: true }
     }
 }
 
@@ -859,7 +903,11 @@ pub enum PillEdge {
 
 impl Config {
     pub fn bar_height_reserved(&self) -> f32 {
-        let h = f32::from(self.bar.height);
+        self.reserved_at(Edge::Top)
+    }
+
+    pub fn reserved_at(&self, edge: Edge) -> f32 {
+        let h = f32::from(if edge.vertical() { self.bar.width } else { self.bar.height });
         if self.pill.shape == Shape::Notch { h } else { h + f32::from(self.bar.gap.min(24)) + 4. }
     }
 
@@ -870,7 +918,7 @@ impl Config {
 
     /// Pill nằm ở mép kia của màn hình, không ở giữa thanh.
     pub fn pill_apart(&self) -> bool {
-        self.pill_below() != self.bar_below()
+        self.bar.position != self.pill_edge()
     }
 
     /// Pill tự thu vào mép khi không có gì mới. Nằm giữa thanh thì nó đi theo thanh.
@@ -880,9 +928,19 @@ impl Config {
 
     /// Pill nằm ở mép dưới màn hình.
     pub fn pill_below(&self) -> bool {
+        self.pill_edge() == Edge::Bottom
+    }
+
+    pub fn pill_edge(&self) -> Edge {
+        self.pill_at(self.bar.position)
+    }
+
+    pub fn pill_at(&self, bar: Edge) -> Edge {
         match self.pill.edge {
-            PillEdge::Bar => self.bar_below(),
-            edge => edge == PillEdge::Bottom,
+            PillEdge::Bar if bar.vertical() => Edge::Top,
+            PillEdge::Bar => bar,
+            PillEdge::Top => Edge::Top,
+            PillEdge::Bottom => Edge::Bottom,
         }
     }
 }
@@ -1392,6 +1450,28 @@ pub struct ChatConfig {
     pub api: Api,
     pub address: String,
     pub model: String,
+    pub claude_model: String,
+    pub codex_model: String,
+    pub mcp_profile: String,
+    pub read_files: bool,
+    pub use_web: bool,
+    pub edit_files: bool,
+    pub run_commands: bool,
+    pub folder: String,
+}
+impl ChatConfig {
+    /// Claude Code may change something outside the chat.
+    pub fn can_act(&self) -> bool {
+        self.provider == Provider::ClaudeCode && (self.edit_files || self.run_commands || !self.mcp_profile.is_empty())
+    }
+
+    pub fn cli_model(&self) -> &str {
+        match self.provider {
+            Provider::ClaudeCode => &self.claude_model,
+            Provider::Codex => &self.codex_model,
+            Provider::ApiKey => "",
+        }
+    }
 }
 impl Default for ChatConfig {
     fn default() -> Self {
@@ -1402,6 +1482,14 @@ impl Default for ChatConfig {
             api: Api::default(),
             address: String::new(),
             model: String::new(),
+            claude_model: String::new(),
+            codex_model: String::new(),
+            mcp_profile: String::new(),
+            read_files: false,
+            use_web: false,
+            edit_files: false,
+            run_commands: false,
+            folder: String::new(),
         }
     }
 }
@@ -1412,12 +1500,20 @@ pub const DEFAULT: &str = "\
 # Everything here is also in the Settings window: right-click the pill and choose Settings.
 
 [bar]
-# \"top\" or \"bottom\".
+# Top, bottom, left or right.
 position = \"top\"
+# Optional display overrides by screen id or number, for example [\"2:right\"].
+screen_edges = []
+# Side bar width, in px at 100%.
+width = 52
+# Optional alignment in the available space: start, center or end.
+# app_alignment = \"center\"
 # Show the bar on the other screens too.
 other_screens = true
 # Click the end of the bar to show the desktop, and again to bring the windows back.
 desktop_corner = true
+# Keep widgets in place, so a stray drag cannot move them.
+locked = false
 # Gap around the floating bar in px, and shadow strength in percent.
 gap = 10
 shadow = 18
@@ -1461,6 +1557,7 @@ right = []
 language = \"auto\"
 # \"wallpaper\", \"pure_black\", a built-in theme, \"store:<id>\" or \"custom:<id>\".
 theme = \"wallpaper\"
+brightness = \"dark\" # dark, light, system
 # \"wallpaper\", \"wallpaper_vivid\", \"frosted_glass\", \"liquid_glass\" or \"solid\".
 material = \"wallpaper\"
 # Top and bottom background colors (#RRGGBB). Empty follows the theme.
@@ -1470,7 +1567,7 @@ background_bottom = \"\"
 corners = \"medium\"
 # A 1 px line around floating panels.
 thin_border = false
-# Frosted glass, 0 to 100: blur, tint and color strength.
+# Glass, 0 to 100: blur, tint and color strength.
 glass_blur = 60
 glass_tint = 65
 glass_saturation = 50
@@ -1509,6 +1606,8 @@ middle_click_closes = false
 labels = false
 # One slot on the bar for every window.
 split_windows = false
+# Show profile pictures for browsers with multiple profiles.
+browser_profiles = true
 # Icons grow under the pointer: \"large\", \"medium\" or \"off\".
 magnify = \"large\"
 # Rest the pointer on an app to see its windows.
@@ -1681,6 +1780,16 @@ provider = \"claude_code\"
 api = \"openai\"
 address = \"\"
 model = \"\"
+# Empty uses the tool default.
+claude_model = \"\"
+codex_model = \"\"
+mcp_profile = \"\"
+# Optional Claude Code tools. The folder is a starting point, not a sandbox.
+read_files = false
+use_web = false
+edit_files = false
+run_commands = false
+folder = \"\"
 
 [screenshot]
 # \"pilune\" or \"windows\".
@@ -1799,6 +1908,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
     }
     cfg.start.alt_tab_size = cfg.start.alt_tab_size.clamp(60, 160);
     cfg.start.alt_tab_dim = cfg.start.alt_tab_dim.clamp(0, 60);
+    cfg.bar.width = cfg.bar.width.clamp(40, 64);
     cfg.bar.height = cfg.bar.height.clamp(30, 50);
     cfg.bar.background_opacity = cfg.bar.background_opacity.min(100);
     cfg.bar.icon_spacing = cfg.bar.icon_spacing.clamp(MIN_ICON_SPACING, MAX_ICON_SPACING);
@@ -2016,6 +2126,28 @@ fn strip_paths_in_array(doc: &mut toml_edit::DocumentMut, section: &str, key: &s
     arr.len() != before
 }
 
+// File imports must never grant tools or select a local MCP profile.
+fn strip_chat_access(doc: &mut toml_edit::DocumentMut) {
+    if let Some(t) = doc.get_mut("chat").and_then(toml_edit::Item::as_table_like_mut) {
+        for key in ["read_files", "use_web", "edit_files", "run_commands", "folder", "mcp_profile"] {
+            t.remove(key);
+        }
+    }
+}
+
+pub fn imported_chat_defaults(text: String) -> Result<String, String> {
+    let c = parse(&text)?.chat;
+    if !(c.read_files || c.use_web || c.edit_files || c.run_commands)
+        && c.folder.is_empty() && c.mcp_profile.is_empty()
+    {
+        return Ok(text);
+    }
+    let mut doc = text.trim_start_matches('\u{feff}').parse::<toml_edit::DocumentMut>()
+        .map_err(|_| crate::t!("Cấu hình không hợp lệ", "Settings are not valid").to_string())?;
+    strip_chat_access(&mut doc);
+    Ok(doc.to_string())
+}
+
 /// Tạo bản TOML mang sang máy khác: bỏ địa chỉ thư, lịch đã nối, thư mục riêng, icon riêng và đường dẫn ổ đĩa.
 pub fn export_portable(text: &str) -> Result<ExportReport, String> {
     // Kiểm tra bản gốc bằng đúng bộ đọc cấu hình trước khi xuất.
@@ -2028,6 +2160,7 @@ pub fn export_portable(text: &str) -> Result<ExportReport, String> {
         let line = err.span().map(|r| line_of(src, r.start)).unwrap_or(1);
         crate::tf!("dòng {line}: {}", "line {line}: {}", err.message())
     })?;
+    strip_chat_access(&mut doc);
     let mut stripped = Vec::new();
 
     if let Some(t) = doc.get_mut("mail").and_then(as_table) {
@@ -2240,6 +2373,24 @@ mod tests {
         assert!(parse("[terminal]\nla=true").is_err());
     }
     #[test]
+    fn side_bar_settings_keep_screen_identity_and_horizontal_height() {
+        let c = parse(r#"[bar]
+position = "left"
+screen_edges = ["m2:right", "3:bottom"]
+app_alignment = "center"
+height = 38
+"#).unwrap();
+        assert_eq!(c.bar.width, 52);
+        assert_eq!(c.bar.height, 38);
+        assert_eq!(c.bar.edge_for(0, "m2"), Edge::Right);
+        assert_eq!(c.bar.edge_for(1, "m1"), Edge::Left);
+        assert_eq!(c.bar.edge_for(2, ""), Edge::Bottom);
+        assert_eq!(c.pill_edge(), Edge::Top);
+        assert!(c.pill_apart());
+        assert_eq!(c.bar.app_alignment, Some(AppAlignment::Center));
+    }
+
+    #[test]
     fn the_pill_follows_the_bar_unless_it_has_its_own_edge() {
         let edges = |text: &str| parse(text).map(|c| (c.bar_below(), c.pill_below())).unwrap();
         assert_eq!(edges(""), (false, false));
@@ -2425,7 +2576,7 @@ mod tests {
         assert_eq!(custom.appearance.material, Material::FrostedGlass);
         assert!(DEFAULT.contains("theme = \"wallpaper\""));
 
-        // Chất liệu Kính lỏng (chừa cho việc 27) đọc được mà không lỗi.
+        // Chất liệu Kính lỏng đọc được mà không lỗi.
         let liquid = parse("[appearance]\nmaterial = \"liquid_glass\"\ncorners = \"square\"\nthin_border = true\n").unwrap();
         assert_eq!(liquid.appearance.material, Material::LiquidGlass);
         assert_eq!(liquid.appearance.corners, Corners::Square);
@@ -2578,6 +2729,29 @@ tiles = ["music", "weather", "agent", "project", "quota", "timer", "focus", "tod
         assert_eq!(mine.bar.left, ["project", "machine"]);
         assert_eq!(mine.bar.right, ["apps", "github"]);
         assert_eq!(mine.pill.tiles, ["quota"]);
+    }
+
+    #[test]
+    fn ask_ai_portable_settings_do_not_grant_access() {
+        for text in ["[chat]\nread_files=true\nuse_web=true\nrun_commands=true\nedit_files=true\nfolder='private'\nmcp_profile='work'",
+                     "chat = {run_commands=true, mcp_profile='work'}"] {
+            for safe in [imported_chat_defaults(text.into()).unwrap(), export_portable(text).unwrap().toml] {
+                assert_eq!(parse(&safe).unwrap().chat, ChatConfig::default());
+            }
+        }
+    }
+
+    #[test]
+    fn ask_ai_models_follow_the_provider() {
+        let mut c = parse("[chat]\nclaude_model = \"opus\"\ncodex_model = \"o3\"\n").unwrap();
+        assert_eq!(c.chat.cli_model(), "opus");
+        c.chat.provider = Provider::Codex;
+        assert_eq!(c.chat.cli_model(), "o3");
+        let old = parse("[chat]").unwrap().chat;
+        assert_eq!(old.cli_model(), "");
+        assert!(old.mcp_profile.is_empty());
+        assert!(!old.read_files && !old.edit_files && !old.use_web && !old.run_commands);
+        assert_eq!(page::changed(crate::settings::Tab::Chat, &c).len(), 3);
     }
 
     #[test]

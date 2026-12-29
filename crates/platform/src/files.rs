@@ -251,6 +251,10 @@ impl Files {
         folder(&FOLDERID_LocalAppData)
     }
 
+    pub(crate) fn config_dir() -> PathBuf {
+        folder(&FOLDERID_RoamingAppData)
+    }
+
     pub fn open(emit: Emit) -> (Self, Config, Saved) {
         Self::open_in(
             emit,
@@ -573,7 +577,7 @@ impl Shared {
         if text.trim().is_empty() {
             return Err(t!("File cấu hình trống.", "Empty settings file").into());
         }
-        self.apply_text(text,Some(src))
+        self.apply_text(config::imported_chat_defaults(text)?,Some(src))
     }
 
     fn apply_text(&self,mut text:String,source:Option<&Path>)->Result<Config,String>{

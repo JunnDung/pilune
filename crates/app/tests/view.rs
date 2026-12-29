@@ -43,6 +43,10 @@ fn render_pill(ink: &Ink, app: &App) -> (Laid, Bitmap) {
 }
 
 fn render_bar(ink: &Ink, app: &App, screen_w: f32) -> Bitmap {
+    render_bar_scaled(ink, app, screen_w, 1.)
+}
+
+fn render_bar_scaled(ink: &Ink, app: &App, screen_w: f32, scale: f32) -> Bitmap {
     let cx = Cx::new(app, 0, ink);
     let pill_node = view::pill(&cx);
     let pill_laid = layout(ink, &pill_node, 440.0, 100.0);
@@ -64,7 +68,7 @@ fn render_bar(ink: &Ink, app: &App, screen_w: f32) -> Bitmap {
     let h = pill_laid.rect.h.max(app.bar_height());
     let scene = stack(layers).size(screen_w, h);
     let laid = layout(ink, &scene, screen_w, h);
-    paint(ink, &scene, &laid, 1.0)
+    paint(ink, &scene, &laid, scale)
 }
 
 fn check_bar(ink: &Ink, app: &App, name: &str) -> Diff {
@@ -1913,4 +1917,59 @@ fn dock_custom_controls_and_overflow() {
     assert!(frames::is_clear(&apps.fill));
     assert_eq!(apps.shadow, pilune_ui::Shadow::None);
     assert!(apps.rect.w >= 40. * (app.slots_on(0).len() + 1) as f32);
+}
+
+#[test]
+fn browser_profiles_at_smallest_size() {
+    let ink = Ink::new().unwrap();
+    let mut app = sample::switch(&|name| sample_pic(&ink, name));
+    let base = sample_pic(&ink, "i-app-edge");
+    let mut entries = Vec::new();
+    let mut profiles = std::collections::HashMap::new();
+    for (id, label, color) in [(31, "Work", [40, 155, 255, 255]), (32, "Home", [210, 65, 203, 255])] {
+        let mut entry = app.apps.iter().find(|a| a.id == "edge").unwrap().clone();
+        entry.id = format!("Edge.{label}");
+        entry.windows[0].id = id;
+        entry.windows[0].minimized = true;
+        entry.windows[0].title = if id == 31 { "Calendar" } else { "Weekend plans" }.into();
+        let mut px = color.repeat(64 * 64);
+        for y in 0..64i32 {
+            for x in 0..64i32 {
+                if (x-32).pow(2) + (y-22).pow(2) < 121 || (x-32).pow(2) + (y-60).pow(2) < 484 {
+                    let i = (y*64+x) as usize * 4;
+                    px[i..i+4].fill(255);
+                }
+            }
+        }
+        let portrait = Pic(Arc::new(Bitmap { w: 64, h: 64, px }));
+        let icon = pilune_platform::icons::profile_badge(&base, &portrait);
+        profiles.insert(entry.id.clone(), (format!("Microsoft Edge ({label})"), icon));
+        entries.push(entry);
+    }
+    app.config.apps.pinned = Some(entries.iter().map(|a| a.id.clone()).collect());
+    app.config.bar.icon_size = 16;
+    app.config.start.alt_tab_style = pilune_core::config::AltTabStyle::List;
+    let mut state = app.switch.take().unwrap();
+    state.windows = vec![31, 32];
+    app.on(1, Msg::Event(Event::Apps(entries)));
+    app.on(2, Msg::Event(Event::BrowserProfiles(profiles)));
+    app.switch = Some(state);
+    assert_ne!(app.apps[0].icon.as_ref().unwrap().0.px, app.apps[1].icon.as_ref().unwrap().0.px);
+    let Some(dir) = std::env::var_os("PILUNE_PROFILE_IMAGES") else { return };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    for pct in [100, 125] {
+        let scale = pct as f32 / 100.;
+        let cx = Cx::new(&app, 0, &ink);
+        let previews = row(app.apps.iter().map(|a| view::card(&cx, &Card::Windows(a.id.clone()))).collect::<Vec<_>>()).gap(10.);
+        let f = pilune::frames::switch(&cx, 1280.);
+        for (name, node) in [("previews", previews), ("alt-tab", f.content.fill(f.fill))] {
+            let laid = layout(&ink, &node, 1280., 800.);
+            save_png(&paint(&ink, &node, &laid, scale), &dir.join(format!("{name}-{pct}.png"))).unwrap();
+        }
+        for size in [16, 22, 32] {
+            app.config.bar.icon_size = size;
+            save_png(&render_bar_scaled(&ink, &app, 1280., scale), &dir.join(format!("bar-{size}-{pct}.png"))).unwrap();
+        }
+    }
 }
