@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Drag an app window onto the pill to keep it in a page of its own. Hide YouTube or Netflix there and watch it from the bar. The page widens to the smallest size the app allows. You can also add an app in Settings > Pill > Arrange tiles.
+
 ## 0.1.6 (2026-12-30)
 
 - Choose light or dark colors, or follow Windows. Liquid glass adds a softly lit rim and a lighter blur. Transparent bars adjust text and status marks to the wallpaper.

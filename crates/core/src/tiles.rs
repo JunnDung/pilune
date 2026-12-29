@@ -78,12 +78,16 @@ impl App {
     }
 
     pub(crate) fn select_page(&mut self, page: usize) {
+        let before = self.page_index();
         self.pill_page = page.min(self.config.pill.pages.len());
         if let Some(s) = self.settings.as_mut().filter(|s| matches!(s.tab,crate::settings::Tab::Tiles | crate::settings::Tab::Pill)) {
             s.delete_page = false;
             s.editing = None;
             s.picked = None;
             s.pill_reveal = None;
+        }
+        if before != self.page_index() {
+            self.drawer_on_select_page();
         }
     }
 
@@ -122,8 +126,11 @@ impl App {
             }
             return;
         }
-        if self.config.pill.pages.remove(page - 1).id == "lyrics" {
+        let removed = self.config.pill.pages.remove(page - 1);
+        if removed.id == "lyrics" {
             self.config.pill.lyrics_page_removed = true;
+        } else if let Some(app_id) = removed.app() {
+            self.drawer_release_page(app_id, fx);
         }
         self.select_page(page);
         self.save_pages(Some(page - 1), fx);
@@ -170,7 +177,7 @@ impl App {
         fx.push(Effect::EditConfig(Edit::Put("pill".into(), "tiles".into(), list)));
     }
 
-    fn save_pages(&self, removed: Option<usize>, fx: &mut Vec<Effect>) {
+    pub(crate) fn save_pages(&self, removed: Option<usize>, fx: &mut Vec<Effect>) {
         let pill = &self.config.pill;
         fx.push(Effect::EditConfig(Edit::PillPages { first: pill.tiles.clone(), pages: pill.pages.clone(), removed }));
     }

@@ -3,7 +3,7 @@
 use pilune_core::t;
 use pilune_core::color::{BLACK, Color, WHITE, adjust_chroma};
 use pilune_core::config::{Config, Edge};
-use pilune_core::msg::{Action, Card, Menu, Place};
+use pilune_core::msg::{Action, Card, Menu, Page, Place};
 use pilune_core::settings;
 use pilune_ui::node::{Fill, Gesture, Key, Kind, Len, Motion, Node, Shape as UiShape, row, shape, stack};
 use pilune_ui::{Frame, Laid, RectF, Shadow, layout};
@@ -361,6 +361,7 @@ pub fn bar(cx: &Cx, screen_w: f32) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>
     // Pill bung ra tới đâu thì các cụm hai bên dạt ra tới đó.
     let pill_w = match open_place(cx) {
         _ if cx.apart() => 0.0,
+        Some(Place::Panel(Page::Home)) => view::drawer::panel_width(cx),
         Some(Place::Panel(_)) => view::PANEL_W,
         Some(Place::Chat) => view::ask::width(cx),
         Some(Place::Start) => view::start_width(cx),
@@ -744,6 +745,8 @@ pub fn pill(cx: &Cx, screen_w: f32) -> Vec<Frame<Action>> {
 fn grown(cx: &Cx, mut content: Node<Action>, screen_w: f32, y: f32) -> Frame<Action> {
     let max_w = if matches!(open_place(cx), Some(Place::Start)) {
         view::start_width(cx)
+    } else if matches!(open_place(cx), Some(Place::Panel(Page::Home))) {
+        view::panel_width(cx)
     } else {
         view::START_W
     };

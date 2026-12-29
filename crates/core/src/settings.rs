@@ -104,6 +104,8 @@ pub struct Settings {
     pub diagnostics_note: Option<&'static str>,
     /// Trang Thanh và trang Pill: đang xem phần sắp xếp (`false` là "Kiểu dáng").
     pub arrange: bool,
+    /// Right column lists apps to add as pill pages.
+    pub app_pick: bool,
     pub delete_page: bool,
     /// Ô vừa được thêm hoặc chọn từ pill thật, để pill giả lập cuộn tới đúng ô đó.
     pub pill_reveal: Option<(WidgetId, u32)>,
@@ -361,6 +363,10 @@ pub enum Do {
     Tile(WidgetId, bool),
     PillPage(usize),
     AddPage(bool),
+    /// Add a pill page that holds this app (`app:<id>`).
+    AddAppPage(String),
+    /// Open the app list in the pill Arrange editor.
+    AppPages,
     DeletePage(bool),
     /// Một bước kéo ô có mã `id` trong bảng chính, ở pill thật hay trong Cài đặt.
     TileSort { id: u64, step: Sorted },
@@ -897,6 +903,14 @@ impl App {
             Do::TileSort { id, step } => self.sort_tile(id, step, fx),
             Do::PillPage(page) => self.select_page(page),
             Do::AddPage(lyrics) => self.add_page(lyrics, fx),
+            Do::AddAppPage(id) => self.drawer_add_app_page(&id, fx),
+            Do::AppPages => {
+                if let Some(s) = &mut self.settings {
+                    s.arrange = true;
+                    s.app_pick = true;
+                    s.picked = None;
+                }
+            }
             Do::DeletePage(confirm) => self.delete_page(confirm, fx),
             Do::Tiles(id) => {
                 if let Some(page) = id.and_then(|id| self.tile_page(id)) {

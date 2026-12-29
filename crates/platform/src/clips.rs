@@ -777,7 +777,7 @@ pub(crate) fn is_self_elevated() -> bool {
     res
 }
 
-fn is_window_elevated(hwnd: HWND) -> bool {
+pub(crate) fn is_window_elevated(hwnd: HWND) -> bool {
     let mut pid = 0u32;
     // SAFETY: Chỉ đọc PID của cửa sổ đích.
     unsafe {

@@ -74,6 +74,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 - Rê chuột hoặc bấm để mở bảng. Lăn chuột, kéo, dùng phím mũi tên hoặc dấu chấm để sang trang.
 - Tự sắp trang: thêm, đổi tên, xoá trang, kéo ô giữa các trang, chọn trong mọi tiện ích và plugin.
 - Thả file vào pill để cất lên kệ.
+- Kéo một cửa sổ app lên pill để cất vào trang riêng, như bỏ vào ngăn kéo. Giấu YouTube hay Netflix ở đó rồi xem ngay từ thanh. Lúc ẩn, app vẫn chạy. Kéo ra ngoài hoặc bấm Trả về desktop thì cửa sổ về cỡ cũ.
 - Gõ “khám răng 15:00” để thêm sự kiện, gõ câu khác để thêm việc cần làm.
 
 #### Nhạc và lời bài hát

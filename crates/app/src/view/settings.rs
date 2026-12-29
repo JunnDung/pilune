@@ -2899,6 +2899,8 @@ fn pill_preview(cx: &Cx, s: &Settings, col_h: f32) -> N {
         .key(Key::of("pill-preview-head"), Motion::Slide);
     let grid = if cx.app.extra_page().is_some_and(|p| p.id == "lyrics") {
         col([row([text(t!("Lời bài hát", "Lyrics"), 13.0, 500).color(MUTED)]).center().h(Len::Px(72.0))])
+    } else if let Some(app_id) = cx.app.extra_page().and_then(|p| p.app()) {
+        col([super::drawer::app_page_preview(cx, app_id)]).center().pad(12.0, 0.0, 12.0, 0.0)
     } else if ids.is_empty() {
         let empty = stack([
             row([text(t!("Kéo một mục vào đây", "Drop an item here"), 12.5, 500).color(MUTED)])
@@ -2964,6 +2966,65 @@ fn spare_cell(cx: &Cx, id: WidgetId) -> N {
     .sort_away(PREVIEW_AWAY)
 }
 
+fn app_spare_cell(cx: &Cx, id: &str, name: &str) -> N {
+    let label = tf!("Thêm {name} vào pill", "Add {name} to pill");
+    let code = settings::code(id);
+    row([
+        cx.app_pic(cx.app.apps.iter().find(|a| a.id == id).unwrap_or(&pilune_core::data::AppEntry {
+            id: id.to_string(),
+            name: name.to_string(),
+            icon: None,
+            windows: vec![],
+        }), 17.0)
+        .unwrap_or_else(|| icon("f-apps", 17.0)),
+        ellipsis(name, 13.0, 600).grow(),
+        icon("f-add", 12.0).color(MUTED),
+    ])
+    .gap(8.0)
+    .align(Align::Center)
+    .size(SPARE_CELL.0, SPARE_CELL.1)
+    .pad(11.0, 0.0, 10.0, 0.0)
+    .radius(11.0)
+    .bg(WHITE.alpha(0.05))
+    .hover(HOVER)
+    .button(label.clone(), act(Do::AddAppPage(id.to_string())))
+    .tip(label)
+    .sort_in(
+        super::panel::TILES,
+        code,
+        Some(Action::AppPageSort),
+    )
+    .sort_source()
+    .sort_away(PREVIEW_AWAY)
+}
+
+fn pill_app_spare(cx: &Cx, col_h: f32) -> N {
+    let skip = cx.app.drawer.skip_windows();
+    let mut rows = vec![];
+    let mut items = cx
+        .app
+        .apps
+        .iter()
+        .filter(|a| a.windows.iter().any(|w| !skip.contains(&w.id)))
+        .map(|a| app_spare_cell(cx, &a.id, &a.name))
+        .peekable();
+    while items.peek().is_some() {
+        rows.push(row(items.by_ref().take(2).collect::<Vec<_>>()).gap(SPARE_GAP));
+    }
+    let grid = col(rows)
+        .gap(SPARE_GAP)
+        .pad(0.0, 0.0, 0.0, 6.0)
+        .w(Len::Px(SPARE_W))
+        .h(Len::Px((col_h - SPARE_HEAD_H).max(0.0)))
+        .scroll()
+        .key(Key::of("pill-app-spare-scroll"), Motion::Slide);
+    let head = row([title(t!("Ứng dụng đang mở", "Open apps"))])
+        .h(Len::Px(SPARE_HEAD_H))
+        .pad(2.0, 2.0, 0.0, 6.0)
+        .align(Align::Start);
+    col([head, grid]).w(Len::Px(SPARE_W)).h(Len::Px(col_h))
+}
+
 /// Cột phải: các mục chưa có trong pill xếp 2 cột và nút Thêm từ plugin, tự cuộn riêng.
 fn pill_spare(cx: &Cx, col_h: f32) -> N {
     let extra = row([icon("f-plug-connected", 15.0), text(t!("Thêm từ plugin", "Add plugin"), 13.0, 600)])
@@ -3025,6 +3086,7 @@ fn page_strip(cx: &Cx, s: &Settings) -> N {
         if !pages.iter().any(|p| p.id == "lyrics") {
             kids.push(button(t!("+ Lời bài hát", "+ Lyrics"), act(Do::AddPage(true))));
         }
+        kids.push(button(t!("+ Ứng dụng", "+ App"), act(Do::AppPages)));
     }
     kids.push(space().grow());
     kids.push(button(t!("Đổi tên", "Rename"), act(Do::Edit(Some(Slot::PageName)))));
@@ -3042,13 +3104,20 @@ fn pill_editor(cx: &Cx, s: &Settings, avail_h: f32) -> N {
     let col_h = (avail_h - TOP_PAD - BOT_PAD - FOOT_GAP * 2.0 - ABOUT_TILE_H - 44.0).max(120.0);
     let ids = cx.app.tiles();
     let lyrics = cx.app.extra_page().is_some_and(|p| p.id == "lyrics");
-    let right = if lyrics { space().grow() } else { pill_spare(cx, col_h) };
+    let app_page = cx.app.extra_page().is_some_and(|p| p.app().is_some());
+    let right = if lyrics || app_page {
+        space().grow()
+    } else if s.app_pick {
+        pill_app_spare(cx, col_h)
+    } else {
+        pill_spare(cx, col_h)
+    };
     let cols = row([pill_preview(cx, s, col_h), right])
         .gap(PILL_COL_GAP)
         .align(Align::Start)
         .size(W, col_h);
     let about = about_tile(cx, s.picked.filter(|id| ids.contains(id)));
-    col([page_strip(cx, s), cols, if lyrics { space() } else { about }])
+    col([page_strip(cx, s), cols, if lyrics || app_page { space() } else { about }])
         .gap(FOOT_GAP)
         .pad(PAD, TOP_PAD, PAD, BOT_PAD)
         .size(SIZE.0 - SIDE_W, avail_h)

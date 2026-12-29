@@ -843,8 +843,14 @@ pub const MAX_PAGES: usize = 6;
 pub struct PillPage {
     pub name: String,
     pub tiles: Vec<String>,
-    /// Rỗng là lưới ô thông thường, "loi" dành cho lời bài hát.
+    /// Rỗng là lưới ô thông thường, "lyrics" hay "app:…" dành cho trang đặc biệt.
     pub id: String,
+}
+
+impl PillPage {
+    pub fn app(&self) -> Option<&str> {
+        self.id.strip_prefix("app:")
+    }
 }
 
 fn default_hide() -> u8 {
@@ -1901,7 +1907,13 @@ pub fn parse(text: &str) -> Result<Config, String> {
     cfg.bar.slide = cfg.bar.slide.min(300);
     cfg.pill.pages.truncate(MAX_PAGES - 1);
     let mut lyrics = false;
-    cfg.pill.pages.retain(|p| p.id.is_empty() || (p.id == "lyrics" && !std::mem::replace(&mut lyrics, true)));
+    let mut app_pages = std::collections::HashSet::new();
+    cfg.pill.pages.retain(|p| {
+        if let Some(app_id) = p.app() {
+            return !app_id.is_empty() && app_pages.insert(app_id.to_string());
+        }
+        p.id.is_empty() || (p.id == "lyrics" && !std::mem::replace(&mut lyrics, true))
+    });
     if lyrics {
         cfg.pill.lyrics_page_removed = false;
     } else if !cfg.pill.lyrics_page_removed && cfg.pill.pages.len() < MAX_PAGES - 1 {
