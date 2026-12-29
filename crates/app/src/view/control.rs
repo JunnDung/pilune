@@ -329,7 +329,7 @@ fn top(cx: &Cx) -> Node<Action> {
     let label = col([tight(t!("Giữ máy thức", "Stay awake")), ellipsis(sub, 12.0, 500).color(MUTED)])
         .justify(Align::Center)
         .h(Len::Px(34.0))
-        .pad(6.0, 0.0, 4.0, 0.0)
+        .pad(6.0, 0.0, 0.0, 0.0)
         .radius(10.0)
         .hover(HOVER)
         .grow()
