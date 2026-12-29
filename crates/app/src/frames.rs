@@ -57,6 +57,7 @@ fn frame(id: Key, rect: RectF, content: Node<Action>) -> Frame<Action> {
         radius: [0.0; 4],
         fill: CLEAR,
         shadow: Shadow::None,
+        background_opacity: 1.,
         opacity: 1.0,
         from: None,
         into: None,
@@ -130,7 +131,7 @@ fn decorate(cx: &Cx, mut f: Frame<Action>, allow_border: bool) -> Frame<Action> 
     if allow_border && s.thin_border && !is_clear(&f.fill) {
         let edge_r = f.radius[0].max(f.radius[2]);
         let border = shape(
-            UiShape::Edge { width: 1.0, value: 1.0, color: WHITE.alpha(0.14) },
+            UiShape::Edge { width: 1.0, value: 1.0, color: WHITE.alpha(0.14 * f.background_opacity) },
             Len::Px(f.rect.w),
             Len::Px(f.rect.h),
         )
@@ -279,13 +280,14 @@ pub fn bar(cx: &Cx, screen_w: f32) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>
         let rect = at_edge(cx, rect);
         let (fill, _) = lift(&mut band);
         let slide = off_edge(cx, rect);
-        frames.push(Frame { fill: glass_fill(cx, fill), from: slide, into: slide, ..frame(Key::of("notch-band"), rect, band) });
+        frames.push(bar_background(cx, Frame { fill, from: slide, into: slide, ..frame(Key::of("notch-band"), rect, band) }));
     }
     let places: Vec<_> = places.into_iter().map(|(c, r)| (c, at_edge(cx, r))).collect();
     // Thanh đang ẩn vẫn cho biết chỗ của từng cụm, để thẻ mở bằng phím biết chảy ra từ đâu.
     for &(c, rect) in places.iter().filter(|_| !tucked) {
         let mut content = view::cluster(cx, c);
         let (fill, radius) = lift(&mut content);
+        if cx.app.background_opacity() < 100 { bar_contrast(&mut content); }
         // Icon phóng to thò ra ngoài cụm, nên hàng icon có khung riêng nằm trên nền của cụm.
         let dock = (c == Cluster::Apps).then(|| {
             let icons = std::mem::replace(&mut content, view::movable(row([]), c.id()));
@@ -321,16 +323,36 @@ pub fn bar(cx: &Cx, screen_w: f32) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>
     (frames, places)
 }
 
+fn bar_contrast(node: &mut Node<Action>) {
+    match &mut node.kind {
+        Kind::Row(kids) | Kind::Col(kids) | Kind::Stack(kids) => kids.iter_mut().for_each(bar_contrast),
+        Kind::Text(..) | Kind::Icon(..) | Kind::Pic(_) => node.outline = true,
+        _ => {}
+    }
+}
+
+fn bar_background(cx: &Cx, mut frame: Frame<Action>) -> Frame<Action> {
+    let opacity = cx.app.background_opacity();
+    if opacity == 0 {
+        frame.fill = CLEAR;
+        frame.shadow = Shadow::None;
+    } else {
+        frame.background_opacity = f32::from(opacity) / 100.;
+        frame.fill = glass_fill(cx, frame.fill);
+    }
+    frame
+}
+
 fn cluster_frame(cx: &Cx, c: Cluster, rect: RectF, content: Node<Action>, fill: Fill, radius: f32) -> Frame<Action> {
     let slide = off_edge(cx, rect);
-    decorate(cx, Frame {
-        fill: glass_fill(cx, fill),
+    decorate(cx, bar_background(cx, Frame {
+        fill,
         radius: [radius; 4],
         shadow: if cx.notch() { Shadow::None } else { bar_shadow(cx) },
         from: slide,
         into: slide,
         ..frame(cluster_key(c), rect, content)
-    }, !cx.notch())
+    }), !cx.notch())
 }
 
 /// Nếu cụm đổi bề rộng (ví dụ CPU lên 100%) thì cần tính lại cả hàng.
@@ -345,6 +367,7 @@ pub(crate) fn update_machine(cx: &Cx, screen_w: f32, bar: &pilune_ui::Win<Action
         return false;
     }
     let (fill, radius) = lift(&mut content);
+    if cx.app.background_opacity() < 100 { bar_contrast(&mut content); }
     let mut next = cluster_frame(cx, c, old.rect, content, fill, radius);
     next.enter.clone_from(&old.enter);
     next.leave.clone_from(&old.leave);
@@ -452,7 +475,7 @@ fn grown(cx: &Cx, mut content: Node<Action>, screen_w: f32, y: f32) -> Frame<Act
 }
 
 /// Cụm trên thanh mà thẻ này thuộc về.
-pub fn home(c: &Card) -> Cluster {
+pub fn home(app: &pilune_core::app::App, c: &Card) -> Cluster {
     match c {
         Card::Machine(_) => Cluster::Machine,
         Card::Quota => Cluster::Quota,
@@ -461,6 +484,7 @@ pub fn home(c: &Card) -> Cluster {
         Card::Project => Cluster::Project,
         Card::GitHub => Cluster::GitHub,
         Card::Walls(_) => Cluster::Walls,
+        Card::Widget("disks") if app.side_of("disks").is_none() => Cluster::Machine,
         Card::Widget(id) => Cluster::Widget(id),
     }
 }

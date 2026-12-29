@@ -245,6 +245,8 @@ pub enum Tool {
     Claude,
     Codex,
     Antigravity,
+    Cursor,
+    CommandCode,
     OpenCode,
     Other,
 }
@@ -256,6 +258,8 @@ impl Tool {
             Tool::Claude => "claude",
             Tool::Codex => "codex",
             Tool::Antigravity => "antigravity",
+            Tool::Cursor => "cursor",
+            Tool::CommandCode => "commandcode",
             Tool::OpenCode => "opencode",
             Tool::Other => "other",
         }
@@ -1124,6 +1128,9 @@ pub struct Saved {
     pub widgets: crate::widget::Kept,
     /// Thông báo đến từ mốc này trở về trước là đã đọc.
     pub notices_read: Unix,
+    /// Các tin vẫn mới hơn `notices_read` nhưng người dùng đã đánh dấu đọc riêng.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notices_read_ids: Vec<u32>,
     /// Vị trí lần mở gần nhất của cửa sổ Trình quản lý tác vụ (pixel màn hình).
     pub taskmgr_pos: Option<(i32, i32)>,
 }

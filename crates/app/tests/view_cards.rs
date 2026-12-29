@@ -152,6 +152,64 @@ fn quota_states_and_many_accounts_fit_a_small_screen() {
 }
 
 #[test]
+fn quota_card_hides_signed_out_when_others_have_numbers() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    let window = QuotaWindow { kind: QuotaKind::Week, used: 12, resets_at: Some(sample::NOW + 86_400) };
+    let live = Quota {
+        tool: Tool::Cursor,
+        plan: Some("Pro".into()),
+        windows: vec![window],
+        state: QuotaState::Ok,
+        read_at: sample::NOW,
+        ..app.quotas[0].clone()
+    };
+    let ghost = Quota {
+        tool: Tool::CommandCode,
+        windows: vec![],
+        state: QuotaState::NotSignedIn,
+        read_at: 0,
+        ..live.clone()
+    };
+    app.quotas = vec![ghost, live];
+    let text = all(&view::card(&Cx::new(&app, 0, &ink), &Card::Quota));
+    assert!(text.contains("Cursor"));
+    assert!(!text.contains("Command Code"));
+    assert!(!text.contains("chưa đăng nhập"));
+}
+
+#[test]
+fn quota_bar_fits_five_providers_at_1920() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    let w = QuotaWindow { kind: QuotaKind::Week, used: 22, resets_at: Some(sample::NOW + 86_400) };
+    let mk = |tool: Tool, n: u8| Quota {
+        tool,
+        plan: Some("Pro".into()),
+        windows: vec![QuotaWindow { used: n, ..w.clone() }],
+        state: QuotaState::Ok,
+        read_at: sample::NOW,
+        ..app.quotas[0].clone()
+    };
+    app.quotas = vec![
+        mk(Tool::Claude, 10),
+        mk(Tool::Codex, 20),
+        mk(Tool::Antigravity, 30),
+        mk(Tool::Cursor, 40),
+        mk(Tool::CommandCode, 50),
+    ];
+    app.config.quota.show = ["claude", "codex", "antigravity", "cursor", "commandcode"]
+        .into_iter()
+        .map(String::from)
+        .collect();
+    let cx = Cx::new(&app, 0, &ink);
+    let pill_w = layout(&ink, &view::pill(&cx), 440.0, 100.0).rect.w;
+    let bar = view::bar(&cx, 1920.0, pill_w);
+    let quota = bar.iter().find(|(c, _)| matches!(c, view::Cluster::Quota)).expect("quota cluster");
+    assert!(quota.1.w < 400.0, "five providers too wide: {}", quota.1.w);
+}
+
+#[test]
 fn empty_tray_and_overflowing_apps() {
     let ink = Ink::new().unwrap();
     let mut app = app(&ink);
@@ -481,5 +539,22 @@ fn dot6_app_row_and_menu_scenes_render_cleanly() {
         save_png(&bmp_menu, &dir.join("menu-app-treo.png")).unwrap();
         save_png(&bmp_more, &dir.join("app-row-add.png")).unwrap();
         save_png(&bmp_set, &dir.join("settings-apps.png")).unwrap();
+    }
+}
+
+/// A logo must stand out both on the dark bar and in the white box of the card.
+#[test]
+fn single_colour_logos_are_visible_on_the_bar_and_in_the_card() {
+    use pilune::view::{tool_badge, tool_logo};
+    let ink = Ink::new().unwrap();
+    for tool in [Tool::Cursor, Tool::CommandCode] {
+        let logo = tool_logo(tool, 24.0);
+        let image = paint(&ink, &logo, &layout(&ink, &logo, 100.0, 100.0), 1.0);
+        let light = image.px.as_chunks::<4>().0.iter().filter(|p| p[3] > 200 && p[0] > 200).count();
+        assert!(light > 40, "{tool:?} on the bar: {light} light pixels");
+        let badge = tool_badge(tool, false);
+        let image = paint(&ink, &badge, &layout(&ink, &badge, 100.0, 100.0), 1.0);
+        let dark = image.px.as_chunks::<4>().0.iter().filter(|p| p[3] > 200 && p[0] < 60).count();
+        assert!(dark > 40, "{tool:?} in the card: {dark} dark pixels");
     }
 }

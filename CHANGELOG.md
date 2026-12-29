@@ -4,6 +4,30 @@
 
 - Battery levels of connected devices show right after Pilune starts, no longer ten seconds later.
 
+## 0.1.4 (2026-12-29)
+
+- Pilune now hides the Windows taskbar on every display even when another app holds the screen edge, and retries after a slow login or update.
+- Overview now offers to hide the Windows taskbar when it is visible.
+- Alt+Tab has three styles, previews, icons or a list, with size, dimming, titles and key hints in Settings > Shortcuts.
+- Alt+Tab previews adapt to the screen, unselected windows stay clear, and each window has one title line.
+- Adjust the bar background opacity for every material, down to a fully transparent bar.
+- Set app icon spacing from 6 to 18 px in Settings > Bar.
+- Drag apps between More apps and the bar, and reorder icons with a quick drop.
+- Shortcuts in elevated apps respond to quick second presses and no longer repeat or type into a panel when held. If you use the administrator helper, turn it off and on once to update it.
+- Turning off or uninstalling the administrator helper keeps its shared file for other users.
+- The digits of the PC cluster no longer overlap when a value crosses 10%.
+- The PC cluster can show how busy the disk is, next to CPU, GPU and RAM.
+- Colors and the wallpaper button follow Wallpaper Engine when it draws your desktop.
+- Downloads and moving files to another drive work again in builds made with Rust 1.96.
+- Press and hold a notification, or choose Select, to pick several and mark them read or delete them. It works on the Notifications page and in the Messages card, which also got Read all.
+- The Messages widget counts unread messages only.
+- Startup apps whose shortcut or Store package cannot be read are no longer called missing.
+- Turning a volume knob handled by keyboard software no longer shows the Windows volume bar next to the one from Pilune.
+- Pilune is available in Turkish.
+- App icons are sharp at 125% scaling, on high-DPI displays and in Alt+Tab.
+- The Wi-Fi tile opens its page when Windows is connected but the state of the Wi-Fi switch cannot be read.
+- AI usage can include Cursor and Command Code. Both are off until you turn them on in Settings > AI and GitHub, because Pilune then reads the sign-in file of that app.
+
 ## 0.1.3 (2026-12-28)
 
 - The scrollbar of a long card, such as Messages, no longer runs over the text.

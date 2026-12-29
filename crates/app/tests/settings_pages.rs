@@ -7,6 +7,9 @@ fn common_queries_land_on_the_right_control() {
     let ink = Ink::new().unwrap();
     let app = pilune_core::sample::app(&|name| sample_pic(&ink, name));
     let cx = Cx::new(&app, 0, &ink);
+    for (query, name) in [("alt tab", "Chuyển cửa sổ"), ("xem trước", "Kiểu Alt+Tab"), ("preview", "Kiểu Alt+Tab"), ("cỡ", "Cỡ Alt+Tab"), ("size", "Cỡ Alt+Tab")] {
+        assert!(search_index_hits(&cx, query).contains(&(Tab::Start, name.to_owned())), "{query}");
+    }
     for (query, tab, name) in [
         ("lich google", Tab::Clock, "Nối thêm lịch"),
         ("chan app", Tab::Alerts, "Chặn ứng dụng"),
@@ -51,7 +54,7 @@ fn original_literal_config_keys_remain_in_the_settings_view() {
         keys volume ctrl_shift_esc block_win_in_games win_a win_b win_n win_s win_v win_x
         pill hide_banners hide_after ignored_apps reserve_space shape notice_seconds stay_for_music edge open_by download_notices
         permissions admin
-        start alt_tab_this_screen alt_tab alt_tab_delay pinned_only search_engines project_folders win_key terminal web_search
+        start alt_tab_this_screen alt_tab alt_tab_delay alt_tab_style alt_tab_titles alt_tab_hints pinned_only search_engines project_folders win_key terminal web_search
         t3code enabled
         task_manager history
         downloads use_hyperdownload folder

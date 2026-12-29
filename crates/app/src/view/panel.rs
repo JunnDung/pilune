@@ -1083,6 +1083,8 @@ fn tool_name(tool: Tool) -> &'static str {
         Tool::Claude => "Claude",
         Tool::Codex => "Codex",
         Tool::Antigravity => "Antigravity",
+        Tool::Cursor => "Cursor",
+        Tool::CommandCode => "Command Code",
         Tool::OpenCode => "OpenCode",
         Tool::Other => "AI",
     }
@@ -1762,11 +1764,23 @@ fn todo_row(cx: &Cx, todo: &Todo) -> Node<Action> {
 // ---- Trang Thông báo ----
 
 fn page_notices(cx: &Cx, max_h: f32) -> Node<Action> {
-    let right = unread(cx).map(|n| {
-        let read = super::small_button(t!("Đã đọc tất cả", "Mark all read"), Action::NoticesRead);
-        row([text(n, 14.0, 500).color(MUTED), read]).gap(10.0)
-    });
-    let header = sub_header_with(t!("Thông báo", "Notifications"), right);
+    let picking = cx.app.notices_picked.is_some();
+    let header = if picking {
+        let n = cx.app.notices_picked.as_ref().map(|s| s.len()).unwrap_or(0);
+        let count = tf!("Đã chọn {n}", "{n} selected");
+        let right = row([
+            text(count, 14.0, 500).color(MUTED),
+            super::small_button(t!("Xong", "Done"), Action::NoticePickEnd),
+        ])
+        .gap(10.0);
+        sub_header_with(t!("Thông báo", "Notifications"), Some(right))
+    } else {
+        let right = unread(cx).map(|n| {
+            let read = super::small_button(t!("Đã đọc tất cả", "Mark all read"), Action::NoticesRead);
+            row([text(n, 14.0, 500).color(MUTED), read]).gap(10.0)
+        });
+        sub_header_with(t!("Thông báo", "Notifications"), right)
+    };
 
     if cx.app.notices.is_empty() {
         return sub_page("notices", header, vec![empty_state(t!("Không có thông báo", "No notifications"))], 2.0, max_h);
@@ -1774,14 +1788,42 @@ fn page_notices(cx: &Cx, max_h: f32) -> Node<Action> {
 
     let now = cx.app.unix();
     let mut items: Vec<Node<Action>> = cx.app.notices.iter().map(|n| notice_row(cx, n, now)).collect();
-    let clear = row([super::small_button(t!("Xoá tất cả", "Clear all"), Action::NoticesClear)]).justify(Align::Center);
-    items.push(clear.w(Len::Fill(1.0)).pad(0.0, 10.0, 0.0, 0.0));
+    let footer = if picking {
+        let picked = cx.app.notices_picked.as_ref().unwrap();
+        let all_on = picked.len() == cx.app.notices.len();
+        let toggle_all = super::small_button(
+            if all_on {
+                t!("Bỏ chọn", "Select none")
+            } else {
+                t!("Chọn tất cả", "Select all")
+            },
+            Action::NoticePickAll,
+        );
+        let on = !picked.is_empty();
+        let read = super::notice_pick::pick_btn(t!("Đã đọc", "Mark read"), Action::NoticesPickedRead, on);
+        let dismiss = super::notice_pick::pick_btn(t!("Xoá", "Delete"), Action::NoticesPickedClose, on);
+        row([toggle_all, read, dismiss]).gap(8.0).justify(Align::Center)
+    } else {
+        row([
+            super::small_button(t!("Chọn", "Select"), Action::NoticePickStart),
+            super::small_button(t!("Xoá tất cả", "Clear all"), Action::NoticesClear),
+        ])
+        .gap(8.0)
+        .justify(Align::Center)
+    };
+    items.push(footer.w(Len::Fill(1.0)).pad(0.0, 10.0, 0.0, 0.0));
 
     sub_page("notices", header, items, 2.0, max_h)
 }
 
 /// Tin chưa đọc có chấm màu nhấn ở góc icon, tin đã đọc thì mờ đi.
 fn notice_row(cx: &Cx, n: &Notice, now: i64) -> Node<Action> {
+    let picking = cx.app.notices_picked.is_some();
+    let picked = cx
+        .app
+        .notices_picked
+        .as_ref()
+        .is_some_and(|s| s.contains(&n.id));
     let unread = cx.app.is_unread(n);
     let inner_pic = match &n.icon {
         Some(p) => pic(p, 25.0, 25.0),
@@ -1806,6 +1848,26 @@ fn notice_row(cx: &Cx, n: &Notice, now: i64) -> Node<Action> {
     }
     let info = col(info_kids).gap(0.0).grow();
 
+    if picking {
+        let check = super::notice_pick::pick_check(cx, picked);
+        let name = if picked {
+            tf!("Đã chọn: {title}", "Selected: {title}")
+        } else {
+            tf!("Chưa chọn: {title}", "Not selected: {title}")
+        };
+        let mut line = row([check, icon_box, info])
+            .gap(11.0)
+            .pad(0.0, 8.0, 0.0, 8.0)
+            .radius(12.0)
+            .hover(WHITE.alpha(0.08))
+            .key(Key::at("notice", n.id), Motion::Slide)
+            .button(name, Action::NoticePick(n.id));
+        if !cx.app.reduced_motion {
+            line = line.wiggle(u64::from(n.id));
+        }
+        return line;
+    }
+
     let close = row([icon("f-dismiss", 11.0).color(MUTED)])
         .size(28.0, 28.0)
         .center()
@@ -1814,12 +1876,13 @@ fn notice_row(cx: &Cx, n: &Notice, now: i64) -> Node<Action> {
         .button(tf!("Đóng thông báo: {title}", "Dismiss: {title}"), Action::NoticeClose(n.id));
     let ago = ellipsis(short_ago(n.at, now), 13.0, 500).color(MUTED).max_w(110.0);
     let head = row([icon_box, info, row([ago, close]).gap(4.0)])
-    .gap(11.0)
-    .pad(0.0, 8.0, 0.0, 8.0)
-    .radius(12.0)
-    .hover(WHITE.alpha(0.08))
-    .key(Key::at("notice", n.id), Motion::Slide)
-    .button(title, Action::NoticeClick(n.id));
+        .gap(11.0)
+        .pad(0.0, 8.0, 0.0, 8.0)
+        .radius(12.0)
+        .hover(WHITE.alpha(0.08))
+        .key(Key::at("notice", n.id), Motion::Slide)
+        .on_hold(Action::NoticeHold(n.id))
+        .button(title, Action::NoticeClick(n.id));
     if n.toast.buttons.is_empty() || matches!(cx.app.open, Some(pilune_core::app::Open { place: Place::Panel(Page::Reply(_)), .. })) {
         head
     } else {

@@ -342,6 +342,7 @@ pub struct Node<A> {
     /// Màu chữ và màu icon một màu. Con không đặt thì lấy của cha.
     pub color: Option<Color>,
     pub opacity: f32,
+    pub outline: bool,
     pub key: Option<Key>,
     pub motion: Motion,
     /// Cuộn dọc khi nội dung cao hơn khung. Nút phải có `key` để nhớ vị trí cuộn.
@@ -351,6 +352,10 @@ pub struct Node<A> {
     /// Lún xuống còn tỉ lệ này khi nhấn.
     pub press: f32,
     pub on: Vec<(Gesture, A)>,
+    /// Nhấn giữ trái (hoặc chạm) đủ lâu mà không kéo quá ngưỡng.
+    pub hold: Option<A>,
+    /// Lắc nhẹ quanh giữa lớp; giá trị là hạt giống để lệch pha.
+    pub wiggle: Option<u64>,
     /// Lăn chuột, nhận số nấc.
     pub wheel: Option<Wheel<A>>,
     pub drag: Option<Drag<A>>,
@@ -476,12 +481,15 @@ impl<A> Node<A> {
             radius: 0.0,
             color: None,
             opacity: 1.0,
+            outline: false,
             key: None,
             motion: Motion::Slide,
             scroll: false,
             reveal: None,
             press: 1.0,
             on: vec![],
+            hold: None,
+            wiggle: None,
             wheel: None,
             drag: None,
             carry: None,
@@ -583,6 +591,15 @@ impl<A> Node<A> {
     }
     pub fn on(mut self, g: Gesture, a: A) -> Self {
         self.on.push((g, a));
+        self
+    }
+    /// Nhấn giữ ~500 ms, không kéo quá ngưỡng, rồi thả không gửi thêm [`Gesture::Click`].
+    pub fn on_hold(mut self, a: A) -> Self {
+        self.hold = Some(a);
+        self
+    }
+    pub fn wiggle(mut self, seed: u64) -> Self {
+        self.wiggle = Some(seed);
         self
     }
     pub fn pan_lines(mut self, f: fn(i32) -> A) -> Self {
@@ -704,12 +721,15 @@ impl<A> Node<A> {
             radius,
             color,
             opacity,
+            outline,
             key,
             motion,
             scroll,
             reveal,
             press,
             on,
+            hold,
+            wiggle,
             wheel,
             drag,
             carry,
@@ -760,12 +780,15 @@ impl<A> Node<A> {
             radius: radius * k,
             color,
             opacity,
+            outline,
             key,
             motion,
             scroll,
             reveal,
             press,
             on,
+            hold,
+            wiggle,
             wheel,
             drag: drag.map(|Drag { make, slot, inset, vertical }| Drag { make, slot, inset: inset * k, vertical }),
             carry,
@@ -804,12 +827,15 @@ impl<A> Node<A> {
             radius,
             color,
             opacity,
+            outline,
             key: _,
             motion: _,
             scroll: _,
             reveal: _,
             press: _,
             on: _,
+            hold: _,
+            wiggle: _,
             wheel: _,
             drag: _,
             carry: _,
@@ -855,12 +881,15 @@ impl<A> Node<A> {
             radius,
             color,
             opacity,
+            outline,
             key: None,
             motion: Motion::Slide,
             scroll: false,
             reveal: None,
             press: 1.0,
             on: vec![],
+            hold: None,
+            wiggle: None,
             wheel: None,
             drag: None,
             carry: None,

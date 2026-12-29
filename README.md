@@ -95,8 +95,8 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 - Windows notifications arrive on the pill. The corner banner is hidden while Pilune runs, and restored when it stops.
 - Open a notification to reply, choose an option or press the app's own buttons. Calls, alarms and reminders stay until you act.
-- List of recent notifications, with dismiss, clear all, muted apps and a display time from 3 to 15 seconds.
-- Quiet mode, and a Messages widget for Zalo, Messenger, WhatsApp, Telegram and other chat apps.
+- List of recent notifications, with dismiss, clear all, muted apps and a display time from 3 to 15 seconds. Press and hold one to pick several, then mark them read or delete them.
+- Quiet mode, and a Messages widget for Zalo, Messenger, WhatsApp, Telegram and other chat apps, with the number of unread messages.
 
 #### Start
 
@@ -211,6 +211,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 <img src="docs/media/themes.webp" width="100%" alt="Colors following the wallpaper, then five themes">
 
 - Colors from your wallpaper, 16 built-in themes, or 1,276 more in the gallery, including Catppuccin, Nord, Dracula and Tokyo Night.
+- When Wallpaper Engine is your desktop, Pilune takes colors and the wallpaper preview from its active wallpaper on each screen.
 - Wallpaper, vivid wallpaper, frosted glass or solid background. Your own accent and background colors, with contrast fixed for you.
 - Adjust corners, outline, shadow, edge gap, bar height, icon size, text size and weight, and animation style and speed.
 - Save themes, or share one as a short `pilune-1:` code.
@@ -235,7 +236,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 <img src="docs/media/agents.webp" width="100%" alt="An agent asking for approval, then finishing">
 
 - **Agents:** the coding agents running in T3 Code, and which one waits for approval or an answer. Pilune tells you when one finishes and opens its thread.
-- **AI usage:** 5-hour and weekly limits of Claude, Codex and Antigravity, several accounts each, with the reset time and whether the rest will last at your current pace.
+- **AI usage:** 5-hour and weekly limits of Claude, Codex, Antigravity and, if you turn them on, Cursor and Command Code, several accounts each, with the reset time and whether the rest will last at your current pace.
 - **Projects:** branch, uncommitted files and unpushed commits. Open in VS Code, T3 Code or the terminal.
 - **GitHub:** pull requests, review requests, checks and your contribution graph, through the `gh` you already signed in to.
 - **Dev ports and Docker:** what listens on which port. Open it, stop it, start and stop containers.

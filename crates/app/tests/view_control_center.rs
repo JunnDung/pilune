@@ -94,6 +94,32 @@ fn every_target_is_at_least_28_px_and_named() {
 }
 
 #[test]
+fn connected_wifi_opens_from_icon_and_label_without_radio_state() {
+    use pilune_core::msg::{Card, Place};
+    use pilune_ui::node::Gesture;
+
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink, ControlPage::Main);
+    app.net = Net::Wifi(4);
+    app.control.wifi = None;
+    app.control.radios = Radios::default();
+    for bluetooth in [None, Some(false), Some(true)] {
+        app.control.radios.bluetooth = bluetooth;
+        let (node, laid) = view(&ink, &app, ControlPage::Main);
+        let text = words(&node, &laid);
+        assert!(text.contains("Wi-Fi|Đã kết nối"), "{text}");
+        for label in ["Wi-Fi", "Mở Wi-Fi"] {
+            assert!(all(&node, &laid).iter().any(|(n, r)| {
+                n.label.as_deref() == Some(label) && r.w >= 28.0 && r.h >= 28.0
+                    && n.on.iter().any(|event| matches!(event,
+                        (Gesture::Click, Action::Open(Place::Card(Card::Control(ControlPage::Wifi))))
+                    ))
+            }), "{label} {bluetooth:?}");
+        }
+    }
+}
+
+#[test]
 fn desktop_without_radios_and_battery() {
     let ink = Ink::new().unwrap();
     let mut app = app(&ink, ControlPage::Main);

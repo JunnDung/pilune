@@ -95,8 +95,8 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 - Thông báo của Windows hiện trên pill. Bảng ở góc màn hình được ẩn khi Pilune chạy và trả lại khi Pilune tắt.
 - Mở thông báo để trả lời, chọn mục hoặc bấm nút của chính app đó. Cuộc gọi, báo thức và lời nhắc ở lại tới khi bạn xử lý.
-- Danh sách thông báo gần đây, bỏ từng cái, xoá hết, chặn app, đặt thời gian hiện từ 3 tới 15 giây.
-- Chế độ yên lặng, và tiện ích Tin nhắn cho Zalo, Messenger, WhatsApp, Telegram cùng các app chat khác.
+- Danh sách thông báo gần đây, bỏ từng cái, xoá hết, chặn app, đặt thời gian hiện từ 3 tới 15 giây. Bấm giữ một thông báo để chọn nhiều cái, rồi đánh dấu đã đọc hoặc xoá.
+- Chế độ yên lặng, và tiện ích Tin nhắn cho Zalo, Messenger, WhatsApp, Telegram cùng các app chat khác, kèm số tin chưa đọc.
 
 #### Start
 
@@ -211,6 +211,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 <img src="docs/media/themes.webp" width="100%" alt="Màu đổi theo hình nền, rồi tới năm chủ đề">
 
 - Màu theo hình nền, 16 chủ đề có sẵn, hoặc 1.276 chủ đề trong kho, có Catppuccin, Nord, Dracula và Tokyo Night.
+- Khi Wallpaper Engine là màn hình nền, Pilune lấy màu và ảnh xem trước hình nền theo wallpaper đang chạy trên từng màn hình.
 - Nền theo hình nền, đậm màu, kính mờ hoặc màu đơn. Tự chọn màu nhấn và màu nền, Pilune giữ độ tương phản cho dễ đọc.
 - Chỉnh độ bo góc, viền, bóng, khoảng cách mép, chiều cao thanh, cỡ icon, cỡ và độ đậm của chữ, kiểu và tốc độ chuyển động.
 - Lưu chủ đề, hoặc chia sẻ bằng một mã `pilune-1:` ngắn.
@@ -235,7 +236,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 <img src="docs/media/agents.webp" width="100%" alt="Agent chờ duyệt, rồi làm xong">
 
 - **Agent:** các agent đang chạy trong T3 Code, agent nào chờ duyệt hoặc chờ trả lời. Pilune báo khi có agent làm xong và mở đúng thread của nó.
-- **Hạn mức AI:** hạn mức 5 giờ và theo tuần của Claude, Codex và Antigravity, nhiều tài khoản, kèm giờ đặt lại và dự đoán có đủ dùng hay không.
+- **Hạn mức AI:** hạn mức 5 giờ và theo tuần của Claude, Codex, Antigravity, thêm Cursor và Command Code nếu bạn bật, nhiều tài khoản, kèm giờ đặt lại và dự đoán có đủ dùng hay không.
 - **Dự án:** nhánh, file chưa commit, commit chưa đẩy. Mở bằng VS Code, T3 Code hoặc terminal.
 - **GitHub:** pull request, yêu cầu review, kiểm tra tự động và lưới đóng góp, qua lệnh `gh` bạn đã đăng nhập.
 - **Cổng dev và Docker:** cái gì đang nghe ở cổng nào. Mở, dừng, chạy và dừng container.

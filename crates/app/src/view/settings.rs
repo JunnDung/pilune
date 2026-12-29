@@ -398,7 +398,8 @@ fn row_title(n: &N) -> Option<(&str, &str)> {
 fn collect_rows(tab: Tab, nodes: &[N], group_name: &str, out: &mut Vec<SettingHit>) {
     for n in nodes {
         if let Some((name, sub)) = row_title(n) {
-            if !out.iter().any(|h| h.tab == tab && h.name == name) {
+            // Rows of extra languages have no title of their own.
+            if !name.is_empty() && !out.iter().any(|h| h.tab == tab && h.name == name) {
                 // Dòng phím tắt thì tìm được cả theo tổ hợp phím.
                 let keys = match &n.kind {
                     Kind::Row(kids) => kids.iter().find(|k| k.on.is_empty() && k.label.is_some()).and_then(|k| k.label.clone()),
@@ -464,8 +465,11 @@ fn ranked_hits(cx: &Cx, query: &str) -> Vec<SettingHit> {
             let sub = h.sub.split_once(" · ").map_or(h.sub.as_str(), |(_, sub)| sub);
             let other = format!("{} {}", alias(sub), alias(&h.group));
             let synonym = match bare.as_str() {
+                "alt tab" | "alt+tab" => t!("Chuyển cửa sổ", "Switch windows"),
+                "xem truoc" | "preview" if h.tab == Tab::Start => t!("Kiểu Alt+Tab", "Alt+Tab style"),
                 "to chu" | "chu to" | "bigger text" | "font size" => t!("Cỡ giao diện", "UI size"),
                 "tat nhac" | "tat loi" | "turn off music" => t!("Lời bài hát", "Lyrics"),
+                "transparent" | "trong suot" => t!("Độ đục nền thanh", "Bar background opacity"),
                 "an thanh" | "hide bar" => t!("Tự ẩn thanh", "Auto-hide bar"),
                 "google lich" | "lich google" | "google calendar" => t!("Nối thêm lịch", "Add calendar"),
                 "chan thong bao" | "chan app" | "mute app" => t!("Chặn ứng dụng", "Mute app"),
@@ -553,7 +557,9 @@ fn mark_changes(nodes: &mut [N], changes: &[pilune_core::config::page::Field], a
                 changes.contains(&(section.as_str(), key.as_str()))
             }
             _ => false,
-        }) || [("bar-size", "height", "icon_size"), ("bar-style", "gap", "shadow")]
+        }) || (n.key == Some(Key::of("background_opacity")) && changes.contains(&("bar", "background_opacity")))
+            || (n.key == Some(Key::of("icon_spacing")) && changes.contains(&("bar", "icon_spacing")))
+            || [("bar-size", "height", "icon_size"), ("bar-style", "gap", "shadow")]
             .iter().any(|(id, a, b)| {
                 n.key == Some(Key::at(id, true)) && changes.contains(&("bar", a))
                     || n.key == Some(Key::at(id, false)) && changes.contains(&("bar", b))
@@ -883,6 +889,8 @@ fn hello_tool_name(t: Tool) -> &'static str {
         Tool::Claude => "Claude Code",
         Tool::Codex => "Codex",
         Tool::Antigravity => "Antigravity",
+        Tool::Cursor => "Cursor",
+        Tool::CommandCode => "Command Code",
         Tool::OpenCode => "OpenCode",
         Tool::Other => t!("Công cụ khác", "Other tools"),
     }
@@ -1003,9 +1011,17 @@ fn hello(cx: &Cx, s: &Settings) -> Vec<N> {
         .radius(10.0)
         .button(t!("Xong", "Done"), act(Do::Close));
 
+    let mut status = vec![update_row(app)];
+    if app.taskbar_shown {
+        status.push(setting(
+            t!("Taskbar Windows đang hiện", "Windows taskbar is visible"),
+            t!("Khi thoát Pilune, taskbar sẽ hiện lại", "It will return when you exit Pilune"),
+            button(t!("Ẩn đi", "Hide it"), Action::ShowTaskbar),
+        ));
+    }
     let mut out = vec![
         screen_map(cx),
-        group("", vec![update_row(app)]),
+        group("", status),
         title(t!("Bạn muốn chỉnh gì?", "What do you want to change?")).pad(4.0, 0.0, 0.0, 8.0),
         tiles(vec![
             goal("k-clock-alarm", t!("Dáng pill hoặc notch", "Pill or notch shape"), t!("Nổi, dính mép, vị trí", "Floating, attached, position"), Do::Open(Tab::Pill)),
@@ -1646,6 +1662,16 @@ fn push_blank_choice(
     }
 }
 
+fn opacity_slider(cx: &Cx) -> N {
+    let value = cx.app.background_opacity();
+    let bar = track(f32::from(value) / 100., cx.theme().accent)
+        .drag(0, 10., |_, f| act(Do::BackgroundOpacity((f * 100.).round() as u8)))
+        .on(Gesture::DragEnd, act(Do::FinishSize))
+        .key(Key::of("background_opacity"), Motion::Slide);
+    let num = row([text(format!("{value}%"), 12.5, 600).color(MUTED)]).w(Len::Px(46.)).justify(Align::End);
+    setting(t!("Độ đục nền thanh", "Bar background opacity"), t!("0% để nền trong suốt", "Set to 0% for a transparent bar"), row([bar, num]).gap(6.).align(Align::Center))
+}
+
 fn style_slider(cx: &Cx, gap: bool) -> N {
     let value = cx.app.bar_style(gap);
     let (name, max, unit) = if gap { (t!("Khoảng hở tới mép", "Edge gap"), 24., " px") } else { (t!("Độ đậm bóng", "Shadow"), 100., "%") };
@@ -1657,6 +1683,16 @@ fn style_slider(cx: &Cx, gap: bool) -> N {
         .key(Key::at("bar-style", gap), Motion::Slide);
     let num = row([text(format!("{value}{unit}"), 12.5, 600).color(MUTED)]).w(Len::Px(46.)).justify(Align::End);
     setting(name, "", row([bar, num]).gap(6.).align(Align::Center))
+}
+
+fn spacing_slider(cx: &Cx) -> N {
+    let value = cx.app.icon_spacing();
+    let bar = track(f32::from(value - 6) / 12., cx.theme().accent)
+        .drag(0, 10., |_, f| act(Do::IconSpacing(6 + (f * 12.).round() as u8)))
+        .on(Gesture::DragEnd, act(Do::FinishSize))
+        .key(Key::of("icon_spacing"), Motion::Slide);
+    let num = row([text(format!("{value} px"), 12.5, 600).color(MUTED)]).w(Len::Px(46.)).justify(Align::End);
+    setting(t!("Khoảng cách biểu tượng", "Icon spacing"), "", row([bar, num]).gap(6.).align(Align::Center))
 }
 
 fn size_slider(cx: &Cx, height: bool, name: &str, min: u8, max: u8) -> N {
@@ -1839,7 +1875,7 @@ fn material_group(cx: &Cx, s: &Settings) -> N {
         );
         rows.push(setting(t!("Độ mờ", "Blur"), t!("Mức làm mờ hình phía sau lớp kính", "Blur the image behind the glass"), glass_slider(t!("Độ mờ", "Blur"), g.glass_blur, 0, accent)));
         rows.push(setting(
-            t!("Độ phủ màu", "Opacity"),
+            t!("Độ phủ màu kính", "Glass tint"),
             t!("Độ đậm lớp nền tối giúp chữ trắng luôn đọc rõ", "Darken the background for readable white text"),
             glass_slider(t!("Độ phủ màu", "Opacity"), g.glass_tint, 1, accent),
         ));
@@ -2208,6 +2244,7 @@ fn bar_style(cx: &Cx, s: &Settings) -> Vec<N> {
         group(
             t!("Vị trí và kích cỡ", "Position and size"),
             vec![
+                opacity_slider(cx),
                 setting(
                     t!("Vị trí thanh", "Bar position"),
                     "",
@@ -2215,6 +2252,7 @@ fn bar_style(cx: &Cx, s: &Settings) -> Vec<N> {
                 ),
                 size_slider(cx, true, t!("Chiều cao thanh", "Bar height"), 30, 50),
                 size_slider(cx, false, t!("Cỡ biểu tượng ứng dụng", "App icon size"), 16, 32),
+                spacing_slider(cx),
             ],
         ),
         group(
@@ -3565,6 +3603,82 @@ fn search_engines(cx: &Cx, s: &Settings) -> N {
     group(t!("Công cụ tìm kiếm", "Search engines"), engines)
 }
 
+fn switch_slider(cx: &Cx, dim: bool, value: u8) -> N {
+    let (name, min, range) = if dim {
+        (t!("Làm mờ cửa sổ chưa chọn", "Dim unselected windows"), 0, 60.)
+    } else {
+        (t!("Cỡ Alt+Tab", "Alt+Tab size"), 60, 100.)
+    };
+    let mut bar = track(f32::from(value - min) / range, cx.theme().accent)
+        .drag(u64::from(dim), 10., |slot, f| {
+            let value = if slot == 1 { f * 60. } else { 60. + f * 100. };
+            act(Do::SwitchSlider(slot == 1, value.round() as u8))
+        })
+        .on(Gesture::DragEnd, act(Do::FinishSize))
+        .key(Key::at("switch-slider", dim), Motion::Slide);
+    bar.label = Some(name.into());
+    let num = row([text(format!("{value}%"), 12.5, 600).color(MUTED)]).w(Len::Px(46.)).justify(Align::End);
+    setting(name, "", row([bar, num]).gap(6.).align(Align::Center))
+}
+
+fn switch_group(cx: &Cx, s: &Settings) -> N {
+    use pilune_core::config::AltTabStyle::{Icons, List, Previews};
+    let c = &cx.app.config.start;
+    let mut size = c.alt_tab_size as u8;
+    let mut dim = c.alt_tab_dim as u8;
+    match s.switch_slider {
+        Some((true, v)) => dim = v,
+        Some((false, v)) => size = v,
+        None => {}
+    }
+    let mut rows = vec![
+        key_row(cx, &["Alt", "Tab"], t!("Chuyển cửa sổ", "Switch windows"), t!("Gõ tên để lọc cửa sổ", "Type to filter windows"), c.alt_tab, "start", "alt_tab"),
+        setting(t!("Kiểu Alt+Tab", "Alt+Tab style"), "", segments(cx, "Alt+Tab", &[
+            (t!("Xem trước", "Previews"), c.alt_tab_style == Previews, choose("start", "alt_tab_style", "previews")),
+            (t!("Biểu tượng", "Icons"), c.alt_tab_style == Icons, choose("start", "alt_tab_style", "icons")),
+            (t!("Danh sách", "List"), c.alt_tab_style == List, choose("start", "alt_tab_style", "list")),
+        ])),
+    ];
+    if INDEX.with_borrow(Option::is_none) {
+        let mut options = super::switch::Options::new(c);
+        options.size = f32::from(size) / 100.;
+        options.dim = f32::from(dim) / 100.;
+        rows.push(row([super::switch::sample(options)]).center().w(Len::Px(W)));
+    }
+    rows.push(switch_slider(cx, false, size));
+    rows.push(switch_slider(cx, true, dim));
+    if c.alt_tab_style == Previews {
+        rows.push(toggle(cx, t!("Tiêu đề dưới ảnh xem trước", "Titles under previews"), "", c.alt_tab_titles, "start", "alt_tab_titles"));
+    }
+    rows.extend([
+        toggle(cx, t!("Gợi ý phím tắt", "Keyboard hints"), "", c.alt_tab_hints, "start", "alt_tab_hints"),
+        setting(t!("Cửa sổ trong Alt+Tab", "Alt+Tab windows"), "", segments(cx, t!("Màn hình", "Display"), &[
+            (t!("Mọi màn hình", "All displays"), !c.alt_tab_this_screen, put("start", "alt_tab_this_screen", Value::Bool(false))),
+            (t!("Màn hình có chuột", "Pointer display"), c.alt_tab_this_screen, put("start", "alt_tab_this_screen", Value::Bool(true))),
+        ])),
+        setting(t!("Chờ trước khi hiện Alt+Tab", "Alt+Tab delay"), t!("Bấm nhanh vẫn đổi cửa sổ", "Quick taps still switch"), segments(cx, t!("Trễ Alt+Tab", "Delay"), &[
+            ("0 ms", c.alt_tab_delay == 0, put("start", "alt_tab_delay", Value::Int(0))),
+            ("100 ms", c.alt_tab_delay == 100, put("start", "alt_tab_delay", Value::Int(100))),
+            ("200 ms", c.alt_tab_delay == 200, put("start", "alt_tab_delay", Value::Int(200))),
+        ])),
+    ]);
+    group("Alt+Tab", rows)
+}
+
+#[test]
+fn switch_settings_sample() {
+    use pilune_ui::{Ink, layout, paint, save_png, sample_pic};
+    let ink = Ink::new().unwrap();
+    let app = pilune_core::sample::app(&|name| sample_pic(&ink, name));
+    let cx = Cx::new(&app, 0, &ink);
+    let node = col([switch_group(&cx, &Settings::default())]).pad(16., 16., 16., 0.).bg(cx.theme().deep);
+    let laid = layout(&ink, &node, W + 32., 900.);
+    assert!(laid.rect.h < 700.);
+    if let Some(dir) = std::env::var_os("PILUNE_SWITCH_IMAGES") {
+        save_png(&paint(&ink, &node, &laid, 1.), &std::path::Path::new(&dir).join("settings.png")).unwrap();
+    }
+}
+
 fn start(cx: &Cx, s: &Settings) -> Vec<N> {
     let c = &cx.app.config.start;
     let k = &cx.app.config.keys;
@@ -3631,7 +3745,6 @@ fn start(cx: &Cx, s: &Settings) -> Vec<N> {
                     "keys",
                     "ctrl_shift_esc",
                 ),
-                key_row(cx, &["Alt", "Tab"], t!("Chuyển cửa sổ", "Switch windows"), t!("Có hình cửa sổ, gõ tên để lọc", "See previews and type to filter"), c.alt_tab, "start", "alt_tab"),
                 line(vec![
                     words(t!("App trên thanh", "Bar apps"), t!("Thêm Shift thì mở cửa sổ mới", "Shift opens a new window")),
                     caps(&["Win", "1…9"]),
@@ -3641,6 +3754,7 @@ fn start(cx: &Cx, s: &Settings) -> Vec<N> {
                 toggle(cx, t!("Phím âm lượng hiện trên pill", "Volume keys on pill"), t!("Tắt thì Windows hiện ô âm lượng như cũ", "Off uses Windows volume controls"), k.volume, "keys", "volume"),
             ],
         ),
+        switch_group(cx, s),
         group(
             "Start",
             vec![
@@ -3660,15 +3774,6 @@ fn start(cx: &Cx, s: &Settings) -> Vec<N> {
     advanced(s, &mut rows, || vec![
         group(t!("Phím và cửa sổ", "Keys and windows"), vec![
                 admin_switch(cx),
-                setting(t!("Cửa sổ trong Alt+Tab", "Alt+Tab windows"), "", segments(cx, t!("Màn hình", "Display"), &[
-                    (t!("Mọi màn hình", "All displays"), !c.alt_tab_this_screen, put("start", "alt_tab_this_screen", Value::Bool(false))),
-                    (t!("Màn hình có chuột", "Pointer display"), c.alt_tab_this_screen, put("start", "alt_tab_this_screen", Value::Bool(true))),
-                ])),
-                setting(t!("Chờ trước khi hiện Alt+Tab", "Alt+Tab delay"), t!("Bấm nhanh vẫn đổi cửa sổ", "Quick taps still switch"), segments(cx, t!("Trễ Alt+Tab", "Delay"), &[
-                    ("0 ms", c.alt_tab_delay == 0, put("start", "alt_tab_delay", Value::Int(0))),
-                    ("100 ms", c.alt_tab_delay == 100, put("start", "alt_tab_delay", Value::Int(100))),
-                    ("200 ms", c.alt_tab_delay == 200, put("start", "alt_tab_delay", Value::Int(200))),
-                ])),
             ],
         ),
         terminal(cx, s),
@@ -3730,6 +3835,8 @@ fn ai(cx: &Cx, s: &Settings) -> Vec<N> {
         "",
         vec![
             toggle(cx, t!("Lấy số liệu AI từ T3 Code", "Get AI usage from T3 Code"), t!("Tắt thì hỏi thẳng Claude Code, Codex và Antigravity", "When off, query Claude Code, Codex and Antigravity directly"), c.t3code.enabled, "t3code", "enabled"),
+            toggle(cx, t!("Hạn mức Cursor", "Cursor usage"), t!("Đọc file đăng nhập của Cursor trên máy này, chỉ gửi tới máy chủ Cursor", "Reads Cursor's sign-in file on this PC and sends it only to Cursor"), c.quota.cursor, "quota", "cursor"),
+            toggle(cx, t!("Hạn mức Command Code", "Command Code usage"), t!("Đọc file đăng nhập của Command Code trên máy này, chỉ gửi tới máy chủ Command Code", "Reads Command Code's sign-in file on this PC and sends it only to Command Code"), c.quota.command_code, "quota", "command_code"),
             toggle(cx, "GitHub", t!("Cần lệnh gh đã đăng nhập", "Sign in with gh first"), c.github.enabled, "github", "enabled"),
         ],
     )];
@@ -4400,5 +4507,30 @@ fn update_panels() {
             let path = std::path::Path::new(&dir).join(format!("{tab:?}-{name}.png"));
             save_png(&paint(&ink, &page, &laid, 1.), &path).unwrap();
         }
+    }
+}
+
+#[test]
+fn taskbar_overview() {
+    use pilune_ui::{Ink, layout, paint, save_png, sample_pic, node::Kind};
+    fn offers_hide(n: &N) -> bool {
+        n.on.iter().any(|(_, a)| matches!(a, Action::ShowTaskbar)) || match &n.kind {
+            Kind::Row(c) | Kind::Col(c) | Kind::Stack(c) => c.iter().any(offers_hide),
+            _ => false,
+        }
+    }
+    let ink = Ink::new().unwrap();
+    let mut app = pilune_core::sample::app(&|name| sample_pic(&ink, name));
+    for shown in [false, true] {
+        app.taskbar_shown = shown;
+        let cx = Cx::new(&app, 0, &ink);
+        let state = Settings { tab: Tab::Hello, ..Default::default() };
+        let page = settings(&cx, &state);
+        if let Some(path) = std::env::var_os("PILUNE_TASKBAR_PNG") {
+            let path = std::path::PathBuf::from(path).with_file_name(if shown { "after.png" } else { "before.png" });
+            let (w, h) = window_size(&cx);
+            save_png(&paint(&ink, &page, &layout(&ink, &page, w, h), 1.), &path).unwrap();
+        }
+        assert_eq!(offers_hide(&page), shown);
     }
 }

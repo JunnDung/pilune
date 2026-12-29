@@ -333,6 +333,8 @@ pub struct App {
     pub agents: Option<Vec<Agent>>,
     pub quotas: Vec<Quota>,
     pub notices: Vec<Notice>,
+    /// Chế độ chọn trên trang Thông báo; `None` là bình thường.
+    pub notices_picked: Option<std::collections::HashSet<u32>>,
     pub reply_values: Vec<String>,
     pub sending: Option<u32>,
 
@@ -400,6 +402,7 @@ pub struct App {
     pub bar_up: Option<MonitorId>,
     /// Icon riêng đã nạp theo mã app.
     pub custom_icons: HashMap<String, Pic>,
+    pub large_icons: HashMap<String, Pic>,
     /// Các cửa sổ đang treo của app mở menu chuột phải.
     pub menu_hung: Vec<WindowId>,
     /// App đang mở menu không được phép buộc tắt (như `explorer.exe` hoặc nằm trong thư mục Windows).
@@ -540,6 +543,7 @@ impl App {
             terminal_alert: None,
             quotas,
             notices: Vec::new(),
+            notices_picked: None,
             reply_values: Vec::new(),
             sending: None,
             sample: Sample::default(),
@@ -582,6 +586,7 @@ impl App {
             tucked: false,
             bar_up: None,
             custom_icons: HashMap::new(),
+            large_icons: HashMap::new(),
             menu_hung: Vec::new(),
             menu_no_kill: false,
             app_kill_confirm: None,
@@ -2013,6 +2018,7 @@ impl App {
             Event::ReducedMotion(on) => {
                 self.reduced_motion = on;
             }
+            Event::LargeIcons(icons) => self.large_icons = icons,
             Event::FrontIcons(icons) => {
                 if icons != self.state.front_icons {
                     self.state.front_icons = icons;
@@ -2231,6 +2237,7 @@ impl App {
                 }
                 self.state.pill_unseen.retain(|key| list.iter().any(|n| (n.id, n.at) == *key));
                 self.notices = list;
+                self.prune_notices_picked();
             }
             Event::TaskbarBusy(reason) => {
                 self.state.pill.show_said(now, reason, ERROR_MS);
@@ -2485,6 +2492,10 @@ impl App {
             Action::Back => {
                 self.state.hover_open = None;
                 self.state.hover_close = None;
+                if self.notices_picked.is_some() && self.notice_pick_ui_open() {
+                    self.end_notice_pick();
+                    return;
+                }
                 if self.start_back(fx) {
                     return;
                 }
@@ -2613,6 +2624,7 @@ impl App {
                     self.set_open(None, fx);
                 }
             }
+            Action::OverflowDrop(drop) => self.overflow_drop(mon, drop, fx),
             Action::AppSort(carried, step) => self.sort_app(now, mon, carried, step, fx),
             Action::GroupClick(idx) => {
                 self.state.app_cycle = None;
@@ -3037,14 +3049,83 @@ impl App {
                 fx.push(Effect::OpenNotice(id));
             }
             Action::NoticeClose(id) => {
-                self.state.pill.retain_notices(|n| n.id != id);
-                if self.reply_id() == Some(id) { self.set_open(None, fx); }
-                self.notices.retain(|n| n.id != id);
-                fx.push(Effect::CloseNotice(Some(id)));
+                self.close_notice(id, fx);
+            }
+            Action::NoticePickStart => {
+                if self.notices_in_pick_scope().is_empty() {
+                    return;
+                }
+                self.notices_picked = Some(std::collections::HashSet::new());
+            }
+            Action::NoticeHold(id) => {
+                if !self.notices.iter().any(|n| n.id == id) {
+                    return;
+                }
+                self.notices_picked = Some(std::collections::HashSet::from([id]));
+            }
+            Action::NoticePick(id) => {
+                let Some(picked) = &mut self.notices_picked else { return };
+                if !self.notices.iter().any(|n| n.id == id) {
+                    self.prune_notices_picked();
+                    return;
+                }
+                if !picked.insert(id) {
+                    picked.remove(&id);
+                }
+            }
+            Action::NoticePickAll => {
+                let scope = self.notices_in_pick_scope();
+                let Some(picked) = &mut self.notices_picked else { return };
+                if picked.len() == scope.len() && scope.iter().all(|id| picked.contains(id)) {
+                    picked.clear();
+                } else {
+                    *picked = scope;
+                }
+            }
+            Action::NoticesPickedClose => {
+                let Some(picked) = self.notices_picked.take() else { return };
+                for id in picked {
+                    self.close_notice(id, fx);
+                }
+            }
+            Action::NoticesPickedRead => {
+                let Some(picked) = self.notices_picked.take() else { return };
+                self.state.pill_unseen.retain(|(id, _)| !picked.contains(id));
+                for id in picked {
+                    if self.notices.iter().any(|n| n.id == id)
+                        && !self.saved.notices_read_ids.contains(&id)
+                    {
+                        self.saved.notices_read_ids.push(id);
+                    }
+                }
+                self.prune_notices_read_ids();
+                fx.push(Effect::Save(Box::new(self.saved.clone())));
+            }
+            Action::NoticePickEnd => {
+                self.end_notice_pick();
             }
             Action::NoticesRead => {
-                self.state.pill_unseen.clear();
-                self.saved.notices_read = self.notices.iter().map(|n| n.at).max().unwrap_or_default();
+                let scope = self.notices_in_pick_scope();
+                if self.messages_pick_scope() {
+                    self.state.pill_unseen.retain(|(id, _)| !scope.contains(id));
+                    for id in &scope {
+                        if self.notices.iter().any(|n| n.id == *id)
+                            && !self.saved.notices_read_ids.contains(id)
+                        {
+                            self.saved.notices_read_ids.push(*id);
+                        }
+                    }
+                } else {
+                    self.state.pill_unseen.clear();
+                    self.saved.notices_read = self.notices.iter().map(|n| n.at).max().unwrap_or_default();
+                    self.saved.notices_read_ids.retain(|id| {
+                        self.notices
+                            .iter()
+                            .find(|n| n.id == *id)
+                            .is_some_and(|n| n.at > self.saved.notices_read)
+                    });
+                }
+                self.prune_notices_read_ids();
                 fx.push(Effect::Save(Box::new(self.saved.clone())));
             }
             Action::NoticesClear => {
@@ -3369,6 +3450,13 @@ impl App {
         if self.open != next {
             self.group_preview = None;
             self.group_rename = None;
+        }
+        let pick_ui = |open: &Option<Open>| -> bool {
+            matches!(open, Some(Open { place: Place::Panel(Page::Notices), .. }))
+                || matches!(open, Some(Open { place: Place::Card(Card::Widget("messages")), .. }))
+        };
+        if pick_ui(&self.open) && !pick_ui(&next) {
+            self.end_notice_pick();
         }
         if !matches!(next, Some(Open { place: Place::Card(Card::Tray), .. })) {
             (self.tray_picked, self.tray_over) = (None, None);
@@ -3930,6 +4018,48 @@ impl App {
             .unwrap_or_default()
     }
 
+    fn overflow_drop(&mut self, mon: MonitorId, drop: crate::msg::OverflowDrop, fx: &mut Vec<Effect>) {
+        let crate::msg::OverflowDrop { id, target, after, into_more, capacity } = drop;
+        use crate::settings::code;
+        let Some(s) = self.app_sorting.as_ref().filter(|s| s.monitor == mon && code(&s.id) == id) else { return };
+        let key = s.id.clone();
+        self.sort_app(self.now, mon, id, Sorted::Cancel, fx);
+        let slots = self.slots_on(mon);
+        let pins = self.config.apps.pinned.as_deref().unwrap_or_default();
+        let pinned = slots.iter().filter(|item| item.is_pinned(pins)).count();
+        let Some(source) = slots.iter().find(|i| i.slot_key() == key) else { return };
+        let Some(dest) = slots.iter().find(|i| code(&i.slot_key()) == target) else { return };
+        if capacity == 0 || id == target { return; }
+        // Split windows share one order token. Keep pins and groups on the bar
+        // unless there are already more pinned slots than fit.
+        if into_more && source.is_pinned(pins) && (pinned <= capacity || !dest.is_pinned(pins)) { return; }
+        let promote = !into_more && !source.is_pinned(pins) && pinned >= capacity;
+        let mut order = self.seeded_bar_order();
+        order.retain(|k| k != &key);
+        let Some(mut at) = order.iter().position(|k| code(k) == target) else { return };
+        at += usize::from(after);
+        if !into_more {
+            // Dropping on the far edge must still displace the last eligible item.
+            let priority = source.is_pinned(pins) || promote;
+            let budget = if priority { capacity } else { capacity.saturating_sub(pinned) };
+            if let Some(last) = slots.iter().filter(|i| i.is_pinned(pins) == priority && i.slot_key() != key)
+                .nth(budget.saturating_sub(1))
+                && let Some(limit) = order.iter().position(|k| *k == last.slot_key())
+            {
+                at = at.min(limit);
+            }
+        }
+        order.insert(at, key.clone());
+        if promote {
+            self.on_action(self.now, mon, Action::AppPin(key, true), fx);
+        }
+        if order != self.config.apps.order {
+            self.config.apps.order = order;
+            self.rebuild_apps();
+            fx.push(Effect::EditConfig(Edit::AppOrder(self.config.apps.order.clone())));
+        }
+    }
+
     fn sort_app(&mut self, now: Ms, mon: MonitorId, carried: u64, step: Sorted, fx: &mut Vec<Effect>) {
         const GROUP_HOLD_MS: Ms = 400;
         use crate::settings::code;
@@ -3950,7 +4080,9 @@ impl App {
             });
             self.dock = None;
             self.dock_forget();
-            self.set_open(None, fx);
+            if !matches!(&self.open, Some(o) if o.monitor == mon && matches!(&o.place, Place::Card(Card::Windows(id)) if id.is_empty())) {
+                self.set_open(None, fx);
+            }
             return;
         }
         let Some(id) = self.app_sorting.as_ref().map(|s| s.id.clone()) else { return };
@@ -3989,12 +4121,7 @@ impl App {
                 if target == id {
                     return;
                 }
-                let mut order = self.config.apps.order.clone();
-                for v in &visible {
-                    if !order.iter().any(|x| x == v) {
-                        order.push(v.clone());
-                    }
-                }
+                let mut order = self.seeded_bar_order();
                 order.retain(|x| x != &id);
                 if let Some(pos) = order.iter().position(|x| x == &target) {
                     order.insert(pos + usize::from(after), id);
@@ -4018,6 +4145,15 @@ impl App {
                 self.rebuild_apps();
             }
             Sorted::Drop => {
+                // A short drop at the center swaps sides. Only a completed hold merges.
+                if let Some(s) = &self.app_sorting
+                    && let Some((target, _)) = &s.pending_merge
+                    && s.merge_target.is_none() && !s.away
+                {
+                    let index = |id: &str| s.before_visible.iter().position(|v| v == id);
+                    let after = index(&s.id) < index(target);
+                    self.sort_app(now, mon, carried, Sorted::Near(code(target), after), fx);
+                }
                 let Some(sorting) = self.app_sorting.take() else { return };
                 if let Some(target) = sorting.merge_target.filter(|_| !sorting.away) {
                     self.config.apps.order = sorting.before;
@@ -4484,8 +4620,67 @@ impl App {
         )
     }
 
+    /// The icon to draw `px` real pixels wide. The normal one has artwork made for small sizes.
+    pub fn icon_at<'a>(&'a self, entry: &'a AppEntry, px: f32) -> Option<&'a Pic> {
+        let normal = entry.icon.as_ref();
+        if normal.is_some_and(|p| p.0.w.max(p.0.h) as f32 >= px) || self.custom_icons.contains_key(&entry.id) {
+            return normal;
+        }
+        self.large_icons.get(&entry.id).or(normal)
+    }
+
     pub fn is_unread(&self, notice: &Notice) -> bool {
+        if self.saved.notices_read_ids.contains(&notice.id) {
+            return false;
+        }
         notice.at > self.saved.notices_read
+    }
+
+    fn notice_pick_ui_open(&self) -> bool {
+        matches!(self.open, Some(Open { place: Place::Panel(Page::Notices), .. }))
+            || matches!(self.open, Some(Open { place: Place::Card(Card::Widget("messages")), .. }))
+    }
+
+    fn messages_pick_scope(&self) -> bool {
+        matches!(self.open, Some(Open { place: Place::Card(Card::Widget("messages")), .. }))
+    }
+
+    /// Tin nằm trong phạm vi chọn / đọc hết theo màn hình đang mở.
+    pub fn notices_in_pick_scope(&self) -> std::collections::HashSet<u32> {
+        if self.messages_pick_scope() {
+            crate::widget::chat::chat_notice_ids(self)
+        } else {
+            self.notices.iter().map(|n| n.id).collect()
+        }
+    }
+
+    fn prune_notices_read_ids(&mut self) {
+        self.saved
+            .notices_read_ids
+            .retain(|id| self.notices.iter().any(|n| n.id == *id));
+    }
+
+    fn prune_notices_picked(&mut self) {
+        let live = self.notices_in_pick_scope();
+        let Some(picked) = &mut self.notices_picked else { return };
+        picked.retain(|id| live.contains(id));
+        if live.is_empty() {
+            self.notices_picked = None;
+        }
+    }
+
+    fn close_notice(&mut self, id: u32, fx: &mut Vec<Effect>) {
+        self.state.pill.retain_notices(|n| n.id != id);
+        if self.reply_id() == Some(id) {
+            self.set_open(None, fx);
+        }
+        self.notices.retain(|n| n.id != id);
+        fx.push(Effect::CloseNotice(Some(id)));
+        self.prune_notices_picked();
+    }
+
+    fn end_notice_pick(&mut self) {
+        self.notices_picked = None;
     }
 
     pub fn unread(&self) -> usize {
@@ -4578,6 +4773,7 @@ impl App {
             }
             self.state.pill.push(now, News::Notice(notice), focus);
         }
+        self.prune_notices_picked();
     }
 }
 
@@ -4697,7 +4893,7 @@ fn fallback_app_name(id: &str) -> String {
 mod tests {
     use super::*;
     use crate::config::{Edit, OpenBy};
-    use crate::msg::{Action, Card, Event, Page, Tab, Why};
+    use crate::msg::{Action, Card, Event, Page, Place, Tab, Why};
 
     fn mk_clock(unix: Unix) -> Clock {
         Clock { unix, year: 2026, month: 12, day: 24, weekday: 3, hour: 14, minute: 5 }
@@ -6293,6 +6489,58 @@ mod tests {
     }
 
     #[test]
+    fn dock_custom_quick_center_drop_reorders_without_merging() {
+        let mut app = App::new(Config::default(), Saved::default());
+        app.on(0, Msg::Event(Event::Apps(vec![
+            mk_entry("term", vec![mk_win(1, false)]),
+            mk_entry("code", vec![mk_win(2, false)]),
+        ])));
+        let id = crate::settings::code("code");
+        for (time, step) in [(1, Sorted::Start), (10, Sorted::Over(crate::settings::code("term"))), (20, Sorted::Drop)] {
+            app.on(time, Msg::Do(0, Action::AppSort(id, step)));
+        }
+        assert_eq!(app.config.apps.order, ["code", "term"]);
+        assert!(app.config.apps.groups.is_empty());
+    }
+
+    #[test]
+    fn dock_custom_overflow_respects_pin_priority_and_monitor() {
+        use crate::settings::code;
+        let mut cfg = Config::default();
+        cfg.apps.pinned = Some(vec!["a".into(), "b".into()]);
+        let mut app = App::new(cfg, Saved::default());
+        app.on(0, Msg::Event(Event::Apps(vec![
+            mk_entry("a", vec![mk_win(1, false)]), mk_entry("b", vec![mk_win(2, false)]),
+            mk_entry("c", vec![mk_win(3, false)]), mk_entry("d", vec![mk_win(4, false)]),
+        ])));
+        let drag = |app: &mut App, from: &str, to: &str, into_more, capacity| {
+            let (id, target) = (code(from), code(to));
+            app.on(1, Msg::Do(1, Action::AppSort(id, Sorted::Start)));
+            app.on(2, Msg::Do(1, Action::OverflowDrop(crate::msg::OverflowDrop { id, target, after: true, into_more, capacity })))
+        };
+        drag(&mut app, "d", "c", false, 3);
+        assert_eq!(app.config.apps.order, ["a", "b", "d", "c"]);
+        assert_eq!(app.config.apps.pinned.as_ref().unwrap().len(), 2);
+        drag(&mut app, "d", "c", true, 3);
+        assert_eq!(app.config.apps.order, ["a", "b", "c", "d"]);
+        drag(&mut app, "a", "d", true, 3);
+        assert_eq!(app.config.apps.order, ["a", "b", "c", "d"]);
+        let fx = drag(&mut app, "d", "b", false, 2);
+        assert_eq!(app.config.apps.order, ["a", "d", "b", "c"]);
+        assert!(fx.iter().any(|f| matches!(f, Effect::EditConfig(Edit::PinnedApps(_)))));
+    }
+
+    #[test]
+    fn dock_custom_preserves_more_during_sort() {
+        let mut app = App::new(Config::default(), Saved::default());
+        app.on(0, Msg::Event(Event::Apps(vec![mk_entry("term", vec![mk_win(1, false)])])));
+        let more = Place::Card(Card::Windows(String::new()));
+        app.on(1, Msg::Do(0, Action::Open(more.clone())));
+        app.on(2, Msg::Do(0, Action::AppSort(crate::settings::code("term"), Sorted::Start)));
+        assert_eq!(app.open.as_ref().map(|o| &o.place), Some(&more));
+    }
+
+    #[test]
     fn dragging_app_icon_reorders_without_pinning_and_away_or_cancel_restores() {
         use crate::settings::code;
         let mut cfg = Config::default();
@@ -6392,6 +6640,22 @@ mod tests {
         let fx = app.on(8_100, Msg::Do(0, Action::AppKill(r"c:\windows\explorer.exe".into())));
         assert!(fx.is_empty());
         assert_eq!(app.app_kill_confirm, None);
+    }
+
+    #[test]
+    fn large_places_use_the_large_icon_unless_the_user_picked_one() {
+        let mut app = mk_app();
+        let pic = |side: u32| Pic(std::sync::Arc::new(Bitmap { w: side, h: side, px: vec![255; (side * side * 4) as usize] }));
+        let (normal, large, own) = (pic(48), pic(96), pic(48));
+        let mut entry = mk_entry("vscode", vec![mk_win(10, false)]);
+        entry.icon = Some(normal.clone());
+        app.on(0, Msg::Event(Event::Apps(vec![entry])));
+        assert_eq!(app.icon_at(&app.apps[0], 116.0), Some(&normal));
+        app.on(1, Msg::Event(Event::LargeIcons(HashMap::from([("vscode".into(), large.clone())]))));
+        assert_eq!(app.icon_at(&app.apps[0], 48.0), Some(&normal));
+        assert_eq!(app.icon_at(&app.apps[0], 58.0), Some(&large));
+        app.on(2, Msg::Event(Event::AppIconPicked("vscode".into(), "deadbeef.png".into(), own.clone())));
+        assert_eq!(app.icon_at(&app.apps[0], 58.0), Some(&own));
     }
 
     #[test]
@@ -7306,6 +7570,98 @@ mod tests {
         assert_eq!(app.notices.iter().map(|n| n.id).collect::<Vec<_>>(), [4, 3, 1]);
         let fx = app.on(4, Msg::Do(0, Action::NoticesClear));
         assert!(fx.contains(&Effect::CloseNotice(None)) && app.notices.is_empty());
+    }
+
+    #[test]
+    fn notice_pick_mode_hold_toggle_dismiss_read_and_escape() {
+        let mut app = App::new(Config::default(), Saved::default());
+        let at = |id, at| Notice { at, ..mk_notice(id, "Discord", "Minh", &format!("Tin {id}")) };
+        app.on(0, Msg::Event(Event::Notices(vec![at(1, 100), at(2, 200), at(3, 300)])));
+        app.on(10, Msg::Do(0, Action::NoticeHold(2)));
+        assert_eq!(app.notices_picked.as_ref().map(|s| s.len()), Some(1));
+        assert!(app.notices_picked.as_ref().is_some_and(|s| s.contains(&2)));
+        app.on(20, Msg::Do(0, Action::NoticePick(1)));
+        app.on(21, Msg::Do(0, Action::NoticePick(1)));
+        assert_eq!(app.notices_picked.as_ref().map(|s| s.len()), Some(1));
+        app.on(22, Msg::Do(0, Action::NoticePickAll));
+        assert_eq!(app.notices_picked.as_ref().map(|s| s.len()), Some(3));
+        app.on(23, Msg::Do(0, Action::NoticePickAll));
+        assert!(app.notices_picked.as_ref().is_some_and(|s| s.is_empty()));
+        app.on(24, Msg::Do(0, Action::NoticePick(3)));
+        let fx = app.on(30, Msg::Do(0, Action::NoticesPickedRead));
+        assert!(fx.iter().any(|e| matches!(e, Effect::Save(s) if s.notices_read_ids == [3])));
+        let n3 = app.notices.iter().find(|n| n.id == 3).unwrap();
+        assert!(!app.is_unread(n3));
+        let n1 = app.notices.iter().find(|n| n.id == 1).unwrap();
+        assert!(app.is_unread(n1));
+        assert!(app.notices_picked.is_none());
+        app.on(40, Msg::Do(0, Action::NoticeHold(1)));
+        app.on(41, Msg::Do(0, Action::NoticePick(2)));
+        let fx = app.on(50, Msg::Do(0, Action::NoticesPickedClose));
+        assert_eq!(
+            fx.iter().filter(|e| matches!(e, Effect::CloseNotice(Some(1)))).count(),
+            1
+        );
+        assert_eq!(
+            fx.iter().filter(|e| matches!(e, Effect::CloseNotice(Some(2)))).count(),
+            1
+        );
+        assert_eq!(app.notices.iter().map(|n| n.id).collect::<Vec<_>>(), [3]);
+        app.on(60, Msg::Do(0, Action::Open(Place::Panel(Page::Notices))));
+        app.on(61, Msg::Do(0, Action::NoticePickStart));
+        app.on(62, Msg::Do(0, Action::Back));
+        assert!(app.notices_picked.is_none());
+        app.on(63, Msg::Do(0, Action::NoticePickStart));
+        app.on(64, Msg::Do(0, Action::Open(Place::Panel(Page::Home))));
+        assert!(app.notices_picked.is_none());
+        app.on(65, Msg::Event(Event::Notices(vec![at(9, 400)])));
+        app.on(66, Msg::Do(0, Action::NoticePickStart));
+        app.on(67, Msg::Do(0, Action::NoticePick(9)));
+        app.on(68, Msg::Event(Event::Notices(vec![])));
+        assert!(app.notices_picked.is_none());
+    }
+
+    #[test]
+    fn messages_card_pick_read_and_scope_skip_other_notices() {
+        let mut app = App::new(Config::default(), Saved::default());
+        let chat = |id| Notice {
+            app: "Zalo".into(),
+            app_id: "VNG.Zalo".into(),
+            ..mk_notice(id, "Zalo", "Lan", &format!("m{id}"))
+        };
+        let mut steam = mk_notice(2, "Steam", "Sale", "x");
+        steam.at = 5_000;
+        app.notices = vec![chat(1), steam, chat(3)];
+        app.set_open(
+            Some(Open {
+                monitor: 0,
+                place: Place::Card(Card::Widget("messages")),
+                held: true,
+            }),
+            &mut Vec::new(),
+        );
+        assert_eq!(app.notices_in_pick_scope().len(), 2);
+        app.on(10, Msg::Do(0, Action::NoticePickStart));
+        app.on(11, Msg::Do(0, Action::NoticePickAll));
+        assert_eq!(app.notices_picked.as_ref().map(|s| s.len()), Some(2));
+        assert!(!app.notices_picked.as_ref().is_some_and(|s| s.contains(&2)));
+        app.on(20, Msg::Do(0, Action::NoticesRead));
+        assert!(app.is_unread(app.notices.iter().find(|n| n.id == 2).unwrap()));
+        let zalo = app.notices.iter().find(|n| n.id == 1).unwrap();
+        assert!(!app.is_unread(zalo));
+        app.on(30, Msg::Do(0, Action::NoticeHold(1)));
+        app.on(31, Msg::Do(0, Action::NoticePick(3)));
+        let fx = app.on(40, Msg::Do(0, Action::NoticesPickedClose));
+        assert_eq!(
+            fx.iter().filter(|e| matches!(e, Effect::CloseNotice(Some(1)))).count(),
+            1
+        );
+        assert_eq!(
+            fx.iter().filter(|e| matches!(e, Effect::CloseNotice(Some(3)))).count(),
+            1
+        );
+        assert!(app.notices.iter().any(|n| n.id == 2));
+        assert_eq!(crate::widget::chat::chat_unread_count(&app), 0);
     }
 
     #[test]

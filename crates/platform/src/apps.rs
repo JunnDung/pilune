@@ -81,6 +81,8 @@ use crate::worker::Worker;
 
 /// Đủ nét khi icon trên thanh phóng to theo chuột.
 const ICON_PX: u32 = 48;
+/// Alt+Tab and high-DPI displays draw icons larger than [`ICON_PX`].
+const LARGE_ICON_PX: u32 = 96;
 const TIMER_REFRESH: usize = 1;
 const TIMER_FRAME: usize = 2;
 /// Nhịp xem khung cửa sổ đang dùng trong lúc chuột di chuyển.
@@ -139,6 +141,7 @@ struct WindowIdentity {
 struct MetaEntry {
     name: String,
     icon: Option<Pic>,
+    large_icon: Option<Pic>,
     tried_window_icon: bool,
     /// File chạy mà mục trong menu Start trỏ tới, chỉ có khi app được nhận dạng bằng AppUserModelID.
     target: Option<String>,
@@ -174,6 +177,7 @@ struct Inner {
     alias: HashMap<String, String>,
     last_apps: Option<Vec<AppEntry>>,
     front_icons: Vec<Option<Pic>>,
+    large_icons: HashMap<String, Pic>,
     watch_bounds: bool,
     last_bounds: Vec<(MonitorId, bool, Rect)>,
     last_fullscreen: Vec<bool>,
@@ -257,6 +261,7 @@ impl Apps {
             alias: HashMap::new(),
             last_apps: None,
             front_icons: Vec::new(),
+            large_icons: HashMap::new(),
             watch_bounds: false,
             last_bounds: vec![],
             last_fullscreen: initial_fs,
@@ -643,14 +648,19 @@ impl Inner {
                 let link = shortcut_for(&links, &id);
                 let name = link.and_then(|l| shell_item_display_name(&l.path))
                     .unwrap_or_else(|| resolve_app_name(&id, exe.as_deref()));
-                let icon = link.and_then(|l| icons::plain_icon(&l.path, ICON_PX))
-                    .or_else(|| icons::icon_for_app(&id, exe.as_deref(), h, ICON_PX));
+                let icon_at = |px| link.and_then(|l| icons::plain_icon(&l.path, px))
+                    .or_else(|| icons::icon_for_app(&id, exe.as_deref(), h, px));
+                let icon = icon_at(ICON_PX);
+                let side = |p: &Pic| p.0.w.max(p.0.h);
+                let large_icon = icon.as_ref().filter(|p| side(p) < LARGE_ICON_PX)
+                    .and_then(|small| icon_at(LARGE_ICON_PX).filter(|p| side(p) > side(small)));
                 let target = link.and_then(|l| l.target.clone()).or_else(|| link_target(&id));
                 resolved.push((
                     id,
                     MetaEntry {
                         name,
                         icon,
+                        large_icon,
                         tried_window_icon: hwnd_raw.is_some(),
                         target,
                     },
@@ -790,6 +800,16 @@ impl Inner {
             if changed {
                 (self.emit)(Event::FrontIcons(self.front_icons.clone()));
             }
+        }
+        let large_icons: HashMap<String, Pic> = self.meta.iter()
+            .filter_map(|(id, state)| match state {
+                MetaState::Ready(e) => Some((id.clone(), e.large_icon.clone()?)),
+                MetaState::Pending => None,
+            })
+            .collect();
+        if self.large_icons != large_icons {
+            self.large_icons.clone_from(&large_icons);
+            (self.emit)(Event::LargeIcons(large_icons));
         }
         let next_apps = build_apps(&raw_windows, &mut self.open_order, &self.pinned, &meta_snapshot);
         if self.last_apps.as_ref() != Some(&next_apps) {
@@ -2948,7 +2968,7 @@ fn perf_meta() {
     let mut meta = HashMap::new();
     for i in 0..500 {
         meta.insert(i.to_string(), MetaState::Ready(MetaEntry {
-            name: String::new(), icon: None, tried_window_icon: false, target: None,
+            name: String::new(), icon: None, large_icon: None, tried_window_icon: false, target: None,
         }));
     }
     meta.insert("pending".into(), MetaState::Pending);

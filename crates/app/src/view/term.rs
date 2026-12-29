@@ -376,6 +376,7 @@ pub fn frame(
         radius: rad,
         fill: Fill::Color(theme.deep),
         shadow: Shadow::Large,
+        background_opacity: 1.,
         opacity: 1.,
         from: Some(from),
         into: Some(from),

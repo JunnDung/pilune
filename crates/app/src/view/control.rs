@@ -267,7 +267,12 @@ fn radio(cx: &Cx, name: &str, sub: &str, image: &'static str, on: bool, set: Act
 fn top(cx: &Cx) -> Node<Action> {
     let c = &cx.app.control;
     let mut nets = Vec::new();
-    if c.radios.wifi.is_none() && c.wifi.as_ref().is_some_and(|w| w.issue != Some(WifiIssue::NoAdapter)) {
+    // Windows có thể báo kết nối trước khi đọc được công tắc Wi-Fi.
+    let connected_without_radio = c.radios.wifi.is_none() && matches!(cx.app.net, Net::Wifi(_));
+    if connected_without_radio {
+        nets.push(radio(cx, "Wi-Fi", t!("Đã kết nối", "Connected"), wifi_icon(cx.app.net), true,
+            go(ControlPage::Wifi), Some(ControlPage::Wifi)));
+    } else if c.radios.wifi.is_none() && c.wifi.as_ref().is_some_and(|w| w.issue != Some(WifiIssue::NoAdapter)) {
         nets.push(radio(cx, "Wi-Fi", t!("Xem trạng thái", "View status"), "f-wifi-1", false, go(ControlPage::Wifi), Some(ControlPage::Wifi)));
     } else if let Some(on) = c.radios.wifi {
         let sub = match &c.wifi {
@@ -291,13 +296,12 @@ fn top(cx: &Cx) -> Node<Action> {
     if nets.is_empty() {
         let (name, sub) = match cx.app.net {
             Net::Offline | Net::Airplane => (t!("Mạng", "Network"), t!("Mất kết nối", "Disconnected")),
-            Net::Wifi(_) => ("Wi-Fi", t!("Đã kết nối", "Connected")),
             _ => (t!("Mạng dây", "Ethernet"), t!("Đã kết nối", "Connected")),
         };
         let image = wifi_icon(cx.app.net);
         nets.push(radio(cx, name, sub, image, !matches!(cx.app.net, Net::Offline | Net::Airplane), Action::Sys(Sys::SettingsWifi), None));
-    } else {
-        let flying = c.radios.wifi != Some(true) && c.radios.bluetooth != Some(true);
+    } else if !connected_without_radio || c.radios.bluetooth.is_some() {
+        let flying = !connected_without_radio && c.radios.wifi != Some(true) && c.radios.bluetooth != Some(true);
         let sub = if flying { t!("Đang bật", "On") } else { t!("Đang tắt", "Off") };
         nets.push(radio(cx, t!("Máy bay", "Airplane"), sub, "f-airplane", flying, Action::Set(Set::Airplane(!flying)), None));
     }

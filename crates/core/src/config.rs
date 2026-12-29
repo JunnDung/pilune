@@ -79,6 +79,8 @@ pub struct BarConfig {
     pub middle_click: BlankAction,
     pub height: u8,
     pub icon_size: u8,
+    pub icon_spacing: u8,
+    pub background_opacity: u8,
     pub hidden_status: Vec<String>,
     /// Bên trái pill, từ trái sang phải. `wallpaper` luôn nằm ở góc.
     pub left: Vec<String>,
@@ -186,6 +188,8 @@ impl Default for BarConfig {
             middle_click: BlankAction::None,
             height: 34,
             icon_size: 22,
+            icon_spacing: 9,
+            background_opacity: 100,
             hidden_status: vec![],
             left: list(&["apps"]),
             right: vec![],
@@ -345,7 +349,8 @@ impl MotionSpeed {
     }
 }
 
-/// Số nào hiện trên cụm Máy tính: `cpu`, `gpu`, `ram`. Thẻ của cụm luôn có đủ cả ba.
+/// Số nào hiện trên cụm Máy tính: `cpu`, `gpu`, `ram`, `disk` (phần trăm bận của ổ cố định bận nhất).
+/// Thẻ của cụm luôn có cpu, gpu và ram.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MachineBar {
@@ -363,6 +368,10 @@ impl Default for MachineBar {
 #[serde(default, deny_unknown_fields)]
 pub struct QuotaBar {
     pub show: Vec<String>,
+    /// Read the sign-in Cursor keeps on this PC and ask its server. Off until the user agrees.
+    pub cursor: bool,
+    /// The same for Command Code.
+    pub command_code: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
@@ -1064,6 +1073,16 @@ impl Config {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AltTabStyle {
+    Icons,
+    List,
+    #[default]
+    #[serde(other)]
+    Previews,
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct StartConfig {
@@ -1081,6 +1100,11 @@ pub struct StartConfig {
     pub alt_tab: bool,
     pub alt_tab_this_screen: bool,
     pub alt_tab_delay: u64,
+    pub alt_tab_style: AltTabStyle,
+    pub alt_tab_size: i64,
+    pub alt_tab_dim: i64,
+    pub alt_tab_titles: bool,
+    pub alt_tab_hints: bool,
     /// Địa chỉ tìm trên web, `{}` là từ khoá.
     pub web_search: String,
     pub search_engines: Vec<String>,
@@ -1129,6 +1153,11 @@ impl Default for StartConfig {
             alt_tab: true,
             alt_tab_this_screen: false,
             alt_tab_delay: 0,
+            alt_tab_style: AltTabStyle::Previews,
+            alt_tab_size: 100,
+            alt_tab_dim: 0,
+            alt_tab_titles: true,
+            alt_tab_hints: false,
             search_engines: vec![],
             web_search: "https://www.google.com/search?q={}".into(),
         }
@@ -1389,6 +1418,10 @@ middle_click = \"none\"
 height = 34
 # App icon size. It shrinks when the bar is too low.
 icon_size = 22
+# Gap between app icons (6 to 18 px). Buttons stay at least 28 px wide.
+icon_spacing = 9
+# Bar background, from transparent (0) to the original material (100).
+background_opacity = 100
 # Icons hidden from the status cluster.
 hidden_status = []
 # Clusters on each side of the pill, left to right. The status cluster sits in the right corner by default.
@@ -1423,12 +1456,17 @@ motion = \"bouncy\"
 motion_speed = \"normal\"
 
 [machine]
-# Numbers on the Computer cluster: \"cpu\", \"gpu\", \"ram\". Its card always shows all of them.
+# Numbers on the Computer cluster: \"cpu\", \"gpu\", \"ram\", \"disk\" (busy % of the busiest fixed disk).
+# Its card always shows cpu, gpu and ram.
 show = [\"cpu\"]
 
 [quota]
-# AIs on the Quota cluster: \"claude\", \"codex\", \"antigravity\", \"opencode\". Empty shows the first two.
+# AIs on the Quota cluster: \"claude\", \"codex\", \"antigravity\", \"cursor\", \"commandcode\", \"opencode\". Empty shows the first two.
 show = []
+# Show Cursor or Command Code usage. Pilune then reads the sign-in file that app keeps on this PC
+# and sends it only to that app's own server.
+cursor = false
+command_code = false
 
 [color]
 # Tint the bar with the icon of the app in front, screen by screen.
@@ -1564,6 +1602,16 @@ alt_tab = true
 alt_tab_this_screen = false
 # Delay before the Alt+Tab panel shows, in milliseconds.
 alt_tab_delay = 0
+# Window switcher layout: previews, icons or list.
+alt_tab_style = \"previews\"
+# Preferred size in percent (60 to 160). Shrinks to fit the screen.
+alt_tab_size = 100
+# Dim unselected windows by this percentage (0 to 60).
+alt_tab_dim = 0
+# Show titles under previews. Otherwise only the selected title appears.
+alt_tab_titles = true
+# Show keyboard shortcuts at the bottom.
+alt_tab_hints = false
 # Each line is a prefix, a name and an HTTPS address with {}.
 search_engines = []
 # Web search address. {} is what you typed.
@@ -1717,7 +1765,11 @@ pub fn parse(text: &str) -> Result<Config, String> {
     if cfg.pill.tiles == OLD_TILES {
         cfg.pill.tiles = default_tiles();
     }
+    cfg.start.alt_tab_size = cfg.start.alt_tab_size.clamp(60, 160);
+    cfg.start.alt_tab_dim = cfg.start.alt_tab_dim.clamp(0, 60);
     cfg.bar.height = cfg.bar.height.clamp(30, 50);
+    cfg.bar.background_opacity = cfg.bar.background_opacity.min(100);
+    cfg.bar.icon_spacing = cfg.bar.icon_spacing.clamp(6, 18);
     cfg.bar.icon_size = cfg.bar.icon_size.clamp(16, 32);
     cfg.bar.reveal_delay = cfg.bar.reveal_delay.min(5000);
     cfg.bar.slide = cfg.bar.slide.min(300);
@@ -2228,6 +2280,21 @@ mod tests {
         assert!(custom.screenshot.print_screen);
         assert_eq!(custom.screenshot.shortcut, "Ctrl+Shift+S");
         assert_eq!(custom.screenshot.folder, "D:\\Anh");
+    }
+
+    #[test]
+    fn switcher_defaults_and_limits() {
+        let c = parse("[start]\nalt_tab_delay = 100").unwrap().start;
+        assert_eq!(c.alt_tab_style, AltTabStyle::Previews);
+        assert_eq!((c.alt_tab_size, c.alt_tab_dim, c.alt_tab_titles, c.alt_tab_hints), (100, 0, true, false));
+        for (style, expected) in [("icons", AltTabStyle::Icons), ("list", AltTabStyle::List), ("unknown", AltTabStyle::Previews)] {
+            let cfg = parse(&format!("[start]\nalt_tab_style='{style}'\nalt_tab_size=999\nalt_tab_dim=-1\nalt_tab_titles=false\nalt_tab_hints=true")).unwrap();
+            let c = cfg.start;
+            assert_eq!(c.alt_tab_style, expected);
+            assert_eq!((c.alt_tab_size, c.alt_tab_dim, c.alt_tab_titles, c.alt_tab_hints), (160, 0, false, true));
+        }
+        let c = parse("[start]\nalt_tab_size=-5\nalt_tab_dim=1000").unwrap().start;
+        assert_eq!((c.alt_tab_size, c.alt_tab_dim), (60, 60));
     }
 
     #[test]

@@ -146,8 +146,11 @@ const TIMER_SORT_SCROLL: usize = 6;
 mod paging;
 mod region;
 const TIMER_PAGE: usize = 7;
+/// Nhấn giữ một nút có [`Node::on_hold`].
+const TIMER_HOLD: usize = 8;
 const FIRST_FRAME_WAIT: Duration = Duration::from_millis(2);
 const TIMER_TRIM: usize = 10;
+const HOLD_DELAY_MS: u32 = 500;
 
 const TRIM_DELAY_MS: u32 = 15_000;
 const TIP_DELAY_MS: u32 = 400;
@@ -729,6 +732,7 @@ pub struct Frame<A> {
     pub radius: [f32; 4],
     pub fill: Fill,
     pub shadow: Shadow,
+    pub background_opacity: f32,
     pub opacity: f32,
     /// Lần đầu hiện thì chảy ra từ đây.
     pub from: Option<RectF>,
@@ -1187,7 +1191,7 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
                 z: 0.0,
             })?;
             shadow_visual.SetShadow(&shadow)?;
-            shadow_visual.SetOpacity(1.0)?;
+            shadow_visual.SetOpacity(frame.background_opacity)?;
             Some(mask)
         } else {
             shadow_visual.SetOpacity(0.0)?;
@@ -1236,6 +1240,10 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
         let bg_visual = comp.CreateSpriteVisual()?;
         bg_visual.SetSize(Vector2 { x: sw, y: sh })?;
         bg_visual.SetBrush(&bg_brush)?;
+        if frame.background_opacity < 1. {
+            bg_visual.SetOpacity(frame.background_opacity)?;
+            if let Some(glass) = &glass_visual { glass.SetOpacity(frame.background_opacity)?; }
+        }
         let bg_size_expr = comp.CreateExpressionAnimationWithExpression(h!("outer.Size"))?;
         bg_size_expr.SetReferenceParameter(h!("outer"), &shell_outer)?;
         bg_visual.StartAnimation(h!("Size"), &bg_size_expr)?;
@@ -1425,7 +1433,7 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
                     next.fill.clone()
                 };
                 let (brush, surf) = build_fill_brush(ui, &effective_fill, scale)?;
-                if !reduced && !scale_changed && is_opaque(&next.fill) && is_opaque(&old_fill) {
+                if !reduced && !scale_changed && next.background_opacity == 1. && is_opaque(&next.fill) && is_opaque(&old_fill) {
                     // Phủ lớp nền mới mờ dần 0 -> 1 trong 220 ms trên nền cũ để đổi chủ đề mượt không nháy.
                     let new_vis = comp.CreateSpriteVisual()?;
                     new_vis.SetSize(Vector2 { x: tw, y: th })?;
@@ -1453,7 +1461,7 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
                         discarded = true;
                     }
                     self.bg_visual.SetBrush(&brush)?;
-                    self.bg_visual.SetOpacity(1.0)?;
+                    self.bg_visual.SetOpacity(next.background_opacity)?;
                     let old_brush = std::mem::replace(&mut self.bg_brush, brush);
                     let _ = old_brush.Close();
                     if let Some(old_bg) = std::mem::replace(&mut self.bg_surface, surf) {
@@ -1465,6 +1473,11 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
         }
 
         // 2. Bóng đổ khung.
+        if next.background_opacity != self.frame.background_opacity || glass_blur_changed || next.fill != old_fill {
+            self.bg_visual.SetOpacity(next.background_opacity)?;
+            if next.shadow != Shadow::None { self.shadow_visual.SetOpacity(next.background_opacity)?; }
+            if let Some(glass) = &self.glass_visual { glass.SetOpacity(next.background_opacity)?; }
+        }
         if next.shadow != old_shadow || next.radius != old_rad || scale_changed {
             if let Some((off_y, blur, alpha)) = next.shadow.params() {
                 let want_key = (
@@ -1502,7 +1515,7 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
                     self.shadow.StartAnimation(h!("BlurRadius"), &ba)?;
                 }
                 self.shadow_visual.SetShadow(&self.shadow)?;
-                self.shadow_visual.SetOpacity(1.0)?;
+                self.shadow_visual.SetOpacity(next.background_opacity)?;
             } else {
                 self.shadow_visual.SetOpacity(0.0)?;
                 if let Some(old_m) = self.shadow_mask.take() {
@@ -2323,7 +2336,7 @@ fn find_node_by_rect_rec<'a, A>(
         w: laid.rect.w,
         h: laid.rect.h,
     };
-    if node.carry.is_some()
+    if (node.carry.is_some() || node.sort.is_some())
         && (r.x - target_rect.x).abs() < 0.5
         && (r.y - target_rect.y).abs() < 0.5
         && (r.w - target_rect.w).abs() < 0.5
@@ -2957,6 +2970,9 @@ struct ActivePress<A> {
     /// Vùng nút và hành động lúc bắt đầu nhấn: hàng đổi chỗ giữa lúc nhấn và lúc thả vẫn mở đúng nút đã nhấn.
     down_rect: RectF,
     click: Option<A>,
+    hold: Option<A>,
+    hold_at: (f32, f32),
+    hold_fired: bool,
     frame_press: bool,
     press_scale: f32,
     drag: Option<u64>,
@@ -3012,7 +3028,15 @@ impl FirstFrame {
     }
 }
 
+struct SortPeer<A> {
+    window: std::rc::Weak<WinInner<A>>,
+    group: u64,
+    into_list: bool,
+    dropped: fn(u64, u64, bool, bool, usize) -> A,
+}
+
 struct WinState<A> {
+    sort_peer: Option<SortPeer<A>>,
     pages: Option<paging::Pages<A>>,
     origin: (i32, i32),
     scale: f32,
@@ -3141,6 +3165,7 @@ impl<A: Clone + PartialEq + 'static> Drop for Win<A> {
                 let _ = KillTimer(Some(self.inner.hwnd), TIMER_TIP);
                 let _ = KillTimer(Some(self.inner.hwnd), TIMER_HIDDEN_DISCARD);
                 let _ = KillTimer(Some(self.inner.hwnd), TIMER_SORT_SCROLL);
+                let _ = KillTimer(Some(self.inner.hwnd), TIMER_HOLD);
                 let _ = DestroyWindow(self.inner.hwnd);
             }
         }
@@ -3241,6 +3266,7 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
             on: Box::new(on),
             raw: Default::default(),
             state: RefCell::new(WinState {
+                sort_peer: None,
                 pages: None,
                 origin: (0, 0),
                 scale: 1.0,
@@ -3504,6 +3530,22 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         }
     }
 
+    pub fn link_sort(&self, list: &Self, group: u64, dropped: fn(u64, u64, bool, bool, usize) -> A) {
+        for (source, target, into_list) in [(self, list, true), (list, self, false)] {
+            source.inner.state.borrow_mut().sort_peer = Some(SortPeer {
+                window: Rc::downgrade(&target.inner), group, into_list, dropped,
+            });
+        }
+    }
+
+    pub fn unlink_sort(&self) {
+        if let Some(link) = self.inner.state.borrow_mut().sort_peer.take()
+            && let Some(other) = link.window.upgrade()
+        {
+            other.state.borrow_mut().sort_peer = None;
+        }
+    }
+
     /// Lớp phủ thu gọn chứa món kéo được: giữ sẵn `room` phía trên và ghim mép trái vào mép màn hình,
     /// để kéo một món không phải dời góc cửa sổ từng pixel. Phần trống nằm ngoài vùng cửa sổ nên không chặn chuột.
     pub fn drag_room(&self, room: f32) {
@@ -3585,6 +3627,7 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
                 unsafe {
                     let _ = KillTimer(Some(self.inner.hwnd), TIMER_TIP);
                     let _ = KillTimer(Some(self.inner.hwnd), TIMER_SORT_SCROLL);
+                    let _ = KillTimer(Some(self.inner.hwnd), TIMER_HOLD);
                     let _ = SetTimer(
                         Some(self.inner.hwnd),
                         TIMER_HIDDEN_DISCARD,
@@ -4082,7 +4125,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             },
         };
 
-        let next = if allow_shrink {
+        let next = if allow_shrink && st.ghost.is_none() {
             target
         } else {
             RECT {
@@ -4679,7 +4722,15 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         }
     }
 
+    fn cancel_hold_timer(&self) {
+        // SAFETY: Huỷ hẹn giữ — nhả sớm, rê quá ngưỡng, mất bắt chuột hoặc lăn chuột.
+        unsafe {
+            let _ = KillTimer(Some(self.hwnd), TIMER_HOLD);
+        }
+    }
+
     fn release_active_press(&self, st: &mut WinState<A>) {
+        self.cancel_hold_timer();
         self.stop_sort_scroll(st);
         if let Some(p) = st.active_press.take() {
             let reduced = self.ui.is_reduced_motion();
@@ -4724,6 +4775,15 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         st.pointer = (lx, ly);
         let scale = st.scale;
         let reduced = self.ui.is_reduced_motion();
+
+        if let Some(ap) = st.active_press.as_mut()
+            && ap.hold.is_some()
+            && !ap.hold_fired
+            && (lx - ap.hold_at.0).hypot(ly - ap.hold_at.1) >= CARRY_THRESHOLD_PX
+        {
+            ap.hold = None;
+            self.cancel_hold_timer();
+        }
 
         if st.grip_drag.is_some() {
             self.drag_scroll(&mut st, ly);
@@ -5014,6 +5074,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             }
 
             let (lx, ly) = self.client_to_logical(&st, cx, cy);
+            st.pointer = (lx, ly);
             if let Some(f) = self.find_frame_at(&st, lx, ly)
                 && let Some((key, grab)) = hit::grip_at(&f.hit, &st.scrolls, lx, ly)
             {
@@ -5129,17 +5190,27 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     out.push(Input::Do(drag.value(lx - target.rect.x, ly - target.rect.y, target.rect.w, target.rect.h)));
                 }
 
+                let hold = target.hold.clone();
                 st.active_press = Some(ActivePress {
                     target: tr,
                     layer_key: target.key,
                     down_rect: target.rect,
                     click: target.gesture(Gesture::Click).cloned(),
+                    hold,
+                    hold_at: (lx, ly),
+                    hold_fired: false,
                     frame_press,
                     press_scale: target.press,
                     drag,
                     carry: target.carry.map(|cid| (cid, (lx, ly), target.rect, false)),
                     sort,
                 });
+                if st.active_press.as_ref().is_some_and(|p| p.hold.is_some()) {
+                    // SAFETY: Hẹn một lần cho lần nhấn này; huỷ khi nhả sớm hoặc hủy giữ.
+                    unsafe {
+                        let _ = SetTimer(Some(self.hwnd), TIMER_HOLD, HOLD_DELAY_MS, None);
+                    }
+                }
             }
         }
 
@@ -5172,8 +5243,13 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             if (lx - down.0).hypot(ly - down.1) < CARRY_THRESHOLD_PX {
                 return None;
             }
+            if st.sort_peer.as_ref().is_some_and(|p| p.group == group && p.into_list) {
+                // SAFETY: Raise only this overlay during capture, without taking focus from the card.
+                unsafe { let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE); }
+            }
             sort.last = Some(Sorted::Start);
             out.push(Input::Do(make(id, Sorted::Start)));
+            let pressed_rect = press.down_rect;
             let (pressed, layer) = (press.target.frame_id, press.layer_key.filter(|_| press.press_scale < 0.999));
             self.cancel_tip(st);
             if let Some(ho) = &mut st.hover_overlay {
@@ -5197,7 +5273,10 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             }
             if held.is_empty() {
                 let f = st.frames.iter().find(|f| f.id == pressed)?;
-                let (node, laid, color) = find_sort(&f.frame.content, &f.laid, id, group, INK)?;
+                let (node, laid, color) = find_node_by_rect(
+                    &f.frame.content, &f.laid, pressed_rect, (f.frame.rect.x, f.frame.rect.y), &st.scrolls,
+                ).filter(|(n, _, _)| n.sort.as_ref().is_some_and(|s| s.id == id && s.group == group))
+                    .or_else(|| find_sort(&f.frame.content, &f.laid, id, group, INK))?;
                 st.ghost = GhostOverlay::show(&self.ui, &self.host_root, node, laid, color, grab, (lx, ly), scale).ok();
             }
             st.active_press.as_mut()?.sort.as_mut()?.held = held;
@@ -5209,7 +5288,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
 
         // Kéo quá chỗ giữ sẵn thì món dừng ở đó, cửa sổ không dời theo. Nới vùng hết chỗ đó ngay lần đầu,
         // vì đổi vùng từng pixel cũng làm khựng.
-        let room_top = (st.drag_room > 0.0 && st.compact).then(|| (st.hwnd_rect.top - st.origin.1) as f32 / scale);
+        let room_top = (st.drag_room > 0.0 && st.compact && st.sort_peer.is_none()).then(|| (st.hwnd_rect.top - st.origin.1) as f32 / scale);
         let keep = |y: f32| room_top.map_or(y, |top| y.max(top - lifted_rect(RectF::default()).y));
         let full = |r: RectF| room_top.map_or(r, |top| RectF { y: top, h: r.y + r.h - top, ..r });
         if let Some(g) = &st.ghost {
@@ -5228,7 +5307,9 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         }
         self.sync_region(st);
         let bounded_x = held.is_empty() && group != 0;
-        let near = sort_near(st, id, group, lx, ly, bounded_x);
+        let near = if st.sort_peer.as_ref().is_some_and(|p| p.group == group && !p.into_list) {
+            None
+        } else { sort_near(st, id, group, lx, ly, bounded_x) };
         let sort = st.active_press.as_mut()?.sort.as_mut()?;
         sort.held = held;
         if let Some(step) = near.filter(|n| sort.last != Some(*n)) {
@@ -5353,6 +5434,27 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         Some(Input::Do((spec.make)(carry_id, spec.slot)))
     }
 
+    fn peer_drop(st: &WinState<A>, x: i32, y: i32) -> Option<Input<A>> {
+        let sort = st.active_press.as_ref()?.sort.as_ref().filter(|s| s.last.is_some())?;
+        let link = st.sort_peer.as_ref().filter(|p| p.group == sort.group)?;
+        let other = link.window.upgrade()?;
+        let peer = other.state.try_borrow().ok()?;
+        if !peer.visible { return None; }
+        let x = (x - peer.origin.0) as f32 / peer.scale;
+        let y = (y - peer.origin.1) as f32 / peer.scale;
+        let bar = if link.into_list { st } else { &*peer };
+        let capacity = bar.frames.iter().flat_map(|f| &f.hit.targets)
+            .filter(|t| t.sort.as_ref().is_some_and(|s| s.group == link.group)).count();
+        for t in peer.frames.iter().flat_map(|f| &f.hit.targets) {
+            let Some(s) = t.sort.as_ref().filter(|s| s.group == link.group) else { continue };
+            if hit::rect_contains(t.rect, x, y) && t.clip.is_none_or(|r| hit::rect_contains(r, x, y)) {
+                let after = if link.into_list { y > t.rect.y + t.rect.h * 0.5 } else { x > t.rect.x + t.rect.w * 0.5 };
+                return Some(Input::Do((link.dropped)(sort.id, s.id, after, link.into_list, capacity)));
+            }
+        }
+        None
+    }
+
     fn handle_lbutton_up(&self, cx: i32, cy: i32) -> Vec<Input<A>> {
         let mut out = Vec::new();
         let mut elsewhere = None;
@@ -5367,7 +5469,22 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             st.pan = None;
             self.page_release(&mut st, false);
             st.grip_drag = None;
-            out.extend(self.sort_end(&mut st, if escape_down() { Sorted::Cancel } else { Sorted::Drop }));
+            let cancel = escape_down();
+            if !cancel && let Some(drop) = Self::peer_drop(&st, cx + st.hwnd_rect.left, cy + st.hwnd_rect.top) {
+                self.sort_end(&mut st, Sorted::Drop);
+                out.push(drop);
+            } else {
+                // The last WM_MOUSEMOVE may have been coalesced. Resolve the release
+                // against the current layout without restarting a pending group hold.
+                if !cancel && let Some(s) = st.active_press.as_ref().and_then(|p| p.sort.as_ref())
+                    && s.last.is_some() && s.group == pilune_core::msg::APP_SORT_GROUP
+                    && let Some(step) = sort_near(&st, s.id, s.group, lx, ly, true)
+                    && Some(step) != s.last
+                {
+                    out.push(Input::Do((s.make)(s.id, step)));
+                }
+                out.extend(self.sort_end(&mut st, if cancel { Sorted::Cancel } else { Sorted::Drop }));
+            }
             let pressed = st.active_press.take();
             let reduced = self.ui.is_reduced_motion();
             if let Some(p) = pressed {
@@ -5402,6 +5519,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                         None => elsewhere = Some((carry_id, cx + st.hwnd_rect.left, cy + st.hwnd_rect.top)),
                     }
                 } else if p.drag.is_none()
+                    && !p.hold_fired
                     && let Some(click) = p.click
                     && let Some(frame) = st.frames.iter().find(|f| f.id == p.target.frame_id)
                 {
@@ -5472,6 +5590,10 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         // WM_MOUSEWHEEL truyền toạ độ màn hình; quy đổi về `origin`.
         let lx = (cx - st.origin.0) as f32 / st.scale;
         let ly = (cy - st.origin.1) as f32 / st.scale;
+
+        if st.active_press.as_mut().is_some_and(|p| p.hold.take().is_some()) {
+            self.cancel_hold_timer();
+        }
 
         let wheel_hit = st.frames.iter().rev().find_map(|f| {
             if !hit::rect_contains(f.frame.rect, lx, ly) {
@@ -5545,7 +5667,23 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             }
         }
         if vk == VK_ESCAPE.0 {
-            if let Some(cancel) = self.sort_end(&mut st, Sorted::Cancel) {
+            let peer = st.sort_peer.as_ref().and_then(|p| p.window.upgrade());
+            let cancelled = self.sort_end(&mut st, Sorted::Cancel).map(|event| (self.hwnd, event))
+                .or_else(|| {
+                    let other = peer.as_ref()?;
+                    let mut state = other.state.try_borrow_mut().ok()?;
+                    let event = other.sort_end(&mut state, Sorted::Cancel)?;
+                    Some((other.hwnd, event))
+                });
+            if let Some((hwnd, cancel)) = cancelled {
+                drop(st);
+                // SAFETY: Release only our own capture after dropping both borrows.
+                // WM_CAPTURECHANGED is synchronous and must not cancel the next press.
+                unsafe {
+                    if windows::Win32::UI::Input::KeyboardAndMouse::GetCapture() == hwnd {
+                        let _ = ReleaseCapture();
+                    }
+                }
                 out.push(cancel);
                 return out;
             }
@@ -6225,6 +6363,31 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     TIMER_PAGE => self.emit(self.tick_page(Instant::now())),
                     TIMER_SORT_SCROLL => {
                         let out = self.tick_sort_scroll();
+                        self.emit(out);
+                    }
+                    TIMER_HOLD => {
+                        // SAFETY: Mỗi lần nhấn chỉ hẹn một lần.
+                        unsafe {
+                            let _ = KillTimer(Some(hwnd), TIMER_HOLD);
+                        }
+                        let mut out = Vec::new();
+                        let mut st = self.state.borrow_mut();
+                        let fire = st.active_press.as_ref().and_then(|ap| {
+                            if ap.hold_fired {
+                                return None;
+                            }
+                            let hold = ap.hold.clone()?;
+                            self.get_target(&st, ap.target)?;
+                            if (st.pointer.0 - ap.hold_at.0).hypot(st.pointer.1 - ap.hold_at.1) >= CARRY_THRESHOLD_PX {
+                                return None;
+                            }
+                            Some(hold)
+                        });
+                        if let (Some(ap), Some(hold)) = (st.active_press.as_mut(), fire) {
+                            ap.hold_fired = true;
+                            out.push(Input::Do(hold));
+                        }
+                        drop(st);
                         self.emit(out);
                     }
                     TIMER_SETTLE => {
@@ -6921,6 +7084,7 @@ mod tests {
             radius: [17.0; 4],
             fill: Fill::Color(BLACK),
             shadow: Shadow::Small,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,
@@ -6960,6 +7124,7 @@ mod tests {
             radius: [22.0; 4],
             fill: Fill::Color(BLACK),
             shadow: Shadow::Large,
+            background_opacity: 1.,
             opacity: 1.0,
             from: Some(RectF { x: 10.0, y: 10.0, w: 80.0, h: 34.0 }),
             into: Some(RectF { x: 10.0, y: 10.0, w: 80.0, h: 34.0 }),
@@ -6983,6 +7148,7 @@ mod tests {
             radius: [17.0; 4],
             fill: Fill::Color(BLACK),
             shadow: Shadow::Small,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,
@@ -7033,6 +7199,7 @@ mod tests {
             radius: [17.0; 4],
             fill: Fill::Color(BLACK),
             shadow: Shadow::Large,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,
@@ -7046,6 +7213,7 @@ mod tests {
             radius: [22.0; 4],
             fill: Fill::Color(BLACK),
             shadow: Shadow::Large,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,
@@ -7104,6 +7272,7 @@ mod tests {
             radius: [10.0; 4],
             fill: Fill::Color(BLACK),
             shadow: Shadow::None,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,
@@ -7135,6 +7304,84 @@ mod tests {
             vec![Input::Do(Act::Drop(7, 99))]
         );
         assert!(win.inner.state.borrow().ghost.is_none());
+    }
+
+    #[test]
+    fn hold_fires_once_and_suppresses_click() {
+        #[derive(Clone, Debug, PartialEq)]
+        enum Act {
+            Click,
+            Held,
+        }
+        let ui = Ui::new().unwrap();
+        let win: Win<Act> = Win::new(&ui, false, |_| {}).unwrap();
+        win.origin(0, 0, 1.0);
+        win.set(vec![Frame {
+            id: Key::of("f"),
+            rect: RectF { x: 0.0, y: 0.0, w: 80.0, h: 40.0 },
+            radius: [10.0; 4],
+            fill: Fill::Color(BLACK),
+            shadow: Shadow::None,
+            opacity: 1.0,
+            background_opacity: 1.0,
+            from: None,
+            into: None,
+            content: Node::new(Kind::Space)
+                .size(80.0, 40.0)
+                .button("tap", Act::Click)
+                .on_hold(Act::Held),
+            enter: None,
+            leave: None,
+        }]);
+
+        let _ = win.inner.handle_lbutton_down(40, 20);
+        win.inner.on_msg(win.hwnd(), WM_TIMER, WPARAM(TIMER_HOLD), LPARAM(0));
+        assert_eq!(win.inner.handle_lbutton_up(40, 20), Vec::<Input<Act>>::new());
+
+        let _ = win.inner.handle_lbutton_down(40, 20);
+        assert_eq!(win.inner.handle_lbutton_up(40, 20), [Input::Do(Act::Click)]);
+
+        let _ = win.inner.handle_lbutton_down(40, 20);
+        let _ = win.inner.handle_mouse_move(48, 20);
+        win.inner.on_msg(win.hwnd(), WM_TIMER, WPARAM(TIMER_HOLD), LPARAM(0));
+        assert_eq!(win.inner.handle_lbutton_up(48, 20), [Input::Do(Act::Click)]);
+    }
+
+    #[test]
+    fn hold_after_rebuild_does_not_click() {
+        #[derive(Clone, Debug, PartialEq)]
+        enum Act {
+            Click,
+            Held,
+        }
+        let ui = Ui::new().unwrap();
+        let win: Win<Act> = Win::new(&ui, false, |_| {}).unwrap();
+        win.origin(0, 0, 1.0);
+        let row = |hold_id: u64| {
+            Frame {
+                id: Key::of("f"),
+                rect: RectF { x: 0.0, y: 0.0, w: 80.0, h: 40.0 },
+                radius: [10.0; 4],
+                fill: Fill::Color(BLACK),
+                shadow: Shadow::None,
+                opacity: 1.0,
+                background_opacity: 1.0,
+                from: None,
+                into: None,
+                content: Node::new(Kind::Space)
+                    .size(80.0, 40.0)
+                    .button("tap", Act::Click)
+                    .on_hold(Act::Held)
+                    .key(Key::at("row", hold_id), Motion::Slide),
+                enter: None,
+                leave: None,
+            }
+        };
+        win.set(vec![row(1)]);
+        let _ = win.inner.handle_lbutton_down(40, 20);
+        win.inner.on_msg(win.hwnd(), WM_TIMER, WPARAM(TIMER_HOLD), LPARAM(0));
+        win.set(vec![row(2)]);
+        assert_eq!(win.inner.handle_lbutton_up(40, 20), Vec::<Input<Act>>::new());
     }
 
     #[derive(Clone, Copy, Debug, PartialEq)]
@@ -7499,6 +7746,55 @@ mod tests {
     }
 
     #[test]
+    fn dock_custom_sort_crosses_windows_and_uses_release_position() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: This thread creates both overlays on a private desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("PiluneDockSort"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+        let ui = Ui::new().unwrap();
+        for below in [false, true] {
+            let bar = Win::new(&ui, false, |_| {}).unwrap();
+            let pop = Win::new(&ui, true, |_| {}).unwrap();
+            let chip = |id| row([]).size(40., 40.).bg(OK).sort_in(1, id, Some(Row::Sort));
+            let (by, py) = if below { (200., 100.) } else { (0., 100.) };
+            for (win, y, content) in [
+                (&bar, by, row([chip(1), chip(2)])),
+                (&pop, py, row([chip(3).sort_source()])),
+            ] {
+                win.origin(-1920, -400, 1.5);
+                win.set(vec![Frame { rect: RectF { x: 0., y, w: 80., h: 40. }, ..at_origin(content, 80., 40.) }]);
+                win.visible(true);
+            }
+            bar.link_sort(&pop, 1, |id, target, after, _, count| {
+                assert_eq!(count, 2);
+                Row::Sort(id, Sorted::Near(target, after))
+            });
+            let y = |v: f32| ((v + 20.) * 1.5) as i32;
+            pop.inner.handle_lbutton_down(20, y(py));
+            pop.inner.handle_mouse_move(30, y(by));
+            assert!(pop.inner.state.borrow().ghost.is_some());
+            assert_eq!(pop.inner.handle_lbutton_up(108, y(by)), [Input::Do(Row::Sort(3, Sorted::Near(2, true)))]);
+            assert!(pop.inner.state.borrow().ghost.is_none());
+            bar.inner.handle_lbutton_down(20, y(by));
+            bar.inner.handle_mouse_move(30, y(py));
+            assert_eq!(bar.inner.handle_lbutton_up(30, y(py)), [Input::Do(Row::Sort(1, Sorted::Near(3, false)))]);
+            bar.inner.handle_lbutton_down(20, y(by));
+            bar.inner.handle_mouse_move(30, y(py));
+            assert_eq!(pop.inner.handle_key_down_inner(VK_ESCAPE.0, false, false), [Input::Do(Row::Sort(1, Sorted::Cancel))]);
+            assert!(bar.inner.state.borrow().ghost.is_none());
+            assert!(bar.inner.handle_lbutton_up(30, y(py)).is_empty());
+            bar.unlink_sort();
+            bar.inner.handle_lbutton_down(20, y(by));
+            bar.inner.handle_mouse_move(35, y(by));
+            assert_eq!(bar.inner.handle_lbutton_up(108, y(by)), [
+                Input::Do(Row::Sort(1, Sorted::Near(2, true))), Input::Do(Row::Sort(1, Sorted::Drop)),
+            ]);
+        }
+    }
+
+    #[test]
     fn sort_groups_isolate_app_icons_from_clusters() {
         #[derive(Clone, Copy, Debug, PartialEq)]
         enum Ev {
@@ -7629,6 +7925,7 @@ mod tests {
             radius: [10.0; 4],
             fill: Fill::Color(BLACK),
             shadow: Shadow::None,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,
@@ -7665,6 +7962,7 @@ mod tests {
             radius: [10.0; 4],
             fill: Fill::Color(BLACK),
             shadow: Shadow::None,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,
@@ -7733,6 +8031,7 @@ mod tests {
             radius: [10.0; 4],
             fill: Fill::Color(BLACK),
             shadow: Shadow::None,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,
@@ -8774,6 +9073,7 @@ mod tests {
                 radius: [0.0; 4],
                 fill: Fill::Color(BLACK),
                 shadow: Shadow::None,
+                background_opacity: 1.,
                 opacity: 1.0,
                 from: None,
                 into: None,
@@ -8803,6 +9103,7 @@ mod tests {
             radius: [0.0; 4],
             fill: Fill::Color(BLACK.alpha(0.0)),
             shadow: Shadow::None,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,
@@ -8845,6 +9146,7 @@ mod tests {
             radius: [0.0; 4],
             fill: Fill::Color(BLACK),
             shadow: Shadow::None,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,
@@ -8874,6 +9176,7 @@ mod tests {
             radius: [0.0; 4],
             fill: Fill::Color(BLACK),
             shadow: Shadow::Large,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,
@@ -9017,6 +9320,7 @@ mod tests {
             radius: [20.0; 4],
             fill: Fill::Color(BLACK),
             shadow: Shadow::Large,
+            background_opacity: 1.,
             opacity: 1.0,
             from: Some(RectF { x: x + 50.0, y: 10.0, w: 100.0, h: 34.0 }),
             into: Some(RectF { x: x + 50.0, y: 10.0, w: 100.0, h: 34.0 }),
@@ -9059,6 +9363,7 @@ mod tests {
                 radius: [0.0; 4],
                 fill: Fill::Color(BLACK),
                 shadow: Shadow::None,
+                background_opacity: 1.,
                 opacity: 1.0,
                 from: None,
                 into: None,
@@ -9089,6 +9394,7 @@ mod tests {
             radius: [12.0; 4],
             fill: Fill::Color(BLACK),
             shadow: Shadow::None,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,
@@ -9238,6 +9544,7 @@ mod tests {
             radius: [24.0; 4],
             fill: Fill::Glass(Box::new(Fill::Color(Color::rgb(0x101010).alpha(0.62)))),
             shadow: Shadow::Small,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,
@@ -9321,6 +9628,7 @@ mod tests {
             radius: [0.0; 4],
             fill: Fill::Color(Color::rgb(0x202020)),
             shadow: Shadow::None,
+            background_opacity: 1.,
             opacity: 1.0,
             from: None,
             into: None,

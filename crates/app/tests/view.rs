@@ -1674,3 +1674,122 @@ fn disabled_menu_items_show_dimmed_icon_and_text() {
         }
     }
 }
+
+#[test]
+fn dock_custom_background_all_materials_keep_hits() {
+    use pilune_core::look::{Look, Material};
+    use pilune::frames;
+    let ink = Ink::new().unwrap();
+    let mut app = sample_app(&ink);
+    app.pill = Pill::Date;
+    for shape in [Shape::Floating, Shape::Notch] {
+        app.config.pill.shape = shape;
+        for material in Material::VISIBLE.into_iter().chain([Material::LiquidGlass]) {
+            app.config.appearance.material = material;
+            app.themes[0] = app.themes[0].with(&Look::resolve(&app.config, &[]));
+            for opacity in [100, 50, 0] {
+                app.config.bar.background_opacity = opacity;
+                let cx = Cx::new(&app, 0, &ink);
+                let (bar, places) = frames::bar(&cx, 1920.);
+                let key = if shape == Shape::Notch { Key::of("notch-band") } else { Key::at("cluster", "apps") };
+                let bg = bar.iter().find(|f| f.id == key).unwrap();
+                if shape == Shape::Floating && opacity == 100 && material == Material::Wallpaper {
+                    // README scenes paint the empty background node at its intrinsic size.
+                    let film = bg.content.clone().fill(bg.fill.clone()).radius(bg.radius[0]);
+                    let size = layout(&ink, &film, bg.rect.w, bg.rect.h).rect;
+                    assert_eq!(size.w, 0.);
+                    assert!(bg.rect.w > 0.);
+                }
+                if opacity == 0 {
+                    assert!(frames::is_clear(&bg.fill));
+                    assert_eq!(bg.shadow, pilune_ui::Shadow::None);
+                } else {
+                    assert_eq!(bg.background_opacity, f32::from(opacity) / 100.);
+                }
+                let (key, clip) = frames::dock_clip(&places).unwrap();
+                let dock = bar.iter().find(|f| f.id == key).unwrap();
+                let laid = layout(&ink, &dock.content, dock.rect.w, dock.rect.h);
+                let tree = pilune_ui::hit::build(&dock.content, &laid, (dock.rect.x, dock.rect.y), &Default::default());
+                assert!(tree.targets.iter().any(|t| t.sort.as_ref().is_some_and(|s| s.group == pilune_core::msg::APP_SORT_GROUP)
+                    && pilune_ui::hit::rect_contains(clip, t.rect.x + t.rect.w * 0.5, clip.y + clip.h * 0.5)));
+            }
+        }
+    }
+}
+
+#[test]
+fn dock_custom_controls_and_overflow() {
+    use pilune_core::settings::{Settings, Tab};
+    use pilune::frames;
+    let ink = Ink::new().unwrap();
+    let mut app = sample_app(&ink);
+    app.config = pilune_core::config::parse("[bar]\nbackground_opacity = 0\nicon_spacing = 18").unwrap();
+    app.config.pill.shape = Shape::Floating;
+    app.pill = Pill::Date;
+    let cx = Cx::new(&app, 0, &ink);
+    let (bar, _) = frames::bar(&cx, 1920.);
+    let apps = bar.iter().find(|f| f.id == Key::at("cluster", "apps")).unwrap();
+    let more = view::card(&Cx { apps_cap: Some(2), ..cx }, &Card::Windows(String::new()));
+    if let Some(dir) = std::env::var_os("PILUNE_DOCK_IMAGES") {
+        let dir = std::path::Path::new(&dir);
+        let save = |name: &str, node: Node<Action>, w, h| {
+            let laid = layout(&ink, &node, w, h);
+            save_png(&paint(&ink, &node, &laid, 1.), &dir.join(format!("{name}.png"))).unwrap();
+        };
+        let settings = view::settings::settings(&cx, &Settings { tab: Tab::Bar, ..Default::default() });
+        let (w, h) = view::settings::window_size(&cx);
+        save("settings", settings.bg(cx.theme().deep), w, h);
+        save("more", more.clone().bg(cx.theme().deep), 460., 800.);
+        let mut demo = sample_app(&ink);
+        demo.config = app.config.clone();
+        demo.pill = Pill::Date;
+        for (name, opacity, spacing, color) in [
+            ("default", 100, 9, 0x69758b), ("half", 50, 9, 0x69758b),
+            ("light", 0, 9, 0xf5f5f5), ("dark", 0, 9, 0x202020),
+            ("wide", 100, 18, 0x69758b), ("drag", 100, 9, 0x69758b),
+        ] {
+            demo.config.bar.background_opacity = opacity;
+            demo.config.bar.icon_spacing = spacing;
+            if name == "drag" {
+                let samples = demo.apps.clone();
+                for i in 0..30 {
+                    let mut extra = samples[i % samples.len()].clone();
+                    extra.id = format!("demo-{i}");
+                    demo.apps.push(extra);
+                }
+            }
+            let cx = Cx::new(&demo, 0, &ink);
+            let (mut bar, places) = frames::bar(&cx, 1920.);
+            bar.extend(frames::pill(&cx, 1920.));
+            if name == "drag" {
+                let anchor = places.iter().find(|p| p.0 == Cluster::Apps).unwrap().1;
+                bar.extend(frames::pop(&cx, &Place::Card(Card::Windows(String::new())), 1920., anchor));
+            }
+            let mut layers = bar.iter().map(|fr| {
+                let mut node = fr.content.clone();
+                if !frames::is_clear(&fr.fill) {
+                    let bg = row([]).size(fr.rect.w, fr.rect.h).fill(fr.fill.clone()).radius(fr.radius[0]).opacity(fr.background_opacity);
+                    node = stack([bg, node]).size(fr.rect.w, fr.rect.h);
+                }
+                row([node]).pad(fr.rect.x, fr.rect.y, 0., 0.)
+            }).collect::<Vec<_>>();
+            let h = if name == "drag" {
+                let card = bar.last().unwrap();
+                let mut ghost = None;
+                walk_nodes(&card.content, &mut |n| {
+                    if ghost.is_none() && n.sort.is_some() { ghost = Some(n.clone()); }
+                });
+                let ghost = ghost.unwrap().w(pilune_ui::node::Len::Px(282.)).bg(cx.theme().deep).radius(12.);
+                layers.push(row([ghost]).pad(card.rect.x + 160., 32., 0., 0.));
+                card.rect.y + card.rect.h + 16.
+            } else { 76. };
+            save(name, stack(layers).size(1920., h).bg(pilune_core::color::Color::rgb(color)), 1920., h);
+        }
+    }
+    let mut sortable = false;
+    walk_nodes(&more, &mut |n| sortable |= n.sort.is_some());
+    assert!(sortable);
+    assert!(frames::is_clear(&apps.fill));
+    assert_eq!(apps.shadow, pilune_ui::Shadow::None);
+    assert!(apps.rect.w >= 40. * (app.slots_on(0).len() + 1) as f32);
+}

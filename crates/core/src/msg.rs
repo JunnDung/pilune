@@ -1,5 +1,6 @@
 //! Ba loại tin: nguồn báo [`Event`], người dùng tạo [`Action`], logic trả về [`Effect`].
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::artwork::ArtKey;
@@ -42,6 +43,8 @@ pub enum Event {
     /// Danh sách đầy đủ, theo thứ tự mở. Đã gộp cửa sổ theo app.
     Apps(Vec<AppEntry>),
     FrontIcons(Vec<Option<Pic>>),
+    /// Sharper app icons by app id, for places larger than the normal icon.
+    LargeIcons(HashMap<String, Pic>),
     /// Trạng thái treo và quyền buộc tắt cho menu chuột phải của một app.
     AppMenuStatus { app_id: String, hung: Vec<WindowId>, can_kill: bool },
     /// Các icon riêng đã đọc từ `%LOCALAPPDATA%\Pilune\icon\`.
@@ -273,6 +276,18 @@ pub enum Menu {
     Tray(TrayId),
 }
 
+/// Shared by dock slots, overflow rows and release hit testing.
+pub const APP_SORT_GROUP: u64 = 1;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OverflowDrop {
+    pub id: u64,
+    pub target: u64,
+    pub after: bool,
+    pub into_more: bool,
+    pub capacity: usize,
+}
+
 /// Từng bước khi kéo một món trong hàng để đổi chỗ, xem `Node::sort` của `ui`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sorted {
@@ -472,6 +487,7 @@ pub enum Action {
     AppClose(String),
     /// Kéo từng icon app đổi chỗ trong hàng app.
     AppSort(u64, Sorted),
+    OverflowDrop(OverflowDrop),
     /// Ẩn khỏi thanh (`true`) hoặc hiện lại (`false`).
     AppHide(String, bool),
     /// Mở hộp thoại chọn icon riêng cho app.
@@ -631,6 +647,20 @@ pub enum Action {
     NoticeClose(u32),
     NoticesRead,
     NoticesClear,
+    /// Vào chế độ chọn trên trang Thông báo (không chọn dòng nào).
+    NoticePickStart,
+    /// Giữ một dòng: vào chế độ chọn và chọn dòng đó.
+    NoticeHold(u32),
+    /// Bật/tắt chọn một dòng trong chế độ chọn.
+    NoticePick(u32),
+    /// Chọn tất cả hoặc bỏ chọn hết.
+    NoticePickAll,
+    /// Đóng các dòng đang chọn.
+    NoticesPickedClose,
+    /// Đánh dấu đã đọc các dòng đang chọn.
+    NoticesPickedRead,
+    /// Thoát chế độ chọn.
+    NoticePickEnd,
     FocusTodo(u32),
     FocusAnswer(bool),
     FocusBreaks,

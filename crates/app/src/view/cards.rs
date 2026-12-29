@@ -584,6 +584,8 @@ pub(crate) fn tool_name(t: Tool) -> &'static str {
         Tool::Claude => "Claude",
         Tool::Codex => "Codex",
         Tool::Antigravity => "Antigravity",
+        Tool::Cursor => "Cursor",
+        Tool::CommandCode => "Command Code",
         Tool::OpenCode => "OpenCode",
         Tool::Other => t!("Công cụ khác", "Other tools"),
     }
@@ -594,15 +596,23 @@ pub(crate) fn part_name(part: Part) -> &'static str {
     match part {
         Part::Machine(Tab::Gpu) => "GPU",
         Part::Machine(Tab::Ram) => "RAM",
+        Part::Disk => t!("Ổ đĩa", "Disk"),
         Part::Machine(_) => "CPU",
         Part::Quota(tool) => tool_name(tool),
     }
 }
 
+/// A tool with no signed-in account only shows while no tool has numbers.
+fn card_quotas(list: &[Quota]) -> Vec<&Quota> {
+    let any = list.iter().any(|q| !q.windows.is_empty());
+    let signed_in = |t: Tool| list.iter().any(|q| q.tool == t && q.state != QuotaState::NotSignedIn);
+    list.iter().filter(|q| !any || signed_in(q.tool)).collect()
+}
+
 /// Các dòng hạn mức, dùng chung cho thẻ Hạn mức và trang Hạn mức trong bảng. Đã gồm khoảng cách, xếp dọc sát nhau.
 pub fn quotas(cx: &Cx) -> Vec<Node<Action>> {
-    let list = &cx.app.quotas;
-    if list.is_empty() {
+    let visible = card_quotas(&cx.app.quotas);
+    if visible.is_empty() {
         let mut out = vec![note(t!("Chưa thấy công cụ AI nào trên máy", "No AI tools found"))];
         if let Some(tokens) = cx.app.coding.tokens {
             out.extend(token_block(cx, tokens));
@@ -610,14 +620,14 @@ pub fn quotas(cx: &Cx) -> Vec<Node<Action>> {
         return out;
     }
     let mut tools: Vec<Tool> = Vec::new();
-    for q in list {
+    for q in &visible {
         if !tools.contains(&q.tool) {
             tools.push(q.tool);
         }
     }
     let mut out = Vec::new();
     for (i, tool) in tools.into_iter().enumerate() {
-        let accounts: Vec<&Quota> = list.iter().filter(|q| q.tool == tool).collect();
+        let accounts: Vec<&Quota> = visible.iter().filter(|q| q.tool == tool).copied().collect();
         let block = match accounts.as_slice() {
             [one] => single(cx, one),
             many => several(cx, tool, many),
@@ -1058,12 +1068,16 @@ fn windows(cx: &Cx, id: &str) -> Node<Action> {
     if id.is_empty() {
         let rows = super::bar::overflow(cx)
             .into_iter()
-            .map(|item| match item {
-                BarItem::App(app) => more_app(app),
-                BarItem::Window(app, w) => row([ellipsis(&app.name, 14., 600), ellipsis(&w.title, 13., 500).grow()])
-                    .gap(8.).h(Len::Px(40.)).button(&w.title, Action::WindowClick(w.id))
-                    .on(Gesture::Middle, Action::WindowClose(w.id)),
-                BarItem::Group { index, name, apps } => more_group(index, name, &apps),
+            .map(|item| {
+                let id = pilune_core::settings::code(&item.slot_key());
+                let line = match item {
+                    BarItem::App(app) => more_app(app),
+                    BarItem::Window(app, w) => row([ellipsis(&app.name, 14., 600), ellipsis(&w.title, 13., 500).grow()])
+                        .gap(8.).h(Len::Px(40.)).button(&w.title, Action::WindowClick(w.id))
+                        .on(Gesture::Middle, Action::WindowClose(w.id)),
+                    BarItem::Group { index, name, apps } => more_group(index, name, &apps),
+                };
+                line.sort_in(super::bar::APP_SORT_GROUP, id, Some(Action::AppSort)).sort_source()
             })
             .collect();
         return list_card(cx, t!("Ứng dụng khác", "More apps"), rows);

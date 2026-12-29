@@ -364,6 +364,15 @@ fn draw_kind<A>(
     skip_keyed: bool,
 ) {
     let ir = inset_rect(l.rect, n.pad);
+    // A glyph-local outline keeps the wallpaper visible between icons.
+    let outline = |draw: &dyn Fn(RectF, Color)| {
+        if n.outline && color.a > 0.0 {
+            let dark = pilune_core::color::BLACK.alpha(0.78);
+            for (dx, dy) in [(-1., 0.), (1., 0.), (0., -1.), (0., 1.)] {
+                draw(RectF { x: ir.x + dx, y: ir.y + dy, ..ir }, dark);
+            }
+        }
+    };
     match &n.kind {
         Kind::Row(kids) | Kind::Col(kids) | Kind::Stack(kids) => {
             for (c, cl) in kids.iter().zip(l.kids.iter()) {
@@ -371,6 +380,7 @@ fn draw_kind<A>(
             }
         }
         Kind::Text(s, style) => {
+            outline(&|r, c| draw_text_in(rt, s, *style, r, n.justify, n.align, c));
             let draw = |c| draw_text_in(rt, s, *style, ir, n.justify, n.align, c);
             // Ảnh tĩnh mô phỏng mặt nạ tại vị trí hiện hành. Khi chạy thật chỉ vẽ chữ một lần.
             if !skip_keyed && let Some(sweep) = &n.sweep {
@@ -406,9 +416,26 @@ fn draw_kind<A>(
                 Align::End => ir.y + (ir.h - *size),
                 _ => ir.y,
             };
+            if name.starts_with("f-") || name.starts_with("m-") {
+                outline(&|r, c| draw_icon(ink, rt, name, ix + r.x - ir.x, iy + r.y - ir.y, *size, scale, c));
+            }
             draw_icon(ink, rt, name, ix, iy, *size, scale, color);
         }
         Kind::Pic(pic) => {
+            if n.outline {
+                // Keep the icon's transparent corners. Only build a mask on repaint.
+                let b = &pic.0;
+                let mut pixels = vec![0; b.px.len()];
+                for (dst, src) in pixels.as_chunks_mut::<4>().0.iter_mut().zip(b.px.as_chunks::<4>().0) {
+                    dst[3] = src[3];
+                }
+                if let Some(mask) = upload_pbgra(rt, b.w, b.h, &pixels) {
+                    // SAFETY: The mask was uploaded to this render target.
+                    outline(&|r, _| unsafe {
+                        rt.DrawBitmap(&mask, Some(&d2d_rect(r)), 0.48, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, None);
+                    });
+                }
+            }
             let centered = matches!((n.w, n.h), (crate::node::Len::Fill(_), crate::node::Len::Fill(_)));
             draw_cover_at(rt, pic, ir, scale, centered);
         }
@@ -663,6 +690,25 @@ pub(crate) fn draw_pic_cover(rt: &ID2D1RenderTarget, pic: &Pic, r: RectF, scale:
     draw_cover_at(rt, pic, r, scale, false);
 }
 
+/// The `w` x `h` pixel area nearest to `r`, so a bitmap of that size is copied instead of resampled again.
+fn on_pixels(rt: &ID2D1RenderTarget, r: RectF, w: u32, h: u32) -> D2D_RECT_F {
+    let (mut m, mut dpi_x, mut dpi_y) = (Matrix3x2::identity(), 96.0, 96.0);
+    // SAFETY: Both calls only read the state of a valid render target.
+    unsafe {
+        rt.GetTransform(&mut m);
+        rt.GetDpi(&mut dpi_x, &mut dpi_y);
+    }
+    let (kx, ky) = (dpi_x / 96.0, dpi_y / 96.0);
+    if m.m12 != 0.0 || m.m21 != 0.0 || m.m11 <= 0.0 || m.m22 <= 0.0 {
+        return d2d_rect(r);
+    }
+    let left = ((r.x * m.m11 + m.m31) * kx).round();
+    let top = ((r.y * m.m22 + m.m32) * ky).round();
+    let x = |px: f32| (px / kx - m.m31) / m.m11;
+    let y = |px: f32| (px / ky - m.m32) / m.m22;
+    D2D_RECT_F { left: x(left), top: y(top), right: x(left + w as f32), bottom: y(top + h as f32) }
+}
+
 pub(crate) fn draw_cover_at(rt: &ID2D1RenderTarget, pic: &Pic, r: RectF, scale: f32, centered: bool) {
     let b = &pic.0;
     if b.w == 0 || b.h == 0 || r.w <= 0.0 || r.h <= 0.0 {
@@ -679,11 +725,12 @@ pub(crate) fn draw_cover_at(rt: &ID2D1RenderTarget, pic: &Pic, r: RectF, scale: 
 
     let dst_px_w = (r.w * scale).round().max(1.0) as u32;
     let dst_px_h = (r.h * scale).round().max(1.0) as u32;
-    let dst_rect = d2d_rect(r);
+    let mut dst_rect = d2d_rect(r);
 
     // Khi thu nhỏ nhiều hơn 1,5 lần, dùng lọc trung bình diện tích để ảnh bìa mịn giống Chrome.
     if vis_w > dst_px_w as f32 * 1.5 || vis_h > dst_px_h as f32 * 1.5 {
         let small = downscale_area_region(b, sx, sy, vis_w, vis_h, dst_px_w, dst_px_h);
+        dst_rect = on_pixels(rt, r, small.w, small.h);
         if let Some(bmp) = upload_pbgra(rt, small.w, small.h, &small.px) {
             // SAFETY: `bmp` hợp lệ trên `rt`.
             unsafe {
@@ -1335,6 +1382,38 @@ mod tests {
     use pilune_core::app::Pill;
     use pilune_core::color::{BLACK, OK, WARN, WHITE};
     use pilune_core::sample;
+
+    #[test]
+    fn a_shrunk_picture_is_copied_to_whole_pixels() {
+        let ink = Ink::new().unwrap();
+        let px = (0..48 * 48).flat_map(|i| if (i % 48 / 3 + i / 48 / 3) % 2 == 0 { [255; 4] } else { [0, 0, 0, 255] }).collect();
+        let pic = Pic(std::sync::Arc::new(Bitmap { w: 48, h: 48, px }));
+        let node: Node<()> = row([crate::node::pic(&pic, 22.0, 22.0)]).pad(3.0, 3.0, 3.0, 3.0);
+        for scale in [1.0_f32, 1.25] {
+            let out = paint(&ink, &node, &layout(&ink, &node, 28.0, 28.0), scale);
+            let side = (22.0 * scale).round() as u32;
+            let small = downscale_area_region(&pic.0, 0.0, 0.0, 48.0, 48.0, side, side);
+            let at = (3.0 * scale).round() as u32;
+            for y in 0..side {
+                let row = |b: &Bitmap, x: u32, y: u32| ((y * b.w + x) * 4) as usize;
+                let (from, to) = (row(&out, at, at + y), row(&small, 0, y));
+                let len = side as usize * 4;
+                assert!(out.px[from..from + len].iter().zip(&small.px[to..to + len]).all(|(a, b)| a.abs_diff(*b) <= 1), "{scale} row {y}");
+            }
+        }
+    }
+
+    #[test]
+    fn an_invisible_digit_has_no_outline() {
+        let ink = Ink::new().unwrap();
+        let ghost = |alpha| {
+            let mut node: Node<()> = text("0", 14.0, 600).color(WHITE.alpha(alpha));
+            node.outline = true;
+            paint(&ink, &node, &layout(&ink, &node, 40.0, 40.0), 1.0).px.iter().any(|&v| v != 0)
+        };
+        assert!(ghost(1.0));
+        assert!(!ghost(0.0));
+    }
 
     fn pill_music_node(ink: &Ink) -> Node<()> {
         let app = sample::app(&|name| sample_pic(ink, name));

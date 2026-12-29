@@ -19,12 +19,12 @@ use std::time::{Duration, Instant};
 
 use pilune_core::msg::{Emit, Event};
 use windows::Win32::Foundation::{
-    CloseHandle, ERROR_CLASS_ALREADY_EXISTS, FILETIME, GetLastError, HANDLE, HWND, LPARAM, LRESULT, RECT,
+    CloseHandle, ERROR_CLASS_ALREADY_EXISTS, GetLastError, HANDLE, HWND, LPARAM, LRESULT, RECT,
     WAIT_ABANDONED, WAIT_EVENT, WAIT_FAILED, WAIT_OBJECT_0, WAIT_TIMEOUT, WPARAM,
 };
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{
-    EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO,
+    EnumDisplayMonitors, GetMonitorInfoW, MonitorFromWindow, MONITOR_DEFAULTTONEAREST, HDC, HMONITOR, MONITORINFO,
 };
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::Console::{
@@ -32,9 +32,8 @@ use windows::Win32::System::Console::{
     SetConsoleCtrlHandler,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
-use windows::Win32::System::SystemInformation::GetSystemTimeAsFileTime;
 use windows::Win32::System::Threading::{
-    CreateEventW, CreateMutexW, EVENT_MODIFY_STATE, GetCurrentThreadId, GetProcessTimes, INFINITE, OpenEventW, OpenProcess,
+    CreateEventW, CreateMutexW, EVENT_MODIFY_STATE, GetCurrentThreadId, INFINITE, OpenEventW, OpenProcess,
     PROCESS_NAME_FORMAT, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
     QueryFullProcessImageNameW, ReleaseMutex, ResetEvent, SYNCHRONIZATION_SYNCHRONIZE, SetEvent,
     WaitForMultipleObjects, WaitForSingleObject,
@@ -46,13 +45,13 @@ use windows::Win32::UI::Shell::{
     SHAppBarMessage, SHGetKnownFolderPath,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, EVENT_OBJECT_SHOW,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, EVENT_OBJECT_SHOW, EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND,
     EnumWindows, GetClassNameW, GetShellWindow, GetWindowRect, GetWindowThreadProcessId, HWND_BROADCAST,
     IsWindowVisible, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, PostMessageW, PostThreadMessageW, QS_ALLINPUT,
     RegisterClassW, RegisterWindowMessageW, SPI_SETWORKAREA, SW_HIDE, SW_SHOWNA, SWP_NOACTIVATE,
     SWP_HIDEWINDOW, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SendNotifyMessageW, SetWindowPos,
     ShowWindow, SystemParametersInfoW, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP, WM_CLOSE,
-    WM_DISPLAYCHANGE, WM_POWERBROADCAST, PBT_APMRESUMEAUTOMATIC, WM_QUIT, WM_SETTINGCHANGE, WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
+    WM_DISPLAYCHANGE, WM_DPICHANGED, WM_POWERBROADCAST, PBT_APMRESUMEAUTOMATIC, WM_QUIT, WM_SETTINGCHANGE, WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
 };
 use windows::core::{BOOL, PCWSTR, PWSTR, w};
 
@@ -588,10 +587,10 @@ fn foreign_bar(h: HWND, bars: &[HWND], own: &[HWND], is_taskbar: impl Fn(HWND) -
     (!h.0.is_null() && !bars.contains(&h) && !own.contains(&h) && !is_taskbar(h)).then_some(h)
 }
 
-fn foreign_autohide_top(monitor: RECT, bars: &[HWND], own: &[HWND]) -> Option<HWND> {
+fn foreign_autohide(monitor: RECT, below: bool, bars: &[HWND], own: &[HWND]) -> Option<HWND> {
     let mut d = APPBARDATA {
         rc: monitor,
-        uEdge: ABE_TOP,
+        uEdge: if below { ABE_BOTTOM } else { ABE_TOP },
         ..Default::default()
     };
     let h = shell(ABM_GETAUTOHIDEBAREX, &mut d);
@@ -766,13 +765,18 @@ fn detect_conflict(ms: &[MONITORINFO], bars: &[HWND], targets: &[(RECT, i32)]) -
         // SAFETY: Chỉ đọc khung của taskbar đã xác minh, bỏ qua cửa sổ vừa đóng.
         unsafe { GetWindowRect(h, &mut r) }.ok().map(|_| r)
     }).collect();
-    for m in ms {
-        if !targets.iter().any(|&(r, height)| r == m.rcMonitor && height > 0) {
-            continue;
-        }
-        let auto_hwnd = foreign_autohide_top(m.rcMonitor, bars, &[]);
-        if occupied(m.rcMonitor, m.rcWork, auto_hwnd.is_some(), &trays) {
-            let app = find_occupying_app(m.rcMonitor, m.rcWork, false, auto_hwnd, &[]);
+    for &(monitor, height) in targets {
+        let Some(m) = ms.iter().find(|m| m.rcMonitor == monitor) else { continue };
+        let below = height < 0;
+        let auto_hwnd = foreign_autohide(monitor, below, bars, &[]);
+        let busy = if below {
+            let flipped: Vec<_> = trays.iter().map(|&r| flip(r, monitor)).collect();
+            occupied(monitor, flip(m.rcWork, monitor), auto_hwnd.is_some(), &flipped)
+        } else {
+            occupied(monitor, m.rcWork, auto_hwnd.is_some(), &trays)
+        };
+        if busy {
+            let app = find_occupying_app(monitor, m.rcWork, below, auto_hwnd, &[]);
             return Some(busy_reason(app.as_deref()));
         }
     }
@@ -894,10 +898,12 @@ unsafe extern "system" fn bar_wndproc(h: HWND, msg: u32, w: WPARAM, l: LPARAM) -
     let created = CREATED_MSG.get();
     if created != 0 && msg == created {
         REBUILD_PENDING.set(true);
-    } else if msg == WM_DISPLAYCHANGE || (msg == WM_POWERBROADCAST && w.0 == PBT_APMRESUMEAUTOMATIC as usize) {
-        RECHECK.set(Some(Instant::now() + Duration::from_millis(1500)));
     } else if msg == WM_SETTINGCHANGE && w.0 == SPI_SETWORKAREA.0 as usize {
         POS_PENDING.set(true);
+    } else if matches!(msg, WM_DISPLAYCHANGE | WM_DPICHANGED | WM_SETTINGCHANGE)
+        || (msg == WM_POWERBROADCAST && w.0 == PBT_APMRESUMEAUTOMATIC as usize)
+    {
+        RECHECK.set(Some(Instant::now() + LEFTOVER_WAIT));
     }
     // SAFETY: Chuyển tiếp nguyên tham số cho DefWindowProcW.
     unsafe { DefWindowProcW(h, msg, w, l) }
@@ -915,6 +921,17 @@ fn hide_verified(h: HWND) {
     }
 }
 
+fn covered(handle: isize, screens: &[Screen]) -> bool {
+    handle != 0 && screens.iter().any(|s| s.handle == handle)
+}
+
+fn on_covered_display(h: HWND, screens: &[Screen]) -> bool {
+    // SAFETY: Explorer can slide an auto-hidden tray just outside its monitor.
+    let monitor = unsafe { MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST) };
+    covered(monitor.0 as isize, screens)
+}
+
+/// Displays without a Pilune bar lose the Windows taskbar too: turning the bar off there means an empty edge.
 fn hide_all_taskbars() {
     if let Ok(bars) = taskbars() {
         for h in bars {
@@ -980,7 +997,7 @@ fn pump_messages() -> bool {
 }
 
 struct ExplorerHook {
-    hook: HWINEVENTHOOK,
+    hooks: [HWINEVENTHOOK; 3],
     pid: u32,
     process: Option<OwnedHandle>,
 }
@@ -988,8 +1005,11 @@ struct ExplorerHook {
 impl Drop for ExplorerHook {
     fn drop(&mut self) {
         // SAFETY: Luồng đã đăng ký hook tự gỡ nó trước khi trả lại taskbar.
-        unsafe {
-            let _ = UnhookWinEvent(self.hook);
+        for &hook in &self.hooks {
+            if !hook.0.is_null() {
+                // SAFETY: This thread owns every installed hook.
+                unsafe { let _ = UnhookWinEvent(hook); }
+            }
         }
     }
 }
@@ -1003,10 +1023,10 @@ fn watch_explorer() -> Result<ExplorerHook, String> {
 
 fn install_hook(pid: u32) -> Result<ExplorerHook, String> {
     // SAFETY: Callback tĩnh chạy trên luồng đăng ký, chỉ ẩn cửa sổ taskbar đã xác minh.
-    let hook = unsafe {
+    let listen = |event| unsafe {
         SetWinEventHook(
-            EVENT_OBJECT_SHOW,
-            EVENT_OBJECT_SHOW,
+            event,
+            event,
             None,
             Some(on_window_shown),
             pid,
@@ -1014,18 +1034,21 @@ fn install_hook(pid: u32) -> Result<ExplorerHook, String> {
             WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
         )
     };
+    let hook = listen(EVENT_OBJECT_SHOW);
     if hook.0.is_null() {
         return Err(t!("SetWinEventHook thất bại", "SetWinEventHook failed").into());
     }
-    let process = if pid != 0 {
+    let mut watcher = ExplorerHook { hooks: [hook, Default::default(), Default::default()], pid, process: None };
+    if pid != 0 {
+        // Win+T/B and fullscreen exit can focus or uncloak an already-created tray.
+        watcher.hooks[1] = listen(EVENT_SYSTEM_FOREGROUND);
+        watcher.hooks[2] = listen(EVENT_OBJECT_UNCLOAKED);
         // SAFETY: Chỉ xin quyền chờ tiến trình Explorer kết thúc; OwnedHandle tự đóng khi gỡ hook.
         let raw = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, pid) }
             .map_err(|e| format!("OpenProcess: {e}"))?;
-        Some(OwnedHandle(raw))
-    } else {
-        None
-    };
-    Ok(ExplorerHook { hook, pid, process })
+        watcher.process = Some(OwnedHandle(raw));
+    }
+    Ok(watcher)
 }
 
 enum BarErr {
@@ -1398,16 +1421,16 @@ fn ensure_bar_class() -> Result<(), String> {
 
 /// Mỗi màn hình với mỗi chiều cao trong `heights` là một dải cần chừa.
 fn targets_from_screens(screens: &[Screen], heights: &[f32]) -> Result<Vec<(RECT, i32)>, String> {
-    let all: Vec<(RECT, f32)> = if screens.is_empty() {
-        monitors()?.into_iter().map(|m| (m.rcMonitor, 1.0)).collect()
-    } else {
-        screens.iter().map(|s| (screens::rect_to_win(s.info.rect), s.info.scale)).collect()
-    };
-    Ok(all.into_iter().flat_map(|(r, scale)| heights.iter().map(move |h| (r, physical_height(*h, scale)))).collect())
+    if screens.is_empty() {
+        return Err(t!("Chưa có màn hình cho Pilune", "No display is ready for Pilune").into());
+    }
+    Ok(screens.iter().flat_map(|s| heights.iter().map(move |h| {
+        (screens::rect_to_win(s.info.rect), physical_height(*h, s.info.scale))
+    })).collect())
 }
 
 fn emit_busy(emit: &Emit, reported: &mut Option<String>, reason: String) {
-    if reported.as_deref() != Some(reason.as_str()) {
+    if reported.is_none() {
         *reported = Some(reason.clone());
         emit(Event::TaskbarBusy(reason));
     }
@@ -1422,8 +1445,7 @@ fn reason_for_monitor(monitor: RECT, height: i32, own: &[HWND]) -> String {
         RECT { top: monitor.top + 48, bottom: monitor.bottom - 48, ..monitor },
         |m| m.rcWork,
     );
-    // Ở mép dưới thì thanh tự ẩn luôn là taskbar của Windows.
-    let auto_hwnd = if below { None } else { foreign_autohide_top(monitor, &tb, own) };
+    let auto_hwnd = foreign_autohide(monitor, below, &tb, own);
     let app = find_occupying_app(monitor, work, below, auto_hwnd, own);
     busy_reason(app.as_deref())
 }
@@ -1472,9 +1494,6 @@ fn reregister_missing_bars(
         hide_all_taskbars();
         let _ = pump_messages();
     }
-    if all_ok {
-        *busy_reported = None;
-    }
     all_ok
 }
 
@@ -1504,11 +1523,17 @@ fn apply_screen_update(
                 continue;
             }
             Some(mut b) => {
-                let done = b.resize(h_px);
-                bars.push(b);
-                done
+                b.resize(h_px).map(|()| bars.push(b))
             }
-            None => Bar::new(keeper, rect, h_px).map(|b| bars.push(b)),
+            None => {
+                if let (Ok(ms), Ok(tb)) = (monitors(), taskbars())
+                    && let Some(reason) = detect_conflict(&ms, &tb, &[(rect, h_px)])
+                {
+                    result = Err(Some(reason));
+                    continue;
+                }
+                Bar::new(keeper, rect, h_px).map(|b| bars.push(b))
+            }
         };
         match done {
             Ok(()) => {}
@@ -1537,6 +1562,10 @@ fn retry_warning(tries: u8, result: Result<(), Option<String>>) -> Option<String
 }
 
 impl Wanted {
+    fn missing(&self, held: usize) -> bool {
+        held < self.screens.len() * self.heights.len()
+    }
+
     fn apply(&mut self, keeper: &Rc<RefCell<Keeper>>, bars: &mut Vec<Bar>, emit: &Emit, busy_reported: &mut Option<String>) {
         let result = apply_screen_update(keeper, bars, &self.screens, &self.heights);
         // Explorer có thể nhận lời rồi vẫn chưa đổi vùng làm việc, nên xem lại vùng đó chứ không chỉ tin kết quả trả về.
@@ -1546,8 +1575,8 @@ impl Wanted {
             *busy_reported = None;
             return;
         }
-        self.tries = self.tries.saturating_sub(1);
-        // Chỉ báo có app khác chiếm chỗ khi đã thử đủ, để không báo nhầm lúc Explorer đang bận.
+        // A confirmed conflict waits for a shell notification. Only transient placement errors retry.
+        self.tries = if matches!(result, Err(Some(_))) { 0 } else { self.tries.saturating_sub(1) };
         if let Some(reason) = retry_warning(self.tries, result) {
             emit_busy(emit, busy_reported, reason);
         }
@@ -1654,9 +1683,7 @@ fn run_hidden_thread(
     };
 
     // Nếu còn file trạng thái từ lần sập trước thì khôi phục xong rồi mới ghi trạng thái mới.
-    if path.try_exists().unwrap_or(false)
-        && let Err(e) = restore_with_stats(&path, false)
-    {
+    if let Err(e) = restore_with_stats(&path, false) {
         let _ = ready_tx.send(Err(e));
         return;
     }
@@ -1679,16 +1706,8 @@ fn run_hidden_thread(
         let _ = ready_tx.send(Err(t!("Không tìm thấy taskbar của Windows", "Windows taskbar not found").into()));
         return;
     }
-    let targets = match targets_from_screens(&initial_screens, &heights) {
-        Ok(t) => t,
-        Err(e) => {
-            let _ = ready_tx.send(Err(e));
-            return;
-        }
-    };
-
-    if let Some(reason) = detect_conflict(&ms, &tb, &targets) {
-        let _ = ready_tx.send(Err(reason));
+    if !initial_screens.iter().any(|s| s.handle != 0 && ms.iter().any(|m| m.rcMonitor == screens::rect_to_win(s.info.rect))) {
+        let _ = ready_tx.send(Err(t!("Chưa có màn hình cho Pilune", "No display is ready for Pilune").into()));
         return;
     }
 
@@ -1705,33 +1724,14 @@ fn run_hidden_thread(
 
     // Thứ tự chống nháy lúc mở: gắn hook -> ẩn taskbar trước -> bật tự ẩn -> ẩn và bơm tin -> đăng ký AppBar từng màn.
     let keeper = Rc::new(RefCell::new(Keeper::default()));
-    let setup = (|| -> Result<(ExplorerHook, Vec<Bar>, HWND), String> {
+    let setup = (|| -> Result<(ExplorerHook, HWND), String> {
         ensure_bar_class()?;
-        // Nghe Explorer mở lại và vùng làm việc bị đổi.
-        let ear = hidden_window(RECT::default()).map_err(|_| t!("Không tạo được cửa sổ nghe Explorer", "Cannot create Explorer listener").to_string())?;
         let hook = watch_explorer()?;
-        hide_all_taskbars();
-        set_auto(true)?;
-        hide_all_taskbars();
-        let _ = pump_messages();
-
-        let mut bars = Vec::with_capacity(targets.len());
-        for (rect, h_px) in targets {
-            match Bar::new(&keeper, rect, h_px) {
-                Ok(bar) => bars.push(bar),
-                Err(BarErr::Occupied) => {
-                    let own = own_hwnds(&bars);
-                    return Err(reason_for_monitor(rect, h_px, &own));
-                }
-                Err(BarErr::Failed(e)) => return Err(e),
-            }
-            hide_all_taskbars();
-            let _ = pump_messages();
-        }
-        Ok((hook, bars, ear))
+        let ear = hidden_window(RECT::default()).map_err(|_| t!("Không tạo được cửa sổ nghe Explorer", "Cannot create Explorer listener").to_string())?;
+        Ok((hook, ear))
     })();
 
-    let (mut hook, mut bars, ear) = match setup {
+    let (mut hook, ear) = match setup {
         Ok(pair) => pair,
         Err(e) => {
             let _ = restore_with_stats(&path, false);
@@ -1739,6 +1739,13 @@ fn run_hidden_thread(
             return;
         }
     };
+    let mut wanted = Wanted { screens: initial_screens, heights, tries: RETRIES };
+    let mut bars = Vec::new();
+    let mut busy_reported = None;
+    hide_all_taskbars();
+    let _ = set_auto(true);
+    hide_all_taskbars();
+    let _ = pump_messages();
 
     let expected_taskbars = tb.len().max(1);
     let mut last_rebuilt_pid = Some(hook.pid);
@@ -1746,22 +1753,26 @@ fn run_hidden_thread(
     let mut hide_at = None;
     let mut recent = Vec::new();
     let mut early_attempted = false;
-    let mut busy_reported: Option<String> = None;
     let mut leftover = Leftover::default();
     RECHECK.set(Some(Instant::now() + LEFTOVER_WAIT));
 
-    if ready_tx.send(Ok(())).is_err() {
+    let visible_tray = taskbars().is_ok_and(|bars| bars.into_iter().any(|h| on_covered_display(h, &wanted.screens) && visible(h)));
+    if visible_tray || ready_tx.send(Ok(())).is_err() {
         drop(hook);
         drop(bars);
         let _ = restore_with_stats(&path, false);
+        if visible_tray {
+            let _ = ready_tx.send(Err(t!("Chưa ẩn được taskbar Windows", "Windows taskbar is still visible").into()));
+        }
         drop(worker_guard);
         return;
     }
 
+    // Let the UI show its bar before talking to a potentially slow AppBar keeper.
+    wanted.apply(&keeper, &mut bars, &emit, &mut busy_reported);
     let local_stop = HANDLE(local_stop_addr as *mut c_void);
     let update_event = HANDLE(update_addr as *mut c_void);
     let has_guard = guard_handles.is_some();
-    let mut wanted: Option<Wanted> = None;
     let mut wait_handles = Vec::with_capacity(5);
 
     let exit_mode = loop {
@@ -1777,7 +1788,7 @@ fn run_hidden_thread(
             wait_handles.push(proc_h.raw());
         }
 
-        let retrying = wanted.as_ref().is_some_and(|w| w.tries > 0);
+        let retrying = wanted.tries > 0;
         let mut limit = if retrying { RETRY_MS } else { INFINITE };
         // Lúc đăng ký AppBar cũng bơm tin, có thể đã nhận lần hiện cuối trước khi vào vòng chờ.
         if TRAY_SHOWN.with_borrow(|list| !list.is_empty()) { limit = 0; }
@@ -1792,8 +1803,8 @@ fn run_hidden_thread(
         }
         match classify_wake(wait, has_guard, watching_explorer) {
             _ if wait == WAIT_TIMEOUT => {
-                if retrying && limit == RETRY_MS && let Some(w) = &mut wanted {
-                    w.apply(&keeper, &mut bars, &emit, &mut busy_reported);
+                if retrying && limit == RETRY_MS {
+                    wanted.apply(&keeper, &mut bars, &emit, &mut busy_reported);
                 }
             }
             Wake::LocalStop | Wake::Other => break ExitMode::LocalDrop,
@@ -1804,13 +1815,13 @@ fn run_hidden_thread(
                 if let Some((screens, heights)) = next {
                     leftover = Leftover::default();
                     RECHECK.set(Some(Instant::now() + LEFTOVER_WAIT));
-                    let mut w = Wanted { screens, heights, tries: RETRIES };
-                    w.apply(&keeper, &mut bars, &emit, &mut busy_reported);
-                    wanted = Some(w);
+                    wanted = Wanted { screens, heights, tries: RETRIES };
+                    wanted.apply(&keeper, &mut bars, &emit, &mut busy_reported);
                 }
             }
             Wake::ExplorerExit => {
                 // Explorer vừa tắt: tạm nghe mọi PID để ẩn taskbar mới ngay trước khi TaskbarCreated tới.
+                hook.process = None; // Never wait again on a signalled process handle.
                 if let Ok(global_hook) = install_hook(0) {
                     hook = global_hook;
                 }
@@ -1882,19 +1893,21 @@ fn run_hidden_thread(
                     }
                 }
             }
+            POS_PENDING.set(true);
             awaiting_explorer = false;
             early_attempted = true;
         }
 
         // Xét cả khi hàng đợi luôn có tin. Dùng lại đường kiểm vùng làm việc của SPI_SETWORKAREA.
         if RECHECK.with(|due| take_recheck(due, Instant::now())) {
+            let _ = set_auto(true);
             hide_all_taskbars();
             POS_PENDING.set(true);
         }
 
         // Đang đổi chỗ dở: Explorer áp dụng từng mép một, mép sau có thể trễ hơn nửa giây. Kết luận lúc này thì tưởng nhầm
         // phần chưa đổi là của app khác, nên để nhịp thử lại lo, xong xuôi mới xem.
-        let moving = wanted.as_ref().is_some_and(|w| w.tries > 0);
+        let moving = wanted.tries > 0;
         if !moving
             && hide_at.is_none()
             && RECHECK.get().is_none()
@@ -1902,6 +1915,11 @@ fn run_hidden_thread(
             && hook.process.is_some()
             && let (Ok(cur_ms), Ok(cur_tb)) = (monitors(), taskbars())
         {
+            hide_all_taskbars();
+            if wanted.missing(bars.len()) {
+                wanted.apply(&keeper, &mut bars, &emit, &mut busy_reported);
+                continue;
+            }
             let own = own_hwnds(&bars);
             let mut any_conflict = false;
             for bar in &mut bars {
@@ -1909,8 +1927,7 @@ fn run_hidden_thread(
                     continue;
                 };
                 let below = bar.height < 0;
-                // Ở mép dưới thì thanh tự ẩn luôn là taskbar của Windows.
-                let auto_hwnd = if below { None } else { foreign_autohide_top(m.rcMonitor, &cur_tb, &own) };
+                let auto_hwnd = foreign_autohide(m.rcMonitor, below, &cur_tb, &own);
                 if auto_hwnd.is_some() || bar.pushed(m.rcWork) {
                     any_conflict = true;
                     let app = find_occupying_app(m.rcMonitor, m.rcWork, below, auto_hwnd, &own);
@@ -1987,17 +2004,6 @@ pub struct Hidden {
 impl Hidden {
     /// `heights` là chiều cao các dải giữ chỗ trên mỗi màn hình, mỗi mép nhiều nhất một dải. Số âm là giữ ở mép dưới.
     pub fn start(screens: &[Screen], heights: &[f32], emit: Emit) -> Result<Self, String> {
-        // Lúc vừa đăng nhập, Explorer có taskbar rồi nhưng có thể chưa nhận thanh giữ chỗ.
-        for _ in 0..10 {
-            match Self::try_start(screens, heights, emit.clone()) {
-                Err(_) if explorer_is_new() => thread::sleep(Duration::from_millis(500)),
-                done => return done,
-            }
-        }
-        Self::try_start(screens, heights, emit)
-    }
-
-    fn try_start(screens: &[Screen], heights: &[f32], emit: Emit) -> Result<Self, String> {
         screens::ensure_dpi_aware();
         let stop = SyncEvent::new(true)?;
         let update_event = SyncEvent::new(false)?;
@@ -2042,6 +2048,10 @@ impl Hidden {
         }
     }
 
+    pub fn stopped(&self) -> bool {
+        self.thread.as_ref().is_none_or(JoinHandle::is_finished)
+    }
+
     pub fn update(&mut self, screens: &[Screen], heights: &[f32]) {
         if let Ok(mut slot) = self.pending.lock() {
             *slot = Some((screens.to_vec(), heights.to_vec()));
@@ -2076,25 +2086,9 @@ fn explorer_ready() -> bool {
     !unsafe { GetShellWindow() }.is_invalid() && taskbars().is_ok_and(|bars| primary(&bars))
 }
 
-/// Explorer vừa mở chưa đầy một phút, có thể chưa kịp nhận thanh.
-fn explorer_is_new() -> bool {
-    let Some(pid) = taskbars().ok().and_then(|bars| primary_explorer_pid(&bars)) else { return false };
-    let mut t = [FILETIME::default(); 4];
-    // SAFETY: Chỉ xin quyền đọc, bốn mốc giờ nằm trên stack và handle tự đóng.
-    let (now, read) = unsafe {
-        let Ok(process) = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) else { return false };
-        let process = OwnedHandle(process);
-        let [made, exit, kernel, user] = &mut t;
-        let read = GetProcessTimes(process.raw(), made, exit, kernel, user);
-        (GetSystemTimeAsFileTime(), read)
-    };
-    let ticks = |f: FILETIME| u64::from(f.dwHighDateTime) << 32 | u64::from(f.dwLowDateTime);
-    read.is_ok() && ticks(now).saturating_sub(ticks(t[0])) < 60 * 10_000_000
-}
-
 fn guard_inner(bar_args: &[&str]) -> Result<u8, String> {
     screens::ensure_dpi_aware();
-    let Some(_session_lock) = acquire_mutex(LOCK_NAME, 0)? else {
+    let Some(_session_lock) = acquire_mutex(LOCK_NAME, 3000)? else {
         // Đã có bản canh chừng khác đang chạy thì thoát êm.
         return Ok(0);
     };
@@ -2102,11 +2096,11 @@ fn guard_inner(bar_args: &[&str]) -> Result<u8, String> {
     if crate::update::install_waiting() {
         return Ok(0);
     }
-    // Chờ tiến trình con mồ côi (nếu có) hoàn tất trả taskbar trước khi kiểm tra trạng thái.
-    let _ = acquire_mutex(WORKER_NAME, 3000)?;
-
     let path = state_path()?;
-    restore_with_stats(&path, false)?;
+    // Never race an outgoing worker. A failed recovery leaves the file for the child's retry.
+    if let Some(_worker) = acquire_mutex(WORKER_NAME, 3000)? {
+        let _ = restore_with_stats(&path, false);
+    }
 
     // SAFETY: Tạo sự kiện dừng thủ công dùng chung trong phiên và bảo đảm trạng thái ban đầu chưa bật.
     let stop = OwnedHandle(unsafe {
@@ -2146,19 +2140,21 @@ fn guard_inner(bar_args: &[&str]) -> Result<u8, String> {
             return Err(t!("WaitForMultipleObjects thất bại", "WaitForMultipleObjects failed").into());
         }
 
-        restore_with_stats(&path, false)?;
+        let restored = restore_with_stats(&path, false);
         if stopped {
+            restored?;
             crate::banners::restore();
             return Ok(0);
         }
         match status.code().unwrap_or(-1) {
-            0 => return Ok(0),
-            code if code == i32::from(BUSY_CODE) => return Ok(BUSY_CODE),
+            0 => return restored.map(|()| 0),
+            code if code == i32::from(BUSY_CODE) => return restored.map(|()| BUSY_CODE),
             _ => {
-                let _ = writeln!(io::stdout(), "restored=1");
+                let _ = writeln!(io::stdout(), "restored={}", u8::from(restored.is_ok()));
                 let _ = io::stdout().flush();
                 if !restarts.allow(Instant::now()) {
                     crate::banners::restore();
+                    restored?;
                     return Ok(LIMIT_CODE);
                 }
             }
@@ -2210,6 +2206,47 @@ pub fn restore() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn display(handle: isize) -> Screen {
+        let work = pilune_core::data::Rect { x: 0, y: 0, w: 1920, h: 1080 };
+        Screen {
+            info: pilune_core::data::MonitorInfo { rect: work, scale: 1., hz: 60 },
+            work, handle, adapter: (1, 0), device: String::new(), key: String::new(),
+        }
+    }
+
+    #[test]
+    fn display_coverage_does_not_depend_on_reservations() {
+        let screens = [display(1)];
+        assert!(targets_from_screens(&[], &[32.]).is_err());
+        assert!(targets_from_screens(&screens, &[]).unwrap().is_empty());
+        assert!(covered(1, &screens));
+        assert!(!covered(2, &screens));
+        assert!(!covered(0, &screens));
+        assert!(!covered(1, &[]));
+        assert!(covered(2, &[display(1), display(2)]));
+    }
+
+    #[test]
+    fn missing_reservations_survive_exhaustion_until_the_next_shell_event() {
+        let mut wanted = Wanted { screens: vec![display(1), display(2)], heights: vec![32., -40.], tries: 0 };
+        assert!(wanted.missing(0));
+        assert!(wanted.missing(3));
+        assert!(!wanted.missing(4));
+        wanted.heights.clear();
+        assert!(!wanted.missing(0));
+    }
+
+    #[test]
+    fn warn_once_for_competing_edges() {
+        let (tx, rx) = mpsc::channel();
+        let emit: Emit = Arc::new(move |e| { tx.send(e).unwrap(); });
+        let mut reported = None;
+        for app in ["Dock", "Other", "Dock"] {
+            emit_busy(&emit, &mut reported, busy_reason(Some(app)));
+        }
+        assert_eq!(rx.try_iter().count(), 1);
+    }
 
     /// Bỏ thanh mà tiến trình giữ chỗ không hiểu thì phần màn hình đó trống mãi.
     #[test]
@@ -2482,6 +2519,54 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "changes live Explorer taskbars; requires Pilune stopped and two Windows taskbars"]
+    fn live_hide_every_display_even_with_one_bar_and_restore() {
+        let screens = screens::screens().unwrap();
+        assert_eq!(screens.len(), 2);
+        assert_eq!(taskbars().unwrap().len(), 2);
+        let before = auto();
+        let mut hidden = Hidden::start(&screens[..1], &[], Arc::new(|_| {})).unwrap();
+        for selected in [&screens[..1], &screens[1..]] {
+            hidden.update(selected, &[]);
+            assert!(wait_explorer(|| {
+                let bars = taskbars().unwrap();
+                bars.len() == 2 && bars.iter().all(|&h| !visible(h))
+            }, Duration::from_secs(3)));
+        }
+        drop(hidden);
+        assert_eq!(auto(), before);
+        assert!(taskbars().unwrap().into_iter().all(visible));
+    }
+
+    #[test]
+    #[ignore = "shows real Explorer trays; run only on an isolated desktop with Pilune stopped"]
+    fn live_rehide_repeated_shows_and_check_the_two_pixel_edge() {
+        use windows::Win32::{Foundation::POINT, UI::WindowsAndMessaging::WindowFromPoint};
+        let screens = screens::screens().unwrap();
+        let _hidden = Hidden::start(&screens, &[], Arc::new(|_| {})).unwrap();
+        for _ in 0..3 {
+            for h in taskbars().unwrap() {
+                if taskbar(h) {
+                    // SAFETY: Explicit live test using a verified Explorer tray.
+                    unsafe { let _ = ShowWindow(h, SW_SHOWNA); }
+                }
+            }
+            assert!(wait_explorer(|| {
+                let bars = taskbars().unwrap();
+                primary(&bars) && bars.into_iter().all(|h| !visible(h))
+            }, Duration::from_secs(2)));
+            for s in &screens {
+                let r = screens::rect_to_win(s.info.rect);
+                for y in [r.top, r.top + 1, r.bottom - 2, r.bottom - 1] {
+                    let point = POINT { x: (r.left + r.right) / 2, y };
+                    // SAFETY: Hit testing does not move the pointer or activate a window.
+                    assert!(!taskbar(unsafe { WindowFromPoint(point) }));
+                }
+            }
+        }
+    }
+
+    #[test]
     #[ignore = "requires Windows taskbars at the top on all displays and Pilune stopped"]
     fn hide_and_restore_real_top_taskbars() {
         screens::ensure_dpi_aware();
@@ -2491,7 +2576,7 @@ mod tests {
         let targets: Vec<_> = before.iter().map(|m| (m.rcMonitor, 32)).collect();
         assert_eq!(detect_conflict(&before, &taskbars().unwrap(), &targets), None);
         // Không chạy tiến trình giữ chỗ trong bản test để đo riêng phần Explorer trả lại.
-        let hidden = Hidden::start(&[], &[], Arc::new(|_| {})).unwrap();
+        let hidden = Hidden::start(&screens::screens().unwrap(), &[], Arc::new(|_| {})).unwrap();
         assert!(wait_explorer(|| {
             let bars = taskbars().unwrap();
             bars.len() == before.len() && bars.into_iter().all(|h| !visible(h))
@@ -2501,6 +2586,15 @@ mod tests {
         assert!(!auto() && taskbars().unwrap().into_iter().all(visible));
         let after = monitors().unwrap();
         assert!(before.iter().all(|m| after.iter().any(|a| a.rcMonitor == m.rcMonitor && a.rcWork == m.rcWork)));
+    }
+
+    #[test]
+    fn bottom_conflict_ignores_only_the_explorer_strip() {
+        let tray = flip(strip(LEFT, -48), LEFT);
+        let work = |gap| flip(RECT { bottom: LEFT.bottom - gap, ..LEFT }, LEFT);
+        assert!(!occupied(LEFT, work(48), false, &[tray]));
+        assert!(occupied(LEFT, work(80), false, &[tray]));
+        assert!(occupied(LEFT, work(0), true, &[]));
     }
 
     #[test]

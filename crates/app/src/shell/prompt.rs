@@ -625,6 +625,7 @@ impl Prompt {
             radius: [18.; 4],
             fill: Fill::Color(Color::rgb(0x191a20)),
             shadow: Shadow::None,
+            background_opacity: 1.,
             opacity: 1.,
             from: None,
             into: None,

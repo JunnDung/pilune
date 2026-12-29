@@ -19,7 +19,7 @@ pub fn changed(tab: Tab, cfg: &Config) -> Vec<Field> {
     }
     match tab {
         Tab::Bar => check! { bar { left, right, hidden_clusters, position, other_screens, desktop_corner, gap, shadow, hidden_screens, apps_per_screen, notices_on,
-                fullscreen, auto_hide, reveal_delay, slide, wheel, double_click, middle_click, height, icon_size, hidden_status } machine { show } quota { show } },
+                fullscreen, auto_hide, reveal_delay, slide, wheel, double_click, middle_click, height, icon_size, icon_spacing, background_opacity, hidden_status } machine { show } quota { show } },
         Tab::Look => check! {
             appearance { language, size, font_weight, motion, motion_speed, glass, theme, material, background_top,
                 background_bottom, corners, thin_border, glass_blur, glass_tint, glass_saturation }
@@ -36,13 +36,14 @@ pub fn changed(tab: Tab, cfg: &Config) -> Vec<Field> {
             tray { hidden } apps { hidden, icons } coding_time { enabled, apps } screen_time { enabled } dev_ports { extra }
         },
         Tab::Start => check! {
-            start { terminal, hidden, pinned_only, project_folders, win_key, alt_tab, alt_tab_this_screen, alt_tab_delay, web_search, search_engines }
+            start { terminal, hidden, pinned_only, project_folders, win_key, alt_tab, alt_tab_this_screen, alt_tab_delay,
+                alt_tab_style, alt_tab_size, alt_tab_dim, alt_tab_titles, alt_tab_hints, web_search, search_engines }
             keys { block_win_in_games, win_a, win_b, win_v, win_n, win_s, win_x, ctrl_shift_esc, volume }
             terminal { enabled, shortcut, shell, height, font, font_size }
             screenshot { auto_name, tool, print_screen, shortcut, folder }
         },
         Tab::Ai => {
-            check! { github { enabled } t3code { enabled } chat { enabled, shortcut, provider, api, address, model }
+            check! { github { enabled } t3code { enabled } quota { cursor, command_code } chat { enabled, shortcut, provider, api, address, model }
             quick_commands { commands } sites { server } }
         }
         Tab::Clock => check! {

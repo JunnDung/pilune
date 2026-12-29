@@ -8,6 +8,7 @@ mod coding;
 pub mod control;
 mod library;
 mod lyrics;
+mod notice_pick;
 pub use lyrics::lyrics;
 mod math;
 pub mod panel;
@@ -24,7 +25,7 @@ pub mod taskmgr;
 mod widget;
 
 use pilune_core::app::App;
-use pilune_core::color::{Color, Theme, WHITE};
+use pilune_core::color::{BLACK, Color, Theme, WHITE};
 use pilune_core::config::Shape;
 use pilune_core::data::{MonitorId, Net, Tool, TrayIcon, Volume};
 use pilune_core::msg::Action;
@@ -102,6 +103,12 @@ impl<'a> Cx<'a> {
         self.app.config.pill_apart()
     }
 
+    /// The app's icon at `size`, drawn from the source that stays sharp on this display.
+    pub fn app_pic(&self, entry: &pilune_core::data::AppEntry, size: f32) -> Option<Node<Action>> {
+        let scale = self.app.monitors.get(self.monitor).map_or(1.0, |m| m.scale);
+        self.app.icon_at(entry, size * scale).map(|p| pic(p, size, size))
+    }
+
     pub fn screen_w(&self) -> f32 {
         self.app.monitors.get(self.monitor).map_or(1920.0, |m| m.rect.w as f32 / m.scale)
     }
@@ -177,12 +184,14 @@ pub fn icon_button(
         .button(label, action)
 }
 
-/// Tên icon màu theo công cụ AI.
+/// Tên icon theo công cụ AI. Logo chỉ có một màu thì dùng bản `m-` để tô theo nền.
 pub fn tool_icon(tool: Tool) -> &'static str {
     match tool {
         Tool::Claude => "i-claude",
         Tool::Codex => "i-codex",
         Tool::Antigravity => "i-antigravity",
+        Tool::Cursor => "m-cursor",
+        Tool::CommandCode => "m-commandcode",
         Tool::OpenCode => "i-opencode",
         Tool::Other => "f-bot",
     }
@@ -190,8 +199,9 @@ pub fn tool_icon(tool: Tool) -> &'static str {
 
 /// Logo công cụ AI không có khung nền (dùng trên thanh và pill).
 pub fn tool_logo(tool: Tool, size: f32) -> Node<Action> {
-    let n = icon(tool_icon(tool), size);
-    if tool == Tool::Other { n.color(WHITE) } else { n }
+    let name = tool_icon(tool);
+    let n = icon(name, size);
+    if name.starts_with("i-") { n } else { n.color(WHITE) }
 }
 
 /// Logo công cụ AI nằm trong ô bo góc (kiểu `.lg` 27 px hoặc `.lg.xl` 38 px dùng cho bảng và thẻ).
@@ -200,6 +210,7 @@ pub fn tool_badge(tool: Tool, large: bool) -> Node<Action> {
     let (bg, inner) = match tool {
         Tool::Claude => (Color::rgb(0xd97757), icon("m-claude", ic_sz).color(WHITE)),
         Tool::Other => (WHITE.alpha(0.12), icon("f-bot", ic_sz).color(WHITE)),
+        Tool::Cursor | Tool::CommandCode => (WHITE, icon(tool_icon(tool), ic_sz).color(BLACK)),
         _ => (WHITE, icon(tool_icon(tool), ic_sz)),
     };
     row([inner]).size(box_sz, box_sz).bg(bg).radius(rad).center()

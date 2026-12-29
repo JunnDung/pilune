@@ -147,8 +147,11 @@ pub struct Settings {
     /// Thời điểm viên thuốc xem thử chuyển động co lại về cỡ nghỉ.
     pub motion_pulse_until: Option<Ms>,
     pub wheel_preview: Option<u8>,
+    pub background_opacity: Option<u8>,
+    pub icon_spacing: Option<u8>,
     pub bar_size: Option<(bool, u8)>,
     pub bar_style: Option<(bool, u8)>,
+    pub switch_slider: Option<(bool, u8)>,
     /// Chữ đang gõ trong ô "Tìm cài đặt" ở đầu cột trái.
     pub find: String,
     /// Dòng cài đặt vừa nhảy tới từ kết quả tìm, đang sáng lên một nhịp.
@@ -316,6 +319,7 @@ pub struct Sorting {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
     Machine(crate::msg::Tab),
+    Disk,
     Quota(Tool),
 }
 
@@ -325,6 +329,7 @@ impl Part {
             Part::Machine(crate::msg::Tab::Gpu) => "gpu",
             Part::Machine(crate::msg::Tab::Ram) => "ram",
             Part::Machine(_) => "cpu",
+            Part::Disk => "disk",
             Part::Quota(tool) => tool.key(),
         }
     }
@@ -405,8 +410,11 @@ pub enum Do {
     PreviewMotion,
     PreviewWheel(i32),
     StatusIcon(&'static str),
+    BackgroundOpacity(u8),
+    IconSpacing(u8),
     BarSize(bool, u8),
     BarStyle(bool, u8),
+    SwitchSlider(bool, u8),
     FinishSize,
     /// Chữ đang gõ trong ô "Tìm cài đặt" ở cột trái.
     Find(String),
@@ -538,6 +546,14 @@ impl App {
         let saved = if gap { self.config.bar.gap } else { self.config.bar.shadow };
         self.settings.as_ref().and_then(|s| s.bar_style).filter(|v| v.0 == gap)
             .map_or(saved, |v| v.1).min(if gap { 24 } else { 100 })
+    }
+
+    pub fn background_opacity(&self) -> u8 {
+        self.settings.as_ref().and_then(|s| s.background_opacity).unwrap_or(self.config.bar.background_opacity)
+    }
+
+    pub fn icon_spacing(&self) -> u8 {
+        self.settings.as_ref().and_then(|s| s.icon_spacing).unwrap_or(self.config.bar.icon_spacing)
     }
 
     pub fn bar_size(&self, height: bool) -> u8 {
@@ -719,7 +735,7 @@ impl App {
                 }
                 let list: Vec<String> = on.iter().map(|p| p.key().into()).collect();
                 match part {
-                    Part::Machine(_) => self.config.machine.show = list.clone(),
+                    Part::Machine(_) | Part::Disk => self.config.machine.show = list.clone(),
                     Part::Quota(_) => self.config.quota.show = list.clone(),
                 }
                 put(fx, id, "show", Value::List(list));
@@ -923,7 +939,31 @@ impl App {
                     s.bar_style = Some((gap, value));
                 }
             }
+            Do::SwitchSlider(dim, value) => {
+                if let Some(s) = &mut self.settings {
+                    s.switch_slider = Some((dim, value));
+                }
+            }
+            Do::BackgroundOpacity(value) => {
+                if let Some(s) = &mut self.settings {
+                    s.background_opacity = Some(value.min(100));
+                }
+            }
+            Do::IconSpacing(value) => {
+                if let Some(s) = &mut self.settings {
+                    s.icon_spacing = Some(value.clamp(6, 18));
+                }
+            }
             Do::FinishSize => {
+                if let Some((dim, value)) = self.settings.as_mut().and_then(|s| s.switch_slider.take()) {
+                    put(fx, "start", if dim { "alt_tab_dim" } else { "alt_tab_size" }, Value::Int(value.into()));
+                }
+                if let Some(value) = self.settings.as_mut().and_then(|s| s.icon_spacing.take()) {
+                    put(fx, "bar", "icon_spacing", Value::Int(value.into()));
+                }
+                if let Some(value) = self.settings.as_mut().and_then(|s| s.background_opacity.take()) {
+                    put(fx, "bar", "background_opacity", Value::Int(value.into()));
+                }
                 if let Some((gap, value)) = self.settings.as_mut().and_then(|s| s.bar_style.take()) {
                     put(fx, "bar", if gap { "gap" } else { "shadow" }, Value::Int(value.into()));
                 }
@@ -1648,8 +1688,13 @@ impl App {
         let (all, chosen, usual): (Vec<Part>, &[String], usize) = match id {
             "machine" => {
                 let gpu = self.sample.gpu.is_some();
-                let all = [Tab::Cpu, Tab::Gpu, Tab::Ram].into_iter().filter(|t| *t != Tab::Gpu || gpu);
-                (all.map(Part::Machine).collect(), &self.config.machine.show, 1)
+                let mut all: Vec<Part> = [Tab::Cpu, Tab::Gpu, Tab::Ram]
+                    .into_iter()
+                    .filter(|t| *t != Tab::Gpu || gpu)
+                    .map(Part::Machine)
+                    .collect();
+                all.push(Part::Disk);
+                (all, &self.config.machine.show, 1)
             }
             "quota" => {
                 let ready = self.quotas.iter().filter(|q| q.state != QuotaState::NotSignedIn && !q.windows.is_empty());
@@ -1843,21 +1888,30 @@ mod tests {
     fn parts_of_a_cluster_are_chosen_one_by_one_and_never_all_hidden() {
         use crate::msg::Tab as Card;
         let mut app = app();
-        let (cpu, gpu, ram) = (Part::Machine(Card::Cpu), Part::Machine(Card::Gpu), Part::Machine(Card::Ram));
+        let (cpu, gpu, ram, disk) = (
+            Part::Machine(Card::Cpu),
+            Part::Machine(Card::Gpu),
+            Part::Machine(Card::Ram),
+            Part::Disk,
+        );
         app.sample.gpu = Some(5);
-        assert_eq!(app.bar_parts("machine"), [(cpu, true), (gpu, false), (ram, false)]);
+        assert_eq!(app.bar_parts("machine"), [(cpu, true), (gpu, false), (ram, false), (disk, false)]);
         let id = intern("machine");
         let fx = run(&mut app, Do::Part(id, ram));
         let list = |v: &[&str]| Value::List(v.iter().map(|s| s.to_string()).collect());
         assert_eq!(fx, [Effect::EditConfig(Edit::Put("machine".into(), "show".into(), list(&["cpu", "ram"])))]);
         run(&mut app, Do::Part(id, cpu));
-        assert_eq!(app.bar_parts("machine"), [(cpu, false), (gpu, false), (ram, true)]);
+        assert_eq!(app.bar_parts("machine"), [(cpu, false), (gpu, false), (ram, true), (disk, false)]);
         assert_eq!(run(&mut app, Do::Part(id, ram)), [], "phần cuối cùng thì giữ lại");
+
+        let fx = run(&mut app, Do::Part(id, disk));
+        assert_eq!(fx, [Effect::EditConfig(Edit::Put("machine".into(), "show".into(), list(&["ram", "disk"])))]);
+        assert!(app.bar_parts("machine").into_iter().any(|(p, on)| p == Part::Disk && on));
 
         // Máy không có GPU rời mà cấu hình chỉ chọn GPU: vẫn có gì đó để hiện.
         app.config.machine.show = vec!["gpu".into()];
         app.sample.gpu = None;
-        assert_eq!(app.bar_parts("machine"), [(cpu, true), (ram, false)]);
+        assert_eq!(app.bar_parts("machine"), [(cpu, true), (ram, false), (disk, false)]);
     }
 
     #[test]
@@ -1961,6 +2015,22 @@ mod tests {
     }
 
     #[test]
+    fn switch_sliders_commit_only_on_release() {
+        let mut app = app();
+        let mut fx = vec![];
+        app.settings_do(0, Do::Open(Tab::Start), &mut fx);
+        for (dim, key, value) in [(false, "alt_tab_size", 125), (true, "alt_tab_dim", 30)] {
+            fx.clear();
+            app.settings_do(0, Do::SwitchSlider(dim, value), &mut fx);
+            assert_eq!(app.settings.as_ref().unwrap().switch_slider, Some((dim, value)));
+            assert!(!fx.iter().any(|f| matches!(f, Effect::EditConfig(_))));
+            app.settings_do(0, Do::FinishSize, &mut fx);
+            assert!(fx.contains(&Effect::EditConfig(Edit::Put("start".into(), key.into(), Value::Int(value.into())))));
+            assert!(app.settings.as_ref().unwrap().switch_slider.is_none());
+        }
+    }
+
+    #[test]
     fn bar_size_commits_only_on_release() {
         let mut app = app();
         let mut fx = vec![];
@@ -1973,6 +2043,16 @@ mod tests {
         assert!(fx.contains(&Effect::EditConfig(Edit::Put("bar".into(), "height".into(), Value::Int(50)))));
         app.settings_do(0, Do::BarSize(false, 16), &mut fx);
         assert_eq!(app.bar_icon(), 16.);
+        app.settings_do(0, Do::IconSpacing(18), &mut fx);
+        assert_eq!(app.icon_spacing(), 18);
+        assert_eq!(app.config.bar.icon_spacing, 9);
+        app.settings_do(0, Do::FinishSize, &mut fx);
+        assert!(fx.contains(&Effect::EditConfig(Edit::Put("bar".into(), "icon_spacing".into(), Value::Int(18)))));
+        app.settings_do(0, Do::BackgroundOpacity(0), &mut fx);
+        assert_eq!(app.background_opacity(), 0);
+        assert_eq!(app.config.bar.background_opacity, 100);
+        app.settings_do(0, Do::FinishSize, &mut fx);
+        assert!(fx.contains(&Effect::EditConfig(Edit::Put("bar".into(), "background_opacity".into(), Value::Int(0)))));
     }
 
     #[test]
