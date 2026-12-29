@@ -2,8 +2,7 @@
 
 ## Unreleased
 
-- Press and hold a notification, or choose Select, to pick several and mark them read or delete them. It works on the Notifications page and in the Messages card, which also got Read all.
-- The Messages widget counts unread messages only.
+- The digits of the PC cluster no longer overlap when a value crosses 10%.
 
 ## 0.1.3 (2026-12-28)
 

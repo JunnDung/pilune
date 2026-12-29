@@ -316,6 +316,7 @@ pub struct Sorting {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
     Machine(crate::msg::Tab),
+    Disk,
     Quota(Tool),
 }
 
@@ -325,6 +326,7 @@ impl Part {
             Part::Machine(crate::msg::Tab::Gpu) => "gpu",
             Part::Machine(crate::msg::Tab::Ram) => "ram",
             Part::Machine(_) => "cpu",
+            Part::Disk => "disk",
             Part::Quota(tool) => tool.key(),
         }
     }
@@ -719,7 +721,7 @@ impl App {
                 }
                 let list: Vec<String> = on.iter().map(|p| p.key().into()).collect();
                 match part {
-                    Part::Machine(_) => self.config.machine.show = list.clone(),
+                    Part::Machine(_) | Part::Disk => self.config.machine.show = list.clone(),
                     Part::Quota(_) => self.config.quota.show = list.clone(),
                 }
                 put(fx, id, "show", Value::List(list));
@@ -1648,8 +1650,13 @@ impl App {
         let (all, chosen, usual): (Vec<Part>, &[String], usize) = match id {
             "machine" => {
                 let gpu = self.sample.gpu.is_some();
-                let all = [Tab::Cpu, Tab::Gpu, Tab::Ram].into_iter().filter(|t| *t != Tab::Gpu || gpu);
-                (all.map(Part::Machine).collect(), &self.config.machine.show, 1)
+                let mut all: Vec<Part> = [Tab::Cpu, Tab::Gpu, Tab::Ram]
+                    .into_iter()
+                    .filter(|t| *t != Tab::Gpu || gpu)
+                    .map(Part::Machine)
+                    .collect();
+                all.push(Part::Disk);
+                (all, &self.config.machine.show, 1)
             }
             "quota" => {
                 let ready = self.quotas.iter().filter(|q| q.state != QuotaState::NotSignedIn && !q.windows.is_empty());
@@ -1843,21 +1850,30 @@ mod tests {
     fn parts_of_a_cluster_are_chosen_one_by_one_and_never_all_hidden() {
         use crate::msg::Tab as Card;
         let mut app = app();
-        let (cpu, gpu, ram) = (Part::Machine(Card::Cpu), Part::Machine(Card::Gpu), Part::Machine(Card::Ram));
+        let (cpu, gpu, ram, disk) = (
+            Part::Machine(Card::Cpu),
+            Part::Machine(Card::Gpu),
+            Part::Machine(Card::Ram),
+            Part::Disk,
+        );
         app.sample.gpu = Some(5);
-        assert_eq!(app.bar_parts("machine"), [(cpu, true), (gpu, false), (ram, false)]);
+        assert_eq!(app.bar_parts("machine"), [(cpu, true), (gpu, false), (ram, false), (disk, false)]);
         let id = intern("machine");
         let fx = run(&mut app, Do::Part(id, ram));
         let list = |v: &[&str]| Value::List(v.iter().map(|s| s.to_string()).collect());
         assert_eq!(fx, [Effect::EditConfig(Edit::Put("machine".into(), "show".into(), list(&["cpu", "ram"])))]);
         run(&mut app, Do::Part(id, cpu));
-        assert_eq!(app.bar_parts("machine"), [(cpu, false), (gpu, false), (ram, true)]);
+        assert_eq!(app.bar_parts("machine"), [(cpu, false), (gpu, false), (ram, true), (disk, false)]);
         assert_eq!(run(&mut app, Do::Part(id, ram)), [], "phần cuối cùng thì giữ lại");
+
+        let fx = run(&mut app, Do::Part(id, disk));
+        assert_eq!(fx, [Effect::EditConfig(Edit::Put("machine".into(), "show".into(), list(&["ram", "disk"])))]);
+        assert!(app.bar_parts("machine").into_iter().any(|(p, on)| p == Part::Disk && on));
 
         // Máy không có GPU rời mà cấu hình chỉ chọn GPU: vẫn có gì đó để hiện.
         app.config.machine.show = vec!["gpu".into()];
         app.sample.gpu = None;
-        assert_eq!(app.bar_parts("machine"), [(cpu, true), (ram, false)]);
+        assert_eq!(app.bar_parts("machine"), [(cpu, true), (ram, false), (disk, false)]);
     }
 
     #[test]
