@@ -395,7 +395,13 @@ fn found(cx: &Cx) -> Node<Action> {
         .get(picked)
         .map_or_else(|| blank(DETAIL_W, 1.0), |f| detail_pane(cx, picked, f))
         .key(Key::of("start-detail"), Motion::Slide);
-    let split = row([list, detail])
+    // Giữ chỗ cho khung cao nhất để ô tìm không nhảy khi đổi dòng. Khung đang chọn
+    // đã được tính trong hàng nên chỉ cần đo các khung còn lại.
+    let other_height = s.found.iter().enumerate()
+        .filter(|(i, _)| *i != picked)
+        .map(|(i, f)| layout(cx.ink, &detail_pane(cx, i, f), DETAIL_W, f32::INFINITY).rect.h)
+        .fold(0.0, f32::max);
+    let split = row([list, stack([blank(DETAIL_W, other_height), detail])])
         .gap(SPLIT_GAP)
         .align(Align::Start)
         .pad(PAD - OUT, 0.0, PAD, 0.0);

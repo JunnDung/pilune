@@ -6,6 +6,7 @@ use pilune_core::app::App;
 use pilune_core::data::{Installed, MonitorInfo, Rect};
 use pilune_core::msg::{Action, Menu, Msg, Nav, Sys};
 use pilune_core::sample;
+use pilune_core::search::Found;
 use pilune_core::start::View;
 use pilune_ui::layer::LayerOp;
 use pilune_ui::node::{Gesture, Key, Kind, Node};
@@ -148,6 +149,20 @@ fn every_target_is_at_least_28_px_and_named() {
                 assert!(r.w >= 28.0 && r.h >= 27.99, "{page:?}: '{name}' chỉ {}x{}", r.w, r.h);
             }
         }
+    }
+}
+
+#[test]
+fn search_height_stays_stable_between_app_and_web() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    act(&mut app, Action::StartType("vsc".into()));
+    assert!(matches!(app.start.found.as_slice(), [Found::App(_), Found::Web(_)]));
+    let height = view(&ink, &app).1.rect.h;
+    for (nav, index) in [(Nav::Down, 1), (Nav::Up, 0)] {
+        act(&mut app, Action::StartNav(nav));
+        assert_eq!(app.start.picked, Some(index));
+        assert_eq!(view(&ink, &app).1.rect.h, height);
     }
 }
 
