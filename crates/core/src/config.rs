@@ -496,6 +496,12 @@ pub struct TilingConfig {
     pub new_windows: NewWindows,
     pub center_floating: bool,
     pub full_screen: FullScreen,
+    /// Color of the frame around the window in use, like `#8ab4ff`. Empty leaves it to Windows.
+    pub border: String,
+    /// The same for all other windows.
+    pub border_other: String,
+    /// How thick the frame around the window in use is. The others keep the thin one of Windows.
+    pub border_width: u16,
 }
 
 impl Default for TilingConfig {
@@ -509,11 +515,19 @@ impl Default for TilingConfig {
             new_windows: NewWindows::Tile,
             center_floating: true,
             full_screen: FullScreen::Maximize,
+            border: String::new(),
+            border_other: String::new(),
+            border_width: 3,
         }
     }
 }
 
 impl TilingConfig {
+    /// The colors of the frames around the window in use and around the others.
+    pub fn borders(&self) -> [Option<crate::color::Color>; 2] {
+        [&self.border, &self.border_other].map(|c| crate::color::hex(c).filter(|_| self.enabled))
+    }
+
     pub fn rules(&self) -> Option<crate::desks::Rules> {
         // More than this leaves no room for windows.
         let px = |n: u16| i32::from(n.min(200));
@@ -1260,6 +1274,8 @@ pub struct StartConfig {
     pub win_key: bool,
     pub alt_tab: bool,
     pub alt_tab_this_screen: bool,
+    /// Only the windows of the workspace in use.
+    pub alt_tab_this_workspace: bool,
     pub alt_tab_delay: u64,
     /// Địa chỉ tìm trên web, `{}` là từ khoá.
     pub web_search: String,
@@ -1308,6 +1324,7 @@ impl Default for StartConfig {
             win_key: true,
             alt_tab: true,
             alt_tab_this_screen: false,
+            alt_tab_this_workspace: false,
             alt_tab_delay: 0,
             search_engines: vec![],
             web_search: "https://www.google.com/search?q={}".into(),
@@ -1661,6 +1678,11 @@ new_windows = \"tile\"
 center_floating = true
 # The key for full screen: \"maximize\" or \"cover\" (over the bar too).
 full_screen = \"maximize\"
+# Color of the frame around the window in use and around the others, like \"#8ab4ff\". Empty leaves it to Windows.
+border = \"\"
+border_other = \"\"
+# Pixels, for the window in use. 1 is the thin frame of Windows.
+border_width = 3
 
 [music]
 # Lyrics on the pill. The song title and artist are sent to lrclib.net to find them.
@@ -1778,6 +1800,8 @@ win_key = true
 alt_tab = true
 # List only windows on the screen the pointer is on when Alt+Tab starts.
 alt_tab_this_screen = false
+# Alt+Tab shows only the windows of the workspace in use.
+alt_tab_this_workspace = false
 # Delay before the Alt+Tab panel shows, in milliseconds.
 alt_tab_delay = 0
 # Each line is a prefix, a name and an HTTPS address with {}.

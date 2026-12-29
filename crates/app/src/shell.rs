@@ -847,7 +847,7 @@ fn first_run(files: &Files, config: &mut Config, write: bool) {
 }
 
 fn space_options(c: &Config) -> pilune_platform::desks::Options {
-    pilune_platform::desks::Options { primary_only: c.dock.workspace_primary_only, toggle: c.dock.workspace_toggle, rules: c.tiling.rules() }
+    pilune_platform::desks::Options { primary_only: c.dock.workspace_primary_only, toggle: c.dock.workspace_toggle, rules: c.tiling.rules(), borders: c.tiling.borders(), border_width: c.tiling.border_width.min(20) }
 }
 
 /// Pilune hides windows itself only when a guard would show them again after a crash.
@@ -4601,7 +4601,8 @@ fn rate_follows_device() {
 fn unplug_cancels_switch() {
     let mut app = App::new(Config::default(), Default::default());
     app.switch = Some(pilune_core::switch::Switch {
-        monitor: 1, hover: None, show_at: 0, windows: vec![1, 2], picked: 1, filter: String::new(),
+        monitor: 1, hover: None, show_at: 0, windows: vec![1, 2], picked: 1, desktop: true,
+        filter: String::new(),
     });
     screens_changed(&mut app, &[Some(0), None], &mut Vec::new(), 100);
     assert!(app.switch.is_none());

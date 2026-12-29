@@ -809,7 +809,7 @@ fn key_row(cx: &Cx, keys: &[&str], name: &str, sub: &str, on: bool, section: &st
 }
 
 /// Workspaces on the bar, who manages them, and the keys of Pilune's own.
-fn workspaces(cx: &Cx) -> Vec<N> {
+fn workspaces(cx: &Cx, s: &Settings) -> Vec<N> {
     let d = &cx.app.config.dock;
     let mut rows = vec![toggle(
         cx,
@@ -836,6 +836,14 @@ fn workspaces(cx: &Cx) -> Vec<N> {
                 source("Pilune", WorkspaceSource::Pilune, "pilune"),
                 source("GlazeWM", WorkspaceSource::Glazewm, "glazewm"),
             ]),
+        ));
+        rows.push(toggle(
+            cx,
+            t!("Alt+Tab riêng từng workspace", "Alt+Tab within the workspace"),
+            t!("Chỉ liệt kê cửa sổ của workspace đang dùng", "Lists only the windows of the workspace in use"),
+            cx.app.config.start.alt_tab_this_workspace,
+            "start",
+            "alt_tab_this_workspace",
         ));
         if d.workspace_source != WorkspaceSource::Glazewm {
             let keys = |name, value, key: &str| (name, d.workspace_keys == value, put("dock", "workspace_keys", Value::Text(key.into())));
@@ -869,13 +877,13 @@ fn workspaces(cx: &Cx) -> Vec<N> {
     let own = d.workspaces && d.workspace_source != WorkspaceSource::Glazewm;
     let mut all = vec![group("Workspace", rows)];
     if own {
-        all.push(tiling(cx));
+        all.push(tiling(cx, s));
     }
     all
 }
 
 /// How the windows of Pilune's own workspaces share the screen.
-fn tiling(cx: &Cx) -> N {
+fn tiling(cx: &Cx, s: &Settings) -> N {
     let t = &cx.app.config.tiling;
     let mut rows = vec![toggle(
         cx,
@@ -927,6 +935,14 @@ fn tiling(cx: &Cx) -> N {
                 full(t!("Phủ kín", "Cover"), FullScreen::Cover, "cover"),
             ]),
         ));
+        let hint = t!("Trống thì theo Windows, ví dụ #ff8800", "Empty follows Windows, e.g. #ff8800");
+        rows.push(editable(cx, s, t!("Màu viền cửa sổ đang dùng", "Border of the window in use"), &t.border, hint, Slot::Text("tiling".into(), "border".into())));
+        if !t.border.is_empty() {
+            let wide = [("1 px", 1), ("2 px", 2), ("3 px", 3), ("4 px", 4), ("6 px", 6)]
+                .map(|(label, px)| (label, t.border_width == px, put("tiling", "border_width", Value::Int(px.into()))));
+            rows.push(setting(t!("Độ dày viền", "Border width"), "", segments(cx, t!("Độ dày viền", "Border width"), &wide)));
+        }
+        rows.push(editable(cx, s, t!("Màu viền cửa sổ khác", "Border of other windows"), &t.border_other, hint, Slot::Text("tiling".into(), "border_other".into())));
     }
     group(t!("Xếp cửa sổ", "Tiling"), rows)
 }
@@ -3659,7 +3675,7 @@ fn apps(cx: &Cx, s: &Settings) -> Vec<N> {
             toggle(cx, t!("Xem trước cửa sổ", "Window previews"), t!("Dừng chuột trên app đang mở", "Hover over a running app"), c.dock.previews, "dock", "previews"),
         ],
     )];
-    out.extend(workspaces(cx));
+    out.extend(workspaces(cx, s));
     out.insert(0, note(t!("Để ghim hoặc bỏ ghim, bấm phải vào biểu tượng ứng dụng trên thanh.", "Right-click an app on the bar to pin or unpin it.")).pad(4., 0., 4., 14.));
     out.push(link(Tab::Ai));
     out.push(blank(Len::Px(1.), 16.));

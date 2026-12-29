@@ -12,10 +12,12 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use pilune_core::color::Color;
 use pilune_core::data::{Rect, WindowId, Workspace, WorkspaceRest};
 use pilune_core::desks::{Area, Desks, Place, Rules, Seen, Then, Tile};
 use serde::{Deserialize, Serialize};
 use windows::Win32::Foundation::{CloseHandle, E_ACCESSDENIED, HANDLE, HWND, LPARAM, POINT, WPARAM};
+use windows::Win32::Graphics::Dwm::{DWMWA_BORDER_COLOR, DWMWA_COLOR_DEFAULT, DwmSetWindowAttribute};
 use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
 use windows::Win32::System::Threading::{
     CreateMutexW, GetCurrentProcessId, GetCurrentThreadId, OpenMutexW, SYNCHRONIZATION_SYNCHRONIZE,
@@ -32,6 +34,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{BOOL, PCWSTR, w};
 
+use crate::outline::{Around, Outline};
 use crate::screens::Screen;
 use crate::{apps, arrange, cloak, ignore, raise, screens};
 
@@ -39,6 +42,8 @@ use crate::{apps, arrange, cloak, ignore, raise, screens};
 const ACTIVE: PCWSTR = w!("Local\\Pilune.Workspaces");
 /// Held while the user has paused tiling and its keys.
 const PAUSED: PCWSTR = w!("Local\\Pilune.Workspaces.Paused");
+/// Held while keys without Alt resize the window.
+const RESIZING: PCWSTR = w!("Local\\Pilune.Workspaces.Resizing");
 /// GlazeWM holds this from its first moment, long before it answers on its socket.
 const GLAZE: PCWSTR = w!("Global\\325d0ed7-7f60-4925-8d1b-aa287b26b218");
 const TICK_MS: u32 = 500;
@@ -65,7 +70,7 @@ const WM_WAKE: u32 = WM_APP + 1;
 pub type Now = Result<Vec<Workspace>, WorkspaceRest>;
 
 /// What the user can change while the workspaces run.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Options {
     /// Only the primary display has workspaces.
     pub primary_only: bool,
@@ -73,6 +78,10 @@ pub struct Options {
     pub toggle: bool,
     /// `None` leaves windows where they are.
     pub rules: Option<Rules>,
+    /// Colors for the frame of the window in use and of the others. `None` leaves it to Windows.
+    pub borders: [Option<Color>; 2],
+    /// How thick the frame of the window in use is, in pixels at 100%. Windows itself draws one pixel.
+    pub border_width: u16,
 }
 
 enum Cmd {
@@ -143,6 +152,10 @@ pub fn active() -> bool {
 
 pub fn paused() -> bool {
     mutex_exists(PAUSED)
+}
+
+pub fn resizing() -> bool {
+    mutex_exists(RESIZING)
 }
 
 fn glaze_runs() -> bool {
@@ -378,6 +391,12 @@ fn near(a: Rect, b: Rect) -> bool {
     [a.x - b.x, a.y - b.y, a.w - b.w, a.h - b.h].iter().all(|d| d.abs() <= 1)
 }
 
+/// Color the frame Windows 11 draws around a window. Older versions refuse, and then it stays as it is.
+fn border(h: HWND, color: u32) -> windows::core::Result<()> {
+    // SAFETY: Windows copies the four bytes. A closed window gives an error.
+    unsafe { DwmSetWindowAttribute(h, DWMWA_BORDER_COLOR, (&raw const color).cast(), size_of::<u32>() as u32) }
+}
+
 type Emit = Box<dyn Fn(Now)>;
 
 /// A window was told to go somewhere.
@@ -407,8 +426,13 @@ struct State {
     /// Looked up once for each window.
     ignored: HashMap<(WindowId, u32), bool>,
     told: HashMap<WindowId, Told>,
+    /// The frames that have a color now.
+    painted: HashMap<WindowId, u32>,
+    outline: Outline,
     drag: Option<Drag>,
     paused: Option<Active>,
+    /// The window being resized with the keys.
+    resizing: Option<(WindowId, Active)>,
     /// While tiling is on.
     places: Option<Hooks>,
     /// `None` while GlazeWM runs or hiding does not work.
@@ -444,8 +468,11 @@ impl State {
             faces: HashMap::new(),
             ignored: HashMap::new(),
             told: HashMap::new(),
+            painted: HashMap::new(),
+            outline: Outline::default(),
             drag: None,
             paused: None,
+            resizing: None,
             places: options.rules.map(|_| Hooks::places()),
             active: None,
             broken: false,
@@ -551,7 +578,7 @@ impl State {
         if glaze_runs() {
             self.glaze_seen = Some(Instant::now());
             if self.active.take().is_some() {
-                (self.drag, self.paused) = (None, None);
+                (self.drag, self.paused, self.resizing) = (None, None, None);
                 self.show_all();
             }
             self.tell(Err(WorkspaceRest::Glazewm));
@@ -613,7 +640,7 @@ impl State {
         // SAFETY: Only reads.
         let own = unsafe { GetCurrentProcessId() };
         let mut seen: Vec<Seen> = vec![];
-        self.faces.clear();
+        let before = std::mem::take(&mut self.faces);
         for h in apps::enumerate_app_windows(&[]) {
             let id = root(h.0 as WindowId);
             let Some(pid) = owner(id).filter(|&p| p != own || cfg!(test)) else { continue };
@@ -644,9 +671,17 @@ impl State {
         let now = self.now();
         // SAFETY: Only reads.
         let alive = |id, pid| unsafe { IsWindow(Some(hwnd(id))) }.as_bool() && owner(id) == Some(pid);
+        // Many apps only hide their window when it is closed, and go on in the tray.
+        // SAFETY: Only reads.
+        let visible = |id| unsafe { IsWindowVisible(before.get(&id).copied().unwrap_or(hwnd(id))) }.as_bool();
         self.ignored.retain(|&(id, pid), _| alive(id, pid));
         let ignored = &self.ignored;
-        self.desks.sync(now, &seen, |id, pid| alive(id, pid) && ignored.get(&(id, pid)) != Some(&true));
+        self.desks.sync(now, &seen, |id, pid| alive(id, pid) && visible(id) && ignored.get(&(id, pid)) != Some(&true));
+        for (id, face) in before {
+            if self.desks.holds(id) {
+                self.faces.entry(id).or_insert(face);
+            }
+        }
         self.apply(Then::default());
     }
 
@@ -677,7 +712,7 @@ impl State {
     fn set_options(&mut self, options: Options) {
         self.places = options.rules.map(|_| self.places.take().unwrap_or_else(Hooks::places));
         self.options = options;
-        (self.drag, self.paused) = (None, None);
+        (self.drag, self.paused, self.resizing) = (None, None, None);
         self.told.clear();
         self.desks.rules(options.rules);
         self.sync();
@@ -691,7 +726,7 @@ impl State {
         match what {
             Tile::Pause => {
                 self.paused = if self.paused.is_some() { None } else { Active::hold(PAUSED) };
-                self.drag = None;
+                (self.drag, self.resizing) = (None, None);
                 self.told.clear();
                 self.sync();
             }
@@ -703,6 +738,10 @@ impl State {
             }
             Tile::Minimize if self.desks.holds(id) => apps::minimize(self.face(id).0 as WindowId),
             Tile::Close | Tile::Minimize => {}
+            Tile::Resizing(on) => {
+                let start = on && self.resizing.is_none() && self.options.rules.is_some() && self.desks.holds(id);
+                self.resizing = Active::hold(RESIZING).filter(|_| start).map(|a| (id, a));
+            }
             Tile::Redraw => {
                 self.told.clear();
                 self.sync();
@@ -727,6 +766,15 @@ impl State {
 
     fn face(&self, id: WindowId) -> HWND {
         self.faces.get(&id).copied().unwrap_or(hwnd(id))
+    }
+
+    /// The workspaces with the windows other parts of Pilune know.
+    fn list(&self) -> Vec<Workspace> {
+        let mut all = self.desks.list();
+        for id in all.iter_mut().flat_map(|w| &mut w.windows) {
+            *id = self.face(*id).0 as WindowId;
+        }
+        all
     }
 
     /// Bring every tile to its place, also in workspaces that are hidden, so a switch shows them in place.
@@ -774,6 +822,54 @@ impl State {
                     }
                 }
             }
+        }
+    }
+
+    /// Color the frames. Windows that left the workspaces get their own color back.
+    fn paint(&mut self) {
+        let mut want = HashMap::new();
+        if self.active.is_some() && self.options.borders != [None; 2] {
+            let front = root(foreground());
+            for id in self.desks.windows() {
+                let [used, other] = self.options.borders;
+                if let Some(c) = if id == front { used } else { other } {
+                    // Windows wants blue first.
+                    want.insert(self.face(id).0 as WindowId, u32::from_le_bytes([c.r, c.g, c.b, 0]));
+                }
+            }
+        }
+        for id in self.painted.keys().filter(|id| !want.contains_key(id)) {
+            let _ = border(hwnd(*id), DWMWA_COLOR_DEFAULT);
+        }
+        for (id, color) in want.iter().filter(|(id, color)| self.painted.get(id) != Some(color)) {
+            // Asked once. An app with administrator rights may refuse.
+            let _ = border(hwnd(*id), *color);
+        }
+        self.painted = want;
+        self.outline();
+    }
+
+    /// Draw the thick frame around the window in use, as long as it is on screen and does not fill it.
+    fn outline(&mut self) {
+        let around = || {
+            let color = self.options.borders[0].filter(|_| self.active.is_some() && self.options.border_width > 1)?;
+            let id = root(foreground());
+            let h = self.face(id);
+            // SAFETY: Only reads.
+            let gone = unsafe { IsIconic(h).as_bool() || !IsWindowVisible(h).as_bool() };
+            if !self.desks.holds(id) || gone || cloak::is_hidden(h.0 as WindowId) || arrange::zoomed(h) {
+                return None;
+            }
+            let screen = &self.screens[self.display_of(h.0 as WindowId)?];
+            let (at, full) = (arrange::visible(h)?, screen.info.rect);
+            if at.w >= full.w && at.h >= full.h {
+                return None;
+            }
+            Some((Around { window: h, at, room: screen.work, scale: screen.info.scale }, color))
+        };
+        match around() {
+            Some((around, color)) => self.outline.show(around, color, self.options.border_width),
+            None => self.outline.hide(),
         }
     }
 
@@ -905,7 +1001,8 @@ impl State {
                 return self.give_up("Windows no longer hides windows for Pilune");
             }
         }
-        self.tell(Ok(self.desks.list()));
+        self.paint();
+        self.tell(Ok(self.list()));
     }
 
     /// The keyboard goes to the workspace on screen.
@@ -941,6 +1038,10 @@ impl State {
     }
 
     fn show_all(&mut self) {
+        self.outline.hide();
+        for (id, _) in self.painted.drain() {
+            let _ = border(hwnd(id), DWMWA_COLOR_DEFAULT);
+        }
         for id in cloak::ours() {
             if owner(id).is_none() {
                 cloak::forget(id);
@@ -959,9 +1060,14 @@ impl State {
     }
 
     fn events(&mut self) {
-        let events = EVENTS.take();
-        if self.active.is_none() {
+        let mut events = EVENTS.take();
+        events.retain(|e| !self.outline.is_part(hwnd(e.1)));
+        if self.active.is_none() || events.is_empty() {
             return;
+        }
+        // Keys pressed in another window are meant for that one.
+        if self.resizing.as_ref().is_some_and(|r| r.0 != root(foreground())) {
+            self.resizing = None;
         }
         for (event, id, time) in events {
             match event {
@@ -976,7 +1082,7 @@ impl State {
                     }
                 }
                 EVENT_OBJECT_DESTROY | EVENT_OBJECT_HIDE | EVENT_SYSTEM_MINIMIZESTART => {
-                    if self.desks.holds(id) {
+                    if self.desks.holds(id) || self.faces.values().any(|&f| f == hwnd(id)) {
                         self.closed = Some(Instant::now());
                         self.later();
                     }
@@ -991,6 +1097,8 @@ impl State {
                 _ => self.later(),
             }
         }
+        // At once, so the frame sticks to a window that is dragged or closed.
+        self.outline();
     }
 
     /// Another window came to the front.
@@ -1008,7 +1116,8 @@ impl State {
             if self.desks.is_tiled(main) {
                 self.lift_floating();
             }
-            return self.tell(Ok(self.desks.list()));
+            self.paint();
+            return self.tell(Ok(self.list()));
         }
         // It took the keyboard for the switch before the last one.
         if self.quick.get(&main).is_some_and(|at| at.elapsed() < QUICK) {
@@ -1029,7 +1138,7 @@ impl State {
 mod tests {
     use super::*;
     use windows::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, FindWindowExW, PM_REMOVE, PeekMessageW, PostQuitMessage, SW_SHOWNOACTIVATE, ShowWindow, WINDOW_EX_STYLE, WM_CLOSE, WS_OVERLAPPEDWINDOW, WS_POPUPWINDOW,
+        CreateWindowExW, FindWindowExW, PM_REMOVE, PeekMessageW, PostQuitMessage, SW_HIDE, SW_SHOWNOACTIVATE, ShowWindow, WINDOW_EX_STYLE, WM_CLOSE, WS_OVERLAPPEDWINDOW, WS_POPUPWINDOW,
         PostMessageW,
     };
 
@@ -1137,7 +1246,7 @@ mod tests {
     }
 
     /// Windows with a frame on a thread of their own, as other apps have. Nobody sees them and clicks go through.
-    /// GlazeWM leaves them alone too: with this title and class its sample configuration takes them for a floating video.
+    /// GlazeWM and the Pilune in use leave them alone: with this title and class they are taken for a floating video.
     fn frames(count: i32) -> (Vec<WindowId>, u32, JoinHandle<()>) {
         use windows::Win32::UI::WindowsAndMessaging::{
             DefWindowProcW, GetClientRect, LWA_ALPHA, MINMAXINFO, RegisterClassW, SetLayeredWindowAttributes, WM_GETMINMAXINFO, WNDCLASSW,
@@ -1158,13 +1267,13 @@ mod tests {
         let ui = thread::spawn(move || {
             // SAFETY: Windows of this thread, gone when it ends.
             unsafe {
-                let class = WNDCLASSW { lpfnWndProc: Some(proc), lpszClassName: w!("Pilune.Test.Chrome_WidgetWin_1"), ..Default::default() };
+                let class = WNDCLASSW { lpfnWndProc: Some(proc), lpszClassName: w!("Chrome_WidgetWin_1.Pilune.Test"), ..Default::default() };
                 RegisterClassW(&class);
                 let all: Vec<WindowId> = (0..count)
                     .map(|i| {
                         let ex = WS_EX_LAYERED | WS_EX_TRANSPARENT;
                         let at = 150 + 40 * i;
-                        let h = CreateWindowExW(ex, w!("Pilune.Test.Chrome_WidgetWin_1"), w!("Picture in picture"), WS_OVERLAPPEDWINDOW, at, at, 500, 400, None, None, None, None).unwrap();
+                        let h = CreateWindowExW(ex, w!("Chrome_WidgetWin_1.Pilune.Test"), w!("Picture in picture"), WS_OVERLAPPEDWINDOW, at, at, 500, 400, None, None, None, None).unwrap();
                         SetLayeredWindowAttributes(h, Default::default(), 0, LWA_ALPHA).unwrap();
                         let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
                         h.0 as WindowId
@@ -1197,6 +1306,8 @@ mod tests {
         let options = Options { rules: Some(rules), ..Options::default() };
         let mut s = State::new(journal_path(&dir), options, Box::new(|e| println!("log: {e}")), Box::new(|_| {}));
         s.only.clone_from(&all);
+        // Their name keeps the Pilune in use away. This engine takes them.
+        s.ignored = all.iter().map(|&id| ((id, std::process::id()), false)).collect();
         // Not the real name, so the Pilune in use does not take the keys.
         s.active = Active::hold(w!("Local\\Pilune.Workspaces.Test"));
         s.sync();
@@ -1253,11 +1364,34 @@ mod tests {
                 wrong_count(&s, what);
             }
         }
+        // An app that goes to the tray hides its window and keeps it.
+        for (show, what, places) in [(SW_HIDE, "closed to the tray", 2), (SW_SHOWNOACTIVATE, "back from the tray", 3)] {
+            arrange::show(hwnd(all[0]), show);
+            pump(&mut s, 300);
+            check(&mut s, what);
+            let listed = s.list().iter().map(|w| w.windows.len()).sum::<usize>();
+            assert_eq!((s.desks.places().len(), listed), (places, places), "{what}");
+        }
         fn wrong_count(s: &State, what: &str) {
             panic!("{what}: {:?}", s.desks.places());
         }
         s.set_options(Options { rules: Some(Rules { gap: 0, edge: 0, edge_top: 0, ..rules }), ..options });
         check(&mut s, "without gaps");
+        // Windows does not tell the color, only whether it took it.
+        border(hwnd(all[0]), 0x0000_ff00).unwrap();
+        let color = Color::rgb(0xf54927);
+        s.set_options(Options { borders: [None, Some(color)], ..s.options });
+        assert_eq!(s.painted, all.iter().map(|&id| (id, 0x0027_49f5)).collect());
+        s.set_options(Options { borders: [None; 2], ..s.options });
+        assert!(s.painted.is_empty());
+        // The keyboard stays where it is, so the thick frame is tried by itself.
+        let around = Around {
+            window: hwnd(all[0]),
+            at: arrange::visible(hwnd(all[0])).unwrap(),
+            room: s.screens[0].work,
+            scale: s.screens[0].info.scale,
+        };
+        assert!(s.outline.try_out(around, color), "right in front of the window");
         // Smaller than the window can be: asked a few times, then left alone.
         step(&mut s, all[2], Tile::Resize(Axis::Column, -900));
         pump(&mut s, 2_000);

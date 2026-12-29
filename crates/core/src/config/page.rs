@@ -33,11 +33,11 @@ pub fn changed(tab: Tab, cfg: &Config) -> Vec<Field> {
         }
         Tab::Apps => check! {
             dock { magnify, middle_click_closes, labels, split_windows, previews, workspaces, workspace_source, workspace_keys, workspace_primary_only, workspace_toggle }
-            tiling { enabled, gap, edge, edge_top, smart_edges, new_windows, center_floating, full_screen }
+            tiling { enabled, gap, edge, edge_top, smart_edges, new_windows, center_floating, full_screen, border, border_other, border_width }
             tray { hidden } apps { hidden, icons } coding_time { enabled, apps } screen_time { enabled } dev_ports { extra }
         },
         Tab::Start => check! {
-            start { terminal, hidden, pinned_only, project_folders, win_key, alt_tab, alt_tab_this_screen, alt_tab_delay, web_search, search_engines }
+            start { terminal, hidden, pinned_only, project_folders, win_key, alt_tab, alt_tab_this_screen, alt_tab_this_workspace, alt_tab_delay, web_search, search_engines }
             keys { block_win_in_games, win_a, win_b, win_v, win_n, win_s, win_x, ctrl_shift_esc, volume }
             terminal { enabled, shortcut, shell, height, font, font_size }
             screenshot { auto_name, tool, print_screen, shortcut, folder }

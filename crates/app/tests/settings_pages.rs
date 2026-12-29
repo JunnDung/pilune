@@ -36,7 +36,7 @@ fn original_literal_config_keys_remain_in_the_settings_view() {
         screenshot tool shortcut print_screen folder auto_name
         dev_ports extra
         dock middle_click_closes labels magnify split_windows previews workspaces workspace_source workspace_keys workspace_primary_only workspace_toggle
-        tiling enabled gap edge edge_top smart_edges new_windows center_floating full_screen
+        tiling enabled gap edge edge_top smart_edges new_windows center_floating full_screen border border_other border_width
         cleanup ignored project_days
         ram excluded quiet_windows
         clock seconds two_lines pattern twelve_hour date weekday
@@ -52,7 +52,7 @@ fn original_literal_config_keys_remain_in_the_settings_view() {
         keys volume ctrl_shift_esc block_win_in_games win_a win_b win_n win_s win_v win_x
         pill hide_banners notice_icon hide_after ignored_apps reserve_space shape notice_seconds stay_for_music edge open_by download_notices
         permissions admin
-        start alt_tab_this_screen alt_tab alt_tab_delay pinned_only search_engines project_folders win_key terminal web_search
+        start alt_tab_this_screen alt_tab_this_workspace alt_tab alt_tab_delay pinned_only search_engines project_folders win_key terminal web_search
         t3code enabled
         task_manager history
         downloads use_hyperdownload folder

@@ -77,6 +77,8 @@ pub enum Tile {
     /// The next workspace that has windows.
     Next,
     Previous,
+    /// Number the workspaces in use from 1 without a gap.
+    Renumber,
     Minimize,
     Close,
     /// Put every window back in its place.
@@ -84,12 +86,35 @@ pub enum Tile {
     /// Take in a window that is left alone.
     Manage,
     Pause,
+    /// Start or leave the mode in which keys without Alt resize the window.
+    Resizing(bool),
+    Terminal,
 }
+
+/// What a key without Alt does while resizing. Any other key leaves that mode.
+pub fn resize_key(vk: u16) -> Option<Tile> {
+    let twin = match vk {
+        0x25 => b'H',
+        0x27 => b'L',
+        0x26 => b'K',
+        0x28 => b'J',
+        _ => u8::try_from(vk).ok()?,
+    };
+    match twin {
+        b'H' => Some(Tile::Resize(Axis::Row, -STEP)),
+        b'L' => Some(Tile::Resize(Axis::Row, STEP)),
+        b'K' => Some(Tile::Resize(Axis::Column, STEP)),
+        b'J' => Some(Tile::Resize(Axis::Column, -STEP)),
+        _ => None,
+    }
+}
+
+/// In thousandths.
+const STEP: i32 = 20;
 
 /// Keys for tiling, with Alt or Ctrl+Alt: the key, whether Shift is held too, and what it does. The same as in GlazeWM,
 /// but Alt with an arrow stays with the app, because browsers go back and forward with it, and Alt+Space opens the window menu.
-pub const KEYS: [(u16, bool, Tile); 27] = {
-    const STEP: i32 = 20;
+pub const KEYS: [(u16, bool, Tile); 30] = {
     const fn key(c: u8) -> u16 {
         c as u16
     }
@@ -118,9 +143,12 @@ pub const KEYS: [(u16, bool, Tile); 27] = {
         (key(b'Q'), true, Tile::Close),
         (key(b'S'), false, Tile::Next),
         (key(b'A'), false, Tile::Previous),
+        (key(b'O'), true, Tile::Renumber),
         (key(b'P'), true, Tile::Pause),
         (key(b'W'), true, Tile::Redraw),
         (key(b'N'), true, Tile::Manage),
+        (key(b'R'), false, Tile::Resizing(true)),
+        (0x0D, true, Tile::Terminal),
     ]
 };
 
@@ -157,6 +185,9 @@ struct Held {
     used: u64,
     #[serde(skip)]
     minimized: bool,
+    /// Not on this desktop, for example on another virtual one. It keeps its workspace, but takes no room.
+    #[serde(skip)]
+    away: bool,
     #[serde(skip)]
     display: usize,
     #[serde(skip)]
@@ -181,7 +212,7 @@ struct Held {
 
 impl Held {
     fn tiled(&self) -> bool {
-        self.known && self.mode == Mode::Tile && !self.minimized && !self.lifted
+        self.known && self.mode == Mode::Tile && !self.minimized && !self.away && !self.lifted
     }
 }
 
@@ -262,10 +293,13 @@ impl Desks {
         self.displays.get(self.front).map_or(0, |d| d.shown)
     }
 
-    /// Take in the windows on the desktop. `alive` tells whether a window missing from the list still exists, for example
-    /// on another virtual desktop.
+    /// Take in the windows on the desktop. `alive` tells whether a window missing from the list can come back to its place,
+    /// for example from another virtual desktop. One that was closed or went to the tray cannot.
     pub fn sync(&mut self, now: Ms, seen: &[Seen], alive: impl Fn(WindowId, u32) -> bool) {
         self.windows.retain(|w| seen.iter().any(|s| (s.id, s.pid) == (w.id, w.pid)) || alive(w.id, w.pid));
+        for w in &mut self.windows {
+            w.away = !seen.iter().any(|s| s.id == w.id);
+        }
         for s in seen {
             let Some(shown) = self.displays.get(s.display).map(|d| d.shown) else {
                 self.windows.retain(|w| w.id != s.id);
@@ -396,7 +430,7 @@ impl Desks {
                 all.extend(tree.rects(room, gap).into_iter().map(|(id, r)| (id, Place::At(r))));
             }
         }
-        for w in self.windows.iter().filter(|w| w.known && w.asked.is_some() && !w.minimized && !w.lifted) {
+        for w in self.windows.iter().filter(|w| w.known && w.asked.is_some() && !w.minimized && !w.away && !w.lifted) {
             let place = match w.mode {
                 Mode::Tile => continue,
                 Mode::Float => Place::At(w.float),
@@ -416,7 +450,7 @@ impl Desks {
         let mut all: Vec<&Held> = self
             .windows
             .iter()
-            .filter(|w| w.known && w.mode == Mode::Float && !w.minimized && self.shown_on(w.desk).is_some())
+            .filter(|w| w.known && w.mode == Mode::Float && !w.minimized && !w.away && self.shown_on(w.desk).is_some())
             .collect();
         all.sort_by_key(|w| w.used);
         all.iter().map(|w| w.id).collect()
@@ -455,6 +489,7 @@ impl Desks {
     pub fn tile(&mut self, now: Ms, id: WindowId, what: Tile) -> Then {
         match what {
             Tile::Next | Tile::Previous => return self.step(now, what == Tile::Previous),
+            Tile::Renumber => return self.renumber(now),
             _ if self.rules.is_none() => return Then::default(),
             _ => {}
         }
@@ -469,7 +504,7 @@ impl Desks {
             }
             (Tile::Cycle, Some(_)) => {
                 let want = if mode == Some(Mode::Tile) { Mode::Float } else { Mode::Tile };
-                let next = self.windows.iter().filter(|w| w.desk == desk && w.known && !w.minimized && w.mode == want);
+                let next = self.windows.iter().filter(|w| w.desk == desk && w.known && !w.minimized && !w.away && w.mode == want);
                 Then { front: next.max_by_key(|w| w.used).map(|w| w.id), desktop: false }
             }
             (Tile::Move(dir), Some(i)) => self.shift(now, i, dir),
@@ -489,6 +524,46 @@ impl Desks {
             self.used(id);
         }
         self.retile();
+        then
+    }
+
+    /// Number the workspaces from 1 without a gap, those of the first display first. Windows and tiles stay as they are.
+    /// An empty workspace on screen gives way to the next one, or else to the one before.
+    fn renumber(&mut self, now: Ms) -> Then {
+        let mut then = Then::default();
+        let full: Vec<usize> = (0..COUNT).filter(|&n| self.windows.iter().any(|w| w.desk == n)).collect();
+        for display in 0..self.displays.len() {
+            let shown = self.displays[display].shown;
+            let here = |n: &usize| self.home(*n) == display;
+            let next = full.iter().copied().filter(here).find(|&n| n > shown);
+            let Some(next) = next.or_else(|| full.iter().copied().filter(here).rfind(|&n| n < shown)).filter(|_| !full.contains(&shown)) else {
+                continue;
+            };
+            if display == self.front {
+                let recent = self.recent;
+                then = self.focus(now, next);
+                self.recent = recent.filter(|&n| n != next);
+            } else {
+                self.displays[display].shown = next;
+            }
+        }
+        let used = |n: usize| self.shown_on(n).is_some() || full.contains(&n);
+        let mut order: Vec<usize> = (0..COUNT).filter(|&n| used(n)).collect();
+        order.sort_by_key(|&n| self.home(n));
+        let recent = self.recent.filter(|n| order.contains(n));
+        order.extend((0..COUNT).filter(|&n| !used(n)));
+        let mut to = [0; COUNT];
+        for (new, &old) in order.iter().enumerate() {
+            to[old] = new;
+        }
+        self.windows.iter_mut().for_each(|w| w.desk = to[w.desk]);
+        self.displays.iter_mut().for_each(|d| d.shown = to[d.shown]);
+        self.recent = recent.map(|n| to[n]);
+        let (mut trees, mut homes) = (std::mem::take(&mut self.trees), std::mem::take(&mut self.homes));
+        for (old, new) in to.into_iter().enumerate() {
+            self.trees[new] = std::mem::take(&mut trees[old]);
+            self.homes[new] = homes[old].take();
+        }
         then
     }
 
@@ -537,7 +612,7 @@ impl Desks {
             Mode::Tile => self.trees[desk].neighbor(w.id, dir, &used_in(&self.windows)),
             Mode::Float => {
                 let all: Vec<WindowId> =
-                    self.windows.iter().filter(|o| o.desk == desk && o.known && !o.minimized && o.mode == Mode::Float).map(|o| o.id).collect();
+                    self.windows.iter().filter(|o| o.desk == desk && o.known && !o.minimized && !o.away && o.mode == Mode::Float).map(|o| o.id).collect();
                 let i = all.iter().position(|&id| id == w.id).filter(|_| dir.axis() == Axis::Row && all.len() > 1)?;
                 Some(all[if dir.back() { i + all.len() - 1 } else { i + 1 } % all.len()])
             }
@@ -683,7 +758,7 @@ impl Desks {
 
     /// The window last used in this workspace.
     fn top(&self, desk: usize) -> Option<WindowId> {
-        self.windows.iter().filter(|w| w.desk == desk && !w.minimized).max_by_key(|w| w.used).map(|w| w.id)
+        self.windows.iter().filter(|w| w.desk == desk && !w.minimized && !w.away).max_by_key(|w| w.used).map(|w| w.id)
     }
 
     /// The window that should have the keyboard in the workspace being worked on.
@@ -748,11 +823,15 @@ impl Desks {
     pub fn astray(&self) -> Vec<(WindowId, usize)> {
         self.windows
             .iter()
-            .filter(|w| !w.minimized && !w.tiled() && !w.lifted)
+            .filter(|w| !w.minimized && !w.away && !w.tiled() && !w.lifted)
             .filter_map(|w| Some((w.id, self.shown_on(w.desk)?, w.display)))
             .filter(|&(_, home, at)| home != at)
             .map(|(id, home, _)| (id, home))
             .collect()
+    }
+
+    pub fn windows(&self) -> impl Iterator<Item = WindowId> + '_ {
+        self.windows.iter().map(|w| w.id)
     }
 
     /// All workspaces in order.
@@ -763,7 +842,7 @@ impl Desks {
                 label: (n + 1).to_string(),
                 focused: !self.displays.is_empty() && self.current() == n,
                 shown: self.shown_on(n).is_some(),
-                windows: self.windows.iter().filter(|w| w.desk == n).map(|w| w.id).collect(),
+                windows: self.windows.iter().filter(|w| w.desk == n && !w.away).map(|w| w.id).collect(),
             })
             .collect()
     }
@@ -951,7 +1030,10 @@ mod tests {
     fn only_a_closed_window_is_forgotten() {
         let mut d = desks(&["a"], &[at(1, 0), at(2, 0)]);
         d.sync(0, &[at(1, 0)], |id, _| id == 2);
-        assert_eq!(windows(&d, 1), [1, 2], "on another virtual desktop");
+        assert_eq!(windows(&d, 1), [1], "on another virtual desktop");
+        d.focus(0, 2);
+        d.sync(0, &[at(1, 0), at(2, 0)], |_, _| false);
+        assert_eq!(windows(&d, 1), [1, 2], "back where it was");
         d.focus(0, 3);
         // Windows gave the number of a closed window to another process.
         d.sync(0, &[at(1, 0), Seen { pid: 7, ..at(2, 0) }], |_, _| false);
@@ -1123,6 +1205,25 @@ mod tests {
     }
 
     #[test]
+    fn a_window_that_leaves_the_desktop_leaves_its_tile() {
+        let mut d = tiles(&["a"], Rules::default());
+        see(&mut d, 0, &[win(1), win(2)]);
+        assert_eq!((place(&d, 1), place(&d, 2)), (column(0, 500), column(500, 500)));
+        // On another virtual desktop. It comes back to the same place.
+        d.sync(10, &[win(2)], |_, _| true);
+        assert_eq!((place(&d, 1), place(&d, 2)), (None, column(0, 1000)));
+        assert_eq!((windows(&d, 1), d.front()), (vec![2], Some(2)));
+        see(&mut d, 20, &[win(1), win(2)]);
+        assert_eq!((place(&d, 1), place(&d, 2)), (column(0, 500), column(500, 500)));
+        // Closed to the tray. When it shows up again it is a new window for the workspace in use.
+        see(&mut d, 30, &[win(2)]);
+        assert_eq!((place(&d, 1), place(&d, 2)), (None, column(0, 1000)));
+        d.focus(30, 4);
+        see(&mut d, 40, &[win(1), win(2)]);
+        assert_eq!((windows(&d, 1), windows(&d, 5), place(&d, 1)), (vec![2], vec![1], column(0, 1000)));
+    }
+
+    #[test]
     fn a_window_taken_along_leaves_no_hole_and_opens_next_to_the_last_used() {
         let mut d = tiles(&["a"], Rules::default());
         see(&mut d, 0, &[win(1), win(2)]);
@@ -1215,6 +1316,48 @@ mod tests {
         assert_eq!(shown(&d), ["5"]);
         d.pick(0, 4, true);
         assert_eq!(shown(&d), ["2"], "the same number again goes back");
+    }
+
+    #[test]
+    fn renumbering_closes_the_gaps_and_moves_nothing() {
+        let mut d = tiles(&["a", "b"], Rules::default());
+        let far = Seen { display: 1, rect: Rect { x: 1100, y: 100, w: 400, h: 300 }, ..win(4) };
+        let all = [win(1), win(2), win(3), far];
+        see(&mut d, 0, &all);
+        d.send(0, 1, 3);
+        d.send(0, 2, 6);
+        d.send(0, 3, 6);
+        see(&mut d, 5_000, &all);
+        let (hidden, front) = (hidden(&d), d.front());
+        let mut places = d.places();
+        d.tile(5_000, 3, Tile::Renumber);
+        let mut now = d.places();
+        let hidden_now = self::hidden(&d);
+        places.sort_by_key(|p| p.0);
+        now.sort_by_key(|p| p.0);
+        assert_eq!((now, hidden_now, d.front()), (places, hidden, front));
+        assert_eq!([1, 2, 3, 4].map(|n| windows(&d, n)), [vec![1], vec![2, 3], vec![4], vec![]], "display by display");
+        assert_eq!(shown(&d), ["2", "3"]);
+        d.back(5_000);
+        assert_eq!(shown(&d), ["1", "3"], "the workspace before is still the same one");
+    }
+
+    #[test]
+    fn renumbering_leaves_an_empty_workspace_for_the_one_that_takes_its_number() {
+        let mut d = desks(&["a"], &[at(1, 0), at(2, 0), at(3, 0)]);
+        d.send(0, 2, 2);
+        d.send(0, 3, 4);
+        d.focus(0, 1);
+        assert_eq!(d.tile(0, 0, Tile::Renumber).front, Some(2), "3 becomes the new 2");
+        assert_eq!((shown(&d), windows(&d, 1), windows(&d, 2), windows(&d, 3)), (vec!["2".to_owned()], vec![1], vec![2], vec![3]));
+        d.focus(0, 8);
+        assert_eq!(d.tile(0, 0, Tile::Renumber).front, Some(3), "at the end the one before");
+        assert_eq!(shown(&d), ["3"]);
+        assert_eq!(d.tile(0, 0, Tile::Renumber), Then::default());
+        let mut empty = desks(&["a"], &[]);
+        empty.focus(0, 4);
+        empty.tile(0, 0, Tile::Renumber);
+        assert_eq!(shown(&empty), ["1"]);
     }
 
     #[test]
