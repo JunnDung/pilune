@@ -8961,7 +8961,7 @@ mod tests {
             assert!(overlay.visible);
             assert_eq!(overlay.drawn.unwrap().0.y, offset as f32);
             // The other plate stays where it was and fades out there.
-            let y = |plate: &HoverPlate| plate.visual.Offset().unwrap().Y;
+            let y = |plate: &HoverPlate| plate.visual.Offset().unwrap().y;
             assert_eq!(y(&overlay.plates[overlay.at]), offset as f32);
             if offset != 0 {
                 assert_eq!(y(&overlay.plates[1 - overlay.at]), 0.0);
