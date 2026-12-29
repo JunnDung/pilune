@@ -1,7 +1,147 @@
-use crate::msg::Effect;
+use crate::{config::ChatConfig, msg::Effect};
+use serde_json::json;
 use std::sync::Arc;
 
 pub const CLAUDE_CODE_MODELS: &[&str] = &["fable", "opus", "sonnet", "haiku"];
+
+const CURSOR_PERM: &[&str] = &["Read(**)", "Write(**)", "Shell(*)", "WebFetch(*)", "Mcp(*:*)"];
+const CC_PERM: &[&str] = &["Read", "Edit", "Write", "Shell", "WebFetch", "WebSearch", "mcp__*"];
+
+fn perm_json(allow: Vec<&str>, deny: Vec<&str>) -> String {
+    serde_json::to_string(&json!({"permissions":{"allow":allow,"deny":deny}})).unwrap()
+}
+
+fn cursor_allows_token(c: &ChatConfig, token: &str) -> bool {
+    match token {
+        "Read(**)" => c.allows("read"),
+        "Write(**)" => c.allows("edit"),
+        "Shell(*)" => c.allows("run"),
+        "WebFetch(*)" => c.allows("web"),
+        "Mcp(*:*)" => false,
+        _ => false,
+    }
+}
+
+pub fn cursor_rules(c: &ChatConfig) -> String {
+    let mut allow = Vec::new();
+    let mut deny = Vec::new();
+    for token in CURSOR_PERM {
+        if cursor_allows_token(c, token) {
+            allow.push(*token);
+        } else {
+            deny.push(*token);
+        }
+    }
+    perm_json(allow, deny)
+}
+
+fn command_code_allows_token(c: &ChatConfig, token: &str) -> bool {
+    match token {
+        "Read" => c.allows("read"),
+        "Edit" | "Write" => c.allows("edit"),
+        "Shell" => c.allows("run"),
+        "WebFetch" | "WebSearch" => c.allows("web"),
+        _ => false,
+    }
+}
+
+pub fn command_code_rules(c: &ChatConfig) -> String {
+    let mut allow = Vec::new();
+    let mut deny = Vec::new();
+    for token in CC_PERM {
+        if command_code_allows_token(c, token) {
+            allow.push(*token);
+        } else {
+            deny.push(*token);
+        }
+    }
+    perm_json(allow, deny)
+}
+
+/// Đường dẫn đi vào quy tắc của Claude Code và dòng lệnh của file .cmd, nên cấm mọi ký tự có nghĩa riêng ở đó.
+pub fn valid_folder(s: &str) -> Result<(), &'static str> {
+    let b = s.as_bytes();
+    let absolute = b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && matches!(b[2], b'\\' | b'/');
+    if s.is_empty()
+        || absolute
+            && !s.chars().any(|c| c.is_control() || "(),*?\"%^&|<>![]".contains(c))
+            && !s.split(['\\', '/']).any(|p| p == "..")
+    {
+        Ok(())
+    } else {
+        Err(crate::t!("Thư mục không hợp lệ.", "Folder is not valid."))
+    }
+}
+
+/// `folder` đã qua `valid_folder` và không trống.
+fn claude_path_rule(folder: &str, kind: &str) -> String {
+    let drive = folder[..1].to_ascii_lowercase();
+    let rest = folder[2..].replace('\\', "/");
+    format!("{kind}(//{drive}{}/**)", rest.trim_end_matches('/'))
+}
+
+fn push_tool_pair(args: &mut Vec<String>, name: &str) {
+    args.push("--allowedTools".into());
+    args.push(name.into());
+}
+
+pub fn claude_args(c: &ChatConfig) -> Vec<String> {
+    if !c.tools_enabled() {
+        return Vec::new();
+    }
+    let folder = c.folder.trim();
+    // Thư mục sai thì không cho gì, không được hiểu thành "mọi nơi".
+    if valid_folder(folder).is_err() {
+        return vec!["--tools".into(), String::new()];
+    }
+    let mut tools = Vec::new();
+    if c.allows("read") {
+        tools.extend(["Read", "Grep", "Glob"]);
+    }
+    if c.allows("edit") {
+        tools.extend(["Edit", "Write"]);
+    }
+    if c.allows("web") {
+        tools.extend(["WebFetch", "WebSearch"]);
+    }
+    if c.allows("run") {
+        tools.push("Bash");
+    }
+    let mut args = vec![
+        "--permission-mode".into(),
+        "dontAsk".into(),
+        "--tools".into(),
+        tools.join(","),
+    ];
+    if !folder.is_empty() {
+        if c.allows("read") {
+            push_tool_pair(&mut args, &claude_path_rule(folder, "Read"));
+        }
+        if c.allows("edit") {
+            push_tool_pair(&mut args, &claude_path_rule(folder, "Edit"));
+        }
+    } else {
+        if c.allows("read") {
+            for name in ["Read", "Grep", "Glob"] {
+                push_tool_pair(&mut args, name);
+            }
+        }
+        if c.allows("edit") {
+            for name in ["Edit", "Write"] {
+                push_tool_pair(&mut args, name);
+            }
+        }
+    }
+    if c.allows("web") {
+        for name in ["WebFetch", "WebSearch"] {
+            push_tool_pair(&mut args, name);
+        }
+    }
+    if c.allows("run") {
+        push_tool_pair(&mut args, "Bash");
+    }
+    args
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Setup {
@@ -330,6 +470,78 @@ fn markdown(mut s: &str) -> Vec<Span> {
 mod tests {
     use super::*;
     use crate::{app::App, msg::*};
+
+    fn cfg(words: &[&str]) -> ChatConfig {
+        ChatConfig {
+            allow: words.iter().map(|s| (*s).into()).collect(),
+            ..ChatConfig::default()
+        }
+    }
+
+    #[test]
+    fn chat_permission_rules() {
+        let none = r#"{"permissions":{"allow":[],"deny":["Read(**)","Write(**)","Shell(*)","WebFetch(*)","Mcp(*:*)"]}}"#;
+        assert_eq!(cursor_rules(&cfg(&[])), none);
+        assert_eq!(
+            command_code_rules(&cfg(&[])),
+            r#"{"permissions":{"allow":[],"deny":["Read","Edit","Write","Shell","WebFetch","WebSearch","mcp__*"]}}"#
+        );
+        assert_eq!(
+            cursor_rules(&cfg(&["read"])),
+            r#"{"permissions":{"allow":["Read(**)"],"deny":["Write(**)","Shell(*)","WebFetch(*)","Mcp(*:*)"]}}"#
+        );
+        assert_eq!(
+            command_code_rules(&cfg(&["read"])),
+            r#"{"permissions":{"allow":["Read"],"deny":["Edit","Write","Shell","WebFetch","WebSearch","mcp__*"]}}"#
+        );
+        assert_eq!(
+            cursor_rules(&cfg(&["edit"])),
+            r#"{"permissions":{"allow":["Read(**)","Write(**)"],"deny":["Shell(*)","WebFetch(*)","Mcp(*:*)"]}}"#
+        );
+        assert_eq!(
+            cursor_rules(&cfg(&["run"])),
+            r#"{"permissions":{"allow":["Shell(*)"],"deny":["Read(**)","Write(**)","WebFetch(*)","Mcp(*:*)"]}}"#
+        );
+        assert_eq!(
+            cursor_rules(&cfg(&["web"])),
+            r#"{"permissions":{"allow":["WebFetch(*)"],"deny":["Read(**)","Write(**)","Shell(*)","Mcp(*:*)"]}}"#
+        );
+        let all = r#"{"permissions":{"allow":["Read(**)","Write(**)","Shell(*)","WebFetch(*)"],"deny":["Mcp(*:*)"]}}"#;
+        assert_eq!(cursor_rules(&cfg(&["read", "web", "edit", "run"])), all);
+        assert_eq!(
+            command_code_rules(&cfg(&["read", "web", "edit", "run"])),
+            r#"{"permissions":{"allow":["Read","Edit","Write","Shell","WebFetch","WebSearch"],"deny":["mcp__*"]}}"#
+        );
+        assert!(cfg(&["edit"]).allows("read"));
+        assert!(!cfg(&["read"]).allows("edit"));
+    }
+
+    #[test]
+    fn valid_folder_and_claude_args() {
+        assert!(valid_folder("").is_ok());
+        assert!(valid_folder(r"C:\work").is_ok());
+        assert!(valid_folder(r"C:\work\sub").is_ok());
+        for bad in ["work", "C:work", r"C:\a*b", r"C:\a(b)", r"C:\a[b]", r"C:\%TEMP%", r"C:\..\x", r"\\server\x", "C:\\x\0y", "é:\\x"] {
+            assert!(valid_folder(bad).is_err(), "{bad}");
+        }
+        assert!(claude_args(&cfg(&[])).is_empty());
+        let args = claude_args(&cfg(&["read"]));
+        assert!(args.contains(&"--permission-mode".into()));
+        assert!(args.contains(&"dontAsk".into()));
+        assert!(args.contains(&"Read,Grep,Glob".into()));
+        let mut foldered = cfg(&["read", "edit"]);
+        foldered.folder = r"C:\repo".into();
+        let scoped = claude_args(&foldered);
+        assert!(scoped.contains(&"Read(//c/repo/**)".into()));
+        assert!(scoped.contains(&"Edit(//c/repo/**)".into()));
+        for name in ["Read", "Grep", "Glob", "Edit", "Write"] {
+            assert!(!scoped.iter().any(|a| a == name), "{name}");
+        }
+        foldered.folder = r"D:\".into();
+        assert!(claude_args(&foldered).contains(&"Read(//d/**)".into()));
+        foldered.folder = r"C:\a*b".into();
+        assert_eq!(claude_args(&foldered), ["--tools", ""]);
+    }
 
     #[test]
     fn cursor_signed_in_status() {

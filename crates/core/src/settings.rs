@@ -498,6 +498,8 @@ pub enum Do {
     CliSignIn,
     /// Kiểm tra lại CLI.
     CliSetupCheck,
+    /// Bật hoặc tắt một quyền trong [chat].allow.
+    ChatAllow(&'static str),
 }
 
 /// Kết quả việc nền cho Cài đặt.
@@ -792,6 +794,8 @@ impl App {
                 }
                 if section == "chat"
                     && (key == "provider"
+                        || key == "allow"
+                        || key == "folder"
                         || matches!(
                             key.as_str(),
                             "claude_model" | "codex_model" | "cursor_model" | "command_code_model"
@@ -810,7 +814,19 @@ impl App {
                     },
                     _ => None,
                 };
-                let value = if section == "chat"
+                let value = if section == "chat" && key == "folder" && let Value::Text(t) = value {
+                    let t = t.trim().to_string();
+                    if !t.is_empty()
+                        && let Err(e) = crate::ask::valid_folder(&t)
+                        && let Some(s) = &mut self.settings
+                    {
+                        s.cli_model_err = Some(e);
+                        s.editing = Some(Slot::Text(section, key));
+                        s.text = t;
+                        return;
+                    }
+                    Value::Text(t)
+                } else if section == "chat"
                     && matches!(
                         key.as_str(),
                         "claude_model" | "codex_model" | "cursor_model" | "command_code_model"
@@ -1297,6 +1313,36 @@ impl App {
                 s.cli_setup = Some((provider, crate::ask::Setup::Checking));
                 fx.push(Effect::Settings(Ask::CliSetup(provider, CliSetupJob::Check)));
             }
+            Do::ChatAllow(word) => {
+                let mut list = self.config.chat.allow.clone();
+                let on = self.config.chat.allows(word);
+                match word {
+                    "read" if on => {
+                        list.retain(|w| w != "read" && w != "edit");
+                    }
+                    "read" => {
+                        if !list.iter().any(|w| w == "read") {
+                            list.push("read".into());
+                        }
+                    }
+                    "edit" if on => {
+                        list.retain(|w| w != "edit");
+                    }
+                    "edit" => {
+                        for w in ["read", "edit"] {
+                            if !list.iter().any(|x| x == w) {
+                                list.push(w.into());
+                            }
+                        }
+                    }
+                    "web" | "run" if on => {
+                        list.retain(|w| w != word);
+                    }
+                    "web" | "run" => list.push(word.into()),
+                    _ => return,
+                }
+                put(fx, "chat", "allow", Value::List(list));
+            }
             Do::ExportConfig => fx.push(Effect::Settings(Ask::ExportConfig)),
             Do::CopyDiagnostics => {
                 if let Some(s) = &mut self.settings && s.tab == Tab::About {
@@ -1695,6 +1741,7 @@ impl App {
                     ("chat", "cursor_model") => c.chat.cursor_model.clone(),
                     ("chat", "command_code_model") => c.chat.command_code_model.clone(),
                     ("chat", "address") => c.chat.address.clone(),
+                    ("chat", "folder") => c.chat.folder.clone(),
                     ("screenshot", "shortcut") => c.screenshot.shortcut.clone(),
                     ("screenshot", "folder") => c.screenshot.folder.clone(),
                     ("downloads", "folder") => c.downloads.folder.clone(),
@@ -2729,5 +2776,16 @@ mod tests {
         app.on(3, Msg::Event(Event::Settings(Data::CliSetup(Provider::CommandCode, CliSetupJob::Check, Setup::NeedsNode))));
         let fx = run(&mut app, Do::CliSetupRun);
         assert!(fx.contains(&Effect::Settings(Ask::CliSetup(Provider::CommandCode, CliSetupJob::InstallNode))));
+    }
+
+    #[test]
+    fn chat_allow_toggles() {
+        let mut app = app();
+        let list = |words: &[&str]| Value::List(words.iter().map(|s| (*s).into()).collect());
+        let fx = run(&mut app, Do::ChatAllow("web"));
+        assert_eq!(fx, [Effect::EditConfig(Edit::Put("chat".into(), "allow".into(), list(&["web"])))]);
+        app.config.chat.allow = vec!["read".into(), "edit".into()];
+        let fx = run(&mut app, Do::ChatAllow("read"));
+        assert_eq!(fx, [Effect::EditConfig(Edit::Put("chat".into(), "allow".into(), list(&[])))]);
     }
 }

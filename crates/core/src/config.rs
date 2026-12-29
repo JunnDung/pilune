@@ -1370,6 +1370,9 @@ pub struct ChatConfig {
     pub codex_model: String,
     pub cursor_model: String,
     pub command_code_model: String,
+    /// Việc AI được làm: read, web, edit, run. Mặc định không có gì.
+    pub allow: Vec<String>,
+    pub folder: String,
 }
 impl ChatConfig {
     pub fn cli_model(&self) -> &str {
@@ -1380,6 +1383,23 @@ impl ChatConfig {
             Provider::CommandCode => &self.command_code_model,
             Provider::ApiKey => "",
         }
+    }
+
+    /// Codex và khoá API chỉ trả lời, dù danh sách có gì.
+    pub fn allows(&self, word: &str) -> bool {
+        if matches!(self.provider, Provider::Codex | Provider::ApiKey) {
+            return false;
+        }
+        match word {
+            "read" => self.allow.iter().any(|w| w == "read" || w == "edit"),
+            "edit" => self.allow.iter().any(|w| w == "edit"),
+            "web" | "run" => self.allow.iter().any(|w| w == word),
+            _ => false,
+        }
+    }
+
+    pub fn tools_enabled(&self) -> bool {
+        ["read", "edit", "web", "run"].iter().any(|w| self.allows(w))
     }
 }
 impl Default for ChatConfig {
@@ -1395,6 +1415,8 @@ impl Default for ChatConfig {
             codex_model: String::new(),
             cursor_model: String::new(),
             command_code_model: String::new(),
+            allow: Vec::new(),
+            folder: String::new(),
         }
     }
 }
@@ -1677,6 +1699,9 @@ claude_model = \"\"
 codex_model = \"\"
 cursor_model = \"\"
 command_code_model = \"\"
+# Actions the AI may take: read, web, edit, run. Empty means reply only.
+allow = []
+folder = \"\"
 
 [screenshot]
 # \"pilune\" or \"windows\".
@@ -2587,6 +2612,19 @@ tiles = ["music", "weather", "agent", "project", "quota", "timer", "focus", "tod
             parse("[chat]\nprovider = \"command_code\"\n").unwrap().chat.provider,
             Provider::CommandCode,
         );
+    }
+
+    #[test]
+    fn chat_allow_and_folder_defaults() {
+        let def = Config::default();
+        assert!(def.chat.allow.is_empty() && def.chat.folder.is_empty());
+        let cfg = parse("[chat]\nallow = [\"read\", \"web\"]\nfolder = \"D:\\\\data\"\n").unwrap();
+        assert!(cfg.chat.allows("read") && cfg.chat.allows("web") && !cfg.chat.allows("run"));
+        assert_eq!(cfg.chat.folder, "D:\\data");
+        for provider in ["codex", "api_key"] {
+            let cfg = parse(&format!("[chat]\nprovider = \"{provider}\"\nallow = [\"read\", \"edit\", \"web\", \"run\"]\n")).unwrap();
+            assert!(!cfg.chat.tools_enabled(), "{provider}");
+        }
     }
 
     #[test]

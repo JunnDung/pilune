@@ -634,6 +634,11 @@ fn note(s: impl Into<String>) -> N {
     Node::new(Kind::Text(s.into(), style)).color(MUTED).w(Len::Px(W - 8.0)).pad(4.0, 0.0, 4.0, 0.0)
 }
 
+fn warn_note(s: impl Into<String>) -> N {
+    let style = TextStyle { lines: 6, line: 1.4, ..TextStyle::new(13.0, 500) };
+    Node::new(Kind::Text(s.into(), style)).color(WARN).w(Len::Px(W - 8.0)).pad(4.0, 0.0, 4.0, 0.0)
+}
+
 fn words(name: &str, sub: &str) -> N {
     let mut kids = vec![ellipsis(name, 14.0, 600)];
     if !sub.is_empty() {
@@ -3978,6 +3983,66 @@ fn cli_setup_rows(s: &Settings, provider: pilune_core::config::Provider) -> Vec<
     }
 }
 
+fn chat_allow_toggle(cx: &Cx, name: &str, on: bool, word: &'static str) -> N {
+    setting(name, "", onoff(cx, name, on, act(Do::ChatAllow(word))))
+}
+
+fn chat_permission_rows(cx: &Cx, s: &Settings, chat: &pilune_core::config::ChatConfig) -> Vec<N> {
+    use pilune_core::config::Provider;
+    let mut rows = vec![
+        setting(t!("AI được làm gì", "What the AI may do"), "", row([])),
+        chat_allow_toggle(cx, t!("Đọc file", "Read files"), chat.allows("read"), "read"),
+        chat_allow_toggle(cx, t!("Dùng web", "Use the web"), chat.allows("web"), "web"),
+        chat_allow_toggle(cx, t!("Sửa file", "Edit files"), chat.allows("edit"), "edit"),
+        chat_allow_toggle(cx, t!("Chạy lệnh", "Run commands"), chat.allows("run"), "run"),
+    ];
+    if chat.allows("read") || chat.allows("edit") || chat.allows("run") {
+        rows.push(editable(
+            cx,
+            s,
+            t!("Thư mục", "Folder"),
+            &chat.folder,
+            t!("Đường dẫn đầy đủ", "Full path"),
+            Slot::Text("chat".into(), "folder".into()), // "chat","folder"
+        ));
+    }
+    if chat.tools_enabled() {
+        rows.push(note(t!(
+            "AI làm ngay, không hỏi lại từng bước.",
+            "The AI acts at once and does not ask before each step.",
+        )));
+    }
+    let changes = chat.allows("edit") || chat.allows("run");
+    // Chỉ Claude Code giữ được AI trong thư mục, và chỉ khi không được chạy lệnh.
+    let limited = chat.provider == Provider::ClaudeCode && !chat.folder.trim().is_empty() && !chat.allows("run");
+    if (changes || chat.allows("read")) && !limited {
+        rows.push(note(match (chat.folder.trim().is_empty(), changes) {
+            (false, true) => t!(
+                "Thư mục chỉ là nơi bắt đầu. AI đọc và sửa được mọi file bạn mở được.",
+                "The folder is only a starting point. The AI can read and edit every file you can.",
+            ),
+            (false, false) => t!(
+                "Thư mục chỉ là nơi bắt đầu. AI đọc được mọi file bạn mở được.",
+                "The folder is only a starting point. The AI can read every file you can.",
+            ),
+            (true, true) => t!("AI đọc và sửa được mọi file bạn mở được.", "The AI can read and edit every file you can."),
+            (true, false) => t!("AI đọc được mọi file bạn mở được.", "The AI can read every file you can."),
+        }));
+    }
+    if changes {
+        rows.push(warn_note(t!(
+            "Nội dung độc hại trong trang web hoặc file có thể khiến AI sửa file hay chạy lệnh ngoài ý bạn.",
+            "Harmful text in a web page or file can make the AI change files or run commands you did not ask for.",
+        )));
+    } else if chat.allows("read") && chat.allows("web") {
+        rows.push(warn_note(t!(
+            "Nội dung độc hại trong trang web hoặc file có thể khiến AI gửi nội dung file của bạn ra ngoài.",
+            "Harmful text in a web page or file can make the AI send the contents of your files elsewhere.",
+        )));
+    }
+    rows
+}
+
 fn provider_row(cx: &Cx, chat: &pilune_core::config::ChatConfig) -> N {
     use pilune_core::config::Provider;
     let label = t!("Nguồn", "Provider");
@@ -4043,6 +4108,16 @@ fn ai(cx: &Cx, s: &Settings) -> Vec<N> {
     ];
     rows.extend(cli_setup_rows(s, chat.provider));
     rows.extend(cli_model_rows(cx, s, chat));
+    match chat.provider {
+        Provider::ClaudeCode | Provider::Cursor | Provider::CommandCode => {
+            rows.extend(chat_permission_rows(cx, s, chat));
+        }
+        Provider::Codex => rows.push(note(t!(
+            "Codex chỉ trả lời, chưa chọn quyền được.",
+            "Codex only replies. Permissions are not available yet.",
+        ))),
+        Provider::ApiKey => {}
+    }
     if chat.provider == Provider::ApiKey {
         rows.push(setting(
             t!("Kiểu API", "API type"),
@@ -4083,12 +4158,6 @@ fn ai(cx: &Cx, s: &Settings) -> Vec<N> {
                 )
             });
         }
-    }
-    if chat.provider == Provider::Cursor {
-        rows.push(note(t!(
-            "Cursor tự lưu một bản cuộc trò chuyện trên máy này.",
-            "Cursor keeps its own copy of the chat on this PC.",
-        )));
     }
     rows.push(note(
         t!("Khi gửi, nguồn AI nhận cả cuộc trò chuyện. Đổi cấu hình trò chuyện sẽ xoá cuộc hiện tại.", "Sending shares the full chat with the AI provider. Changing chat settings clears it."),
@@ -4714,6 +4783,38 @@ fn ask_ai_model_row_layout() {
         if let Some(dir) = &out_dir {
             let path = std::path::Path::new(dir).join(format!("ask-ai-model-{name}.png"));
             save_png(&paint(&ink, &block, &laid, 1.), &path).unwrap();
+        }
+    }
+}
+
+#[test]
+fn ask_ai_permissions_layout() {
+    use pilune_core::config::Provider;
+    use pilune_ui::{Ink, layout, paint, save_png, sample_pic};
+
+    let ink = Ink::new().unwrap();
+    let out_dir = std::env::var_os("PILUNE_OUT");
+    for (provider, tag) in [(Provider::Cursor, "cursor"), (Provider::ClaudeCode, "claude"), (Provider::Codex, "codex")] {
+        for name in ["none", "read", "all"] {
+            let mut app = pilune_core::sample::app(&|id| sample_pic(&ink, id));
+            app.config.chat.provider = provider;
+            app.config.chat.allow = match name {
+                "read" => vec!["read".into()],
+                "all" => vec!["read".into(), "web".into(), "edit".into(), "run".into()],
+                _ => vec![],
+            };
+            if name == "read" || name == "all" {
+                app.config.chat.folder = r"C:\work".into();
+            }
+            let cx = Cx::new(&app, 0, &ink);
+            let page = ai(&cx, &Settings::default());
+            let block = page[1].clone().bg(cx.theme().deep);
+            let laid = layout(&ink, &block, W, 1600.);
+            assert!(laid.rect.w <= W + 1., "{tag}-{name}");
+            if let Some(dir) = &out_dir {
+                let path = std::path::Path::new(dir).join(format!("ask-ai-perms-{tag}-{name}.png"));
+                save_png(&paint(&ink, &block, &laid, 1.), &path).unwrap();
+            }
         }
     }
 }

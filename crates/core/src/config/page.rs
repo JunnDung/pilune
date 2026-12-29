@@ -43,7 +43,7 @@ pub fn changed(tab: Tab, cfg: &Config) -> Vec<Field> {
             screenshot { auto_name, tool, print_screen, shortcut, folder }
         },
         Tab::Ai => {
-            check! { github { enabled } t3code { enabled } quota { cursor, command_code } chat { enabled, shortcut, provider, api, address, model, claude_model, codex_model, cursor_model, command_code_model }
+            check! { github { enabled } t3code { enabled } quota { cursor, command_code } chat { enabled, shortcut, provider, api, address, model, claude_model, codex_model, cursor_model, command_code_model, allow, folder }
             quick_commands { commands } sites { server } }
         }
         Tab::Clock => check! {

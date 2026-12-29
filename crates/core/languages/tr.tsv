@@ -3,6 +3,8 @@ Another tool is being installed or signed in.	Başka bir araç yükleniyor veya 
 Command Code CLI is not on this PC	Bu bilgisayarda Command Code CLI yok
 Command Code needs Node.js 22 or newer	Command Code için Node.js 22 veya üzeri gerekir
 Could not check this tool.	Bu araç denetlenemedi.
+Could not read Command Code MCP settings.	Command Code MCP ayarları okunamadı.
+Could not write AI permission settings.	AI izin ayarları yazılamadı.
 Cursor CLI is not on this PC	Bu bilgisayarda Cursor CLI yok
 Install Node.js	Node.js yükle
 Install and sign in	Yükle ve oturum aç
@@ -546,6 +548,7 @@ Cloudy	Bulutlu
 Coarse dust PM10	Kaba toz PM10
 Code	Kod
 Code copied	Kod kopyalandı
+Codex only replies. Permissions are not available yet.	Codex yalnızca yanıtlar. İzinler henüz seçilemiyor.
 Coding time	Kodlama süresi
 Cold Food Festival	Soğuk Yemek Festivali
 Color	Renk
@@ -720,7 +723,6 @@ Cross-domain redirect	farklı alan adına yönlendirme
 Cubic meter	Metreküp
 Current	Mevcut
 Current branch and uncommitted files	Mevcut dal ve işlenmemiş dosyalar
-Cursor keeps its own copy of the chat on this PC.	Cursor sohbetin bir kopyasını bu bilgisayarda kendi tutar.
 Cursor usage	Cursor kullanımı
 Custom accent	Özel vurgu rengi
 Custom background	Özel arka plan
@@ -881,6 +883,7 @@ Edge of the Woods Near L'Hermitage	L'Hermitage Yakınında Orman Kıyısı
 Edit	Düzenle
 Edit Start and shortcuts	Başlat ve kısayolları düzenle
 Edit apps on the bar	Çubuktaki uygulamaları düzenle
+Edit files	Dosyaları düzenle
 Edit pill and notch	Pill ve çentiği düzenle
 Edit the clock and calendar	Saat ve takvimi düzenle
 Edit the pill and notch	Pill ve çentiği düzenle
@@ -1039,6 +1042,8 @@ Focus session over	Odak oturumu bitti
 Focus timer	Odak zamanlayıcısı
 Fog	Sisli
 Folder	Klasör
+Folder does not exist.	Klasör yok.
+Folder is not valid.	Klasör geçerli değil.
 Folder containing repos	Depoları içeren klasör
 Folder missing	Klasör eksik
 Folder must be on a local drive	Klasör yerel bir sürücüde olmalıdır
@@ -1094,6 +1099,7 @@ Get notified when selected tools finish or need approval.	Seçili araçlar işin
 Get text	Metni al
 Getting ready	Hazırlanıyor
 Git branches are kept.	Git dalları korunur.
+Harmful text in a web page or file can make the AI change files or run commands you did not ask for.	Bir web sayfası veya dosyadaki zararlı metin, yapay zekanın istemediğiniz dosya değişiklikleri veya komutlar çalıştırmasına yol açabilir.
 GitHub rate limit. Try again at {time}	GitHub istek sınırı. {time} saatinde tekrar dene
 GitHub returned HTTP {status}	GitHub HTTP {status} döndürdü
 GitHub returned HTTP {}	GitHub HTTP {} döndürdü
@@ -1129,6 +1135,7 @@ HTTP {}
 HTTPS to HTTP redirect blocked	HTTPS'ten HTTP'ye yönlendirme engellendi
 Handle count keeps rising	İşleyici sayısı artmaya devam ediyor
 Handles	İşleyiciler
+Harmful text in a web page or file can make the AI send the contents of your files elsewhere.	Bir web sayfası veya dosyadaki zararlı metin, yapay zekanın dosyalarınızın içeriğini başka yere göndermesine yol açabilir.
 Hash	Özet
 Hazardous	Tehlikeli
 Header	Başlık
@@ -2059,6 +2066,7 @@ Ranges without total size	toplam boyut olmadan aralıklar var
 Rates	Kurlar
 Rates missing	kurlar eksik
 Read access denied. Check the permissions	Okuma izni reddedildi. İzinleri kontrol et
+Read files	Dosyaları oku
 Read all	Tümünü okundu yap
 Read only. Signature not verified.	Salt okunur. İmza doğrulanmadı.
 Read speed	Okuma hızı
@@ -2198,6 +2206,7 @@ Rule name	Kural adı
 Rules	Kurallar
 Run	Çalıştır
 Run as administrator	Yönetici olarak çalıştır
+Run commands	Komut çalıştır
 Run {}	Çalıştır: {}
 Running	Çalışıyor
 Running agents and pending approvals	Çalışan ajanlar ve bekleyen onaylar
@@ -2536,7 +2545,13 @@ Thanks, I got the patch and will review it today	Teşekkürler, yamayı aldım v
 The model name is not valid.	Model adı geçerli değil.
 The Large Plane Trees	Büyük Çınar Ağaçları
 The PC shut down or restarted during this time.	Bilgisayar bu sürede kapandı veya yeniden başlatıldı.
+The AI acts at once and does not ask before each step.	Yapay zeka hemen hareket eder ve her adımdan önce sormaz.
 The administrator helper needs an update	Yönetici yardımcısının güncellenmesi gerekiyor
+The AI can read and edit every file you can.	Yapay zeka erişebildiğiniz her dosyayı okuyup düzenleyebilir.
+The AI can read every file you can.	Yapay zeka erişebildiğiniz her dosyayı okuyabilir.
+The AI used up its steps for one reply. Send another message to go on	Yapay zeka bir yanıt için adımlarını tüketti. Devam etmek için başka bir mesaj gönder
+The folder is only a starting point. The AI can read and edit every file you can.	Klasör yalnızca başlangıç noktasıdır. Yapay zeka erişebildiğiniz her dosyayı okuyup düzenleyebilir.
+The folder is only a starting point. The AI can read every file you can.	Klasör yalnızca başlangıç noktasıdır. Yapay zeka erişebildiğiniz her dosyayı okuyabilir.
 The burning of Parliament	Parlamento Yangını
 The download failed its integrity check	İndirme bütünlük denetimini geçemedi
 The great plane trees	Büyük çınar ağaçları
@@ -2756,6 +2771,7 @@ Use hyperdownload when running. Otherwise use Pilune	Çalışıyorsa hyperdownlo
 Use only if already signed in on this PC	Yalnızca bu bilgisayarda oturumun açıksa kullan
 Use richer colors from the wallpaper.	Duvar kağıdından daha zengin renkler kullan.
 Use the active app icon color for the bar	Çubuk için etkin uygulamanın simge rengini kullan
+Use the web	Web kullan
 Use the theme color. Lowest resource use.	Tema rengini kullan. En düşük kaynak kullanımı.
 Use theme	Temayı kullan
 Use up to 63 characters	En fazla 63 karakter kullan
@@ -2819,6 +2835,7 @@ Weekday	Haftanın günü
 Weight	Ağırlık
 What Pilune sends online, and reset	Pilune'nin ağ etkinliği ve sıfırlama
 What do you want to change?	Neyi değiştirmek istersin?
+What the AI may do	Yapay zeka ne yapabilir
 What would you like to ask?	Ne sormak istersin?
 When off, query Claude Code, Codex and Antigravity directly	Kapalıyken Claude Code, Codex ve Antigravity doğrudan sorgulanır
 Wi-Fi	

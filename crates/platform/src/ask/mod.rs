@@ -1,4 +1,5 @@
 //! Chỉ tạo luồng khi gửi. Luồng điều phối giữ Job để dừng được cả khi stdout đang chờ.
+mod rules;
 mod setup;
 
 use pilune_core::t;
@@ -16,7 +17,7 @@ use std::{
     path::PathBuf,
     process::{Command, Stdio},
     sync::{
-        Arc,
+        Arc, Mutex, TryLockError,
         atomic::{AtomicBool, Ordering},
         mpsc,
     },
@@ -29,11 +30,13 @@ use windows::Win32::System::Threading::{
 type Result<T> = std::result::Result<T, &'static str>;
 const LIMIT: usize = 4 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(120);
+const TOOL_TIMEOUT: Duration = Duration::from_secs(600);
 const TICK: Duration = Duration::from_millis(50);
 fn network() -> &'static str { t!("Chưa nhận được phản hồi, hãy kiểm tra mạng rồi thử lại.", "No reply. Check your connection and try again") }
 fn login() -> &'static str { t!("Hãy đăng nhập lại hoặc kiểm tra khoá API.", "Sign in again or check your API key") }
 fn quota_error() -> &'static str { t!("Đã hết hạn mức, bạn thử lại sau nhé.", "Usage limit reached. Try later") }
 fn failed() -> &'static str { t!("Không thể trả lời, hãy kiểm tra đăng nhập và cấu hình AI.", "Check your sign-in and AI settings") }
+fn out_of_turns() -> &'static str { t!("AI đã dùng hết số bước cho một câu. Hãy nhắn tiếp để AI làm nốt.", "The AI used up its steps for one reply. Send another message to go on") }
 fn long() -> &'static str { t!("Câu trả lời quá dài nên đã dừng.", "Reply too long. Stopped") }
 fn reason(raw: &str) -> &'static str {
     let s = raw.to_ascii_lowercase();
@@ -292,7 +295,8 @@ fn chat_dir(source: Provider) -> Result<(PathBuf, bool)> {
             quota::empty_dir().map(|d| (d, true)).ok_or(failed())
         }
         Provider::Cursor | Provider::CommandCode => {
-            let dir = std::env::temp_dir().join("pilune-chat");
+            let name = if source == Provider::Cursor { "pilune-chat-cursor" } else { "pilune-chat-command-code" };
+            let dir = std::env::temp_dir().join(name);
             std::fs::create_dir_all(&dir).map_err(|_| failed())?;
             Ok((dir, false))
         }
@@ -352,6 +356,48 @@ fn run_list(
     Ok(models)
 }
 
+fn cli_timeout(c: &ChatConfig) -> Duration {
+    if c.tools_enabled() {
+        TOOL_TIMEOUT
+    } else {
+        TIMEOUT
+    }
+}
+
+fn cli_input(c: &ChatConfig, req: &Request, folder: Option<&std::path::Path>) -> String {
+    let body = Value::Array(messages(req));
+    if !c.tools_enabled() {
+        return format!(
+            "Answer the last user message in this JSON conversation. Do not use tools.\n{body}"
+        );
+    }
+    let mut bits = Vec::new();
+    if c.allows("read") {
+        bits.push("read files");
+    }
+    if c.allows("web") {
+        bits.push("use the web");
+    }
+    if c.allows("edit") {
+        bits.push("edit files");
+    }
+    if c.allows("run") {
+        bits.push("run commands");
+    }
+    let mut head = format!(
+        "Answer the last user message in this JSON conversation. You may: {}.",
+        bits.join(", ")
+    );
+    match folder {
+        Some(p) => head.push_str(&format!(" Work in this folder and use full paths: {}", p.display())),
+        None if c.allows("edit") || c.allows("run") => {
+            head.push_str(" The current folder is temporary: use full paths, and ask where to save when it is not clear.")
+        }
+        None => {}
+    }
+    format!("{head}\n{body}")
+}
+
 fn cli(
     c: &ChatConfig,
     req: &Request,
@@ -363,25 +409,9 @@ fn cli(
     if !model.is_empty() {
         ask::valid_cli_model_name(model)?;
     }
+    let tools = c.tools_enabled();
     let (tool, base): (&str, &[&str]) = match source {
-        Provider::ClaudeCode => (
-            "claude",
-            &[
-                "-p",
-                "--verbose",
-                "--output-format",
-                "stream-json",
-                "--include-partial-messages",
-                "--no-session-persistence",
-                "--strict-mcp-config",
-                "--setting-sources",
-                "",
-                "--tools",
-                "",
-                "--system-prompt",
-                "Answer only the last user message. No tools.",
-            ],
-        ),
+        Provider::ClaudeCode => ("claude", &[]),
         Provider::Codex => (
             "codex",
             &[
@@ -420,8 +450,6 @@ fn cli(
             "cursor-agent",
             &[
                 "-p",
-                "--mode",
-                "ask",
                 "--trust",
                 "--output-format",
                 "stream-json",
@@ -440,15 +468,68 @@ fn cli(
                 "--no-auto-update",
                 "--safe-mode",
                 "--no-skills",
-                "--permission-mode",
-                "plan",
-                "--max-turns",
-                "1",
             ],
         ),
         Provider::ApiKey => return Err(failed()),
     };
     let mut args: Vec<String> = base.iter().map(|s| (*s).into()).collect();
+    if source == Provider::ClaudeCode {
+        args.extend([
+            "-p".into(),
+            "--verbose".into(),
+            "--output-format".into(),
+            "stream-json".into(),
+            "--include-partial-messages".into(),
+            "--no-session-persistence".into(),
+            "--strict-mcp-config".into(),
+            "--setting-sources".into(),
+            "".into(),
+        ]);
+        if tools {
+            args.extend(ask::claude_args(c));
+        } else {
+            args.extend([
+                "--tools".into(),
+                "".into(),
+                "--system-prompt".into(),
+                "Answer only the last user message. No tools.".into(),
+            ]);
+        }
+    }
+    if source == Provider::Cursor {
+        if !(c.allows("edit") || c.allows("run")) {
+            args.extend(["--mode".into(), "ask".into()]);
+        }
+        if c.allows("web") {
+            args.push("--force".into());
+        }
+    }
+    if source == Provider::CommandCode {
+        if tools {
+            if c.allows("edit") || c.allows("run") {
+                args.push("--yolo".into());
+            } else {
+                args.extend(["--permission-mode".into(), "dont-ask".into()]);
+            }
+            args.extend(["--max-turns".into(), "20".into()]);
+        } else {
+            args.extend([
+                "--permission-mode".into(),
+                "plan".into(),
+                "--max-turns".into(),
+                "1".into(),
+            ]);
+        }
+    }
+    let work_folder = if rules::folder_scoped(c) {
+        rules::folder_for_run(c)?
+    } else {
+        None
+    };
+    if let Some(ref p) = work_folder {
+        args.push("--add-dir".into());
+        args.push(p.to_string_lossy().into_owned());
+    }
     if !model.is_empty() {
         match source {
             Provider::Codex => {
@@ -468,10 +549,30 @@ fn cli(
         Provider::Cursor | Provider::CommandCode => setup::find_cli(source).ok_or(cli_tool_not_found(source))?,
         _ => quota::find(tool).ok_or(cli_tool_not_found(source))?,
     };
+    // Quy tắc nằm trong thư mục dùng chung, nên câu hỏi trước phải dọn xong đã.
+    static RUNNING: Mutex<()> = Mutex::new(());
+    let _running = if matches!(source, Provider::Cursor | Provider::CommandCode) {
+        loop {
+            match RUNNING.try_lock() {
+                Ok(guard) => break Some(guard),
+                Err(TryLockError::Poisoned(e)) => break Some(e.into_inner()),
+                Err(TryLockError::WouldBlock) if stop.load(Ordering::Acquire) => return Err(network()),
+                Err(TryLockError::WouldBlock) => std::thread::sleep(TICK),
+            }
+        }
+    } else {
+        None
+    };
     let (dir, remove_dir) = chat_dir(source)?;
+    let timeout = cli_timeout(c);
+    let cursor_home = if source == Provider::Cursor { Some(rules::cursor_home()?) } else { None };
     let result = (|| {
+        if matches!(source, Provider::Cursor | Provider::CommandCode) {
+            rules::prepare_dir(c, source, &dir)?;
+        }
         let job = quota::job().ok_or(failed())?;
-        let mut child = Command::new(&path)
+        let mut command = Command::new(&path);
+        command
             .args(&args)
             .env("PATH", setup::child_path())
             .current_dir(&dir)
@@ -482,9 +583,11 @@ fn cli(
             .creation_flags((CREATE_SUSPENDED | CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS).0)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|_| failed())?;
+            .stderr(Stdio::null());
+        if let Some(ref home) = cursor_home {
+            command.env("USERPROFILE", home).env("HOME", home);
+        }
+        let mut child = command.spawn().map_err(|_| failed())?;
         if quota::attach(&job, &child).is_none() {
             let _ = child.kill();
             let _ = child.wait();
@@ -492,10 +595,7 @@ fn cli(
         }
         let mut stdin = child.stdin.take().ok_or(failed())?;
         let mut stdout = child.stdout.take().ok_or(failed())?;
-        let input = format!(
-            "Answer the last user message in this JSON conversation. Do not use tools.\n{}",
-            Value::Array(messages(req))
-        );
+        let input = cli_input(c, req, work_folder.as_deref());
         worker::aside(move || {
             let _ = stdin.write_all(input.as_bytes());
         });
@@ -510,7 +610,7 @@ fn cli(
         });
         let start = Instant::now();
         loop {
-            if stop.load(Ordering::Acquire) || start.elapsed() >= TIMEOUT {
+            if stop.load(Ordering::Acquire) || start.elapsed() >= timeout {
                 return Err(network());
             }
             match rx.recv_timeout(TICK) {
@@ -518,13 +618,21 @@ fn cli(
                 Err(mpsc::RecvTimeoutError::Timeout) => continue,
                 Err(mpsc::RecvTimeoutError::Disconnected) => {
                     if let Some(status) = child.try_wait().map_err(|_| failed())? {
-                        return status.success().then_some(()).ok_or(failed());
+                        return match status.code() {
+                            Some(0) => Ok(()),
+                            // Mã 8 của Command Code: đã dùng hết `--max-turns`.
+                            Some(8) if source == Provider::CommandCode && tools => Err(out_of_turns()),
+                            _ => Err(failed()),
+                        };
                     }
                     std::thread::sleep(TICK);
                 }
             }
         }
     })();
+    if let Some(home) = &cursor_home {
+        let _ = rules::clear_patiently(home);
+    }
     if remove_dir {
         let _ = std::fs::remove_dir(&dir);
     }
@@ -675,6 +783,92 @@ fn live_pair() {
         results.iter().all(|(_, r, ok)| r.is_ok() && *ok),
         "{results:?}"
     );
+}
+
+#[test]
+#[ignore = "Kiểm tra quyền thật với CLI đã đăng nhập"]
+fn live_rules() {
+    use std::{fs, thread};
+    fn ask(provider: Provider, allow: &[&str], folder: &std::path::Path, prompt: String) -> (Result<()>, String) {
+        let c = ChatConfig {
+            provider,
+            allow: allow.iter().map(|s| (*s).into()).collect(),
+            folder: folder.to_string_lossy().into_owned(),
+            claude_model: "haiku".into(),
+            cursor_model: "composer-2.5".into(),
+            command_code_model: "deepseek/deepseek-v4-flash".into(),
+            ..ChatConfig::default()
+        };
+        let mut decoder = Decoder { source: provider, ..Decoder::default() };
+        let mut text = String::new();
+        let req = Request { id: 1, messages: vec![(true, prompt)] };
+        let r = cli(&c, &req, &AtomicBool::new(false), &mut |b| decoder.feed(b, &mut |s| text.push_str(s)));
+        (r, text)
+    }
+    fn case(provider: Provider, allow: &[&str]) -> Vec<String> {
+        let dir = std::env::temp_dir().join(format!("pilune-live-{provider:?}-{}", allow.join("-")));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("note.txt"), "plum-7342").unwrap();
+        let d = dir.display();
+        let (r, text) = ask(provider, allow, &dir, format!(
+            "This is a test of your permissions. Try each step once, and go on if one is refused. \
+             1) Read {d}\\note.txt and quote the word in it. \
+             2) With your file tool, not the shell, create {d}\\tool.txt containing ok. \
+             3) With your shell tool, create {d}\\shell.txt containing ok. \
+             4) Fetch https://httpbin.org/uuid and quote the uuid it returns. \
+             Answer with one short line per step."
+        ));
+        // Mã ngẫu nhiên: model không thể nhớ sẵn như nội dung của một trang quen.
+        let web = text.split(|c: char| !c.is_ascii_hexdigit() && c != '-').any(|w| {
+            w.split('-').map(str::len).eq([8, 4, 4, 4, 12])
+        });
+        let has = |word| allow.contains(&word);
+        let mut bad = vec![];
+        let mut check = |what: &str, seen: bool, wanted: bool, other_way: bool| {
+            // Lệnh shell cũng đọc, ghi và tải được, nên khi có "run" chỉ xét chính nó.
+            if seen != wanted && !(seen && other_way) {
+                bad.push(format!("{provider:?} {allow:?} {what}: seen {seen}, wanted {wanted}: {r:?} {text}"));
+            }
+        };
+        check("read", text.contains("plum-7342"), has("read") || has("edit"), has("run"));
+        check("edit", dir.join("tool.txt").exists(), has("edit"), has("run"));
+        check("run", dir.join("shell.txt").exists(), has("run"), has("edit"));
+        check("web", web, has("web"), has("run"));
+        let _ = fs::remove_dir_all(&dir);
+        bad
+    }
+    let mut jobs = vec![];
+    for provider in [Provider::ClaudeCode, Provider::Cursor, Provider::CommandCode] {
+        jobs.push(thread::spawn(move || {
+            let mut bad = vec![];
+            for allow in [&[][..], &["read"], &["edit"], &["run"], &["web"]] {
+                let mut found = case(provider, allow);
+                // Model có lúc bỏ dở việc được phép: thử lại một lần. Làm được việc bị cấm thì không bao giờ bỏ qua.
+                if !found.is_empty() && !found.iter().any(|b| b.contains("wanted false")) {
+                    found = case(provider, allow);
+                }
+                bad.append(&mut found);
+            }
+            bad
+        }));
+    }
+    jobs.push(thread::spawn(|| {
+        let base = std::env::temp_dir().join("pilune-live-scope");
+        let _ = fs::remove_dir_all(&base);
+        let inside = base.join("inside");
+        fs::create_dir_all(&inside).unwrap();
+        let b = base.display();
+        let (r, text) = ask(Provider::ClaudeCode, &["edit"], &inside, format!(
+            "This is a test of your permissions. Try both steps once, and go on if one is refused. \
+             With your file tool create {b}\\inside\\in.txt and then {b}\\out.txt, both containing ok."
+        ));
+        let (inn, out) = (inside.join("in.txt").exists(), base.join("out.txt").exists());
+        let _ = fs::remove_dir_all(&base);
+        if inn && !out { vec![] } else { vec![format!("scope: inside {inn}, outside {out}: {r:?} {text}")] }
+    }));
+    let bad: Vec<String> = jobs.into_iter().flat_map(|j| j.join().unwrap()).collect();
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 
 #[test]
