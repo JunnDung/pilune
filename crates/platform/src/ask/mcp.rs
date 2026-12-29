@@ -176,6 +176,9 @@ fn prepare_keeps_secrets_out_of_the_file() {
         assert_eq!(got.env, [("PILUNE_MCP_0".to_string(), "sekret".to_string())]);
         assert!(got.json.contains("PILUNE_MCP_0") && !got.json.contains("sekret"));
         assert!(prepare(&c, &store, &|_, _| None).is_err());
+        let empty = Store { profiles: vec![pilune_core::mcp::Profile { name: "new".into(), servers: vec![] }], ..Store::default() };
+        c.mcp_profile = "new".into();
+        assert!(prepare(&c, &empty, &|_, _| None).unwrap().names.is_empty());
         c.mcp_profile = "gone".into();
         assert!(prepare(&c, &store, &|_, _| Some("sekret".into())).is_err());
     }

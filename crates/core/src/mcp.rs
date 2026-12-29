@@ -165,6 +165,7 @@ pub fn format_store(store: &Store) -> Result<String, &'static str> {
     toml_edit::ser::to_string(store).map_err(|_| mcp_setup_error())
 }
 
+/// `None`: không có hồ sơ này. Hồ sơ vừa tạo chưa có máy chủ nào vẫn dùng được.
 pub fn profile_servers<'a>(store: &'a Store, profile: &str) -> Option<Vec<&'a Server>> {
     let profile = profile.trim();
     if profile.is_empty() {
@@ -183,9 +184,6 @@ pub fn profile_servers<'a>(store: &'a Store, profile: &str) -> Option<Vec<&'a Se
                 .find(|s| s.name.eq_ignore_ascii_case(n))
         })
         .collect::<Vec<_>>();
-    if list.is_empty() {
-        return None;
-    }
     Some(list)
 }
 
@@ -500,6 +498,12 @@ pub fn apply_change(store: Store, change: &McpChange) -> Result<Store, &'static 
 mod tests {
     use super::*;
 
+    /// Thứ tự khoá trong JSON không có nghĩa.
+    fn same(got: &str, want: &str) {
+        let read = |s: &str| serde_json::from_str::<Value>(s).unwrap();
+        assert_eq!(read(got), read(want));
+    }
+
     fn stdio() -> Server {
         Server {
             name: "good".into(),
@@ -588,20 +592,11 @@ servers = ["a", "missing"]
         let s = stdio();
         let (cc, b) = config_json(McpCli::ClaudeCode, std::slice::from_ref(&s));
         assert_eq!(b, [("PILUNE_MCP_0".into(), "good".into(), "TOKEN".into())]);
-        assert_eq!(
-            cc,
-            r#"{"mcpServers":{"good":{"command":"node","args":["srv.js"],"env":{"TOKEN":"${PILUNE_MCP_0}"}}}}"#
-        );
+        same(&cc, r#"{"mcpServers":{"good":{"command":"node","args":["srv.js"],"env":{"TOKEN":"${PILUNE_MCP_0}"}}}}"#);
         let (cur, _) = config_json(McpCli::Cursor, std::slice::from_ref(&s));
-        assert_eq!(
-            cur,
-            r#"{"mcpServers":{"good":{"command":"node","args":["srv.js"],"env":{"TOKEN":"${env:PILUNE_MCP_0}"}}}}"#
-        );
+        same(&cur, r#"{"mcpServers":{"good":{"command":"node","args":["srv.js"],"env":{"TOKEN":"${env:PILUNE_MCP_0}"}}}}"#);
         let (cmd, _) = config_json(McpCli::CommandCode, &[s]);
-        assert_eq!(
-            cmd,
-            r#"{"mcpServers":{"good":{"command":"node","args":["srv.js"],"transport":"stdio","env":{"TOKEN":"${PILUNE_MCP_0}"}}}}"#
-        );
+        same(&cmd, r#"{"mcpServers":{"good":{"command":"node","args":["srv.js"],"transport":"stdio","env":{"TOKEN":"${PILUNE_MCP_0}"}}}}"#);
     }
 
     #[test]
@@ -648,19 +643,10 @@ servers = ["a", "missing"]
     fn config_json_http_each_cli() {
         let s = http();
         let (cc, _) = config_json(McpCli::ClaudeCode, std::slice::from_ref(&s));
-        assert_eq!(
-            cc,
-            r#"{"mcpServers":{"api":{"url":"https://mcp.example/tools","type":"http","headers":{"Auth":"${PILUNE_MCP_0}"}}}}"#
-        );
+        same(&cc, r#"{"mcpServers":{"api":{"url":"https://mcp.example/tools","type":"http","headers":{"Auth":"${PILUNE_MCP_0}"}}}}"#);
         let (cur, _) = config_json(McpCli::Cursor, std::slice::from_ref(&s));
-        assert_eq!(
-            cur,
-            r#"{"mcpServers":{"api":{"url":"https://mcp.example/tools","headers":{"Auth":"${env:PILUNE_MCP_0}"}}}}"#
-        );
+        same(&cur, r#"{"mcpServers":{"api":{"url":"https://mcp.example/tools","headers":{"Auth":"${env:PILUNE_MCP_0}"}}}}"#);
         let (cmd, _) = config_json(McpCli::CommandCode, &[s]);
-        assert_eq!(
-            cmd,
-            r#"{"mcpServers":{"api":{"url":"https://mcp.example/tools","headers":{"Auth":"${PILUNE_MCP_0}"}}}}"#
-        );
+        same(&cmd, r#"{"mcpServers":{"api":{"url":"https://mcp.example/tools","headers":{"Auth":"${PILUNE_MCP_0}"}}}}"#);
     }
 }
