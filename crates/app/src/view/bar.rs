@@ -1241,7 +1241,9 @@ fn tray_arrow(cx: &Cx, h: f32) -> Node<Action> {
 /// Ngôn ngữ đang gõ, như ô bộ gõ trên thanh menu của macOS. Nền trắng là đang gõ tiếng Việt.
 fn typing_badge(code: &str, vietnamese: bool) -> Node<Action> {
     let (back, ink) = if vietnamese { (WHITE.alpha(0.94), BLACK) } else { (WHITE.alpha(0.20), WHITE) };
-    row([text(code, 11.5, 700).color(ink)]).size(24.0, 17.0).center().radius(5.0).bg(back)
+    // Keep the 28 px button stable when switching between two and three letters.
+    let width = if code.len() > 2 { 28.0 } else { 24.0 };
+    row([text(code, 11.5, 700).color(ink)]).size(width, 17.0).center().radius(5.0).bg(back)
 }
 
 fn tray_pin_cell(t: &TrayIcon) -> Node<Action> {

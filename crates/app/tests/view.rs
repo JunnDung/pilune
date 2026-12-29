@@ -1451,13 +1451,18 @@ fn typing_app_keeps_its_own_icon_and_tip() {
         assert_eq!((icon, badge, label, clicks), (true, false, true, true), "{tip}");
     }
     // Máy có nhiều bàn phím của Windows: bấm mã ngôn ngữ là đổi.
-    for layout in ["VI", "EN", "JA", "ZH", "KO"] {
+    for layout in ["VI", "EN", "JA", "ZH", "KO", "FA", "FAS"] {
         app.keyboard = Some(layout.into());
         let mut switches = 0;
         walk_nodes(&view::cluster(&Cx::new(&app, 0, &ink), Cluster::Status), &mut |n| {
             if n.on.iter().any(|(_, a)| *a == Action::NextKeyboard) {
                 switches += 1;
                 assert!(n.label.as_deref().is_some_and(|s| s.contains("Win + Space")));
+                let mut label = false;
+                walk_nodes(n, &mut |child| {
+                    label |= matches!(&child.kind, Kind::Text(s, _) if s == layout);
+                });
+                assert!(label, "missing keyboard badge for {layout}");
             }
         });
         assert_eq!(switches, 1, "{layout}");

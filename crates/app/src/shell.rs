@@ -104,6 +104,8 @@ const TIMER_SWITCH: usize = 11;
 const TIMER_DISPLAY: usize = 12;
 const TIMER_BAR_NEAR: usize = 13;
 const TIMER_TASKBAR: usize = 14;
+const TIMER_KEYBOARD: usize = 15;
+const KEYBOARD_CHECK_MS: u32 = 250;
 
 fn retry_delay(attempt: u8) -> u32 {
     (500_u32 << attempt.min(6)).min(30_000)
@@ -374,6 +376,7 @@ struct Shell {
     wave_on: bool,
     fs_edge_on: bool,
     watch_edge: bool,
+    watch_keyboard: bool,
     /// Monitor of the revealed bar, and the one whose bar the cursor is on.
     edge_near: Option<(usize, Option<usize>)>,
     video: video::PreviewPlayer,
@@ -717,6 +720,7 @@ fn start(opt: Options) -> windows::core::Result<()> {
         wave_on: false,
         fs_edge_on: false,
         watch_edge: false,
+        watch_keyboard: false,
         edge_near: None,
         video: Default::default(),
         art_player: None,
@@ -1754,6 +1758,20 @@ impl Shell {
             && self.monitors.get(i).is_some_and(|m| m.fs_peek.shown))
     }
 
+    // A focused app can switch layouts without a foreground or shell notification.
+    // Keep native events as the fast path and only check while a badge is on screen.
+    fn watch_keyboard_badge(&mut self) {
+        let visible = (0..self.monitors.len()).any(|i| self.bar_visible(i) && !self.app.bar_tucked(i));
+        let want = keyboard_badge_visible(&self.app, visible);
+        if want != self.watch_keyboard {
+            self.watch_keyboard = want;
+            self.timer(TIMER_KEYBOARD, want.then_some(KEYBOARD_CHECK_MS));
+            if want {
+                status::check_keyboard();
+            }
+        }
+    }
+
     fn set_fs_edge(&mut self) {
         // Task Manager và Cài đặt là cửa sổ riêng, vẫn cần số liệu khi mọi thanh bị che.
         let open = self.app.open.is_some() || self.app.settings.is_some() || self.app.taskmgr.is_some();
@@ -1898,6 +1916,7 @@ impl Shell {
     fn render_once(&mut self) {
         self.set_fs_edge();
         self.watch_bar_edge();
+        self.watch_keyboard_badge();
         // Trả tiêu điểm trước khi ẩn cửa sổ, lúc Windows vẫn biết bảng nào đang ở trước.
         let typing = self.wants_typing();
         let entering = self.typing != typing;
@@ -3733,6 +3752,7 @@ impl Shell {
             TIMER_CHECK => self.check_step(),
             TIMER_FS_EDGE => self.fs_edge_tick(),
             TIMER_BAR_NEAR => self.mouse_at_bar(),
+            TIMER_KEYBOARD if self.watch_keyboard => status::check_keyboard(),
             TIMER_TRAY => self.tray_menu_tick(),
             TIMER_HOP => self.hop_tick(),
             TIMER_TASKMGR_VIS => self.taskmgr_vis_tick(),
@@ -4569,6 +4589,24 @@ fn perf_hidden() {
     assert!(layout_bar(true, true, true));
     assert!(layout_bar(false, false, true));
     assert!(layout_bar(true, false, false));
+}
+
+fn keyboard_badge_visible(app: &App, bar_visible: bool) -> bool {
+    bar_visible && !app.away && app.keyboard.is_some() && app.config.bar.shows("input")
+}
+
+#[test]
+fn keyboard_checks_only_run_for_a_visible_badge() {
+    let mut app = App::new(Config::default(), Default::default());
+    assert!(!keyboard_badge_visible(&app, true));
+    app.keyboard = Some("FA".into());
+    assert!(keyboard_badge_visible(&app, true));
+    assert!(!keyboard_badge_visible(&app, false));
+    app.away = true;
+    assert!(!keyboard_badge_visible(&app, true));
+    app.away = false;
+    app.config.bar.hidden_status.push("input".into());
+    assert!(!keyboard_badge_visible(&app, true));
 }
 
 fn bar_asleep(away: bool, open: bool, any_visible: bool) -> bool {

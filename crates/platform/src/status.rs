@@ -2881,7 +2881,17 @@ fn read_keyboard(multiple: bool) -> Option<String> {
         // SAFETY: Dự phòng bố cục mặc định của luồng hiện tại.
         hkl = unsafe { GetKeyboardLayout(0) };
     }
-    let lang_id = (hkl.0 as usize & 0xFFFF) as u32;
+    // HKLs can be sign-extended on x64. Keep both the device and language words.
+    keyboard_label(hkl.0.addr() as u32)
+}
+
+fn keyboard_label(layout: u32) -> Option<String> {
+    // Windows layout 00050429 (Persian Standard) has Layout Id 003a.
+    // Its runtime device word is F03A, whereas Persian uses 0429.
+    if layout == 0xF03A_0429 {
+        return Some("FAS".into());
+    }
+    let lang_id = layout & 0xFFFF;
     if lang_id == 0 {
         return None;
     }
@@ -3212,6 +3222,11 @@ fn refresh_keyboard(multiple: bool) {
         KEYBOARD_READS.set(if id == 0 { 0 } else { KEYBOARD_REREADS });
     }
     reread_keyboard(multiple);
+}
+
+/// Sample once without extending the burst of retries used by native notifications.
+pub fn check_keyboard() {
+    reread_keyboard(keyboard_layout_count() >= 2);
 }
 
 fn reread_keyboard(multiple: bool) {
@@ -3656,6 +3671,28 @@ mod tests {
         refresh_keyboard(true);
         drop(status);
         assert_eq!(KEYBOARD_READS.get(), 0);
+    }
+
+    #[test]
+    fn keyboard_check_recovers_a_stale_badge_without_starting_retries() {
+        let worker = Worker::start();
+        let _status = Status::start(&worker, Arc::new(|_| {}));
+        let slot = HOST.with(|c| c.borrow().as_ref().unwrap().status_slots[0].clone());
+        // Simulate a missed notification without changing the user's keyboard.
+        slot.borrow_mut().last_keyboard = Some(Some("stale".into()));
+        check_keyboard();
+        let current = slot.borrow().last_keyboard.clone().unwrap();
+        assert_ne!(current.as_deref(), Some("stale"));
+        assert!(slot.borrow_mut().poll_keyboard(&current).is_none());
+        assert_eq!(KEYBOARD_READS.get(), 0);
+    }
+
+    #[test]
+    fn keyboard_distinguishes_persian_layouts_with_the_same_language() {
+        assert_eq!(keyboard_label(0x0429_0429).as_deref(), Some("FA"));
+        assert_eq!(keyboard_label(0xF03A_0429).as_deref(), Some("FAS"));
+        assert_eq!(keyboard_label(0x0409_0409).as_deref(), Some("EN"));
+        assert_eq!(keyboard_label(0), None);
     }
 
     #[test]
