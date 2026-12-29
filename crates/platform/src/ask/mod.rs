@@ -329,6 +329,10 @@ pub fn cli_setup(provider: Provider, job: settings::CliSetupJob, emit: Emit) {
     });
 }
 
+pub fn run_mcp_settings(job: settings::McpJob, emit: Emit) {
+    mcp::run_settings(job, emit);
+}
+
 pub fn list_cli_models(source: Provider, emit: Emit) {
     worker::aside(move || {
         let result = match source {
@@ -606,7 +610,7 @@ fn cli_with(
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
-        child.envs(mcp.env.iter().map(|(k, v)| (k, v)));
+        command.envs(mcp.env.iter().map(|(k, v)| (k, v)));
         if let Some(ref home) = cursor_home {
             command.env("USERPROFILE", home).env("HOME", home);
         }

@@ -4043,6 +4043,176 @@ fn chat_permission_rows(cx: &Cx, s: &Settings, chat: &pilune_core::config::ChatC
     rows
 }
 
+fn mcp_server_line(server: &pilune_core::mcp::Server) -> String {
+    use pilune_core::mcp::ServerKind;
+    match &server.kind {
+        ServerKind::Http { url } => url.clone(),
+        ServerKind::Stdio { command, args } => {
+            let mut s = command.clone();
+            for a in args {
+                s.push(' ');
+                s.push_str(a);
+            }
+            s
+        }
+    }
+}
+
+/// Các hồ sơ xếp từ trái sang, hết chỗ thì xuống dòng. Tên dài bị cắt để một nút không rộng quá.
+fn mcp_profile_picks(picks: Vec<(&str, bool, Action)>) -> N {
+    const ROOM: f32 = W - 30.0;
+    let mut lines: Vec<Vec<N>> = vec![vec![]];
+    let mut used = 0.0;
+    for (label, on, action) in picks {
+        let w = (label.chars().count() as f32 * 8.5 + 24.0).min(200.0);
+        if used > 0.0 && used + w > ROOM {
+            lines.push(vec![]);
+            used = 0.0;
+        }
+        used += w + 6.0;
+        lines.last_mut().unwrap().push(
+            row([ellipsis(label, 13.0, 600).color(if on { WHITE } else { MUTED })])
+                .w(Len::Px(w))
+                .h(Len::Px(28.0))
+                .pad(8.0, 0.0, 8.0, 0.0)
+                .center()
+                .radius(8.0)
+                .bg(WHITE.alpha(if on { 0.22 } else { 0.08 }))
+                .button(label, action),
+        );
+    }
+    col(lines.into_iter().map(|l| row(l).gap(6.0)).collect::<Vec<_>>()).gap(6.0).pad(15.0, 2.0, 13.0, 6.0).w(Len::Px(W))
+}
+
+fn chat_mcp_rows(cx: &Cx, s: &Settings, chat: &pilune_core::config::ChatConfig) -> Vec<N> {
+    let mut rows = vec![setting(t!("Hồ sơ máy chủ MCP", "MCP server profile"), "", row([]))];
+    let store = match &s.mcp {
+        None => {
+            rows.push(note(t!("Đang đọc…", "Reading…")));
+            return rows;
+        }
+        Some(Err(e)) => {
+            rows.push(setting(e, "", button(t!("Thử lại", "Retry"), act(Do::McpRetry))));
+            return rows;
+        }
+        Some(Ok(store)) => store,
+    };
+    let picked = store.profiles.iter().find(|p| p.name.eq_ignore_ascii_case(chat.mcp_profile.trim()));
+    let mut picks = vec![(t!("Không", "None"), picked.is_none(), act(Do::McpProfilePick(String::new())))];
+    picks.extend(store.profiles.iter().map(|p| {
+        (p.name.as_str(), picked.is_some_and(|x| x.name == p.name), act(Do::McpProfilePick(p.name.clone())))
+    }));
+    rows.push(mcp_profile_picks(picks));
+    let editing = |key: &str| s.editing == Some(Slot::Text("mcp".into(), key.into()));
+    if editing("profile_new") || editing("profile_rename") {
+        rows.push(typing(cx, s, t!("Tên hồ sơ", "Profile name"), false));
+    } else {
+        let mut tools = vec![button(t!("Tạo hồ sơ", "New profile"), act(Do::McpProfileNew))];
+        if picked.is_some() {
+            tools.push(button(t!("Đổi tên", "Rename"), act(Do::McpProfileRename)));
+            tools.push(button(t!("Xoá hồ sơ", "Delete profile"), act(Do::McpProfileDelete)));
+        }
+        rows.push(line(tools));
+    }
+    if let Some(e) = s.mcp_err {
+        rows.push(warn_note(e));
+    }
+    for server in &store.servers {
+        let mut tail = vec![];
+        if s.mcp_remove_ask.as_ref() == Some(&server.name) {
+            tail.push(button(t!("Xoá?", "Remove?"), act(Do::McpRemoveServerConfirm(server.name.clone()))));
+            tail.push(button(t!("Thôi", "Cancel"), act(Do::Escape)));
+        } else {
+            if let Some(p) = picked {
+                let on = p.servers.iter().any(|n| n.eq_ignore_ascii_case(&server.name));
+                tail.push(onoff(cx, &server.name, on, act(Do::McpToggle(server.name.clone()))));
+            }
+            tail.push(
+                row([icon("f-dismiss", 12.0).color(MUTED)])
+                    .size(30.0, 30.0)
+                    .center()
+                    .radius(9.0)
+                    .hover(CHIP)
+                    .button(tf!("Bỏ {}", "Remove {}", server.name), act(Do::McpRemoveServer(server.name.clone()))),
+            );
+        }
+        rows.push(setting(&server.name, &mcp_server_line(server), row(tail).gap(8.0)));
+    }
+    if s.mcp_draft.add_open {
+        rows.extend(mcp_add_rows(cx, s));
+    } else {
+        let mut tools = vec![button(t!("Thêm máy chủ", "Add server"), act(Do::McpAddOpen))];
+        if !s.mcp_import_open {
+            tools.push(button(t!("Nhập từ công cụ khác", "Import from another tool"), act(Do::McpImport)));
+        }
+        rows.push(line(tools));
+    }
+    if s.mcp_import_open {
+        match &s.mcp_import {
+            None => rows.push(note(t!("Đang đọc…", "Reading…"))),
+            Some(list) if list.is_empty() => rows.push(note(t!("Không tìm thấy máy chủ MCP nào.", "No MCP servers found."))),
+            Some(list) => rows.extend(list.iter().map(|item| {
+                let title = format!("{} · {}", item.name, item.source.label());
+                match &item.server {
+                    Some(_) if store.servers.iter().any(|s| s.name.eq_ignore_ascii_case(&item.name)) => {
+                        setting(&title, t!("Đã có", "Already added"), row([])).opacity(0.55)
+                    }
+                    Some(server) => {
+                        let mut about = mcp_server_line(server);
+                        if !item.secrets.is_empty() {
+                            about = format!("{} · {about}", item.secrets.join(", "));
+                        }
+                        setting(&title, &about, button(t!("Thêm", "Add"), act(Do::McpImportAdd(item.source, item.name.clone()))))
+                    }
+                    None => setting(&title, item.reason.unwrap_or_default(), row([])).opacity(0.55),
+                }
+            })),
+        }
+    }
+    if picked.is_some_and(|p| !p.servers.is_empty()) {
+        rows.push(note(t!(
+            "AI gọi được mọi công cụ của các máy chủ này mà không hỏi lại.",
+            "The AI can call every tool of these servers without asking.",
+        )));
+        if chat.allows("run") {
+            rows.push(warn_note(t!(
+                "Lệnh AI chạy đọc được khoá của các máy chủ MCP đang dùng.",
+                "Commands the AI runs can read the keys of the MCP servers in use.",
+            )));
+        }
+    }
+    rows
+}
+
+fn mcp_add_rows(cx: &Cx, s: &Settings) -> Vec<N> {
+    let d = &s.mcp_draft;
+    let slot = |key: &str| Slot::Text("mcp".into(), key.into());
+    let mut rows = vec![editable(cx, s, t!("Tên máy chủ", "Server name"), &d.name, t!("Chữ, số, - và _", "Letters, digits, - and _"), slot("name"))];
+    rows.extend(d.name_err.map(warn_note));
+    rows.push(editable(cx, s, t!("Địa chỉ hoặc lệnh", "Address or command"), &d.endpoint, t!("https://… hoặc một lệnh", "https://… or a command"), slot("endpoint")));
+    rows.extend(d.endpoint_err.map(warn_note));
+    let kind = if d.endpoint.trim_start().starts_with("http") { t!("Header", "Header") } else { t!("Biến môi trường", "Environment variable") };
+    for (i, key) in d.secret_names.iter().enumerate() {
+        let (name, value) = (slot(&format!("kn:{i}")), Slot::Secret("mcp", format!("s:{i}")));
+        rows.push(if s.editing.as_ref() == Some(&name) {
+            typing(cx, s, kind, false)
+        } else if s.editing.as_ref() == Some(&value) {
+            typing(cx, s, t!("Giá trị", "Value"), true)
+        } else {
+            let state = if d.secrets.contains_key(&format!("s:{i}")) { t!("Đã nhập giá trị", "Value entered") } else { t!("Chưa có giá trị", "No value yet") };
+            let tools = [button(t!("Tên", "Name"), act(Do::Edit(Some(name)))), button(t!("Giá trị", "Value"), act(Do::Edit(Some(value))))];
+            setting(if key.is_empty() { kind } else { key }, state, row(tools).gap(8.0))
+        });
+        rows.extend(d.secret_err.filter(|(at, _)| *at == i).map(|(_, e)| warn_note(e)));
+    }
+    rows.push(line(vec![
+        button(t!("Thêm giá trị", "Add value"), act(Do::McpAddSecret)),
+        button(t!("Lưu", "Save"), act(Do::McpAddSave)),
+        button(t!("Thôi", "Cancel"), act(Do::McpAddCancel)),
+    ]));
+    rows
+}
+
 fn provider_row(cx: &Cx, chat: &pilune_core::config::ChatConfig) -> N {
     use pilune_core::config::Provider;
     let label = t!("Nguồn", "Provider");
@@ -4111,6 +4281,7 @@ fn ai(cx: &Cx, s: &Settings) -> Vec<N> {
     match chat.provider {
         Provider::ClaudeCode | Provider::Cursor | Provider::CommandCode => {
             rows.extend(chat_permission_rows(cx, s, chat));
+            rows.extend(chat_mcp_rows(cx, s, chat));
         }
         Provider::Codex => rows.push(note(t!(
             "Codex chỉ trả lời, chưa chọn quyền được.",
@@ -4870,6 +5041,138 @@ fn ask_ai_cli_setup_row_layout() {
                     std::path::Path::new(dir).join(format!("ask-ai-cli-setup-{tag}-{name}.png"));
                 save_png(&paint(&ink, &block, &laid, 1.), &path).unwrap();
             }
+        }
+    }
+}
+
+#[test]
+fn ask_ai_mcp_layout() {
+    use pilune_core::mcp::{Server, ServerKind, Store};
+    use pilune_ui::{Ink, layout, paint, save_png, sample_pic};
+
+    let ink = Ink::new().unwrap();
+    let out_dir = std::env::var_os("PILUNE_OUT");
+    let long = "abcdefghijklmnopqrstuvwxyz0123456789abcd";
+    let store_three = pilune_core::mcp::parse_store(r#"[[servers]]
+name = "a"
+kind = "stdio"
+command = "node"
+[[servers]]
+name = "b"
+kind = "http"
+url = "https://localhost/x"
+[[servers]]
+name = "c"
+kind = "stdio"
+command = "tool"
+[[profiles]]
+name = "work"
+servers = ["a", "b", "c"]
+"#)
+    .unwrap();
+    let secret_draft = pilune_core::settings::McpDraft {
+        add_open: true,
+        name: "docs".into(),
+        endpoint: "https://example.com/mcp".into(),
+        secret_names: vec!["Authorization".into(), String::new()],
+        secrets: [("s:0".to_string(), pilune_core::data::Secret("x".into()))].into(),
+        secret_err: Some((1, "Name cannot be used")),
+        ..Default::default()
+    };
+    let mut profiles_long = Store::default();
+    for i in 0..6 {
+        profiles_long.profiles.push(pilune_core::mcp::Profile {
+            name: format!("{long}{i}"),
+            servers: vec![],
+        });
+    }
+    let import_rows = vec![
+        pilune_core::mcp::ImportRow {
+            name: "ok".into(),
+            source: pilune_core::mcp::McpCli::Cursor,
+            server: Some(Server {
+                name: "ok".into(),
+                kind: ServerKind::Stdio { command: "node".into(), args: vec![] },
+                secrets: vec!["K".into()],
+            }),
+            secrets: vec!["K".into()],
+            reason: None,
+        },
+        pilune_core::mcp::ImportRow {
+            name: "off".into(),
+            source: pilune_core::mcp::McpCli::ClaudeCode,
+            server: None,
+            secrets: vec![],
+            reason: Some("Turned off"),
+        },
+        pilune_core::mcp::ImportRow {
+            name: "a".into(),
+            source: pilune_core::mcp::McpCli::CommandCode,
+            server: Some(Server {
+                name: "a".into(),
+                kind: ServerKind::Http { url: "https://localhost/z".into() },
+                secrets: vec![],
+            }),
+            secrets: vec![],
+            reason: None,
+        },
+    ];
+    for (name, state) in [
+        ("empty", Settings { mcp: Some(Ok(Store::default())), ..Default::default() }),
+        (
+            "profile-three",
+            Settings {
+                mcp: Some(Ok(store_three.clone())),
+                ..Default::default()
+            },
+        ),
+        (
+            "add-error",
+            Settings {
+                mcp: Some(Ok(Store::default())),
+                mcp_draft: pilune_core::settings::McpDraft {
+                    add_open: true,
+                    name_err: Some("Name is already taken"),
+                    ..Default::default()
+                },
+                ..Default::default()
+            },
+        ),
+        (
+            "import-list",
+            Settings {
+                mcp: Some(Ok(Store::default())),
+                mcp_import_open: true,
+                mcp_import: Some(import_rows),
+                ..Default::default()
+            },
+        ),
+        (
+            "broken",
+            Settings {
+                mcp: Some(Err(pilune_core::mcp::mcp_setup_error())),
+                ..Default::default()
+            },
+        ),
+        ("add-secret", Settings { mcp: Some(Ok(store_three.clone())), mcp_draft: secret_draft, ..Default::default() }),
+        ("six-profiles", Settings { mcp: Some(Ok(profiles_long)), ..Default::default() }),
+    ] {
+        let mut app = pilune_core::sample::app(&|id| sample_pic(&ink, id));
+        app.config.chat.provider = pilune_core::config::Provider::Cursor;
+        if name == "profile-three" {
+            app.config.chat.mcp_profile = "work".into();
+        }
+        if name == "six-profiles" {
+            app.config.chat.mcp_profile = format!("{long}0");
+        }
+        let cx = Cx::new(&app, 0, &ink);
+        let page = ai(&cx, &state);
+        let block = page[1].clone().bg(cx.theme().deep);
+        let laid = layout(&ink, &block, W, 2200.);
+        assert!(laid.rect.w <= W + 1., "{name}");
+        if let Some(dir) = &out_dir {
+            let path = std::path::Path::new(dir).join(format!("ask-ai-mcp-{name}.png"));
+            save_png(&paint(&ink, &block, &laid, 1.), &path).unwrap();
         }
     }
 }

@@ -175,6 +175,15 @@ pub struct Settings {
     pub cli_model_err: Option<&'static str>,
     pub cli_setup: Option<(crate::config::Provider, crate::ask::Setup)>,
     pub cli_setup_ask: bool,
+    pub mcp: Option<Result<crate::mcp::Store, &'static str>>,
+    pub mcp_import: Option<Vec<crate::mcp::ImportRow>>,
+    pub mcp_import_open: bool,
+    pub mcp_busy: bool,
+    pub mcp_err: Option<&'static str>,
+    pub mcp_draft: McpDraft,
+    pub mcp_remove_ask: Option<String>,
+    pub mcp_profile_rename: bool,
+    pub mcp_profile_new: bool,
     /// Kho chủ đề (chỉ nạp vào RAM khi mở, đóng là thả ngay).
     pub catalog_open: bool,
     pub catalog: Option<Vec<CatalogEntry>>,
@@ -200,6 +209,28 @@ pub struct PluginForm {
     pub draft: std::collections::BTreeMap<String, String>,
     pub checking: Option<Ms>,
     pub result: Option<Result<String, String>>,
+}
+
+/// Bản nháp thêm máy chủ MCP. Giá trị bí mật không in ra nhật ký.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct McpDraft {
+    pub add_open: bool,
+    pub name: String,
+    pub endpoint: String,
+    pub secret_names: Vec<String>,
+    pub secrets: std::collections::BTreeMap<String, crate::data::Secret>,
+    pub name_err: Option<&'static str>,
+    pub endpoint_err: Option<&'static str>,
+    pub secret_err: Option<(usize, &'static str)>,
+}
+
+impl std::fmt::Debug for McpDraft {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("McpDraft")
+            .field("add_open", &self.add_open)
+            .field("secret_names", &self.secret_names)
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -500,6 +531,20 @@ pub enum Do {
     CliSetupCheck,
     /// Bật hoặc tắt một quyền trong [chat].allow.
     ChatAllow(&'static str),
+    McpRetry,
+    McpImport,
+    McpAddOpen,
+    McpAddCancel,
+    McpAddSecret,
+    McpAddSave,
+    McpRemoveServer(String),
+    McpRemoveServerConfirm(String),
+    McpToggle(String),
+    McpProfilePick(String),
+    McpProfileNew,
+    McpProfileRename,
+    McpProfileDelete,
+    McpImportAdd(crate::mcp::McpCli, String),
 }
 
 /// Kết quả việc nền cho Cài đặt.
@@ -508,6 +553,8 @@ pub enum Data {
     /// Kèm nguồn đã hỏi, để kết quả tới trễ không hiện cho nguồn khác.
     CliModels(crate::config::Provider, Result<Vec<String>, String>),
     CliSetup(crate::config::Provider, CliSetupJob, crate::ask::Setup),
+    Mcp(Result<crate::mcp::Store, &'static str>),
+    McpImport(Vec<crate::mcp::ImportRow>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -546,6 +593,28 @@ pub enum Ask {
     ListCliModels(crate::config::Provider),
     /// Cài đặt hoặc kiểm tra Cursor CLI / Command Code.
     CliSetup(crate::config::Provider, CliSetupJob),
+    Mcp(McpJob),
+}
+
+/// Việc nền cho kho MCP trong trang Hỏi AI.
+#[derive(Clone, PartialEq, Eq)]
+pub enum McpJob {
+    Load,
+    Import,
+    Change {
+        change: crate::mcp::McpChange,
+        secrets: Vec<(String, crate::data::Secret)>,
+    },
+}
+
+impl std::fmt::Debug for McpJob {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Load => f.write_str("Load"),
+            Self::Import => f.write_str("Import"),
+            Self::Change { change, .. } => f.debug_tuple("Change").field(change).finish(),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -568,6 +637,41 @@ fn close_cli_models(s: &mut Settings) {
 
 fn close_cli_setup(s: &mut Settings) {
     s.cli_setup_ask = false;
+}
+
+fn close_mcp_draft(s: &mut Settings) {
+    s.mcp_draft = McpDraft::default();
+    s.mcp_import_open = false;
+    s.mcp_remove_ask = None;
+    s.mcp_profile_new = false;
+    s.mcp_profile_rename = false;
+}
+
+fn mcp_store_ok(s: &Settings) -> bool {
+    s.mcp.as_ref().is_some_and(|r| r.is_ok())
+}
+
+/// Thử thay đổi trên bản đang thấy trước, để báo lỗi ngay và không đụng tới gì. Nền sẽ làm lại trên file thật.
+fn mcp_push(
+    fx: &mut Vec<Effect>,
+    change: crate::mcp::McpChange,
+    secrets: Vec<(String, crate::data::Secret)>,
+    s: &mut Settings,
+) -> bool {
+    s.mcp_err = None;
+    let Some(Ok(store)) = &s.mcp else { return false };
+    if s.mcp_busy {
+        return false;
+    }
+    if !matches!(change, crate::mcp::McpChange::Import { .. })
+        && let Err(e) = crate::mcp::apply_change(store.clone(), &change)
+    {
+        s.mcp_err = Some(e);
+        return false;
+    }
+    s.mcp_busy = true;
+    fx.push(Effect::Settings(Ask::Mcp(McpJob::Change { change, secrets })));
+    true
 }
 
 fn cli_setup_running(s: &Settings) -> bool {
@@ -624,6 +728,19 @@ pub(crate) fn event(app: &mut App, data: Data) -> Vec<Effect> {
                     s.cli_models_err = Some(e);
                 }
             }
+        }
+        Data::Mcp(res) => {
+            s.mcp_busy = false;
+            match res {
+                Ok(store) => s.mcp = Some(Ok(store)),
+                // Bản đọc được trước đó vẫn đúng: lần đổi này không được ghi.
+                Err(e) if matches!(s.mcp, Some(Ok(_))) => s.mcp_err = Some(e),
+                Err(e) => s.mcp = Some(Err(e)),
+            }
+        }
+        Data::McpImport(rows) => {
+            s.mcp_busy = false;
+            s.mcp_import = Some(rows);
         }
         Data::CliSetup(source, job, setup) => {
             use crate::ask::Setup;
@@ -741,9 +858,19 @@ impl App {
                 }
                 if tab == Tab::Ai {
                     cli_setup_maybe_check(self, self.config.chat.provider, fx);
+                    if let Some(s) = &mut self.settings
+                        && s.mcp.is_none() {
+                            s.mcp_busy = true;
+                            fx.push(Effect::Settings(Ask::Mcp(McpJob::Load)));
+                        }
                 }
             }
-            Do::Close => self.settings = None,
+            Do::Close => {
+                if let Some(s) = &mut self.settings {
+                    close_mcp_draft(s);
+                }
+                self.settings = None;
+            }
             Do::Group(g) => {
                 if let Some(s) = &mut self.settings {
                     s.group = g;
@@ -1024,6 +1151,7 @@ impl App {
                 if let Some(s) = &mut self.settings {
                     let text = match &slot {
                         Some(Slot::Text(section, key)) if section.starts_with("plugin.") => s.plugin_form.draft.get(key).cloned().unwrap_or(text),
+                        Some(Slot::Secret("mcp", _)) => String::new(),
                         Some(Slot::Secret(_, key)) => s.plugin_form.draft.get(key).cloned().unwrap_or_default(),
                         _ => text,
                     };
@@ -1057,6 +1185,12 @@ impl App {
                     Some(s) if s.blank_menu.is_some() => s.blank_menu = None,
                     Some(s) if s.cli_models_open => close_cli_models(s),
                     Some(s) if s.cli_setup_ask => close_cli_setup(s),
+                    Some(s) if s.mcp_draft.add_open || s.mcp_import_open || s.mcp_profile_new || s.mcp_profile_rename => {
+                        close_mcp_draft(s);
+                        s.editing = None;
+                        s.text.clear();
+                    }
+                    Some(s) if s.mcp_remove_ask.is_some() => s.mcp_remove_ask = None,
                     Some(s) if s.catalog_open => {
                         s.catalog_open = false;
                         s.catalog = None;
@@ -1313,6 +1447,191 @@ impl App {
                 close_cli_setup(s);
                 s.cli_setup = Some((provider, crate::ask::Setup::Checking));
                 fx.push(Effect::Settings(Ask::CliSetup(provider, CliSetupJob::Check)));
+            }
+            Do::McpRetry => {
+                let Some(s) = &mut self.settings else { return };
+                s.mcp_busy = true;
+                fx.push(Effect::Settings(Ask::Mcp(McpJob::Load)));
+            }
+            Do::McpImport => {
+                let Some(s) = &mut self.settings else { return };
+                if !mcp_store_ok(s) || s.mcp_busy {
+                    return;
+                }
+                s.mcp_import_open = true;
+                s.mcp_busy = true;
+                fx.push(Effect::Settings(Ask::Mcp(McpJob::Import)));
+            }
+            Do::McpAddOpen => {
+                let Some(s) = &mut self.settings else { return };
+                if !mcp_store_ok(s) || s.mcp_busy {
+                    return;
+                }
+                s.mcp_draft.add_open = true;
+            }
+            Do::McpAddCancel => {
+                if let Some(s) = &mut self.settings {
+                    close_mcp_draft(s);
+                    s.editing = None;
+                    s.text.clear();
+                }
+            }
+            Do::McpAddSecret => {
+                let Some(s) = &mut self.settings else { return };
+                if !mcp_store_ok(s) {
+                    return;
+                }
+                s.mcp_draft.secret_names.push(String::new());
+            }
+            Do::McpAddSave => {
+                use crate::mcp::{McpChange, Server, parse_endpoint, valid_name, valid_secret_name};
+                let Some(s) = &mut self.settings else { return };
+                if !mcp_store_ok(s) || s.mcp_busy {
+                    return;
+                }
+                let d = &mut s.mcp_draft;
+                d.name_err = None;
+                d.endpoint_err = None;
+                d.secret_err = None;
+                let name = d.name.trim();
+                let endpoint = d.endpoint.trim();
+                if !valid_name(name) {
+                    d.name_err = Some(crate::t!("Tên không dùng được", "Name cannot be used"));
+                    return;
+                }
+                if let Some(store) = s.mcp.as_ref().and_then(|r| r.as_ref().ok())
+                    && store.servers.iter().any(|x| x.name.eq_ignore_ascii_case(name))
+                {
+                    d.name_err = Some(crate::t!("Tên đã có", "Name is already taken"));
+                    return;
+                }
+                let kind = match parse_endpoint(endpoint) {
+                    Ok(k) => k,
+                    Err(e) => {
+                        d.endpoint_err = Some(e);
+                        return;
+                    }
+                };
+                let mut secrets = Vec::new();
+                let mut creds = Vec::new();
+                for (i, key) in d.secret_names.iter().enumerate() {
+                    let key = key.trim();
+                    if !valid_secret_name(key) {
+                        d.secret_err = Some((i, crate::t!("Tên không dùng được", "Name cannot be used")));
+                        return;
+                    }
+                    let slot = format!("s:{i}");
+                    let Some(val) = d.secrets.get(&slot) else {
+                        d.secret_err = Some((i, crate::t!("Thiếu giá trị", "Value is missing")));
+                        return;
+                    };
+                    if val.0.is_empty() {
+                        d.secret_err = Some((i, crate::t!("Thiếu giá trị", "Value is missing")));
+                        return;
+                    }
+                    secrets.push(key.to_string());
+                    creds.push((key.to_string(), val.clone()));
+                }
+                let server = Server { name: name.into(), kind, secrets };
+                let profile = self.config.chat.mcp_profile.clone();
+                let used = !profile.trim().is_empty();
+                if mcp_push(fx, McpChange::Add { server, profile }, creds, s) {
+                    close_mcp_draft(s);
+                    s.editing = None;
+                    s.text.clear();
+                    if used {
+                        self.chat.reset(fx);
+                    }
+                }
+            }
+            Do::McpRemoveServer(name) => {
+                if let Some(s) = &mut self.settings
+                    && mcp_store_ok(s) {
+                        s.mcp_remove_ask = Some(name);
+                    }
+            }
+            Do::McpRemoveServerConfirm(name) => {
+                let Some(s) = &mut self.settings else { return };
+                if !mcp_store_ok(s) || s.mcp_busy {
+                    return;
+                }
+                s.mcp_remove_ask = None;
+                let profile = self.config.chat.mcp_profile.clone();
+                let touched = s
+                    .mcp
+                    .as_ref()
+                    .and_then(|r| r.as_ref().ok())
+                    .and_then(|store| {
+                        store.profiles.iter().find(|p| p.name.eq_ignore_ascii_case(profile.trim()))
+                    })
+                    .is_some_and(|p| p.servers.iter().any(|n| n.eq_ignore_ascii_case(&name)));
+                if mcp_push(fx, crate::mcp::McpChange::Remove(name), vec![], s) && touched {
+                    self.chat.reset(fx);
+                }
+            }
+            Do::McpToggle(server) => {
+                let Some(s) = &mut self.settings else { return };
+                if !mcp_store_ok(s) || s.mcp_busy {
+                    return;
+                }
+                let profile = self.config.chat.mcp_profile.trim().to_string();
+                if profile.is_empty() {
+                    return;
+                }
+                let on = s
+                    .mcp
+                    .as_ref()
+                    .and_then(|r| r.as_ref().ok())
+                    .and_then(|store| store.profiles.iter().find(|p| p.name.eq_ignore_ascii_case(&profile)))
+                    .is_some_and(|p| p.servers.iter().any(|n| n.eq_ignore_ascii_case(&server)));
+                if mcp_push(fx, crate::mcp::McpChange::Toggle { profile, server, on: !on }, vec![], s) {
+                    self.chat.reset(fx);
+                }
+            }
+            Do::McpProfilePick(name) => {
+                put(fx, "chat", "mcp_profile", Value::Text(name));
+            }
+            Do::McpProfileNew => {
+                if let Some(s) = &mut self.settings
+                    && mcp_store_ok(s) {
+                        s.mcp_profile_new = true;
+                        s.editing = Some(Slot::Text("mcp".into(), "profile_new".into()));
+                        s.text.clear();
+                        s.turn = s.turn.wrapping_add(1);
+                    }
+            }
+            Do::McpProfileRename => {
+                if let Some(s) = &mut self.settings
+                    && mcp_store_ok(s) && !self.config.chat.mcp_profile.trim().is_empty() {
+                        s.mcp_profile_rename = true;
+                        s.editing = Some(Slot::Text("mcp".into(), "profile_rename".into()));
+                        s.text = self.config.chat.mcp_profile.clone();
+                        s.turn = s.turn.wrapping_add(1);
+                    }
+            }
+            Do::McpProfileDelete => {
+                let Some(s) = &mut self.settings else { return };
+                if !mcp_store_ok(s) || s.mcp_busy {
+                    return;
+                }
+                let name = self.config.chat.mcp_profile.clone();
+                if name.trim().is_empty() {
+                    return;
+                }
+                if mcp_push(fx, crate::mcp::McpChange::DeleteProfile(name), vec![], s) {
+                    put(fx, "chat", "mcp_profile", Value::Text(String::new()));
+                }
+            }
+            Do::McpImportAdd(source, name) => {
+                let Some(s) = &mut self.settings else { return };
+                if !mcp_store_ok(s) || s.mcp_busy {
+                    return;
+                }
+                let profile = self.config.chat.mcp_profile.clone();
+                let used = !profile.trim().is_empty();
+                if mcp_push(fx, crate::mcp::McpChange::Import { source, name, profile }, vec![], s) && used {
+                    self.chat.reset(fx);
+                }
             }
             Do::ChatAllow(word) => {
                 let mut list = self.config.chat.allow.clone();
@@ -1744,6 +2063,15 @@ impl App {
                     ("chat", "address") => c.chat.address.clone(),
                     ("chat", "folder") => c.chat.folder.clone(),
                     ("chat", "mcp_profile") => c.chat.mcp_profile.clone(),
+                    ("mcp", "name") => self.settings.as_ref().map(|s| s.mcp_draft.name.clone()).unwrap_or_default(),
+                    ("mcp", "endpoint") => self.settings.as_ref().map(|s| s.mcp_draft.endpoint.clone()).unwrap_or_default(),
+                    ("mcp", "profile_new") => String::new(),
+                    ("mcp", "profile_rename") => c.chat.mcp_profile.clone(),
+                    ("mcp", key) if key.starts_with("kn:") => key[3..]
+                        .parse::<usize>()
+                        .ok()
+                        .and_then(|i| self.settings.as_ref()?.mcp_draft.secret_names.get(i).cloned())
+                        .unwrap_or_default(),
                     ("screenshot", "shortcut") => c.screenshot.shortcut.clone(),
                     ("screenshot", "folder") => c.screenshot.folder.clone(),
                     ("downloads", "folder") => c.downloads.folder.clone(),
@@ -1867,6 +2195,40 @@ impl App {
                     s.stage_field(&key, text);
                 }
             }
+            Slot::Text(section, key) if section == "mcp" => {
+                let Some(s) = &mut self.settings else { return };
+                if !mcp_store_ok(s) {
+                    return;
+                }
+                match key.as_str() {
+                    "name" => s.mcp_draft.name = text.into(),
+                    "endpoint" => s.mcp_draft.endpoint = text.into(),
+                    key if key.starts_with("kn:") => {
+                        if let Ok(i) = key[3..].parse::<usize>()
+                            && let Some(slot) = s.mcp_draft.secret_names.get_mut(i)
+                        {
+                            *slot = text.into();
+                        }
+                    }
+                    "profile_new" => {
+                        let name = text.trim();
+                        s.mcp_profile_new = false;
+                        if mcp_push(fx, crate::mcp::McpChange::NewProfile(name.into()), vec![], s) {
+                            put(fx, "chat", "mcp_profile", Value::Text(name.into()));
+                        }
+                    }
+                    "profile_rename" => {
+                        let new = text.trim();
+                        let old = self.config.chat.mcp_profile.trim().to_owned();
+                        s.mcp_profile_rename = false;
+                        if mcp_push(fx, crate::mcp::McpChange::Rename { old, new: new.into() }, vec![], s) {
+                            put(fx, "chat", "mcp_profile", Value::Text(new.into()));
+                        }
+                    }
+                    _ => {}
+                }
+                s.editing = None;
+            }
             Slot::Text(section, key) => {
                 self.settings_do(0, Do::Put(section, key, Value::Text(text.into())), fx);
             }
@@ -1960,6 +2322,16 @@ impl App {
                 }
                 if !text.is_empty() {
                     fx.push(Effect::Settings(Ask::Secret("chat".into(), key, text.into())));
+                }
+            }
+            Slot::Secret("mcp", key) => {
+                if let Some(s) = &mut self.settings {
+                    if !text.is_empty() {
+                        s.mcp_draft.secrets.insert(key, crate::data::Secret(text.into()));
+                    } else {
+                        s.mcp_draft.secrets.remove(&key);
+                    }
+                    s.text.clear();
                 }
             }
             Slot::Secret(id, key) => {
@@ -2789,5 +3161,86 @@ mod tests {
         app.config.chat.allow = vec!["read".into(), "edit".into()];
         let fx = run(&mut app, Do::ChatAllow("read"));
         assert_eq!(fx, [Effect::EditConfig(Edit::Put("chat".into(), "allow".into(), list(&[])))]);
+    }
+
+    #[test]
+    fn broken_mcp_store_refuses_changes() {
+        let mut app = app();
+        run(&mut app, Do::Open(Tab::Ai));
+        let s = app.settings.as_mut().unwrap();
+        s.mcp = Some(Err(crate::mcp::mcp_setup_error()));
+        s.mcp_busy = false;
+        assert!(run(&mut app, Do::McpAddOpen).is_empty());
+        assert!(run(&mut app, Do::McpToggle("x".into())).is_empty());
+    }
+
+    #[test]
+    fn mcp_draft_clears_when_settings_close() {
+        let mut app = app();
+        run(&mut app, Do::Open(Tab::Ai));
+        {
+            let s = app.settings.as_mut().unwrap();
+            s.mcp = Some(Ok(crate::mcp::Store::default()));
+            s.mcp_busy = false;
+            s.mcp_draft.add_open = true;
+            s.mcp_draft.name = "srv".into();
+            s.mcp_draft.secrets.insert("s:0".into(), crate::data::Secret("sekret".into()));
+        }
+        run(&mut app, Do::Close);
+        run(&mut app, Do::Open(Tab::Ai));
+        let s = app.settings.as_ref().unwrap();
+        assert!(!s.mcp_draft.add_open);
+        assert!(s.mcp_draft.secrets.is_empty());
+        assert!(!format!("{:?}", s.mcp_draft).contains("sekret"));
+    }
+
+    #[test]
+    fn delete_profile_resets_mcp_profile() {
+        let mut app = app();
+        app.config.chat.mcp_profile = "work".into();
+        run(&mut app, Do::Open(Tab::Ai));
+        let store = crate::mcp::parse_store("[[profiles]]\nname = \"work\"\nservers = []\n").unwrap();
+        app.settings.as_mut().unwrap().mcp = Some(Ok(store));
+        app.settings.as_mut().unwrap().mcp_busy = false;
+        let fx = run(&mut app, Do::McpProfileDelete);
+        assert!(fx.iter().any(|e| matches!(
+            e,
+            Effect::EditConfig(Edit::Put(s, k, Value::Text(v)))
+            if s == "chat" && k == "mcp_profile" && v.is_empty()
+        )));
+    }
+
+    #[test]
+    fn refused_mcp_changes_say_why_and_touch_nothing() {
+        let mut app = app();
+        app.config.chat.mcp_profile = "work".into();
+        run(&mut app, Do::Open(Tab::Ai));
+        let store = crate::mcp::parse_store("[[servers]]\nname=\"s\"\nkind=\"stdio\"\ncommand=\"n\"\n[[profiles]]\nname = \"work\"\n").unwrap();
+        let s = app.settings.as_mut().unwrap();
+        (s.mcp, s.mcp_busy) = (Some(Ok(store)), false);
+        run(&mut app, Do::McpProfileNew);
+        assert!(run(&mut app, Do::Typed("WORK".into())).is_empty());
+        assert!(app.settings.as_ref().unwrap().mcp_err.is_some());
+        let s = app.settings.as_mut().unwrap();
+        s.mcp_draft = McpDraft { add_open: true, name: "S".into(), endpoint: "x".into(), ..Default::default() };
+        assert!(run(&mut app, Do::McpAddSave).is_empty());
+        assert!(app.settings.as_ref().unwrap().mcp_draft.add_open);
+        // Lỗi ghi từ nền giữ bản đang có và hiện ra.
+        app.settings.as_mut().unwrap().mcp_err = None;
+        app.on(1, Msg::Event(crate::msg::Event::Settings(Data::Mcp(Err("no")))));
+        let s = app.settings.as_ref().unwrap();
+        assert!(s.mcp_err == Some("no") && matches!(s.mcp, Some(Ok(_))));
+    }
+
+    #[test]
+    fn late_mcp_answer_still_updates_store() {
+        let mut app = app();
+        run(&mut app, Do::Open(Tab::Ai));
+        let store = crate::mcp::parse_store("[[servers]]\nname=\"s\"\nkind=\"stdio\"\ncommand=\"n\"\n").unwrap();
+        let fx = app.on(1, Msg::Event(crate::msg::Event::Settings(Data::Mcp(Ok(store.clone()))))).into_iter()
+            .filter(|e| !matches!(e, Effect::Wake(_) | Effect::Widgets(..)))
+            .collect::<Vec<_>>();
+        assert!(fx.is_empty());
+        assert_eq!(app.settings.as_ref().unwrap().mcp.as_ref().unwrap().as_ref().unwrap(), &store);
     }
 }

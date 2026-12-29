@@ -5,6 +5,8 @@ Command Code needs Node.js 22 or newer	Command Code için Node.js 22 veya üzeri
 Could not check this tool.	Bu araç denetlenemedi.
 Could not read Command Code MCP settings.	Command Code MCP ayarları okunamadı.
 Could not read the MCP file.	MCP dosyası okunamadı.
+Command is not valid	Komut geçerli değil
+Commands the AI runs can read the keys of the MCP servers in use.	Yapay zekanın çalıştırdığı komutlar kullanımdaki MCP sunucularının anahtarlarını okuyabilir.
 Could not write AI permission settings.	AI izin ayarları yazılamadı.
 Cursor CLI is not on this PC	Bu bilgisayarda Cursor CLI yok
 Install Node.js	Node.js yükle
@@ -117,6 +119,9 @@ Add pill tile	Pill karosu ekle
 Add plugin	Eklenti ekle
 Add program	Program ekle
 Add server	Sunucu ekle
+Add value	Değer ekle
+Address or command	Adres veya komut
+Already added	Zaten eklendi
 Add task	Görev ekle
 Add the sign-in page	Giriş sayfasını ekle
 Add website	Web sitesi ekle
@@ -776,6 +781,7 @@ Delete all task history on this PC	Bu bilgisayardaki tüm görev geçmişini sil
 Delete credentials	Kimlik bilgilerini sil
 Delete item	Öğeyi sil
 Delete page	Sayfayı sil
+Delete profile	Profili sil
 Delete rule	Kuralı sil
 Delete settings and saved keys	Ayarları ve kayıtlı anahtarları sil
 Delete task	Görevi sil
@@ -954,6 +960,7 @@ Enter the store domain ending in .myshopify.com	.myshopify.com ile biten mağaza
 Enter to send	Göndermek için Enter
 Enter your mail server name to continue.	Devam etmek için posta sunucunun adını gir.
 Entire standby list	Tüm bekleme listesi
+Environment variable	Ortam değişkeni
 Environment Variables	Ortam Değişkenleri
 Error	Hata
 Error · {err}	Hata · {err}
@@ -1212,6 +1219,7 @@ Image saved	Görsel kaydedildi
 Image size overflow	görsel boyutu taşması
 Image {w} × {h}	Görsel {w} × {h}
 Images	Görseller
+Import from another tool	Başka bir araçtan içe aktar
 Import settings	Ayarları içe aktar
 In Pilune	Pilune içinde
 In pill	Pill'de
@@ -1450,6 +1458,7 @@ Lyrics are off	Şarkı sözleri kapalı
 MCP fallback must use the same host	MCP yedek adresi aynı sunucuyu kullanmalı
 MCP is missing a required value. Check your settings.	MCP için gerekli bir değer eksik. Ayarları kontrol edin.
 MCP is not ready. Check your settings.	MCP hazır değil. Ayarları kontrol edin.
+MCP server profile	MCP sunucu profili
 MCP tool not allowed to read	MCP aracının okuma izni yok
 MD5, SHA-1 and SHA-256. Click a row to copy.	MD5, SHA-1 ve SHA-256. Kopyalamak için satıra tıkla.
 Magnet and .torrent links require hyperdownload to be running	Magnet ve .torrent bağlantıları için hyperdownload çalışıyor olmalıdır
@@ -1596,6 +1605,7 @@ Name = command, e.g. Dev = wt -d {project} npm run dev	Ad = komut, örn. Dev = w
 Name and URL, e.g. Work https://….ics	Ad ve URL, örn. İş https://….ics
 Name and URL, e.g. api https://…	Ad ve URL, örn. api https://…
 Name cannot be used	Ad kullanılamıyor
+Name is already taken	Ad zaten alınmış
 Name conflict. Cannot restore moved file	Ad çakışması. Taşınan dosya geri yüklenemiyor
 Name contains {joined}	Ad şunu içerir: {joined}
 Name does not match	Ad eşleşmiyor
@@ -1625,6 +1635,7 @@ New Year’s Day	Yılbaşı
 New app notifications	Yeni uygulama bildirimleri
 New branch, Enter to create	Yeni dal, oluşturmak için Enter
 New chat	Yeni sohbet
+New profile	Yeni profil
 New messages from Zalo, Messenger, WhatsApp, Telegram and more	Zalo, Messenger, WhatsApp, Telegram ve diğerlerinden yeni mesajlar
 New moon	Yeni ay
 New note, press Enter to save	Yeni not, kaydetmek için Enter'a bas
@@ -2034,6 +2045,7 @@ Process or agent running	İşlem veya ajan çalışıyor
 Processes	İşlemler
 Processes unchecked	İşlemler denetlenmedi
 Processor	İşlemci
+Profile name	Profil adı
 Profile unknown	bilinmeyen profil
 Programs and Features	Programlar ve Özellikler
 Project folder missing	proje klasörü eksik
@@ -2084,6 +2096,10 @@ Reading command…	Komut okunuyor…
 Reading drives…	Sürücüler okunuyor…
 Reading network info…	Ağ bilgileri okunuyor…
 Reading system details…	Sistem bilgileri okunuyor…
+Reading…	Okunuyor…
+Value	Değer
+Value is missing	Değer eksik
+https://… or a command	https://… veya bir komut
 Reading uptime…	Çalışma süresi okunuyor…
 Reads Command Code's sign-in file on this PC and sends it only to Command Code	Bu bilgisayardaki Command Code oturum dosyasını okur ve yalnızca Command Code'a gönderir
 Reads Cursor's sign-in file on this PC and sends it only to Cursor	Bu bilgisayardaki Cursor oturum dosyasını okur ve yalnızca Cursor'a gönderir
@@ -2139,6 +2155,7 @@ Remove {name}	Kaldır: {name}
 Remove {name} from bar	Çubuktan kaldır: {name}
 Remove {}	Kaldır: {}
 Remove {} from startup	Başlangıçtan kaldır: {}
+Remove?	Kaldırılsın mı?
 Removed	Kaldırıldı
 Removed locally. Check service permissions	Yerelden kaldırıldı. Servis izinlerini kontrol et
 Removed locally. Revoke Pilune access in your Google Account.	Yerelden kaldırıldı. Google Hesabında Pilune erişimini iptal et.
@@ -2303,6 +2320,7 @@ Sent since boot	Açılıştan beri gönderilen
 Separate for more lyric space	Şarkı sözü için daha geniş ayrı alan
 Separate pill	Ayrı Pill
 Separate windows	Pencereleri ayır
+Server name	Sunucu adı
 Server busy. Try again in a few minutes.	Sunucu meşgul. Birkaç dakika içinde tekrar dene.
 Server file keeps changing	Sunucu dosyası sürekli değişiyor
 Server not responding. Check your connection and retry.	Sunucu yanıt vermiyor. Bağlantını kontrol edip tekrar dene.
@@ -2550,6 +2568,7 @@ The model name is not valid.	Model adı geçerli değil.
 The Large Plane Trees	Büyük Çınar Ağaçları
 The PC shut down or restarted during this time.	Bilgisayar bu sürede kapandı veya yeniden başlatıldı.
 The AI acts at once and does not ask before each step.	Yapay zeka hemen hareket eder ve her adımdan önce sormaz.
+The AI can call every tool of these servers without asking.	Yapay zeka bu sunucuların her aracını tekrar sormadan çağırabilir.
 The administrator helper needs an update	Yönetici yardımcısının güncellenmesi gerekiyor
 The AI can read and edit every file you can.	Yapay zeka erişebildiğiniz her dosyayı okuyup düzenleyebilir.
 The AI can read every file you can.	Yapay zeka erişebildiğiniz her dosyayı okuyabilir.
@@ -2791,6 +2810,7 @@ VPN
 VS Code not found	VS Code bulunamadı
 Vale of Kashmir	Keşmir Vadisi
 Validate, back up to config.before-import.toml and apply immediately	Doğrula, config.before-import.toml olarak yedekle ve hemen uygula
+Value entered	Değer girildi
 Version {old} to {}	Sürüm {old} → {}
 Version {version} is ready to install	Sürüm {version} kuruluma hazır
 Version {}	Sürüm {}
@@ -2983,6 +3003,7 @@ close	kapat
 contains	içerir
 could not count unread mail	okunmamış postalar sayılamadı
 could not read mail headers	posta üstbilgileri okunamadı
+Could not save the key in Credential Manager.	Anahtar Credential Manager'a kaydedilemedi.
 could not send mail command	posta komutu gönderilemedi
 custom app icons ([apps.icons])	özel uygulama simgeleri ([apps.icons])
 d	gün
@@ -3051,6 +3072,7 @@ larger than {}	{} boyutundan büyük
 leap month {m}	artık {m}. ay
 left	kaldı
 left of pill	Pill'in solu
+Letters, digits, - and _	Harf, rakam, - ve _
 limit reached, resets in {reset}	limite ulaşıldı, {reset} sonra sıfırlanır
 line {line}: {}	satır {line}: {}
 linked calendars ([calendar].sources)	bağlı takvimler ([calendar].sources)
@@ -3085,8 +3107,10 @@ newer than	daha yeni
 newer than {d}d	{d} günden yeni
 next	sonraki
 no data	veri yok
+No MCP servers found.	MCP sunucusu bulunamadı.
 no password	parola yok
 no reading	okuma yok
+No value yet	Henüz değer yok
 none	yok
 none yet	henüz yok
 not from	kaynağı değil

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Connect Ask AI to MCP servers: make profiles, add servers by hand or import them from Claude Code, Cursor and Command Code. Keys stay in Windows Credential Manager.
 - Choose what Ask AI may do: read files, use the web, edit files, run commands. Everything is off by default.
 - Settings can install Cursor CLI or Command Code and start the sign-in, after you confirm.
 - Ask AI lets you pick the model of Claude Code, Codex, Cursor and Command Code.

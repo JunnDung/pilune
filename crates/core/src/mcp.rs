@@ -41,6 +41,18 @@ pub enum McpCli {
     CommandCode,
 }
 
+impl McpCli {
+    pub const ALL: [Self; 3] = [Self::ClaudeCode, Self::Cursor, Self::CommandCode];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::ClaudeCode => "Claude Code",
+            Self::Cursor => "Cursor",
+            Self::CommandCode => "Command Code",
+        }
+    }
+}
+
 /// One imported server row: valid rows carry `server` and secret `values`; invalid or disabled rows carry `reason`.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Found {
@@ -117,7 +129,7 @@ fn normalize_store(store: Store) -> Store {
         servers.push(s);
     }
     let known: Vec<_> = servers.iter().map(|s| s.name.as_str()).collect();
-    let mut profiles = Vec::new();
+    let mut profiles: Vec<Profile> = Vec::new();
     for mut p in store.profiles {
         if !valid_name(&p.name) {
             continue;
@@ -132,7 +144,8 @@ fn normalize_store(store: Store) -> Store {
 }
 
 fn server_valid(s: &Server) -> bool {
-    if !valid_name(&s.name) || s.secrets.iter().any(|n| !valid_secret_name(n)) {
+    let twice = |i: usize, n: &String| s.secrets[..i].iter().any(|x| x.eq_ignore_ascii_case(n));
+    if !valid_name(&s.name) || s.secrets.iter().enumerate().any(|(i, n)| !valid_secret_name(n) || twice(i, n)) {
         return false;
     }
     match &s.kind {
@@ -196,7 +209,10 @@ pub fn parse_import(text: &str) -> Result<Vec<Found>, &'static str> {
         .collect())
 }
 
-fn import_one(name: &str, entry: &Value) -> Result<(Server, Vec<(String, String)>), &'static str> {
+/// Tên và giá trị của các mục bí mật.
+type Values = Vec<(String, String)>;
+
+fn import_one(name: &str, entry: &Value) -> Result<(Server, Values), &'static str> {
     if entry["enabled"] == false || entry["disabled"] == true {
         return Err(crate::t!("Đang tắt", "Turned off"));
     }
@@ -300,6 +316,186 @@ pub fn mcp_secret_error() -> &'static str {
     )
 }
 
+fn name_taken_err() -> &'static str {
+    crate::t!("Tên đã có", "Name is already taken")
+}
+
+fn invalid_err() -> &'static str {
+    crate::t!("Cấu hình không hợp lệ", "Settings are not valid")
+}
+
+/// Dòng nhập cho trang Cài đặt: không mang giá trị bí mật.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImportRow {
+    pub name: String,
+    pub source: McpCli,
+    pub server: Option<Server>,
+    pub secrets: Vec<String>,
+    pub reason: Option<&'static str>,
+}
+
+impl ImportRow {
+    pub fn from_found(source: McpCli, found: Found) -> Self {
+        Self {
+            name: found.name,
+            secrets: found.values.iter().map(|(k, _)| k.clone()).collect(),
+            server: found.server,
+            reason: found.reason,
+            source,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum McpChange {
+    Add {
+        server: Server,
+        profile: String,
+    },
+    Remove(String),
+    Toggle {
+        profile: String,
+        server: String,
+        on: bool,
+    },
+    NewProfile(String),
+    Rename {
+        old: String,
+        new: String,
+    },
+    DeleteProfile(String),
+    Import {
+        source: McpCli,
+        name: String,
+        profile: String,
+    },
+}
+
+pub fn split_command(line: &str) -> Result<Vec<String>, &'static str> {
+    let bad = || crate::t!("Lệnh không hợp lệ", "Command is not valid");
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut quotes = false;
+    // `""` là một tham số trống, khác với không có gì.
+    let mut word = false;
+    for ch in line.trim().chars() {
+        if quotes {
+            if ch == '"' {
+                quotes = false;
+            } else {
+                cur.push(ch);
+            }
+            continue;
+        }
+        match ch {
+            '"' => (quotes, word) = (true, true),
+            ' ' | '\t' => {
+                if word || !cur.is_empty() {
+                    out.push(std::mem::take(&mut cur));
+                    word = false;
+                }
+            }
+            _ => cur.push(ch),
+        }
+    }
+    if quotes {
+        return Err(bad());
+    }
+    if word || !cur.is_empty() {
+        out.push(cur);
+    }
+    if out.is_empty() { Err(bad()) } else { Ok(out) }
+}
+
+pub fn parse_endpoint(s: &str) -> Result<ServerKind, &'static str> {
+    let s = s.trim();
+    if s.starts_with("http://") || s.starts_with("https://") {
+        if !valid_url(s) {
+            return Err(invalid_err());
+        }
+        return Ok(ServerKind::Http { url: s.into() });
+    }
+    let parts = split_command(s)?;
+    let command = parts[0].clone();
+    if !valid_command(&command) {
+        return Err(invalid_err());
+    }
+    let args: Vec<_> = parts.into_iter().skip(1).collect();
+    if args.iter().any(|a| a.chars().any(|c| c.is_control())) {
+        return Err(invalid_err());
+    }
+    Ok(ServerKind::Stdio { command, args })
+}
+
+fn free_profile_name(store: &Store, name: &str) -> Result<(), &'static str> {
+    if !valid_name(name) {
+        Err(crate::t!("Tên không dùng được", "Name cannot be used"))
+    } else if name_taken(store.profiles.iter().map(|p| p.name.as_str()), name) {
+        Err(name_taken_err())
+    } else {
+        Ok(())
+    }
+}
+
+pub fn apply_change(store: Store, change: &McpChange) -> Result<Store, &'static str> {
+    let mut store = store;
+    match change {
+        McpChange::Add { server, profile } => {
+            if name_taken(store.servers.iter().map(|s| s.name.as_str()), &server.name) {
+                return Err(name_taken_err());
+            }
+            if !server_valid(server) {
+                return Err(invalid_err());
+            }
+            store.servers.push(server.clone());
+            if !profile.trim().is_empty() {
+                let profile = profile.trim();
+                if let Some(p) = store.profiles.iter_mut().find(|p| p.name.eq_ignore_ascii_case(profile))
+                    && !p.servers.iter().any(|n| n.eq_ignore_ascii_case(&server.name)) {
+                        p.servers.push(server.name.clone());
+                    }
+            }
+        }
+        McpChange::Remove(name) => {
+            store.servers.retain(|s| !s.name.eq_ignore_ascii_case(name));
+            for p in &mut store.profiles {
+                p.servers.retain(|n| !n.eq_ignore_ascii_case(name));
+            }
+        }
+        McpChange::Toggle { profile, server, on } => {
+            let profile = profile.trim();
+            let p = store.profiles.iter_mut().find(|p| p.name.eq_ignore_ascii_case(profile)).ok_or(invalid_err())?;
+            if !store.servers.iter().any(|s| s.name.eq_ignore_ascii_case(server)) {
+                return Err(invalid_err());
+            }
+            if *on {
+                if !p.servers.iter().any(|n| n.eq_ignore_ascii_case(server)) {
+                    p.servers.push(server.clone());
+                }
+            } else {
+                p.servers.retain(|n| !n.eq_ignore_ascii_case(server));
+            }
+        }
+        McpChange::NewProfile(name) => {
+            free_profile_name(&store, name)?;
+            store.profiles.push(Profile { name: name.clone(), servers: vec![] });
+        }
+        McpChange::Rename { old, new } => {
+            // Chỉ đổi chữ hoa chữ thường của chính nó thì được.
+            if !new.eq_ignore_ascii_case(old) || !valid_name(new) {
+                free_profile_name(&store, new)?;
+            }
+            let p = store.profiles.iter_mut().find(|p| p.name.eq_ignore_ascii_case(old)).ok_or(invalid_err())?;
+            p.name.clone_from(new);
+        }
+        McpChange::DeleteProfile(name) => {
+            store.profiles.retain(|p| !p.name.eq_ignore_ascii_case(name));
+        }
+        McpChange::Import { .. } => return Err(mcp_setup_error()),
+    }
+    Ok(normalize_store(store))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -390,13 +586,13 @@ servers = ["a", "missing"]
     #[test]
     fn config_json_stdio_each_cli() {
         let s = stdio();
-        let (cc, b) = config_json(McpCli::ClaudeCode, &[s.clone()]);
+        let (cc, b) = config_json(McpCli::ClaudeCode, std::slice::from_ref(&s));
         assert_eq!(b, [("PILUNE_MCP_0".into(), "good".into(), "TOKEN".into())]);
         assert_eq!(
             cc,
             r#"{"mcpServers":{"good":{"command":"node","args":["srv.js"],"env":{"TOKEN":"${PILUNE_MCP_0}"}}}}"#
         );
-        let (cur, _) = config_json(McpCli::Cursor, &[s.clone()]);
+        let (cur, _) = config_json(McpCli::Cursor, std::slice::from_ref(&s));
         assert_eq!(
             cur,
             r#"{"mcpServers":{"good":{"command":"node","args":["srv.js"],"env":{"TOKEN":"${env:PILUNE_MCP_0}"}}}}"#
@@ -409,14 +605,54 @@ servers = ["a", "missing"]
     }
 
     #[test]
+    fn split_command_quotes() {
+        assert_eq!(
+            split_command(r#"node "C:\path\app.js" --flag "a b""#).unwrap(),
+            ["node", r"C:\path\app.js", "--flag", "a b"]
+        );
+        assert!(split_command(r#"echo "unclosed"#).is_err());
+        assert!(split_command("").is_err());
+        assert_eq!(split_command(r#"x "" y"#).unwrap(), ["x", "", "y"]);
+    }
+
+    #[test]
+    fn apply_change_profiles_and_servers() {
+        let base = parse_store(
+            "[[servers]]\nname = \"a\"\nkind = \"stdio\"\ncommand = \"node\"\n[[servers]]\nname = \"b\"\nkind = \"stdio\"\ncommand = \"x\"\n[[profiles]]\nname = \"p\"\nservers = [\"a\"]\n",
+        )
+        .unwrap();
+        let srv = Server {
+            name: "new".into(),
+            kind: ServerKind::Http { url: "https://localhost/mcp".into() },
+            secrets: vec![],
+        };
+        let s = apply_change(base.clone(), &McpChange::Add { server: srv.clone(), profile: "p".into() }).unwrap();
+        assert_eq!(s.servers.len(), 3);
+        assert!(s.profiles[0].servers.iter().any(|n| n == "new"));
+        let s = apply_change(s, &McpChange::Remove("a".into())).unwrap();
+        assert!(!s.profiles[0].servers.iter().any(|n| n == "a"));
+        assert_eq!(apply_change(base, &McpChange::Add { server: srv, profile: String::new() }).unwrap().profiles[0].servers.len(), 1);
+        assert!(apply_change(
+            parse_store("[[servers]]\nname=\"x\"\nkind=\"stdio\"\ncommand=\"n\"\n[[profiles]]\nname=\"y\"\nservers=[]\n").unwrap(),
+            &McpChange::NewProfile("y".into())
+        )
+        .is_err());
+        let with_p = parse_store("[[profiles]]\nname=\"p\"\nservers=[]\n").unwrap();
+        let s = apply_change(with_p, &McpChange::Rename { old: "p".into(), new: "q".into() }).unwrap();
+        assert_eq!(s.profiles[0].name, "q");
+        let s = apply_change(s, &McpChange::DeleteProfile("q".into())).unwrap();
+        assert!(s.profiles.is_empty());
+    }
+
+    #[test]
     fn config_json_http_each_cli() {
         let s = http();
-        let (cc, _) = config_json(McpCli::ClaudeCode, &[s.clone()]);
+        let (cc, _) = config_json(McpCli::ClaudeCode, std::slice::from_ref(&s));
         assert_eq!(
             cc,
             r#"{"mcpServers":{"api":{"url":"https://mcp.example/tools","type":"http","headers":{"Auth":"${PILUNE_MCP_0}"}}}}"#
         );
-        let (cur, _) = config_json(McpCli::Cursor, &[s.clone()]);
+        let (cur, _) = config_json(McpCli::Cursor, std::slice::from_ref(&s));
         assert_eq!(
             cur,
             r#"{"mcpServers":{"api":{"url":"https://mcp.example/tools","headers":{"Auth":"${env:PILUNE_MCP_0}"}}}}"#

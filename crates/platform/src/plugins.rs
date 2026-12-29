@@ -409,7 +409,8 @@ impl Plugins {
             | Ask::Reset(_)
             | Ask::PasteThemeCode
             | Ask::ListCliModels(_)
-            | Ask::CliSetup(..) => {}
+            | Ask::CliSetup(..)
+            | Ask::Mcp(..) => {}
         }
     }
 }
