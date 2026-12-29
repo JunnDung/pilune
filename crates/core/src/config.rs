@@ -686,8 +686,9 @@ impl Default for NewsConfig {
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MailConfig {
-    /// Địa chỉ hòm thư, ví dụ `"ten@gmail.com"` hoặc `"ten@congty.vn imap.congty.vn"`.
-    /// Mật khẩu ứng dụng nằm trong Credential Manager, chủ là `mail`, khoá gồm địa chỉ thư và máy chủ.
+    /// Địa chỉ hòm thư, ví dụ `"ten@gmail.com"` hoặc `"ten@congty.vn imap.congty.vn"` hoặc
+    /// `"ten@nas.local nas starttls user=ten"` (tuỳ chọn `starttls`, `plain`, cổng và `user=tên đăng nhập`).
+    /// Mật khẩu nằm trong Credential Manager; chủ là `mail`, khoá gồm email, máy chủ, bảo mật và đăng nhập khi khác mặc định.
     pub accounts: Vec<String>,
     pub microsoft_client_id: Option<String>,
     pub google_client_id: Option<String>,

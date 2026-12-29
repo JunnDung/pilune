@@ -266,6 +266,7 @@ Below size limit	Boyut sınırının altında
 Light blur with a softly lit glass edge.	Hafif bulanıklık ve yumuşak ışıklı cam kenarı.
 Binary (2)	İkili (2)
 Blank for off	Kapatmak için boş bırak
+Blank if same as email	E-posta ile aynıysa boş bırak
 Block Win alone in fullscreen apps	Tam ekran uygulamalarda tek başına Win tuşunu engelle
 Block distracting websites and apps during focus and track PC time	Odak sırasında dikkat dağıtan site ve uygulamaları engelle, PC süresini izle
 Block during focus	Odak sırasında engelle
@@ -356,6 +357,7 @@ Cannot open scripts	Metinler açılamıyor
 Cannot open startup key (code {})	Başlangıç anahtarı açılamıyor (kod {})
 Cannot open target: {e}	Hedef açılamıyor: {e}
 Cannot open the inbox. Check that IMAP is enabled.	Gelen kutusu açılamıyor. IMAP'in etkin olduğunu kontrol et.
+Can't connect. Check the server, port and security.	Bağlanılamıyor. Sunucuyu, bağlantı noktasını ve güvenlik türünü kontrol et.
 Cannot pack JSON key	JSON anahtarı paketlenemiyor
 Cannot process image. Limit 24 MP, 48 MB	Görsel işlenemiyor. Sınır 24 MP, 48 MB
 Cannot reach Google sign-in	Google oturum açma sunucusuna ulaşılamıyor
@@ -947,7 +949,8 @@ Enter an organization on sentry.io	sentry.io üzerinde bir kuruluş adı gir
 Enter code	Kodu gir
 Enter days in advance.	Kaç gün önce hatırlatılacağını gir.
 Enter e.g. 5 km, 1.5 GB, 72 F	Örn. 5 km, 1,5 GB, 72 F gir
-Enter email and IMAP host separated by a space	E-posta ve IMAP sunucusunu boşlukla ayırarak gir
+Enter only the email, IMAP host, optional port, security (STARTTLS or None) and sign-in name (user=name)	Yalnızca e-posta, IMAP sunucusu, isteğe bağlı bağlantı noktası, güvenlik (STARTTLS veya Yok) ve oturum açma adını (user=ad) gir
+Enter the port in one place only.	Bağlantı noktasını yalnızca bir yerde gir.
 Enter key	Anahtar gir
 Enter months, 0 for weekly.	Ay sayısını gir, haftalık için 0 yaz.
 Enter name	Ad gir
@@ -1999,6 +2002,7 @@ Plugins folder	Eklenti klasörü
 Pointer display	İmleç ekranı
 Poland	Polonya
 Portugal	Portekiz
+Port	Bağlantı noktası
 Position	Konum
 Position and hiding	Konum ve gizleme
 Position and size	Konum ve boyut
@@ -2330,6 +2334,7 @@ Set a local picture or pick from the wallpaper gallery per display	Her ekran iç
 Set a timer	Zamanlayıcı kur
 Set default	Varsayılan yap
 Set location	Konum belirle
+Set up the server manually	Sunucuyu elle ayarla
 Set to 0% for a transparent bar	Saydam bir çubuk için %0 yap
 SetWinEventHook failed	SetWinEventHook başarısız
 Settings	Ayarlar
@@ -2406,6 +2411,7 @@ Sign in with a one-time code	Tek kullanımlık kodla oturum aç
 Sign in with gh first	Önce gh ile oturum aç
 Sign out	Oturumu kapat
 Sign out before changing the key	Anahtarı değiştirmeden önce oturumu kapat
+Sign-in name	Oturum açma adı
 Sign-in cancelled	Oturum açma iptal edildi
 Sign-in denied	Oturum açma reddedildi
 Sign-in is unavailable in this build.	Bu derlemede oturum açma kullanılamıyor.
@@ -2574,6 +2580,8 @@ Text size	Metin boyutu
 Text weight	Yazı kalınlığı
 Thailand	Tayland
 Thanks, I got the patch and will review it today	Teşekkürler, yamayı aldım ve bugün inceleyeceğim
+The port must be from 1 to 65535.	Bağlantı noktası 1 ile 65535 arasında olmalıdır.
+The sign-in name cannot contain spaces.	Oturum açma adında boşluk olamaz.
 The Large Plane Trees	Büyük Çınar Ağaçları
 The PC shut down or restarted during this time.	Bilgisayar bu sürede kapandı veya yeniden başlatıldı.
 The administrator helper needs an update	Yönetici yardımcısının güncellenmesi gerekiyor
@@ -2931,6 +2939,7 @@ Yellow	Sarı
 Yesterday	Dün
 You have the latest version	En güncel sürümü kullanıyorsun
 You moved this file	Bu dosyayı sen taşıdın
+Your password and mail are sent unencrypted. Use only on a private network.	Parolan ve postaların şifrelenmeden gönderilir. Yalnızca özel ağda kullan.
 Your PRs	Senin PR'lerin
 Your PRs, reviews and CI	PR'lerin, incelemelerin ve CI
 Your URLs every minute	URL'lerin her dakika

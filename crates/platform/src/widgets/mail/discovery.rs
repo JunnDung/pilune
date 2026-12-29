@@ -7,7 +7,8 @@ use windows_sys::Win32::NetworkManagement::Dns::{
 
 fn endpoint(host: &str, port: u16) -> Option<String> {
     let host = host.trim().trim_end_matches('.').to_ascii_lowercase();
-    if !matches!(mail::imap_endpoint(&host), Some((name, _)) if name == host) || port == 0 {
+    // Tên không có dấu chấm chỉ dùng khi người dùng tự nhập, không nhận từ mạng.
+    if !matches!(mail::imap_endpoint(&host), Some((name, _)) if name == host) || !host.contains('.') || port == 0 {
         return None;
     }
     Some(if port == 993 { host } else { format!("{host}:{port}") })
@@ -113,16 +114,24 @@ pub(super) fn offline() -> bool {
 pub(super) fn check(
     email: String,
     password: String,
-    host: Option<String>,
+    server: Option<String>,
     cancel: &AtomicBool,
 ) -> Result<Verified, Failure> {
     if !mail::is_valid_email(&email) {
         return Err(t!("Kiểm tra địa chỉ email.", "Check the email address.").into());
     }
-    let mut entry = host.map_or_else(|| email.clone(), |h| format!("{email} {h}"));
+    let mut entry = server.as_ref().map_or_else(|| email.clone(), |tail| format!("{email} {tail}"));
     let snapshot = match parse_box(&entry) {
-        ParseBox::Ok(spec) if mail::imap_endpoint(&spec.host).is_some() => fetch_tls(&spec, &password)
-            .map_err(|e| explain(&e, matches!(spec.provider.as_str(), "Gmail" | "iCloud" | "Yahoo")))?,
+        ParseBox::Ok(spec) if spec.endpoint().is_some() => fetch_imap(&spec, &password).map_err(|e| {
+            if server.is_some() && matches!(e, MailError::Io(_)) && !offline() {
+                t!(
+                    "Không kết nối được. Kiểm tra máy chủ, cổng và kiểu bảo mật.",
+                    "Can't connect. Check the server, port and security."
+                )
+            } else {
+                explain(&e, matches!(spec.provider.as_str(), "Gmail" | "iCloud" | "Yahoo"))
+            }
+        })?,
         ParseBox::NeedsHost { .. } => {
             let _ro = RoGuard::init().map_err(|_| Failure::Host)?;
             let domain = email.split_once('@').unwrap().1.to_ascii_lowercase();
@@ -136,7 +145,7 @@ pub(super) fn check(
                         return None;
                     }
                     let (name, port) = mail::imap_endpoint(h)?;
-                    WinRtTlsStream::connect(name, &port.to_string(), Instant::now() + Duration::from_secs(5)).ok()
+                    WinRtTlsStream::connect(name, &port.to_string(), mail::Security::Tls, Instant::now() + Duration::from_secs(5)).ok()
                 },
             );
             let Some((address, mut stream)) = found else {
@@ -147,7 +156,7 @@ pub(super) fn check(
             }
             entry = format!("{email} {address}");
             stream.deadline = Instant::now() + TURN_TIMEOUT;
-            fetch_mailbox(&mut stream, &email, &password, MAX_SESSION_BYTES).map_err(|e| explain(&e, false))?
+            fetch_mailbox(&mut stream, &email, &email, &password, MAX_SESSION_BYTES, false).map_err(|e| explain(&e, false))?
         }
         ParseBox::Unsupported { .. } => {
             return Err(t!("Chọn Outlook để đăng nhập Microsoft.", "Choose Outlook to sign in with Microsoft.").into());
@@ -160,6 +169,13 @@ pub(super) fn check(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn discovery_refuses_dotless_srv_targets() {
+        assert!(endpoint("localhost", 993).is_none());
+        assert!(endpoint("nas", 993).is_none());
+        assert!(endpoint("mail.example.org", 993).is_some());
+    }
 
     #[test]
     fn discovery_is_ordered_private_and_tls_only() {

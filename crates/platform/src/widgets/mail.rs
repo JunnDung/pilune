@@ -1,4 +1,4 @@
-//! Nguồn đọc thư qua Graph, Gmail API và IMAP qua TLS bằng `Windows.Networking.Sockets.StreamSocket` (cổng 993, TLS 1.2 trở lên).
+//! Nguồn đọc thư qua Graph, Gmail API và IMAP bằng `Windows.Networking.Sockets.StreamSocket` (TLS 1.2+, STARTTLS hoặc không mã hoá khi người dùng chọn).
 //!
 //! Không chạy chương trình ngoài, không bao giờ bỏ qua lỗi chứng chỉ TLS, không lưu mật khẩu hay tiêu đề thư
 //! ra đĩa hoặc log. Sai mật khẩu thì dừng hẳn cho tới khi người dùng đổi mật khẩu trong Cài đặt.
@@ -21,8 +21,8 @@ use pilune_core::msg::{Emit, Event};
 use pilune_core::settings;
 use pilune_core::widget::Data;
 use pilune_core::widget::mail::{
-    self, BoxReport, BoxSpec, BoxStatus, MAX_SESSION_BYTES, MailError, MailReport, MailboxSnapshot, ParseBox,
-    fetch_mailbox, parse_box,
+    self, BoxReport, BoxSpec, BoxStatus, MAX_SESSION_BYTES, MailError, MailReport, MailboxSnapshot, ParseBox, Security,
+    fetch_mailbox, parse_box, start_tls,
 };
 use windows::Foundation::{IAsyncAction, IAsyncOperation};
 use windows::Networking::HostName;
@@ -139,7 +139,7 @@ fn wait_op<T: RuntimeType + Send + 'static>(
     }
 }
 
-/// Luồng TLS 1.2+ dùng `Windows.Networking.Sockets.StreamSocket` có hạn giờ chung cho cả lượt.
+/// Luồng IMAP dùng `Windows.Networking.Sockets.StreamSocket` có hạn giờ chung cho cả lượt.
 struct WinRtTlsStream {
     socket: StreamSocket,
     reader: DataReader,
@@ -150,22 +150,35 @@ struct WinRtTlsStream {
 }
 
 impl WinRtTlsStream {
-    fn connect(host: &str, port: &str, deadline: Instant) -> io::Result<Self> {
+    fn connect(host: &str, port: &str, security: Security, deadline: Instant) -> io::Result<Self> {
         let socket = StreamSocket::new().map_err(|_| io::Error::other("không tạo được socket mạng"))?;
         let control = socket.Control().map_err(|_| io::Error::other("không cấu hình được TLS"))?;
-        // Bắt buộc tối thiểu TLS 1.2 và không bao giờ thêm ngoại lệ vào `IgnorableServerCertificateErrors`.
-        control
-            .SetMinProtectionLevel(SocketProtectionLevel::Tls12)
-            .map_err(|_| io::Error::other("không đặt được mức TLS 1.2"))?;
-
         let host_name = HostName::CreateHostName(&HSTRING::from(host))
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "tên máy chủ không hợp lệ"))?;
         let service = HSTRING::from(port);
-        // `Tls13` cho phép đàm phán TLS 1.3 hoặc hạ xuống TLS 1.2 (bị chặn đáy bởi `MinProtectionLevel = Tls12`).
-        let op = socket
-            .ConnectWithProtectionLevelAsync(&host_name, &service, SocketProtectionLevel::Tls13)
-            .or_else(|_| socket.ConnectWithProtectionLevelAsync(&host_name, &service, SocketProtectionLevel::Tls12))
-            .map_err(|_| io::Error::other("không mở được kết nối TLS"))?;
+        let op = match security {
+            Security::Tls => {
+                // Bắt buộc tối thiểu TLS 1.2 và không bao giờ thêm ngoại lệ vào `IgnorableServerCertificateErrors`.
+                control
+                    .SetMinProtectionLevel(SocketProtectionLevel::Tls12)
+                    .map_err(|_| io::Error::other("không đặt được mức TLS 1.2"))?;
+                socket
+                    .ConnectWithProtectionLevelAsync(&host_name, &service, SocketProtectionLevel::Tls13)
+                    .or_else(|_| socket.ConnectWithProtectionLevelAsync(&host_name, &service, SocketProtectionLevel::Tls12))
+                    .map_err(|_| io::Error::other("không mở được kết nối TLS"))?
+            }
+            Security::StartTls => {
+                control
+                    .SetMinProtectionLevel(SocketProtectionLevel::Tls12)
+                    .map_err(|_| io::Error::other("không đặt được mức TLS 1.2"))?;
+                socket
+                    .ConnectWithProtectionLevelAsync(&host_name, &service, SocketProtectionLevel::PlainSocket)
+                    .map_err(|_| io::Error::other("không mở được kết nối IMAP"))?
+            }
+            Security::Plain => socket
+                .ConnectWithProtectionLevelAsync(&host_name, &service, SocketProtectionLevel::PlainSocket)
+                .map_err(|_| io::Error::other("không mở được kết nối IMAP"))?,
+        };
         wait_action(&op, deadline, &socket)?;
 
         let input = socket.InputStream().map_err(|_| io::Error::other("không mở được luồng đọc"))?;
@@ -177,6 +190,46 @@ impl WinRtTlsStream {
         let writer = DataWriter::CreateDataWriter(&output).map_err(|_| io::Error::other("không tạo được bộ ghi"))?;
 
         Ok(Self { socket, reader, writer, pending: Vec::new(), pos: 0, deadline })
+    }
+
+    fn has_pending(&self) -> bool {
+        self.pos < self.pending.len()
+    }
+
+    /// Nâng cấp kết nối STARTTLS lên TLS 1.2+ sau khi lệnh STARTTLS thành công.
+    fn upgrade(&mut self, host: &str) -> io::Result<()> {
+        if self.has_pending() {
+            return Err(io::Error::other("dữ liệu thừa trước STARTTLS"));
+        }
+        let _ = self.reader.DetachStream();
+        let _ = self.writer.DetachStream();
+        let host_name = HostName::CreateHostName(&HSTRING::from(host))
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "tên máy chủ không hợp lệ"))?;
+        let op = self
+            .socket
+            .UpgradeToSslAsync(SocketProtectionLevel::Tls13, &host_name)
+            .or_else(|_| self.socket.UpgradeToSslAsync(SocketProtectionLevel::Tls12, &host_name))
+            .map_err(|_| io::Error::other("không nâng cấp được TLS"))?;
+        wait_action(&op, self.deadline, &self.socket)?;
+        let level = self
+            .socket
+            .Information()
+            .map_err(|_| io::Error::other("không đọc được mức TLS"))?
+            .ProtectionLevel()
+            .map_err(|_| io::Error::other("không đọc được mức TLS"))?;
+        if !matches!(level, SocketProtectionLevel::Tls12 | SocketProtectionLevel::Tls13) {
+            return Err(io::Error::other("TLS chưa được bật sau STARTTLS"));
+        }
+        let input = self.socket.InputStream().map_err(|_| io::Error::other("không mở được luồng đọc"))?;
+        let output = self.socket.OutputStream().map_err(|_| io::Error::other("không mở được luồng ghi"))?;
+        self.reader = DataReader::CreateDataReader(&input).map_err(|_| io::Error::other("không tạo được bộ đọc"))?;
+        self.reader
+            .SetInputStreamOptions(InputStreamOptions::Partial)
+            .map_err(|_| io::Error::other("không cấu hình được bộ đọc"))?;
+        self.writer = DataWriter::CreateDataWriter(&output).map_err(|_| io::Error::other("không tạo được bộ ghi"))?;
+        self.pending.clear();
+        self.pos = 0;
+        Ok(())
     }
 }
 
@@ -241,14 +294,23 @@ impl Drop for WinRtTlsStream {
     }
 }
 
-/// Đọc một hòm thư qua TLS 1.2+ cổng 993 với hạn giờ 20 giây cho cả lượt.
-pub(crate) fn fetch_tls(spec: &BoxSpec, password: &str) -> Result<MailboxSnapshot, MailError> {
+/// Đọc một hòm thư qua IMAP với hạn giờ 20 giây cho cả lượt.
+pub(crate) fn fetch_imap(spec: &BoxSpec, password: &str) -> Result<MailboxSnapshot, MailError> {
     let _ro = RoGuard::init().map_err(|e| MailError::Io(e.to_string()))?;
     let deadline = Instant::now() + TURN_TIMEOUT;
-    let (host, port) = mail::imap_endpoint(&spec.host).ok_or_else(|| MailError::Protocol(String::new()))?;
-    let mut stream = WinRtTlsStream::connect(host, &port.to_string(), deadline)
+    let (host, port) = spec.endpoint().ok_or_else(|| MailError::Protocol(String::new()))?;
+    let mut stream = WinRtTlsStream::connect(host, &port.to_string(), spec.security, deadline)
         .map_err(|e| MailError::Io(e.to_string()))?;
-    fetch_mailbox(&mut stream, &spec.email, password, MAX_SESSION_BYTES)
+    let login = spec.login_name();
+    let greeted = match spec.security {
+        Security::StartTls => {
+            start_tls(&mut stream, MAX_SESSION_BYTES)?;
+            stream.upgrade(host).map_err(|e| MailError::Io(e.to_string()))?;
+            true
+        }
+        Security::Tls | Security::Plain => false,
+    };
+    fetch_mailbox(&mut stream, &spec.email, login, password, MAX_SESSION_BYTES, greeted)
 }
 
 // ---- Theo dõi từng hòm thư: 5 phút/lần, lùi dần khi lỗi mạng, dừng hẳn khi sai mật khẩu ----
@@ -502,7 +564,7 @@ impl Mail {
         worker::aside(move || {
             let result = match job {
                 Job::Web(provider, expected) => web::login(&config, provider, expected, &cancel),
-                Job::Imap { email, password, host } => discovery::check(email, password.0, host, &cancel),
+                Job::Imap { email, password, server } => discovery::check(email, password.0, server, &cancel),
                 Job::Remove(entry) => Ok(Verified { entry, ..Verified::default() }),
             };
             done(result.and_then(|verified| persist(&shared, verified, &cancel, edit)));
@@ -708,7 +770,7 @@ fn run_one(entry: &str, config: &MailConfig, access: &mut oauth::Access) -> BoxO
                     true,
                 );
             };
-            let res = fetch_tls(&spec, &password);
+            let res = fetch_imap(&spec, &password);
             BoxOutcome::Fetched(spec, res)
         }
     }
@@ -741,6 +803,8 @@ mod tests {
             host: "imap.gmail.com".into(),
             provider: "Gmail".into(),
             webmail: Some("https://mail.google.com/".into()),
+            security: Security::Tls,
+            login: None,
         }
     }
 
@@ -790,9 +854,31 @@ mod tests {
             host: "imap.gmail.com".into(),
             provider: "Gmail".into(),
             webmail: Some("https://mail.google.com/".into()),
+            security: Security::Tls,
+            login: None,
         };
-        let err = fetch_tls(&spec, "wrong-invalid-password").unwrap_err();
+        let err = fetch_imap(&spec, "wrong-invalid-password").unwrap_err();
         assert_eq!(err, MailError::AuthFailed, "phải nối TLS thành công tới Gmail và nhận đúng AuthFailed");
+    }
+
+    #[test]
+    #[ignore = "nối thật tới imap.gmx.net:143 để kiểm tra STARTTLS, không đăng nhập"]
+    fn live_starttls_upgrades_and_talks_over_tls() {
+        let _ro = RoGuard::init().unwrap();
+        let deadline = Instant::now() + TURN_TIMEOUT;
+        let mut s = WinRtTlsStream::connect("imap.gmx.net", "143", Security::StartTls, deadline).unwrap();
+        start_tls(&mut s, MAX_SESSION_BYTES).unwrap();
+        s.upgrade("imap.gmx.net").unwrap();
+        s.write_all(b"X1 LOGOUT\r\n").unwrap();
+        s.flush().unwrap();
+        let mut buf = [0u8; 512];
+        let n = s.read(&mut buf).unwrap();
+        assert!(buf[..n].starts_with(b"* BYE"), "{}", String::from_utf8_lossy(&buf[..n]));
+
+        // Chứng chỉ không khớp tên máy chủ thì phải dừng, không gửi gì thêm.
+        let mut s = WinRtTlsStream::connect("imap.gmx.net", "143", Security::StartTls, deadline).unwrap();
+        start_tls(&mut s, MAX_SESSION_BYTES).unwrap();
+        assert!(s.upgrade("imap.example.com").is_err());
     }
 
     #[test]

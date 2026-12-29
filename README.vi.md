@@ -178,7 +178,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 <img src="docs/media/planning.webp" width="100%" alt="Lịch, thư, gói đăng ký, việc cần làm và ghi chú">
 
 - **Lịch** từ Google, Outlook hoặc bất kỳ liên kết ICS nào, có âm lịch. Hai lần nhắc và nút Tham gia cho cuộc họp trực tuyến.
-- **Thư:** số thư chưa đọc, người gửi và tiêu đề của nhiều tài khoản. Dùng được mật khẩu ứng dụng và tự tìm máy chủ IMAP. Đăng nhập Google và Microsoft qua trình duyệt cần [đăng ký ứng dụng](docs/mail-sign-in.md).
+- **Thư:** số thư chưa đọc, người gửi và tiêu đề của nhiều tài khoản. Có thể tự nhập máy chủ IMAP, cổng, kiểu bảo mật (TLS, STARTTLS hoặc không mã hoá trên mạng riêng) và tên đăng nhập, hoặc dùng mật khẩu ứng dụng và tự tìm máy chủ (mặc định TLS). Đăng nhập Google và Microsoft qua trình duyệt cần [đăng ký ứng dụng](docs/mail-sign-in.md).
 - **Gói đăng ký:** nhắc gia hạn và hết hạn dùng thử, tổng tháng và năm theo từng loại tiền.
 
 ### Chăm sóc máy

@@ -233,7 +233,8 @@ fn mail_steps(ink: &Ink, app: &mut App) {
         ("icloud", Step::Form(ICloud), 2),
         ("yahoo", Step::Form(Yahoo), 2),
         ("other", Step::Form(Other), 2),
-        ("server", Step::Form(Other), 3),
+        ("server", Step::Form(Other), 5),
+        ("server-plain", Step::Form(Other), 5),
         ("error", Step::Form(Gmail), 2),
         ("wait", Step::Web(Outlook), 0),
         ("kiem-tra", Step::Form(Gmail), 0),
@@ -241,9 +242,15 @@ fn mail_steps(ink: &Ink, app: &mut App) {
     ] {
         let mut mail = Wizard { step, ..Default::default() };
         app.config.mail.microsoft_client_id = Some(if name == "microsoft-off" { "" } else { "test" }.into());
-        if name == "server" { mail.host = Some("imap.example.com".into()); }
+        if name == "server" {
+            mail.host = Some("imap.example.com".into());
+        }
+        if name == "server-plain" {
+            mail.host = Some("imap.example.com".into());
+            mail.security = pilune_core::widget::mail::Security::Plain;
+        }
         if matches!(name, "wait" | "kiem-tra") { mail.pending = Some(1); }
-        if matches!(name, "error" | "sign-in-again" | "server") {
+        if matches!(name, "error" | "sign-in-again" | "server" | "server-plain") {
             mail.email = "an@example.com".into();
             mail.password.0 = "abcd efgh ijkl mnop".into();
             if name == "sign-in-again" { mail.original = Some(mail.email.clone()); }

@@ -2669,7 +2669,7 @@ mod tests {
         run(&mut app, Do::Mail(M::Email("a@example.org".into())));
         run(&mut app, Do::Mail(M::Password(crate::data::Secret("  test  ".into()))));
         let fx = run(&mut app, Do::Mail(M::Submit));
-        assert!(matches!(&fx[..], [Effect::Settings(Ask::Mail(_, Job::Imap {password, host: None, ..}))] if password.0 == "  test  "));
+        assert!(matches!(&fx[..], [Effect::Settings(Ask::Mail(_, Job::Imap {password, server: None, ..}))] if password.0 == "  test  "));
     }
 
     #[test]

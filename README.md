@@ -178,7 +178,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 <img src="docs/media/planning.webp" width="100%" alt="Calendar, mail, subscriptions, to-do and notes">
 
 - **Calendar** from Google, Outlook or any ICS link, with lunar dates. Two reminders and a Join button for online meetings.
-- **Mail:** unread count, senders and subjects from several accounts. App passwords and automatic IMAP discovery. Google and Microsoft browser sign-in needs an [app registration](docs/mail-sign-in.md).
+- **Mail:** unread count, senders and subjects from several accounts. You can enter the IMAP host, port, security (TLS, STARTTLS or none on a private network) and sign-in name, or use app passwords and automatic discovery (TLS by default). Google and Microsoft browser sign-in needs an [app registration](docs/mail-sign-in.md).
 - **Subscriptions:** renewals and trials with reminders, and totals per month and year for each currency.
 
 ### Looking after the PC
