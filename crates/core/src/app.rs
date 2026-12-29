@@ -3,6 +3,7 @@
 use std::collections::{HashMap, VecDeque};
 
 use crate::artwork::{self, ArtworkState};
+use crate::binds::Act;
 use crate::code;
 use crate::coding::Coding;
 use crate::settings::Settings;
@@ -2802,6 +2803,19 @@ impl App {
                     _ => Effect::Tile(what),
                 });
             }
+            Action::Hot(Hot::Own { line, .. }) => {
+                self.set_open(None, fx);
+                let all = self.config.tiling.binds();
+                for act in all.get(line).into_iter().flat_map(|b| b.acts.iter()) {
+                    match act {
+                        Act::Hot(hot) => self.on_action(now, mon, Action::Hot(*hot), fx),
+                        Act::Run { line, hidden } => {
+                            let run = crate::widget::machine::Ask::Start { line: line.clone(), hidden: *hidden };
+                            fx.push(Effect::Widget(crate::widget::Ask::Machine(run)));
+                        }
+                    }
+                }
+            }
             Action::Hot(Hot::Control) => {
                 let open = matches!(self.open, Some(Open { place: Place::Card(Card::Control(_)), .. }));
                 let next = (!open).then_some(Open {
@@ -3540,13 +3554,18 @@ impl App {
     }
 
     /// The workspaces to draw in place of the app icons. `None` draws the app icons.
-    /// An empty workspace is listed only while it is on screen. Each display can list only its own.
+    /// An empty workspace is listed only while it is on screen, or when the user wants to keep it. Each display can list only its own.
     pub fn bar_workspaces(&self, monitor: MonitorId) -> Option<Vec<&Workspace>> {
         let list = self.workspaces.as_ref().filter(|_| self.config.dock.workspaces)?;
-        let all = || list.iter().filter(|w| w.shown || !w.windows.is_empty());
+        let all = || list.iter().filter(|w| w.shown || !w.windows.is_empty() || self.config.dock.workspace_keep.iter().any(|k| k.trim() == w.name));
         let here: Vec<_> = all().filter(|w| !self.config.bar.apps_per_screen || w.monitor.is_none_or(|m| m == monitor)).collect();
         // A display without workspaces shows those of the others.
         Some(if here.is_empty() { all().collect() } else { here })
+    }
+
+    /// What to call a workspace: as the user wants, else as GlazeWM does, else by its number.
+    pub fn workspace_label<'a>(&'a self, w: &'a Workspace) -> &'a str {
+        crate::config::about(&self.config.dock.workspace_names, &w.name).unwrap_or(&w.label)
     }
 
     /// The window is in a workspace that is not on screen.
@@ -5016,6 +5035,11 @@ mod tests {
         let names: Vec<_> = app.bar_workspaces(0).unwrap().iter().map(|w| w.name.clone()).collect();
         assert_eq!(names, ["1", "2"], "an empty workspace shows only while it is on screen");
 
+        app.config.dock.workspace_names = vec!["1: Web".into(), "2:".into()];
+        app.config.dock.workspace_keep = vec!["3".into()];
+        let labels: Vec<_> = app.bar_workspaces(0).unwrap().iter().map(|w| app.workspace_label(w).to_owned()).collect();
+        assert_eq!(labels, ["Web", "2", "3"], "the user's name, and one kept while it is empty");
+        app.config.dock.workspace_keep.clear();
         app.config.bar.apps_per_screen = true;
         for (w, monitor) in app.workspaces.iter_mut().flatten().zip([0, 1, 1]) {
             w.monitor = Some(monitor);
@@ -7540,6 +7564,17 @@ mod tests {
         assert_eq!(app.notices.iter().map(|n| n.id).collect::<Vec<_>>(), [4, 3, 1]);
         let fx = app.on(4, Msg::Do(0, Action::NoticesClear));
         assert!(fx.contains(&Effect::CloseNotice(None)) && app.notices.is_empty());
+    }
+
+    #[test]
+    fn a_key_of_the_user_does_all_its_commands() {
+        let mut app = App::new(Config::default(), Saved::default());
+        app.config.tiling.keys = vec!["nonsense".into(), "alt+e: focus --workspace 2; shell-exec wt -d .".into()];
+        let fx = app.on(0, Msg::Do(0, Action::Hot(Hot::Own { line: 0, held: false })));
+        let run = crate::widget::machine::Ask::Start { line: "wt -d .".into(), hidden: false };
+        assert!(fx.contains(&Effect::FocusWorkspace("2".into())), "lines that make no sense do not count: {fx:?}");
+        assert!(fx.contains(&Effect::Widget(crate::widget::Ask::Machine(run))));
+        assert!(app.on(0, Msg::Do(0, Action::Hot(Hot::Own { line: 5, held: false }))).iter().all(|e| !matches!(e, Effect::FocusWorkspace(_))));
     }
 
     #[test]

@@ -157,6 +157,17 @@ pub enum Tile {
     /// Start or leave the mode in which keys without Alt resize the window.
     Resizing(bool),
     Terminal,
+    /// Only change to this, where the three above go back when pressed again.
+    Set(Shape),
+    /// Move the window to this workspace, counted from 0, and stay here.
+    Leave(u8),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shape {
+    Tile,
+    Float,
+    Full,
 }
 
 /// What a key without Alt does while resizing. Any other key leaves that mode.
@@ -318,6 +329,9 @@ pub struct Desks {
     /// See [`SETTLING`].
     #[serde(skip)]
     settled: Ms,
+    /// The display the user wants each empty workspace to open on.
+    #[serde(skip)]
+    bound: [Option<usize>; COUNT],
 }
 
 /// What a switch asks of the real windows, besides hiding and showing them.
@@ -360,7 +374,7 @@ impl Desks {
         }
         for i in 0..keys.len() {
             if shown[i].is_none() {
-                shown[i] = self.spare(&keys[i], |n| shown.contains(&Some(n)));
+                shown[i] = self.spare(i, &keys[i], |n| shown.contains(&Some(n)));
             }
         }
         // More displays than workspaces: Pilune leaves the rest alone.
@@ -377,14 +391,25 @@ impl Desks {
     }
 
     /// A workspace this display can show: its own that was used last, else an empty one, else any.
-    fn spare(&self, key: &str, taken: impl Fn(usize) -> bool) -> Option<usize> {
+    fn spare(&self, display: usize, key: &str, taken: impl Fn(usize) -> bool) -> Option<usize> {
         let free = || (0..COUNT).filter(|&n| !taken(n));
         let used = |n: usize| self.windows.iter().filter(|w| w.desk == n).map(|w| w.used).max();
         free()
             .filter(|&n| self.homes[n].as_deref() == Some(key) && used(n).is_some())
             .max_by_key(|&n| used(n))
+            .or_else(|| free().find(|&n| used(n).is_none() && self.bound[n] == Some(display)))
+            .or_else(|| free().find(|&n| used(n).is_none() && self.bound[n].is_none()))
             .or_else(|| free().find(|&n| used(n).is_none()))
             .or_else(|| free().next())
+    }
+
+    /// The display for an empty workspace, when the user is on `here`.
+    fn opens_on(&self, desk: usize, here: usize) -> usize {
+        self.bound[desk].filter(|&d| d < self.displays.len()).unwrap_or(here)
+    }
+
+    pub fn bind(&mut self, bound: [Option<usize>; COUNT]) {
+        self.bound = bound;
     }
 
     /// This display shows the workspace now. One with windows still belongs to a display that is unplugged.
@@ -425,9 +450,9 @@ impl Desks {
                 self.clock += 1;
                 let (used, minimized, display) = (self.clock, s.minimized, s.display);
                 let desk = s.desk.filter(|&n| n < COUNT).unwrap_or(shown);
-                // An empty workspace opens on the display the window came up on.
+                // An empty workspace opens on its display, or on the one the window came up on.
                 if self.shown_on(desk).is_none() && !self.windows.iter().any(|w| w.desk == desk) {
-                    self.homes[desk] = Some(self.displays[s.display].key.clone());
+                    self.homes[desk] = Some(self.displays[self.opens_on(desk, s.display)].key.clone());
                 }
                 self.windows.push(Held { id: s.id, pid: s.pid, desk, used, minimized, display, ..Held::default() });
                 self.look(now, self.windows.len() - 1, s);
@@ -612,6 +637,7 @@ impl Desks {
             Tile::Next | Tile::Previous => return self.step(now, what == Tile::Previous),
             Tile::Renumber => return self.renumber(now),
             Tile::Workspace(dir) => return self.carry(now, dir),
+            Tile::Leave(desk) => return self.leave(now, id, desk.into()),
             _ if self.rules.is_none() => return Then::default(),
             _ => {}
         }
@@ -636,6 +662,14 @@ impl Desks {
             }
             (Tile::Float, Some(i)) => self.set_mode(now, i, Mode::Float),
             (Tile::Tile, Some(i)) => self.set_mode(now, i, Mode::Tile),
+            (Tile::Set(shape), Some(_)) => {
+                let (same, key) = match shape {
+                    Shape::Tile => (mode == Some(Mode::Tile), Tile::Tile),
+                    Shape::Float => (mode == Some(Mode::Float), Tile::Float),
+                    Shape::Full => (mode.is_some_and(Mode::full), Tile::Full),
+                };
+                return if same { Then::default() } else { self.tile(now, id, key) };
+            }
             (Tile::Full, Some(i)) => {
                 let cover = self.rules.is_some_and(|r| r.cover);
                 self.set_mode(now, i, Mode::Full { zoomed: !cover })
@@ -654,7 +688,7 @@ impl Desks {
         let from = self.front;
         let Some(to) = self.beside(from, dir) else { return Then::default() };
         let desk = self.current();
-        let Some(next) = self.spare(&self.displays[from].key, |n| self.shown_on(n).is_some()) else { return Then::default() };
+        let Some(next) = self.spare(from, &self.displays[from].key, |n| self.shown_on(n).is_some()) else { return Then::default() };
         self.homes[desk] = Some(self.displays[to].key.clone());
         (self.displays[to].shown, self.displays[from].shown) = (desk, next);
         self.settle(next, from);
@@ -874,9 +908,9 @@ impl Desks {
         }
         let before = self.current();
         if self.shown_on(desk).is_none() {
-            // An empty workspace opens where the user is.
+            // An empty workspace opens on its display, or where the user is.
             let empty = !self.windows.iter().any(|w| w.desk == desk);
-            let on = if empty { self.front } else { self.home(desk) };
+            let on = if empty { self.opens_on(desk, self.front) } else { self.home(desk) };
             self.displays[on].shown = desk;
             self.settle(desk, on);
         }
@@ -906,7 +940,7 @@ impl Desks {
         let Some(i) = self.windows.iter().position(|w| w.id == id).filter(|_| desk < COUNT) else { return Then::default() };
         // Decide where an empty workspace opens before it has a window.
         if self.windows[i].desk != desk && !self.windows.iter().any(|w| w.desk == desk) && self.shown_on(desk).is_none() {
-            self.homes[desk] = self.displays.get(self.front).map(|d| d.key.clone());
+            self.homes[desk] = self.displays.get(self.opens_on(desk, self.front)).map(|d| d.key.clone());
         }
         if self.windows[i].desk != desk {
             (self.windows[i].desk, self.windows[i].slot) = (desk, None);
@@ -916,6 +950,25 @@ impl Desks {
         self.clock += 1;
         self.windows[i].used = self.clock;
         self.focus(now, desk)
+    }
+
+    /// Move a window to a workspace that may be out of sight, and stay in this one.
+    fn leave(&mut self, now: Ms, id: WindowId, desk: usize) -> Then {
+        let here = self.current();
+        let known = self.windows.iter().any(|w| w.id == id && w.desk == here);
+        if !known || desk == here || desk >= COUNT {
+            return Then::default();
+        }
+        // Go there and come back, so an empty workspace opens on the right display.
+        let (front, recent) = (self.displays.clone(), self.recent);
+        self.send(now, id, desk);
+        // The displays go on showing what they did.
+        for (now_shown, before) in self.displays.iter_mut().zip(front) {
+            now_shown.shown = before.shown;
+        }
+        let then = self.focus(now, here);
+        self.recent = recent;
+        then
     }
 
     /// Go to a workspace. With `toggle`, picking the one in use goes back to the one before.
@@ -938,6 +991,11 @@ impl Desks {
         self.windows.iter_mut().filter(|w| w.id == id).for_each(|w| w.used = clock);
         self.focus(now, desk);
         Some(Then { front: Some(id), desktop: false })
+    }
+
+    /// The display being worked on.
+    pub fn display(&self) -> usize {
+        self.front
     }
 
     pub fn holds(&self, id: WindowId) -> bool {
@@ -1115,6 +1173,21 @@ mod tests {
     }
 
     #[test]
+    fn a_window_can_be_sent_away_alone() {
+        let mut d = desks(&["a", "b"], &[at(1, 0), at(2, 0), at(3, 1)]);
+        d.focus(0, 0);
+        d.recent = Some(6);
+        d.used(1);
+        assert_eq!(d.tile(0, 1, Tile::Leave(4)).front, Some(2), "the user stays with what is left");
+        assert_eq!((windows(&d, 1), windows(&d, 5)), (vec![2], vec![1]));
+        assert_eq!((shown(&d), d.recent), (keys(&["1", "2"]), Some(6)));
+        assert_eq!(d.tile(0, 2, Tile::Leave(4)), Then { front: None, desktop: true });
+        assert_eq!(d.tile(0, 3, Tile::Leave(4)), Then::default(), "not a window of this workspace");
+        assert_eq!(d.focus(0, 4).front, Some(2));
+        assert_eq!(shown(&d), keys(&["2", "5"]), "it opens where the user was");
+    }
+
+    #[test]
     fn a_workspace_on_another_display_is_focused_there() {
         let mut d = desks(&["a", "b"], &[at(1, 0), at(2, 1)]);
         assert_eq!(d.focus(0, 1).front, Some(2));
@@ -1200,6 +1273,21 @@ mod tests {
         assert_eq!((shown(&d), d.front(), hidden(&d)), (keys(&["3"]), Some(2), vec![1]));
         d.displays(20_000, &keys(&["laptop"]));
         assert_eq!((shown(&d), d.front()), (keys(&["3"]), Some(2)));
+    }
+
+    #[test]
+    fn an_empty_workspace_opens_on_the_display_the_user_chose() {
+        let mut d = desks(&["a", "b"], &[at(1, 0), at(2, 0)]);
+        let mut bound = [None; COUNT];
+        (bound[4], bound[5], bound[6]) = (Some(1), Some(1), Some(7));
+        d.bind(bound);
+        d.focus(0, 4);
+        assert_eq!((d.display(), shown(&d)), (1, keys(&["1", "5"])));
+        d.focus(0, 6);
+        assert_eq!((d.display(), shown(&d)), (1, keys(&["1", "7"])), "there is no eighth display");
+        d.focus(0, 0);
+        assert_eq!(d.send(0, 2, 5), Then { front: Some(2), desktop: false });
+        assert_eq!((d.display(), shown(&d)), (1, keys(&["1", "6"])));
     }
 
     #[test]
@@ -1483,6 +1571,20 @@ mod tests {
         assert!(d.astray().is_empty(), "its tile brings it there");
         see(&mut d, 10, &[win(1), win(2), right(3), right(4)]);
         assert_eq!(windows(&d, 2), [2, 3, 4], "on its way");
+    }
+
+    #[test]
+    fn setting_a_shape_twice_changes_nothing() {
+        let mut d = tiles(&["a"], Rules::default());
+        see(&mut d, 0, &[win(1), win(2)]);
+        for _ in 0..2 {
+            d.tile(0, 1, Tile::Set(Shape::Float));
+            assert!(!d.is_tiled(1));
+        }
+        for _ in 0..2 {
+            d.tile(0, 1, Tile::Set(Shape::Tile));
+            assert!(d.is_tiled(1));
+        }
     }
 
     #[test]

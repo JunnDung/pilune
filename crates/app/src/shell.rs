@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use pilune_core::app::{App, EdgePeek, Open, Pill};
-use pilune_core::config::{Config, Edit, FullscreenBar, MotionFeel, SnapTool, WorkspaceKeys, WorkspaceSource};
+use pilune_core::config::{Config, Edit, FullscreenBar, MotionFeel, SnapTool, WindowCorners, WorkspaceKeys, WorkspaceSource};
 use pilune_core::data::{MonitorId, Ms, Rect, TrayClick, TrayId, WindowId};
 use pilune_core::msg::{Action, Card, Effect, Emit, Event, Hot, Menu, Msg, Place, Why};
 use pilune_core::update::{Update, ready_notice};
@@ -163,6 +163,7 @@ enum Item {
     Term(term::Event),
     Shells(Vec<String>),
     ConfigIo { text: String, error: bool },
+    GlazeIo { text: String, error: bool },
     Diagnostics(u32, String),
     Msg(Msg),
     Pick(Pick),
@@ -848,7 +849,7 @@ fn first_run(files: &Files, config: &mut Config, write: bool) {
 }
 
 fn space_options(c: &Config) -> pilune_platform::desks::Options {
-    pilune_platform::desks::Options { apps: c.tiling.apps(), primary_only: c.dock.workspace_primary_only, toggle: c.dock.workspace_toggle, rules: c.tiling.rules(), borders: c.tiling.borders(), border_width: c.tiling.border_width.min(20) }
+    pilune_platform::desks::Options { apps: c.tiling.apps(), bound: c.dock.bound(), primary_only: c.dock.workspace_primary_only, toggle: c.dock.workspace_toggle, rules: c.tiling.rules(), borders: c.tiling.borders(), border_width: c.tiling.border_width.min(20), alphas: c.tiling.alphas(), corners: if c.tiling.enabled { c.tiling.corners } else { WindowCorners::Auto }, no_titles: c.tiling.enabled && c.tiling.hide_title_bars, jump: c.tiling.cursor_jump, follow: c.tiling.enabled && c.tiling.focus_follows_mouse }
 }
 
 /// Pilune hides windows itself only when a guard would show them again after a crash.
@@ -890,6 +891,11 @@ fn keys_want(config: &Config, hidden: bool) -> Want {
             && config.dock.workspace_keys != WorkspaceKeys::Off,
         workspaces_ctrl: config.dock.workspace_keys == WorkspaceKeys::CtrlAlt,
         tiles: config.tiling.enabled,
+        own: if config.dock.workspaces && config.dock.workspace_source != WorkspaceSource::Glazewm {
+            pilune_core::binds::Owns::of(&config.tiling.binds())
+        } else {
+            Default::default()
+        },
     }
 }
 
@@ -904,7 +910,7 @@ static ADMIN_KEY: Mutex<Option<(Hot, Instant)>> = Mutex::new(None);
 /// Giữ Win+V trong game: lần đầu tới từ trợ thủ, bảng Pilune lên trước, rồi những lần lặp tới hook thường. Đó không phải
 /// lần bấm mới, nhận thì bảng vừa mở lại đóng.
 fn repeats(last: &mut Option<(Hot, Instant)>, key: Hot, now: Instant) -> bool {
-    if matches!(key, Hot::Switch { .. } | Hot::VolumeUp | Hot::VolumeDown | Hot::VolumeMute | Hot::Commit | Hot::Cancel | Hot::Tile(Tile::Resize(..))) {
+    if matches!(key, Hot::Switch { .. } | Hot::VolumeUp | Hot::VolumeDown | Hot::VolumeMute | Hot::Commit | Hot::Cancel | Hot::Tile(Tile::Resize(..)) | Hot::Own { held: true, .. }) {
         return false;
     }
     let same = last.is_some_and(|(k, at)| k == key && now.saturating_duration_since(at) < Duration::from_millis(600));
@@ -1103,6 +1109,11 @@ impl Shell {
                     Item::ConfigIo { text, error } => {
                         if let Some(s) = &mut self.app.settings {
                             s.io_note = Some((text, error));
+                        }
+                    }
+                    Item::GlazeIo { text, error } => {
+                        if let Some(s) = &mut self.app.settings {
+                            s.glaze_note = Some((text, error));
                         }
                     }
                     Item::Msg(msg) => self.feed(msg, &mut effects),
@@ -3290,6 +3301,18 @@ impl Shell {
                         Ok(_)=>(pilune_core::t!("Đã đặt lại và sao lưu cấu hình cũ","Settings reset and backed up"),false)
                     };
                     queue.push(Item::ConfigIo{text:text.into(),error});
+                });
+            }
+            Effect::Settings(settings::Ask::ImportGlaze) => {
+                let importer = self.files.glaze_importer();
+                let queue = self.queue.clone();
+                self.worker.run(move || {
+                    let done = pilune_platform::files::glaze_config().ok_or_else(String::new).and_then(|path| importer(&path));
+                    let (text, error) = match done {
+                        Ok(skipped) => (settings::glaze_said(&skipped), false),
+                        Err(err) => (pilune_core::tf!("Không nhập được. {err}", "Could not import. {err}"), true),
+                    };
+                    queue.push(Item::GlazeIo { text, error });
                 });
             }
             Effect::Settings(settings::Ask::ImportConfig) => {
