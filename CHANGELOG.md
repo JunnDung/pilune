@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The PC cluster can show how busy the disk is, next to CPU, GPU and RAM.
+- The digits of the PC cluster no longer overlap when a value crosses 10%.
 
 ## 0.1.3 (2026-12-28)
 

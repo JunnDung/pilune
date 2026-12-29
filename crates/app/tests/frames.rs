@@ -152,6 +152,50 @@ fn machine_cluster_keeps_its_width_around_ten_percent() {
     assert_eq!(at(9, 3), at(10, 42));
 }
 
+fn units_digit_x(app: &mut App, ink: &Ink, cpu: u8) -> f32 {
+    use pilune_ui::layout::layout;
+    use pilune_ui::node::{Kind, Node};
+    app.sample.cpu = cpu;
+    let (frames, _) = frames::bar(&Cx::new(app, 0, ink), W);
+    let cluster = frames.iter().find(|f| f.id == pilune_ui::node::Key::at("cluster", "machine")).unwrap();
+    let laid = layout(ink, &cluster.content, cluster.rect.w, cluster.rect.h);
+    let want = pilune_ui::node::Key::at("bar-CPU", 1);
+    let mut x = None;
+    fn walk<A>(n: &Node<A>, l: &pilune_ui::layout::Laid, f: &mut impl FnMut(&Node<A>, &pilune_ui::layout::Laid)) {
+        f(n, l);
+        if let Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) = &n.kind {
+            k.iter().zip(&l.kids).for_each(|(c, cl)| walk(c, cl, f));
+        }
+    }
+    walk(&cluster.content, &laid, &mut |n, l| {
+        if n.key == Some(want) {
+            x = Some(l.rect.x);
+        }
+    });
+    x.expect("units digit layer")
+}
+
+#[test]
+fn machine_percent_units_digit_has_the_same_x_for_single_and_double_digits() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    let x8 = units_digit_x(&mut app, &ink, 8);
+    assert!((x8 - units_digit_x(&mut app, &ink, 18)).abs() < 0.01);
+    assert!((x8 - units_digit_x(&mut app, &ink, 11)).abs() < 0.01);
+    assert!((x8 - units_digit_x(&mut app, &ink, 88)).abs() < 0.01);
+}
+
+#[test]
+fn a_full_load_is_not_cut_off() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    let mut at = |cpu| {
+        app.sample.cpu = cpu;
+        cluster(&app, &ink, &Card::Machine(Tab::Cpu)).w
+    };
+    assert!(at(100) > at(99), "100% needs room for a third digit");
+}
+
 #[test]
 fn bar_shows_disk_busy_percent_on_the_machine_cluster() {
     use pilune_ui::layout::layout;
