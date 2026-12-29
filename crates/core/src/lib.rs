@@ -7,6 +7,7 @@ pub mod agents;
 pub mod artwork;
 pub mod ask;
 pub mod math;
+pub mod mcp;
 pub mod app;
 pub mod bluetooth;
 pub mod clip_fix;

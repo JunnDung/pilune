@@ -796,6 +796,7 @@ impl App {
                     && (key == "provider"
                         || key == "allow"
                         || key == "folder"
+                        || key == "mcp_profile"
                         || matches!(
                             key.as_str(),
                             "claude_model" | "codex_model" | "cursor_model" | "command_code_model"
@@ -1742,6 +1743,7 @@ impl App {
                     ("chat", "command_code_model") => c.chat.command_code_model.clone(),
                     ("chat", "address") => c.chat.address.clone(),
                     ("chat", "folder") => c.chat.folder.clone(),
+                    ("chat", "mcp_profile") => c.chat.mcp_profile.clone(),
                     ("screenshot", "shortcut") => c.screenshot.shortcut.clone(),
                     ("screenshot", "folder") => c.screenshot.folder.clone(),
                     ("downloads", "folder") => c.downloads.folder.clone(),

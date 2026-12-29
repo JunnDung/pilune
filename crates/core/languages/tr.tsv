@@ -4,6 +4,7 @@ Command Code CLI is not on this PC	Bu bilgisayarda Command Code CLI yok
 Command Code needs Node.js 22 or newer	Command Code için Node.js 22 veya üzeri gerekir
 Could not check this tool.	Bu araç denetlenemedi.
 Could not read Command Code MCP settings.	Command Code MCP ayarları okunamadı.
+Could not read the MCP file.	MCP dosyası okunamadı.
 Could not write AI permission settings.	AI izin ayarları yazılamadı.
 Cursor CLI is not on this PC	Bu bilgisayarda Cursor CLI yok
 Install Node.js	Node.js yükle
@@ -1447,6 +1448,8 @@ Lyrics	Şarkı sözleri
 Lyrics and album art on the pill	Pill'de şarkı sözleri ve albüm kapağı
 Lyrics are off	Şarkı sözleri kapalı
 MCP fallback must use the same host	MCP yedek adresi aynı sunucuyu kullanmalı
+MCP is missing a required value. Check your settings.	MCP için gerekli bir değer eksik. Ayarları kontrol edin.
+MCP is not ready. Check your settings.	MCP hazır değil. Ayarları kontrol edin.
 MCP tool not allowed to read	MCP aracının okuma izni yok
 MD5, SHA-1 and SHA-256. Click a row to copy.	MD5, SHA-1 ve SHA-256. Kopyalamak için satıra tıkla.
 Magnet and .torrent links require hyperdownload to be running	Magnet ve .torrent bağlantıları için hyperdownload çalışıyor olmalıdır
@@ -1592,6 +1595,7 @@ Name	Ad
 Name = command, e.g. Dev = wt -d {project} npm run dev	Ad = komut, örn. Dev = wt -d {project} npm run dev
 Name and URL, e.g. Work https://….ics	Ad ve URL, örn. İş https://….ics
 Name and URL, e.g. api https://…	Ad ve URL, örn. api https://…
+Name cannot be used	Ad kullanılamıyor
 Name conflict. Cannot restore moved file	Ad çakışması. Taşınan dosya geri yüklenemiyor
 Name contains {joined}	Ad şunu içerir: {joined}
 Name does not match	Ad eşleşmiyor
@@ -3135,6 +3139,7 @@ select	seç
 server disconnected	sunucu bağlantıyı kesti
 server disconnected during transfer	aktarım sırasında sunucu bağlantıyı kesti
 server rejected login data	sunucu oturum verilerini reddetti
+Settings are not valid	Ayarlar geçerli değil
 shorter	kısa
 sign in again	tekrar oturum aç
 sign-in needs a secret and a fixed HTTPS host	oturum açma için gizli alan ve sabit HTTPS sunucu gerekir
@@ -3153,6 +3158,7 @@ today, {} more than yesterday	bugün, dünden {} fazla
 trial ends in {left} days	deneme {left} gün sonra bitiyor
 trial ends today	deneme bugün bitiyor
 turn	tur
+Turned off	Kapalı
 unavailable	kullanılamıyor
 unavailable, as of {}	kullanılamıyor, {} itibarıyla
 unavailable, {}	kullanılamıyor, {}
@@ -3171,6 +3177,7 @@ up {}h	{} sa aktif
 use a fixed domain or a is_host field	sabit bir alan adı veya is_host alanı kullan
 use a fixed scheme	sabit bir şema kullan
 use secrets only in headers, body and url	gizli alanları yalnızca headers, body ve url içinde kullan
+Uses variables, add it by hand	Değişken kullanıyor, elle ekleyin
 using old settings	eski ayarlar kullanılıyor
 very high	çok yüksek
 wallpapers	duvar kağıtları

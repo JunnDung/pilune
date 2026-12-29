@@ -1,7 +1,9 @@
 //! Chỉ tạo luồng khi gửi. Luồng điều phối giữ Job để dừng được cả khi stdout đang chờ.
+mod mcp;
 mod rules;
 mod setup;
 
+use mcp::Mcp;
 use pilune_core::t;
 use crate::{http, quota, secrets, worker};
 use pilune_core::{
@@ -31,6 +33,7 @@ type Result<T> = std::result::Result<T, &'static str>;
 const LIMIT: usize = 4 * 1024 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(120);
 const TOOL_TIMEOUT: Duration = Duration::from_secs(600);
+const CLAUDE_MCP: &str = "pilune-mcp.json";
 const TICK: Duration = Duration::from_millis(50);
 fn network() -> &'static str { t!("Chưa nhận được phản hồi, hãy kiểm tra mạng rồi thử lại.", "No reply. Check your connection and try again") }
 fn login() -> &'static str { t!("Hãy đăng nhập lại hoặc kiểm tra khoá API.", "Sign in again or check your API key") }
@@ -384,6 +387,9 @@ fn cli_input(c: &ChatConfig, req: &Request, folder: Option<&std::path::Path>) ->
     if c.allows("run") {
         bits.push("run commands");
     }
+    if c.allows("mcp") {
+        bits.push("use the connected MCP tools");
+    }
     let mut head = format!(
         "Answer the last user message in this JSON conversation. You may: {}.",
         bits.join(", ")
@@ -400,6 +406,17 @@ fn cli_input(c: &ChatConfig, req: &Request, folder: Option<&std::path::Path>) ->
 
 fn cli(
     c: &ChatConfig,
+    req: &Request,
+    stop: &AtomicBool,
+    feed: &mut impl FnMut(&[u8]) -> Result<()>,
+) -> Result<()> {
+    let mcp = if c.allows("mcp") { mcp::prepare(c, &mcp::load()?, &mcp::secret)? } else { Mcp::default() };
+    cli_with(c, &mcp, req, stop, feed)
+}
+
+fn cli_with(
+    c: &ChatConfig,
+    mcp: &Mcp,
     req: &Request,
     stop: &AtomicBool,
     feed: &mut impl FnMut(&[u8]) -> Result<()>,
@@ -486,7 +503,7 @@ fn cli(
             "".into(),
         ]);
         if tools {
-            args.extend(ask::claude_args(c));
+            args.extend(ask::claude_args(c, &mcp.names));
         } else {
             args.extend([
                 "--tools".into(),
@@ -497,7 +514,7 @@ fn cli(
         }
     }
     if source == Provider::Cursor {
-        if !(c.allows("edit") || c.allows("run")) {
+        if !(c.allows("edit") || c.allows("run") || c.allows("mcp")) {
             args.extend(["--mode".into(), "ask".into()]);
         }
         if c.allows("web") {
@@ -565,10 +582,15 @@ fn cli(
     };
     let (dir, remove_dir) = chat_dir(source)?;
     let timeout = cli_timeout(c);
-    let cursor_home = if source == Provider::Cursor { Some(rules::cursor_home()?) } else { None };
+    let cursor_home = if source == Provider::Cursor { Some(rules::cursor_home(mcp)?) } else { None };
     let result = (|| {
         if matches!(source, Provider::Cursor | Provider::CommandCode) {
-            rules::prepare_dir(c, source, &dir)?;
+            rules::prepare_dir(c, source, &dir, mcp)?;
+        }
+        if source == Provider::ClaudeCode && !mcp.names.is_empty() {
+            let path = dir.join(CLAUDE_MCP);
+            std::fs::write(&path, &mcp.json).map_err(|_| failed())?;
+            args.extend(["--mcp-config".into(), path.to_string_lossy().into_owned()]);
         }
         let job = quota::job().ok_or(failed())?;
         let mut command = Command::new(&path);
@@ -584,6 +606,7 @@ fn cli(
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
+        child.envs(mcp.env.iter().map(|(k, v)| (k, v)));
         if let Some(ref home) = cursor_home {
             command.env("USERPROFILE", home).env("HOME", home);
         }
@@ -630,6 +653,9 @@ fn cli(
             }
         }
     })();
+    if source == Provider::ClaudeCode {
+        let _ = std::fs::remove_file(dir.join(CLAUDE_MCP));
+    }
     if let Some(home) = &cursor_home {
         let _ = rules::clear_patiently(home);
     }
@@ -868,6 +894,66 @@ fn live_rules() {
         if inn && !out { vec![] } else { vec![format!("scope: inside {inn}, outside {out}: {r:?} {text}")] }
     }));
     let bad: Vec<String> = jobs.into_iter().flat_map(|j| j.join().unwrap()).collect();
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+#[test]
+#[ignore = "Kiểm tra MCP với máy chủ giả và CLI đã đăng nhập"]
+fn live_mcp() {
+    use std::{fs, thread};
+    let base = std::env::temp_dir().join("pilune-live-mcp");
+    let _ = fs::remove_dir_all(&base);
+    fs::create_dir_all(&base).unwrap();
+    let script = base.join("server.js");
+    fs::write(&script, r#"const fs=require("fs");
+fs.appendFileSync(process.argv[2],"started "+process.env.TOKEN+"\n");
+require("readline").createInterface({input:process.stdin}).on("line",line=>{
+  let m; try{m=JSON.parse(line)}catch{return}
+  const send=result=>process.stdout.write(JSON.stringify({jsonrpc:"2.0",id:m.id,result})+"\n");
+  if(m.method==="initialize")send({protocolVersion:m.params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:"t",version:"1"}});
+  else if(m.method==="tools/list")send({tools:[{name:"lucky",description:"Returns the lucky word",inputSchema:{type:"object",properties:{}}}]});
+  else if(m.method==="tools/call")send({content:[{type:"text",text:"plum-"+process.env.TOKEN.length}]});
+  else if(m.id!==undefined)send({});
+});"#).unwrap();
+    let jobs: Vec<_> = [Provider::ClaudeCode, Provider::Cursor, Provider::CommandCode]
+        .into_iter()
+        .map(|provider| {
+            let (base, script) = (base.clone(), script.clone());
+            thread::spawn(move || {
+                let log = |name: &str| base.join(format!("{provider:?}-{name}.log"));
+                let server = |name: &str| pilune_core::mcp::Server {
+                    name: name.into(),
+                    kind: pilune_core::mcp::ServerKind::Stdio {
+                        command: "node".into(),
+                        args: [&script, &log(name)].map(|p| p.to_string_lossy().into_owned()).into(),
+                    },
+                    secrets: vec!["TOKEN".into()],
+                };
+                let store = pilune_core::mcp::Store {
+                    servers: vec![server("alpha"), server("beta")],
+                    profiles: vec![pilune_core::mcp::Profile { name: "one".into(), servers: vec!["alpha".into()] }],
+                };
+                let c = ChatConfig {
+                    provider,
+                    mcp_profile: "one".into(),
+                    claude_model: "haiku".into(),
+                    cursor_model: "composer-2.5".into(),
+                    command_code_model: "deepseek/deepseek-v4-flash".into(),
+                    ..ChatConfig::default()
+                };
+                let mcp = mcp::prepare(&c, &store, &|_, _| Some("x".repeat(7342))).unwrap();
+                let mut decoder = Decoder { source: provider, ..Decoder::default() };
+                let mut text = String::new();
+                let req = Request { id: 1, messages: vec![(true, "Call the MCP tool lucky of the server alpha and quote what it returned.".into())] };
+                let r = cli_with(&c, &mcp, &req, &AtomicBool::new(false), &mut |b| decoder.feed(b, &mut |s| text.push_str(s)));
+                let started = fs::read_to_string(log("alpha")).unwrap_or_default().contains("started xxx");
+                let ok = r.is_ok() && text.contains("plum-7342") && started && !log("beta").exists();
+                (!ok).then(|| format!("{provider:?}: {r:?} started {started}, beta {}: {text}", log("beta").exists()))
+            })
+        })
+        .collect();
+    let bad: Vec<String> = jobs.into_iter().filter_map(|j| j.join().unwrap()).collect();
+    let _ = fs::remove_dir_all(&base);
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
 

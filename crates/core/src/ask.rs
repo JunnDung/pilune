@@ -7,7 +7,7 @@ pub const CLAUDE_CODE_MODELS: &[&str] = &["fable", "opus", "sonnet", "haiku"];
 const CURSOR_PERM: &[&str] = &["Read(**)", "Write(**)", "Shell(*)", "WebFetch(*)", "Mcp(*:*)"];
 const CC_PERM: &[&str] = &["Read", "Edit", "Write", "Shell", "WebFetch", "WebSearch", "mcp__*"];
 
-fn perm_json(allow: Vec<&str>, deny: Vec<&str>) -> String {
+fn perm_json(allow: Vec<String>, deny: Vec<String>) -> String {
     serde_json::to_string(&json!({"permissions":{"allow":allow,"deny":deny}})).unwrap()
 }
 
@@ -22,15 +22,14 @@ fn cursor_allows_token(c: &ChatConfig, token: &str) -> bool {
     }
 }
 
-pub fn cursor_rules(c: &ChatConfig) -> String {
-    let mut allow = Vec::new();
-    let mut deny = Vec::new();
-    for token in CURSOR_PERM {
-        if cursor_allows_token(c, token) {
-            allow.push(*token);
-        } else {
-            deny.push(*token);
-        }
+/// Chỉ các máy chủ trong `mcp` được gọi. Cursor từ chối mọi máy chủ không có trong `allow`,
+/// còn `Mcp(*:*)` trong `deny` sẽ chặn cả máy chủ được phép.
+pub fn cursor_rules(c: &ChatConfig, mcp: &[String]) -> String {
+    let (mut allow, mut deny): (Vec<String>, Vec<String>) =
+        CURSOR_PERM.iter().map(|t| t.to_string()).partition(|t| cursor_allows_token(c, t));
+    if !mcp.is_empty() {
+        deny.retain(|t| t != "Mcp(*:*)");
+        allow.extend(mcp.iter().map(|name| format!("Mcp({name}:*)")));
     }
     perm_json(allow, deny)
 }
@@ -45,15 +44,14 @@ fn command_code_allows_token(c: &ChatConfig, token: &str) -> bool {
     }
 }
 
-pub fn command_code_rules(c: &ChatConfig) -> String {
-    let mut allow = Vec::new();
-    let mut deny = Vec::new();
-    for token in CC_PERM {
-        if command_code_allows_token(c, token) {
-            allow.push(*token);
-        } else {
-            deny.push(*token);
-        }
+/// `hidden`: máy chủ riêng của người dùng, không nằm trong `mcp`.
+pub fn command_code_rules(c: &ChatConfig, mcp: &[String], hidden: &[String]) -> String {
+    let (mut allow, mut deny): (Vec<String>, Vec<String>) =
+        CC_PERM.iter().map(|t| t.to_string()).partition(|t| command_code_allows_token(c, t));
+    if !mcp.is_empty() {
+        deny.retain(|t| t != "mcp__*");
+        allow.extend(mcp.iter().map(|name| format!("mcp__{name}__*")));
+        deny.extend(hidden.iter().map(|name| format!("mcp__{name}__*")));
     }
     perm_json(allow, deny)
 }
@@ -85,7 +83,7 @@ fn push_tool_pair(args: &mut Vec<String>, name: &str) {
     args.push(name.into());
 }
 
-pub fn claude_args(c: &ChatConfig) -> Vec<String> {
+pub fn claude_args(c: &ChatConfig, mcp: &[String]) -> Vec<String> {
     if !c.tools_enabled() {
         return Vec::new();
     }
@@ -139,6 +137,9 @@ pub fn claude_args(c: &ChatConfig) -> Vec<String> {
     }
     if c.allows("run") {
         push_tool_pair(&mut args, "Bash");
+    }
+    for name in mcp {
+        push_tool_pair(&mut args, &format!("mcp__{name}"));
     }
     args
 }
@@ -478,42 +479,57 @@ mod tests {
         }
     }
 
+    fn cfg_mcp(profile: &str) -> ChatConfig {
+        ChatConfig { mcp_profile: profile.into(), ..ChatConfig::default() }
+    }
+
     #[test]
     fn chat_permission_rules() {
         let none = r#"{"permissions":{"allow":[],"deny":["Read(**)","Write(**)","Shell(*)","WebFetch(*)","Mcp(*:*)"]}}"#;
-        assert_eq!(cursor_rules(&cfg(&[])), none);
+        assert_eq!(cursor_rules(&cfg(&[]), &[]), none);
         assert_eq!(
-            command_code_rules(&cfg(&[])),
+            command_code_rules(&cfg(&[]), &[], &[]),
             r#"{"permissions":{"allow":[],"deny":["Read","Edit","Write","Shell","WebFetch","WebSearch","mcp__*"]}}"#
         );
         assert_eq!(
-            cursor_rules(&cfg(&["read"])),
+            cursor_rules(&cfg(&["read"]), &[]),
             r#"{"permissions":{"allow":["Read(**)"],"deny":["Write(**)","Shell(*)","WebFetch(*)","Mcp(*:*)"]}}"#
         );
         assert_eq!(
-            command_code_rules(&cfg(&["read"])),
+            command_code_rules(&cfg(&["read"]), &[], &[]),
             r#"{"permissions":{"allow":["Read"],"deny":["Edit","Write","Shell","WebFetch","WebSearch","mcp__*"]}}"#
         );
         assert_eq!(
-            cursor_rules(&cfg(&["edit"])),
+            cursor_rules(&cfg(&["edit"]), &[]),
             r#"{"permissions":{"allow":["Read(**)","Write(**)"],"deny":["Shell(*)","WebFetch(*)","Mcp(*:*)"]}}"#
         );
         assert_eq!(
-            cursor_rules(&cfg(&["run"])),
+            cursor_rules(&cfg(&["run"]), &[]),
             r#"{"permissions":{"allow":["Shell(*)"],"deny":["Read(**)","Write(**)","WebFetch(*)","Mcp(*:*)"]}}"#
         );
         assert_eq!(
-            cursor_rules(&cfg(&["web"])),
+            cursor_rules(&cfg(&["web"]), &[]),
             r#"{"permissions":{"allow":["WebFetch(*)"],"deny":["Read(**)","Write(**)","Shell(*)","Mcp(*:*)"]}}"#
         );
         let all = r#"{"permissions":{"allow":["Read(**)","Write(**)","Shell(*)","WebFetch(*)"],"deny":["Mcp(*:*)"]}}"#;
-        assert_eq!(cursor_rules(&cfg(&["read", "web", "edit", "run"])), all);
+        assert_eq!(cursor_rules(&cfg(&["read", "web", "edit", "run"]), &[]), all);
         assert_eq!(
-            command_code_rules(&cfg(&["read", "web", "edit", "run"])),
+            command_code_rules(&cfg(&["read", "web", "edit", "run"]), &[], &[]),
             r#"{"permissions":{"allow":["Read","Edit","Write","Shell","WebFetch","WebSearch"],"deny":["mcp__*"]}}"#
+        );
+        let mcp_c = cfg_mcp("p");
+        assert_eq!(
+            cursor_rules(&mcp_c, &[String::from("docs")]),
+            r#"{"permissions":{"allow":["Mcp(docs:*)"],"deny":["Read(**)","Write(**)","Shell(*)","WebFetch(*)"]}}"#
+        );
+        assert_eq!(
+            command_code_rules(&mcp_c, &[String::from("docs")], &[String::from("user")]),
+            r#"{"permissions":{"allow":["mcp__docs__*"],"deny":["Read","Edit","Write","Shell","WebFetch","WebSearch","mcp__user__*"]}}"#
         );
         assert!(cfg(&["edit"]).allows("read"));
         assert!(!cfg(&["read"]).allows("edit"));
+        assert!(cfg_mcp("p").tools_enabled() && !cfg_mcp(" ").tools_enabled());
+        assert!(!cfg(&["mcp"]).allows("mcp"));
     }
 
     #[test]
@@ -524,23 +540,25 @@ mod tests {
         for bad in ["work", "C:work", r"C:\a*b", r"C:\a(b)", r"C:\a[b]", r"C:\%TEMP%", r"C:\..\x", r"\\server\x", "C:\\x\0y", "é:\\x"] {
             assert!(valid_folder(bad).is_err(), "{bad}");
         }
-        assert!(claude_args(&cfg(&[])).is_empty());
-        let args = claude_args(&cfg(&["read"]));
+        assert!(claude_args(&cfg(&[]), &[]).is_empty());
+        let args = claude_args(&cfg(&["read"]), &[]);
         assert!(args.contains(&"--permission-mode".into()));
         assert!(args.contains(&"dontAsk".into()));
         assert!(args.contains(&"Read,Grep,Glob".into()));
         let mut foldered = cfg(&["read", "edit"]);
         foldered.folder = r"C:\repo".into();
-        let scoped = claude_args(&foldered);
+        let scoped = claude_args(&foldered, &[]);
         assert!(scoped.contains(&"Read(//c/repo/**)".into()));
         assert!(scoped.contains(&"Edit(//c/repo/**)".into()));
         for name in ["Read", "Grep", "Glob", "Edit", "Write"] {
             assert!(!scoped.iter().any(|a| a == name), "{name}");
         }
         foldered.folder = r"D:\".into();
-        assert!(claude_args(&foldered).contains(&"Read(//d/**)".into()));
+        assert!(claude_args(&foldered, &[]).contains(&"Read(//d/**)".into()));
         foldered.folder = r"C:\a*b".into();
-        assert_eq!(claude_args(&foldered), ["--tools", ""]);
+        assert_eq!(claude_args(&foldered, &[]), ["--tools", ""]);
+        let args = claude_args(&cfg_mcp("p"), &[String::from("docs")]);
+        assert!(args.contains(&"--allowedTools".into()) && args.contains(&"mcp__docs".into()));
     }
 
     #[test]

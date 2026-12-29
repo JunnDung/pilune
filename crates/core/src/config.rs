@@ -1373,6 +1373,8 @@ pub struct ChatConfig {
     /// Việc AI được làm: read, web, edit, run. Mặc định không có gì.
     pub allow: Vec<String>,
     pub folder: String,
+    /// Hồ sơ trong chat-mcp.toml. Chọn hồ sơ là cho AI dùng các máy chủ MCP trong đó.
+    pub mcp_profile: String,
 }
 impl ChatConfig {
     pub fn cli_model(&self) -> &str {
@@ -1394,12 +1396,13 @@ impl ChatConfig {
             "read" => self.allow.iter().any(|w| w == "read" || w == "edit"),
             "edit" => self.allow.iter().any(|w| w == "edit"),
             "web" | "run" => self.allow.iter().any(|w| w == word),
+            "mcp" => !self.mcp_profile.trim().is_empty(),
             _ => false,
         }
     }
 
     pub fn tools_enabled(&self) -> bool {
-        ["read", "edit", "web", "run"].iter().any(|w| self.allows(w))
+        ["read", "edit", "web", "run", "mcp"].iter().any(|w| self.allows(w))
     }
 }
 impl Default for ChatConfig {
@@ -1417,6 +1420,7 @@ impl Default for ChatConfig {
             command_code_model: String::new(),
             allow: Vec::new(),
             folder: String::new(),
+            mcp_profile: String::new(),
         }
     }
 }
@@ -1702,6 +1706,8 @@ command_code_model = \"\"
 # Actions the AI may take: read, web, edit, run. Empty means reply only.
 allow = []
 folder = \"\"
+# MCP profile the AI may use, from chat-mcp.toml. Empty means none.
+mcp_profile = \"\"
 
 [screenshot]
 # \"pilune\" or \"windows\".

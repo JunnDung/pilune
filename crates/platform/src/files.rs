@@ -251,6 +251,11 @@ impl Files {
         folder(&FOLDERID_LocalAppData)
     }
 
+    /// `%APPDATA%\\Pilune`, cùng thư mục với `config.toml`.
+    pub fn config_dir() -> PathBuf {
+        folder(&FOLDERID_RoamingAppData)
+    }
+
     pub fn open(emit: Emit) -> (Self, Config, Saved) {
         Self::open_in(
             emit,
