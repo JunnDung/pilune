@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Battery levels of connected devices show right after Pilune starts, no longer ten seconds later.
+
 ## 0.1.3 (2026-12-28)
 
 - The scrollbar of a long card, such as Messages, no longer runs over the text.
