@@ -594,6 +594,7 @@ pub(crate) fn part_name(part: Part) -> &'static str {
     match part {
         Part::Machine(Tab::Gpu) => "GPU",
         Part::Machine(Tab::Ram) => "RAM",
+        Part::Disk => t!("Ổ đĩa", "Disk"),
         Part::Machine(_) => "CPU",
         Part::Quota(tool) => tool_name(tool),
     }

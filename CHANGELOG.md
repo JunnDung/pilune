@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Colors and the wallpaper button follow Wallpaper Engine when it draws your desktop.
+- The digits of the PC cluster no longer overlap when a value crosses 10%.
 
 ## 0.1.3 (2026-12-28)
 
