@@ -1749,9 +1749,7 @@ impl Shell {
         if !self.app.has_bar(i) || self.monitors.get(i).is_some_and(|m| m.wait_for_display) {
             return false;
         }
-        let fs = self.app.fullscreen.get(i).copied().unwrap_or(false);
-        !fs || (self.app.config.bar.fullscreen == FullscreenBar::EdgeTouch
-            && self.monitors.get(i).is_some_and(|m| m.fs_peek.shown))
+        show_bar_on_screen(&self.app, i, self.monitors.get(i).is_some_and(|m| m.fs_peek.shown))
     }
 
     fn set_fs_edge(&mut self) {
@@ -3826,9 +3824,10 @@ fn game_focus_on_private_desktop() {
         win
     };
     let (game, dest, panel) = (window(true), window(true), window(false));
+    let bar = window(false);
     // Không dùng Win::focus vì bản liên kết ngoài crate UI còn gửi tin chuột.
     let focus = |win: &Win<Action>| {
-        // SAFETY: Ba cửa sổ nhỏ cùng luồng thử, chỉ đổi tiêu điểm nội bộ.
+        // SAFETY: All windows belong to the same test thread on a private desktop.
         unsafe { let _ = SetFocus(Some(win.hwnd())); }
     };
     game.visible(true);
@@ -3849,11 +3848,20 @@ fn game_focus_on_private_desktop() {
         if end == Hot::Win {
             app.on(2, Msg::Do(0, Action::Hot(Hot::Win)));
             assert_eq!(start_first(app.open.as_ref(), None), Some(0));
+            let cx = Cx::new(&app, 0, ui.ink());
+            panel.set(frames::pill(&cx, 1920.0));
             show(&panel, true);
             focus(&panel);
+            bar.set(frames::bar(&cx, 1920.0).0);
+            if show(&bar, show_bar_on_screen(&app, 0, false)) { raise(&panel); }
+            assert!(bar.is_visible() && panel.is_visible());
+            // SAFETY: Only inspect focus on this test's private desktop.
+            assert_eq!(unsafe { GetFocus() }, panel.hwnd());
             app.on(200, Msg::Do(0, Action::Hot(Hot::Win)));
             assert!(app.open.is_none());
             focus(&game);
+            show(&bar, show_bar_on_screen(&app, 0, false));
+            assert!(!bar.is_visible());
         } else {
             app.on(2, Msg::Do(0, Action::Hot(Hot::Switch { back: false })));
             if held { app.on(150, Msg::Event(Event::Wake)); }
@@ -3886,6 +3894,35 @@ fn game_focus_on_private_desktop() {
         eprintln!("Giữ {held}, {end:?}, cũ {before}, không viền và độc quyền {after:?}");
         assert!(before >= 2);
         assert_eq!(after, [borderless, exclusive]);
+    }
+}
+
+// Start owns the bar on its monitor only while open. Do not latch the edge peek
+// or change the game's fullscreen state when the user presses Win.
+fn show_bar_on_screen(app: &App, i: MonitorId, edge_shown: bool) -> bool {
+    app.fullscreen.get(i) != Some(&true)
+        || app.open.as_ref().is_some_and(|o| o.monitor == i && o.place == Place::Start)
+        || (app.config.bar.fullscreen == FullscreenBar::EdgeTouch && edge_shown)
+}
+
+#[test]
+fn fullscreen_start_reveals_only_its_bar_until_closed() {
+    for mode in [FullscreenBar::Hidden, FullscreenBar::EdgeTouch] {
+        let mut app = App::new(Config::default(), Default::default());
+        app.config.bar.fullscreen = mode;
+        app.on(1, Msg::Event(Event::Fullscreen(0, true)));
+        app.on(2, Msg::Event(Event::Fullscreen(1, true)));
+        assert!(!show_bar_on_screen(&app, 1, false));
+        app.on(3, Msg::Do(1, Action::Hot(Hot::Win)));
+        assert!(show_bar_on_screen(&app, 1, false));
+        assert!(!show_bar_on_screen(&app, 0, false));
+        app.on(4, Msg::Event(Event::Fullscreen(1, true)));
+        assert!(show_bar_on_screen(&app, 1, false));
+        app.on(5, Msg::Do(1, Action::Hot(Hot::Win)));
+        assert!(!show_bar_on_screen(&app, 1, false));
+        assert_eq!(show_bar_on_screen(&app, 1, true), mode == FullscreenBar::EdgeTouch);
+        app.on(6, Msg::Event(Event::Fullscreen(1, false)));
+        assert!(show_bar_on_screen(&app, 1, false));
     }
 }
 
