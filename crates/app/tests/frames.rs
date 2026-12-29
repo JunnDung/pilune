@@ -7,7 +7,7 @@ use pilune_core::config::{Edge, PillEdge, Shape};
 use pilune_core::data::Sample;
 use pilune_core::msg::{Action, Card, Menu, Page, Place, Tab};
 use pilune_core::sample;
-use pilune_ui::node::Key;
+use pilune_ui::node::{Gesture, Key};
 use pilune_ui::{Ink, RectF, sample_pic};
 
 const W: f32 = 1920.0;
@@ -44,6 +44,28 @@ fn cards_grow_from_their_cluster_and_stay_on_screen() {
 }
 
 #[test]
+fn temporary_hide_leaves_only_the_edge_handle_over_tab_height() {
+    use pilune_core::msg::Msg;
+    let ink = Ink::new().unwrap();
+    for edge in [PillEdge::Bar, PillEdge::Top] {
+        let mut app = app(&ink);
+        app.config.bar.position = Edge::Bottom;
+        app.config.pill.edge = edge;
+        app.on(app.now, Msg::Do(0, Action::HidePill));
+        let cx = Cx::new(&app, 0, &ink);
+        let pill = frames::pill(&cx, W);
+        assert_eq!(pill.len(), 1);
+        assert_eq!(pill[0].rect.h, 4.0);
+        assert_eq!(pill[0].enter, Some(Action::PillEnter));
+        if edge == PillEdge::Bar {
+            assert!(frames::bar(&cx, W).0.iter().all(|f| f.rect.h <= 4.0));
+        } else {
+            assert_eq!(pill[0].rect.y, 0.0);
+        }
+    }
+}
+
+#[test]
 fn panel_and_pill_share_one_frame_with_hover_actions() {
     let ink = Ink::new().unwrap();
     let mut app = app(&ink);
@@ -58,6 +80,7 @@ fn panel_and_pill_share_one_frame_with_hover_actions() {
         assert_ne!(closed[0].content.key, open[0].content.key, "đổi khoá gốc để mờ chéo");
         assert_eq!(open[0].enter, Some(Action::PillEnter));
         assert_eq!(open[0].leave, Some(Action::PillLeave));
+        assert!(open[0].content.on.contains(&(Gesture::Right, Action::Open(Place::Menu(Menu::Pill)))));
         assert!((open[0].rect.w, open[0].rect.x) == (438.0, (W - 438.0) / 2.0));
         assert_eq!(other[0].rect, closed[0].rect, "màn hình kia vẫn là pill");
         assert_eq!(closed.len(), if shape == Shape::Notch { 3 } else { 1 });

@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 use std::collections::VecDeque;
 
+use crate::config::LyricsScript;
 use crate::data::{Media, Ms};
 
 /// Số bài gần nhất giữ lời trong RAM.
@@ -13,6 +14,7 @@ pub const CACHE_MAX: usize = 30;
 pub struct TrackKey {
     pub title: String,
     pub artist: String,
+    pub album: String,
     /// Độ dài làm tròn theo giây. `0` là không biết.
     pub duration_s: u32,
 }
@@ -22,8 +24,31 @@ pub struct TrackKey {
 pub struct LyricLine {
     pub at: Ms,
     pub text: String,
+    pub romanization: Option<String>,
+    pub translation: Option<String>,
     /// Thời gian tuyệt đối và số ký tự đứng trước mốc trong câu đã bỏ thẻ.
     pub words: Vec<(Ms, usize)>,
+}
+
+impl LyricLine {
+    /// Main text and optional pronunciation. Empty lines stay instrumental breaks.
+    pub fn display(&self, script: LyricsScript) -> (&str, Option<&str>) {
+        let original = self.text.as_str();
+        let roman = self.romanization.as_deref().map(str::trim)
+            .filter(|s| !original.is_empty() && !s.is_empty() && *s != original.trim());
+        match script {
+            LyricsScript::Original => (original, None),
+            LyricsScript::Romanized => (roman.unwrap_or(original), None),
+            LyricsScript::Both => (original, roman),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Provider {
+    #[default]
+    Lrclib,
+    BetterLyrics,
 }
 
 /// Lời bài hát đã sắp theo thời gian tăng dần.
@@ -31,6 +56,7 @@ pub struct LyricLine {
 pub struct Lyrics {
     pub lines: Vec<LyricLine>,
     pub plain: bool,
+    pub provider: Provider,
     /// Chỉ số câu dùng để đo pill, tính một lần khi nhận lời.
     typical: Option<usize>,
 }
@@ -43,7 +69,7 @@ pub fn track_key(media: &Media) -> Option<TrackKey> {
     }
     let artist = media.artist.trim().to_string();
     let duration_s = (media.length.saturating_add(500) / 1_000) as u32;
-    Some(TrackKey { title: title.to_string(), artist, duration_s })
+    Some(TrackKey { title: title.to_string(), artist, album: media.album.trim().into(), duration_s })
 }
 
 /// Tính vị trí hiện tại của bài hát (mili giây) từ [`Media::position`] và [`Media::at`].
@@ -109,7 +135,7 @@ pub fn parse_lrc(raw: &str) -> Lyrics {
             }
             budget -= cost;
             let words = words.iter().map(|&(at, i)| (ms.saturating_add(at.saturating_sub(stamps[0])), i)).collect();
-            lines.push(LyricLine { at: ms, text: text.clone(), words });
+            lines.push(LyricLine { at: ms, text: text.clone(), words, romanization: None, translation: None });
             single = (stamps.len() == 1).then(|| lines.len() - 1);
         }
     }
@@ -123,26 +149,25 @@ pub fn parse_lrc(raw: &str) -> Lyrics {
     }
     lines.sort_by_key(|l| l.at);
 
-    // Trùng đúng mốc thời gian thì giữ dòng sau cùng.
+    // Alternate text can share a timestamp. Keep a rest only when the whole group is blank.
     let mut deduped: Vec<LyricLine> = Vec::with_capacity(lines.len());
+    let mut start = 0;
     for line in lines {
-        if let Some(last) = deduped.last_mut()
-            && last.at == line.at
-        {
-            *last = line;
-        } else {
-            deduped.push(line);
+        if deduped.last().is_none_or(|last| last.at != line.at) {
+            start = deduped.len();
+        } else if line.text.is_empty() {
+            continue;
+        } else if deduped[start].text.is_empty() {
+            deduped.pop();
+        } else if let Some(same) = deduped[start..].iter_mut().find(|l| l.text == line.text) {
+            if same.words.is_empty() {
+                same.words = line.words;
+            }
+            continue;
         }
+        deduped.push(line);
     }
-    let mut sizes: Vec<_> = deduped
-        .iter()
-        .enumerate()
-        .filter(|(_, l)| !l.text.is_empty())
-        .map(|(i, l)| (l.text.chars().count(), i))
-        .collect();
-    sizes.sort_unstable();
-    let typical = sizes.get(sizes.len() * 9 / 10).map(|&(_, i)| i);
-    Lyrics { lines: deduped, typical, plain: false }
+    Lyrics::synced(deduped, Provider::Lrclib)
 }
 
 /// Nhịp chữ ước lượng cho câu chỉ có mốc đầu câu, chia theo số âm tiết và chỗ ngắt. `end` là lúc câu sau bắt đầu.
@@ -269,9 +294,9 @@ pub fn parse_plain(raw: &str) -> Option<Lyrics> {
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .take(4096)
-        .map(|text| LyricLine { at: 0, text: text.into(), words: Vec::new() })
+        .map(|text| LyricLine { at: 0, text: text.into(), words: Vec::new(), romanization: None, translation: None })
         .collect();
-    (!lines.is_empty()).then_some(Lyrics { lines, plain: true, typical: None })
+    (!lines.is_empty()).then_some(Lyrics { lines, plain: true, ..Lyrics::default() })
 }
 
 fn split_words(mut rest: &str) -> (String, Vec<(Ms, usize)>) {
@@ -343,16 +368,39 @@ fn parse_timestamp(tag: &str) -> Option<Ms> {
 }
 
 impl Lyrics {
+    pub fn synced(lines: Vec<LyricLine>, provider: Provider) -> Self {
+        let mut sizes: Vec<_> = lines
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| !l.text.is_empty())
+            .map(|(i, l)| (l.text.chars().count(), i))
+            .collect();
+        sizes.sort_unstable();
+        let typical = sizes.get(sizes.len() * 9 / 10).map(|&(_, i)| i);
+        Self { lines, typical, plain: false, provider }
+    }
+
+    pub(crate) fn typical_text(&self, script: LyricsScript) -> Option<&str> {
+        Some(self.lines[self.typical?].display(script).0)
+    }
+
+    /// All rows at the current timestamp, in source order. The next row ends their shared interval.
+    pub fn active_rows(&self, pos: Ms) -> std::ops::Range<usize> {
+        if self.plain {
+            return 0..0;
+        }
+        let end = self.lines.partition_point(|l| l.at <= pos);
+        let Some(last) = self.lines[..end].last() else { return 0..0 };
+        self.lines[..end].partition_point(|l| l.at < last.at)..end
+    }
+
     /// Câu đang hát ở vị trí `pos`. `None` trước câu đầu hoặc ở đoạn không lời.
     pub fn line_at(&self, pos: Ms) -> Option<&str> {
-        if self.plain {
-            return None;
-        }
-        let idx = self.lines.partition_point(|l| l.at <= pos);
-        if idx == 0 {
-            return None;
-        }
-        let text = self.lines[idx - 1].text.as_str();
+        self.line_at_script(pos, LyricsScript::Original)
+    }
+
+    pub(crate) fn line_at_script(&self, pos: Ms, script: LyricsScript) -> Option<&str> {
+        let text = self.lines[self.active_rows(pos).next()?].display(script).0;
         (!text.is_empty()).then_some(text)
     }
 
@@ -436,8 +484,7 @@ impl LyricsState {
     }
 
     pub fn typical_long_line(&self, media: &Media) -> Option<&str> {
-        let lyr = self.get(&track_key(media)?)?.as_ref()?;
-        Some(&lyr.lines[lyr.typical?].text)
+        self.get(&track_key(media)?)?.as_ref()?.typical_text(LyricsScript::Original)
     }
 }
 
@@ -461,6 +508,8 @@ impl TrackKey {
             .bytes()
             .chain([0])
             .chain(self.title.bytes())
+            .chain([0])
+            .chain(self.album.bytes())
             .chain(self.duration_s.to_le_bytes())
             .fold(0xcbf29ce484222325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100000001b3))
     }
@@ -549,6 +598,19 @@ mod tests {
     }
 
     #[test]
+    fn simultaneous_lines_keep_source_order_timing_and_one_copy_per_text() {
+        let song = parse_lrc("[00:01]\n[00:01]<00:01>테스트<00:02>\n[00:01]Test B\n[00:01]테스트\n[00:01]♪\n[00:03]\n[00:03]");
+        assert_eq!(song.lines.len(), 3);
+        assert_eq!(song.active_rows(2999), 0..2);
+        assert_eq!(song.active_rows(3000), 2..3);
+        assert_eq!(song.line_at(999), None);
+        assert_eq!(song.line_at(1000), Some("테스트"));
+        assert_eq!(song.lines[0].words, [(1000, 0), (2000, 3)]);
+        assert_eq!(song.lines[1].text, "Test B");
+        assert_eq!(song.line_at(3000), None);
+    }
+
+    #[test]
     fn parse_lrc_supports_multi_tags_precision_offset_and_instrumental() {
         let raw = "\
 [ar:Demo]
@@ -572,7 +634,7 @@ mod tests {
     #[test]
     fn cache_keeps_30_tracks_and_queries_each_once() {
         let mut st = LyricsState::default();
-        let k = |i: u32| TrackKey { title: format!("Bài {i}"), artist: "A".into(), duration_s: 180 };
+        let k = |i: u32| TrackKey { album: String::new(), title: format!("Bài {i}"), artist: "A".into(), duration_s: 180 };
 
         // Hỏi cùng một bài nhiều lần khi đang chờ hoặc đã lưu thì chỉ phát yêu cầu 1 lần.
         assert_eq!(st.request_if_needed(k(0)), Some(k(0)));
@@ -706,7 +768,7 @@ mod tests {
             let key = track_key(&m).unwrap();
             app.on(0, Msg::Event(Event::Media(Some(m))));
             app.on(0, Msg::Do(0, Action::Open(Place::Panel(page))));
-            let song = parse_lrc("[00:00]A\n[00:05]B\n[00:09]C");
+            let song = parse_lrc("[00:00]A\n[00:00]테스트\n[00:05]B\n[00:09]C");
             app.on(0, Msg::Event(Event::Lyrics(key, Some(song))));
             let scroll = || Msg::Do(0, Action::Lyric(LyricDo::Scroll(-1)));
             // Câu A vẫn đang hát cho đến đúng mốc 5000.

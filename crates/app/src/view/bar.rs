@@ -360,7 +360,7 @@ fn spread(cx: &Cx, screen_w: f32, out: &mut [(Cluster, RectF)], pointer: Option<
 }
 
 /// Cụm nào dạt theo khi hàng app nở ra: cùng bên pill với nó và không nằm cố định ở góc.
-fn beside_apps<'a>(cx: &'a Cx, screen_w: f32, apps: RectF) -> impl Fn(&(Cluster, RectF)) -> bool + 'a {
+pub(crate) fn beside_apps<'a>(cx: &'a Cx, screen_w: f32, apps: RectF) -> impl Fn(&(Cluster, RectF)) -> bool + 'a {
     let corner = cx.app.side_of(settings::STATUS_ID).is_none();
     let side = move |r: &RectF| cx.apart() || r.x > screen_w * 0.5;
     let same = side(&apps);

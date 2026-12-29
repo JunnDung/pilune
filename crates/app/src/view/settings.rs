@@ -3080,6 +3080,9 @@ fn music(cx: &Cx, s: &Settings) -> Vec<N> {
     let background =
         |label: &'static str, mode, key: &str| (label, c.music.album_background == mode, put("music", "album_background", Value::Text(key.into())));
     use pilune_core::config::AlbumBackground::{AroundTile, Off, WholePanel};
+    use pilune_core::config::LyricsScript::{Both, Original, Romanized};
+    let script =
+        |label: &'static str, mode, key: &str| (label, c.music.lyrics_script == mode, put("music", "lyrics_script", Value::Text(key.into())));
     let quality =
         |label: &'static str, q: CoverQuality| (label, c.music.cover_quality == q, put("music", "cover_quality", Value::Text(q.key().into())));
     let mut out = vec![group(
@@ -3088,10 +3091,23 @@ fn music(cx: &Cx, s: &Settings) -> Vec<N> {
             toggle(
                 cx,
                 (spec(45).title)(),
-                t!("Hiện lời theo nhạc trên pill. Tìm lời qua LRCLIB.", "Show synced lyrics on the pill using LRCLIB."),
+                t!("Hiện lời theo nhạc trên pill. Tìm lời qua Better Lyrics và LRCLIB.", "Show synced lyrics on the pill using Better Lyrics and LRCLIB."),
                 c.music.lyrics,
                 "music",
                 "lyrics",
+            ),
+            setting(
+                (spec(199).title)(),
+                t!("Dùng phiên âm khi có", "Uses romanization when available"),
+                segments(
+                    cx,
+                    (spec(199).title)(),
+                    &[
+                        script(t!("Gốc", "Original"), Original, "original"),
+                        script(t!("Phiên âm", "Romanized"), Romanized, "romanized"),
+                        script(t!("Cả hai", "Both"), Both, "both"),
+                    ],
+                ),
             ),
             toggle(
                 cx,
@@ -3831,6 +3847,23 @@ fn start(cx: &Cx, s: &Settings) -> Vec<N> {
     });
     out
 }
+
+fn screenshot_shortcut(s: &Settings, shortcut: &str) -> N {
+    let (label, action, shown) = if let Some(keys) = &s.recording {
+        let chord = keys.label();
+        let hint = if chord.is_empty() { t!("Nhấn tổ hợp phím", "Press a shortcut").into() } else { chord };
+        (t!("Hủy", "Cancel"), Do::Escape, hint)
+    } else {
+        let value = if shortcut.is_empty() { t!("Tắt", "Off") } else { shortcut };
+        (t!("Ghi", "Record"), Do::RecordShortcut, value.to_owned())
+    };
+    let mut buttons = vec![button(label, act(action))];
+    if !shortcut.is_empty() || s.recording.is_some() {
+        buttons.push(button(t!("Xóa", "Clear"), choose("screenshot", "shortcut", "")));
+    }
+    setting((spec(109).title)(), &shown, row(buttons).gap(6.0))
+}
+
 fn capture(cx: &Cx, s: &Settings) -> Vec<N> {
     let ch = &cx.app.config.screenshot;
     let snap_tool = |name, v: SnapTool, key| (name, ch.tool == v, choose("screenshot", "tool", key));
@@ -3854,14 +3887,8 @@ fn capture(cx: &Cx, s: &Settings) -> Vec<N> {
                 "screenshot",
                 "print_screen",
             ),
-            editable(
-                cx,
-                s,
-                (spec(109).title)(),
-                &ch.shortcut,
-                t!("Ví dụ Ctrl+Shift+S, để trống là tắt", "E.g. Ctrl+Shift+S, blank for off"),
-                Slot::Text("screenshot".into(), "shortcut".into()),
-            ),
+            screenshot_shortcut(s, &ch.shortcut),
+            toggle(cx, (spec(198).title)(), "", ch.include_settings, "screenshot", "include_settings"),
             editable(
                 cx,
                 s,
@@ -4381,7 +4408,7 @@ fn privacy(cx: &Cx) -> Vec<N> {
             "Claude Code, Codex, Antigravity or T3 Code queries its provider"
         ),
     );
-    add(c.music.lyrics, t!("Lời bài hát", "Lyrics"), t!("lrclib.net: tên bài, ca sĩ và độ dài", "lrclib.net receives title, artist and length"));
+    add(c.music.lyrics, t!("Lời bài hát", "Lyrics"), t!("Better Lyrics nhận tên bài, ca sĩ, thời lượng và album. LRCLIB không nhận album.", "Better Lyrics receives title, artist, length and album. LRCLIB receives the first three on fallback."));
     add(
         c.music.motion_cover,
         t!("Bìa album động", "Animated art"),
@@ -4897,7 +4924,7 @@ fn navigation_and_search_targets_exist() {
     let ink = pilune_ui::Ink::new().unwrap();
     let app = pilune_core::sample::app(&|s| pilune_ui::sample_pic(&ink, s));
     let cx = Cx::new(&app, 0, &ink);
-    assert_eq!(ROWS.len(), 197);
+    assert_eq!(ROWS.len(), 199);
     const QUERIES: &[(&str, usize)] = &[
         ("doi ngon ngu", 175),
         ("tu an thanh", 4),
@@ -4908,6 +4935,7 @@ fn navigation_and_search_targets_exist() {
         ("tat thong bao zalo", 76),
         ("am lich", 127),
         ("chup man hinh", 107),
+        ("include pilune settings", 198),
         ("dat lai tu dau", 193),
         ("tiếng anh", 175),
         ("khởi động cùng windows", 176),

@@ -297,7 +297,12 @@ pub fn bar(cx: &Cx, screen_w: f32) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>
     }
     let places: Vec<_> = places.into_iter().map(|(c, r)| (c, at_edge(cx, r))).collect();
     // Thanh đang ẩn vẫn cho biết chỗ của từng cụm, để thẻ mở bằng phím biết chảy ra từ đâu.
+    let spread = cx.pointer.and_then(|_| {
+        let apps = places.iter().find(|p| p.0 == Cluster::Apps)?.1;
+        Some((cx.app.dock?.x?, view::bar::beside_apps(cx, screen_w, apps)))
+    });
     for &(c, rect) in places.iter().filter(|_| !tucked) {
+        let pointer_x = spread.as_ref().filter(|(_, moves)| moves(&(c, rect))).map(|(x, _)| *x);
         let mut content = view::cluster(cx, c);
         let (fill, radius) = lift(&mut content);
         if cx.app.background_opacity() < 100 { bar_contrast(&mut content); }
@@ -308,10 +313,13 @@ pub fn bar(cx: &Cx, screen_w: f32) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>
             let y = if cx.below() { rect.y + rect.h - h } else { rect.y };
             let rect = RectF { y, h, ..rect };
             let follow = |x: Option<f32>| Action::Dock(x.map(|x| x as i32));
-            frame(Key::of("dock"), rect, icons.h(Len::Px(rect.h)).follow(follow))
+            let mut icons = icons.h(Len::Px(rect.h)).follow(follow);
+            icons.pointer_x = pointer_x;
+            frame(Key::of("dock"), rect, icons)
         });
         let away = carried.is_some_and(|s| s.away && s.id == c.id());
         let mut f = cluster_frame(cx, c, rect, content, fill, radius);
+        f.content.pointer_x = pointer_x;
         if away { f.opacity = 0.5; }
         frames.push(f);
         frames.extend(dock.map(|d| Frame { opacity: if away { 0.5 } else { 1.0 }, from: off_edge(cx, d.rect), into: off_edge(cx, d.rect), ..d }));

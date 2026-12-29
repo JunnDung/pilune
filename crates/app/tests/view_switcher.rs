@@ -41,6 +41,28 @@ fn words(n: &Node<Action>, l: &Laid) -> Vec<(String, RectF)> {
 }
 
 #[test]
+fn repeated_tab_keeps_the_ring_on_the_card_that_alt_release_activates() {
+    use pilune_core::msg::{Effect, Hot, Msg};
+    use pilune_ui::node::{Key, Motion};
+
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    let mut selected = 0;
+    for back in [false, false, false, false, false, true] {
+        app.on(app.now + 32, Msg::Do(0, Action::Hot(Hot::Switch { back })));
+        let s = app.switch.as_ref().unwrap();
+        selected = s.windows[s.picked];
+        let (node, laid) = view(&ink, &app, 900.);
+        let nodes = all(&node, &laid);
+        let (ring, bounds) = nodes.iter().find(|(n, _)| n.key == Some(Key::of("switch-ring"))).unwrap();
+        let (_, card) = nodes.iter().find(|(n, _)| n.on.iter().any(|(_, a)| *a == Action::SwitchClick(selected))).unwrap();
+        assert_eq!(bounds, card);
+        assert_eq!(ring.motion, Motion::Jump);
+    }
+    assert!(app.on(app.now + 500, Msg::Do(0, Action::Hot(Hot::Commit))).contains(&Effect::Activate(selected)));
+}
+
+#[test]
 fn one_caption_per_window_and_a_quiet_search_hint() {
     let ink = Ink::new().unwrap();
     let mut app = app(&ink);

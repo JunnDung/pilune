@@ -812,12 +812,14 @@ fn footer(cx: &Cx) -> Node<Action> {
     };
     let button = |image: &'static str, label: &str, what: Sys| {
         let asking = pending == Some(what);
+        let label = if asking { question } else { label };
         let node = row([icon(image, 18.0).color(if asking { WARN } else { WHITE })])
             .size(36.0, 36.0)
             .center()
             .radius(11.0)
             .hover(CHIP)
-            .button(if asking { question } else { label }, Action::Sys(what));
+            .button(label, Action::Sys(what))
+            .tip(label);
         if asking { node.bg(WARN.alpha(0.18)) } else { node }
     };
     row([

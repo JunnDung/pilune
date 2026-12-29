@@ -14,6 +14,10 @@ const PAD: f32 = 16.0;
 const GAP: f32 = 4.0;
 /// Từ mép ô tới ảnh: viền 2 px và lề 7 px.
 const INSET: f32 = 9.0;
+const CLOSE_TOP: f32 = 5.0;
+const CLOSE_SIZE: f32 = 28.0;
+// DWM draws live thumbnails above the switcher's UI, so keep the close button outside the thumbnail.
+const PREVIEW_TOP: f32 = CLOSE_TOP + CLOSE_SIZE + 5.0;
 const CAPTION_H: f32 = 36.0;
 const RING: f32 = 2.5;
 const RADIUS: f32 = 19.0;
@@ -56,7 +60,7 @@ impl Options {
         let (wanted, min, ratio, extra) = if self.style == Icons {
             (64.0 * self.size, 36.0, 1.0, 2.0 * INSET)
         } else {
-            (280.0 * self.size, 196.0, ASPECT, INSET + if self.titles { CAPTION_H } else { INSET })
+            (280.0 * self.size, 196.0, ASPECT, PREVIEW_TOP + if self.titles { CAPTION_H } else { INSET })
         };
         let across = 2.0 * INSET + GAP;
         let down = extra + GAP;
@@ -98,7 +102,7 @@ impl Options {
                 if self.titles {
                     kids.push(caption(20.0, 14.0).h(Len::Px(CAPTION_H)));
                 }
-                col(kids).pad(INSET, INSET, INSET, 0.0)
+                col(kids).pad(INSET, PREVIEW_TOP, INSET, 0.0)
             }
         };
         cell.size(w, h).radius(RADIUS)
@@ -126,7 +130,7 @@ impl Grid {
         });
         let grid = col(lines.collect::<Vec<_>>()).gap(GAP).align(Align::Start);
         let ring = shape(Shape::Edge { width: RING, value: 1.0, color: WHITE }, Len::Px(self.w), Len::Px(self.h))
-            .radius(RADIUS).bg(WHITE.alpha(0.12)).key(Key::of("switch-ring"), Motion::Slide);
+            .radius(RADIUS).bg(WHITE.alpha(0.12)).key(Key::of("switch-ring"), Motion::Jump);
         let x = (picked % self.cols) as f32 * (self.w + GAP);
         let y = (picked / self.cols) as f32 * (self.h + GAP);
         stack([grid, row([ring]).pad(x, y, 0.0, 0.0)]).w(Len::Px(self.width()))
@@ -160,10 +164,10 @@ pub fn switch(cx: &Cx, max_w: f32) -> N {
         let leave = Action::SwitchHover(None);
         let cell = if s.hover == Some(id) {
             let close = row([icon("f-dismiss", 14.0)])
-                .size(28., 28.).center().radius(9.).bg(cx.theme().deep).hover(WHITE.alpha(0.15))
+                .size(CLOSE_SIZE, CLOSE_SIZE).center().radius(9.).bg(cx.theme().deep).hover(WHITE.alpha(0.15))
                 .on(Gesture::Enter, enter.clone()).on(Gesture::Leave, leave.clone())
                 .button(t!("Đóng cửa sổ", "Close window"), Action::WindowClose(id));
-            stack([cell, row([close]).pad(grid.w - 37., 5., 0., 0.)]).size(grid.w, grid.h)
+            stack([cell, row([close]).pad(grid.w - INSET - CLOSE_SIZE, CLOSE_TOP, 0., 0.)]).size(grid.w, grid.h)
         } else {
             cell
         };

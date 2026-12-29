@@ -476,6 +476,15 @@ impl<'de> serde::Deserialize<'de> for Language {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum LyricsScript {
+    Original,
+    Romanized,
+    #[default]
+    Both,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum AlbumBackground {
     Off,
     AroundTile,
@@ -497,8 +506,9 @@ fn album_background<'de, D: serde::Deserializer<'de>>(d: D) -> Result<AlbumBackg
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct MusicConfig {
-    /// Lời bài hát chạy trên pill. Tên bài và ca sĩ được gửi tới LRCLIB để tìm lời.
+    /// Lời bài hát chạy trên pill. Tìm lời qua Better Lyrics và LRCLIB.
     pub lyrics: bool,
+    pub lyrics_script: LyricsScript,
     /// Hiện bìa album động từ Apple Music trong ô Nhạc.
     pub motion_cover: bool,
     #[serde(deserialize_with = "album_background")]
@@ -511,6 +521,7 @@ impl Default for MusicConfig {
     fn default() -> Self {
         Self {
             lyrics: true,
+            lyrics_script: LyricsScript::Both,
             motion_cover: true,
             album_background: AlbumBackground::WholePanel,
             cover_quality: CoverQuality::Medium,
@@ -1240,6 +1251,7 @@ pub struct SnapConfig {
     pub tool: SnapTool,
     /// Bật thì phím Print Screen mở chụp của Pilune qua hook đang có.
     pub print_screen: bool,
+    pub include_settings: bool,
     /// Phím tắt riêng để chụp, ví dụ `"Ctrl+Shift+S"`. Trống là tắt.
     pub shortcut: String,
     /// Thư mục lưu ảnh chụp. Trống là `Ảnh\Pilune`.
@@ -1503,8 +1515,10 @@ magnify = \"large\"
 previews = true
 
 [music]
-# Lyrics on the pill. The song title and artist are sent to lrclib.net to find them.
+# Lyrics on the pill. Better Lyrics receives title, artist, album and duration. LRCLIB receives title, artist and duration on fallback.
 lyrics = true
+# Show original, romanized or both when romanization is available.
+lyrics_script = \"both\"
 # Moving album covers from Apple Music in the Music tile.
 motion_cover = true
 # Album cover as background: \"off\", \"around_tile\" or \"whole_panel\".
@@ -1673,6 +1687,8 @@ model = \"\"
 tool = \"pilune\"
 # Print Screen opens Pilune's screenshot tool.
 print_screen = false
+# Include the visible Pilune settings window in screenshots.
+include_settings = false
 # For example \"Ctrl+Shift+S\". Empty is off.
 shortcut = \"\"
 # Where screenshots go. Empty is Pictures\\Pilune.
@@ -2282,6 +2298,8 @@ mod tests {
         let def = Config::default();
         assert_eq!(def.screenshot.tool, SnapTool::Pilune);
         assert!(!def.screenshot.print_screen);
+        assert!(!def.screenshot.include_settings);
+        assert!(parse("[screenshot]\ninclude_settings = true").unwrap().screenshot.include_settings);
         assert!(def.screenshot.shortcut.is_empty() && def.screenshot.folder.is_empty());
         assert_eq!(parse("").unwrap().screenshot, def.screenshot);
         assert_eq!(parse(DEFAULT).unwrap().screenshot, def.screenshot);

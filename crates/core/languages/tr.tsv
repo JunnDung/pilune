@@ -355,7 +355,7 @@ Cannot open the inbox. Check that IMAP is enabled.	Gelen kutusu açılamıyor. I
 Cannot pack JSON key	JSON anahtarı paketlenemiyor
 Cannot process image. Limit 24 MP, 48 MB	Görsel işlenemiyor. Sınır 24 MP, 48 MB
 Cannot reach Google sign-in	Google oturum açma sunucusuna ulaşılamıyor
-Cannot reach LRCLIB	LRCLIB'e ulaşılamıyor
+Could not load lyrics	Şarkı sözleri yüklenemedi
 Cannot reach ipwho.is	ipwho.is adresine ulaşılamıyor
 Cannot reach pilune-clean	pilune-clean'e ulaşılamıyor
 Cannot read JSON key	JSON anahtarı okunamıyor
@@ -693,6 +693,7 @@ Could not read selected image	seçili görsel okunamadı
 Could not read settings for backup: {e}	Yedekleme için ayarlar okunamadı: {e}
 Could not read settings: {e}	Ayarlar okunamadı: {e}
 Could not read {stem}, saved to {}	{stem} okunamadı, {} konumuna kaydedildi
+Could not record shortcut	Kısayol kaydedilemedi
 Could not register uninstaller: {e}	Kaldırıcı kaydedilemedi: {e}
 Could not remove data: {e}	Veriler kaldırılamadı: {e}
 Could not remove old Windows credentials.	Eski Windows kimlik bilgileri kaldırılamadı.
@@ -879,7 +880,6 @@ E · Efficiency	E · Verimlilik
 E.g. #1a202c (blank for theme color)	Örn. #1a202c (tema rengi için boş bırak)
 E.g. #ff8800	Örn. #ff8800
 E.g. *.bak	Örn. *.bak
-E.g. Ctrl+Shift+S, blank for off	Örn. Ctrl+Shift+S, kapatmak için boş bırak
 Each `not` item must be a condition table	Her `not` öğesi bir koşul tablosu olmalıdır
 Each `not` item needs one condition	Her `not` öğesi tek bir koşul içermelidir
 Each `when` item must be a table	Her `when` öğesi bir tablo olmalıdır
@@ -1170,6 +1170,7 @@ Hide it	Gizle
 Hide labels if space is tight	Yer darsa etiketleri gizle
 Hide only when music stops	Yalnızca müzik durduğunda gizle
 Hide password	Parolayı gizle
+Hide pill temporarily	Pill'i geçici olarak gizle
 Hide projects and recent files on Start home	Başlat ana sayfasında proje ve son dosyaları gizle
 Hide {name} on bar	{name}: çubukta gizle
 Hides the Windows corner banner and keeps the sound	Windows köşe bildirimini gizler, sesi korur
@@ -1222,6 +1223,7 @@ In use: {} ({})	Kullanımda: {} ({})
 In {left} days	{left} gün içinde
 Inactive	Etkin değil
 Inactive projects	Etkin olmayan projeler
+Include Pilune settings in screenshots	Ekran görüntülerine Pilune ayarlarını dahil et
 Includes API keys and calendar URLs. This cannot be undone.	API anahtarlarını ve takvim URL'lerini içerir. Bu işlem geri alınamaz.
 Includes local private repos and other branches.	Yerel özel depoları ve diğer dalları içerir.
 Incomplete PNG data	eksik PNG verisi
@@ -2008,6 +2010,7 @@ PowerShell not found	PowerShell bulunamadı
 Preset themes	Hazır temalar
 Presets	Hazır kurallar
 Press Delete again or confirm to end this process?	Bu işlem sonlandırılsın mı? Tekrar Delete'e bas veya onayla.
+Press a shortcut	Bir kısayola basın
 Press again	Tekrar bas
 Press again to delete	Silmek için tekrar bas
 Press again to empty	Boşaltmak için tekrar bas
@@ -2097,6 +2100,7 @@ Receiving	Alınıyor
 Recent	Son
 Recent ({})	Son ({})
 Recently changed	Son değişiklikler
+Record	Kaydet
 Record task history	Görev geçmişini kaydet
 Recovery	Kurtarma
 Recycle bin	Geri Dönüşüm Kutusu
@@ -2378,7 +2382,7 @@ Show on bar	Çubukta göster
 Show on other displays	Diğer ekranlarda göster
 Show password	Parolayı göster
 Show pill	Pill'i göster
-Show synced lyrics on the pill using LRCLIB.	LRCLIB ile eşzamanlı şarkı sözlerini Pill'de göster.
+Show synced lyrics on the pill using Better Lyrics and LRCLIB.	Better Lyrics ve LRCLIB ile eşzamanlı şarkı sözlerini Pill'de göster.
 Show {name} on bar	{name}: çubukta göster
 Showers	Sağanak
 Showing current time. Enter Unix time or a date and time.	Şu anki saat gösteriliyor. Unix zamanı veya tarih-saat gir.
@@ -2662,6 +2666,7 @@ Try 1798095900 or 2026-12-24 14:05	1798095900 veya 2026-12-24 14:05 dene
 Try 255, 0xff, 0b1010, 0o377	255, 0xff, 0b1010, 0o377 dene
 Try a shorter term like “color”, “music” or “hide bar”.	“renk”, “müzik” veya “çubuk” gibi daha kısa bir kelime dene.
 Try again	Tekrar dene
+Try another shortcut	Başka bir kısayol deneyin
 Tue	Sal
 Tuesday	Salı
 Turkey	Türkiye
@@ -3080,7 +3085,7 @@ login.tsx, web-app
 longer	uzun
 lost connection to mail server	posta sunucusuyla bağlantı kesildi
 low	düşük
-lrclib.net receives title, artist and length	lrclib.net başlık, sanatçı ve süreyi alır
+Better Lyrics receives title, artist, length and album. LRCLIB receives the first three on fallback.	Better Lyrics başlık, sanatçı, süre ve albümü alır. Yedek hizmet LRCLIB ilk üçünü alır.
 lunar {1}/{0}	ay takvimi {0}/{1}
 lunar {1}/{0} (leap)	ay takvimi {0}/{1} (artık)
 mail server busy	posta sunucusu meşgul

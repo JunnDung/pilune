@@ -904,6 +904,62 @@ unsafe extern "system" fn mouse(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
     unsafe { CallNextHookEx(None, code, w, l) }
 }
 
+// Install last so recording takes precedence over Pilune's own shortcuts.
+pub struct ShortcutRecorder {
+    _hook: Hook,
+}
+
+struct Recording {
+    window: HWND,
+    held: Keyset,
+    on_key: Box<dyn Fn(u16, bool)>,
+}
+
+impl Recording {
+    fn handle(&mut self, foreground: HWND, vk: VIRTUAL_KEY, down: bool) -> bool {
+        if self.window != foreground { return false; }
+        let held = self.held.set(vk, down);
+        if held != down { (self.on_key)(vk.0, down); }
+        down || held
+    }
+}
+
+thread_local! {
+    static RECORDING: RefCell<Option<Recording>> = const { RefCell::new(None) };
+}
+
+impl ShortcutRecorder {
+    pub fn start(window: HWND, on_key: impl Fn(u16, bool) + 'static) -> io::Result<Self> {
+        let hook = Hook::install(WH_KEYBOARD_LL, record_key)?;
+        RECORDING.set(Some(Recording { window, held: Keyset::default(), on_key: Box::new(on_key) }));
+        Ok(Self { _hook: hook })
+    }
+}
+
+impl Drop for ShortcutRecorder {
+    fn drop(&mut self) {
+        RECORDING.set(None);
+    }
+}
+
+unsafe extern "system" fn record_key(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if code == HC_ACTION as i32 {
+        // SAFETY: WH_KEYBOARD_LL supplies a live keyboard event for HC_ACTION.
+        let key = unsafe { &*(l.0 as *const KBDLLHOOKSTRUCT) };
+        // SAFETY: Only compare the foreground handle with the recording window.
+        let foreground = unsafe { GetForegroundWindow() };
+        let down = matches!(w.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
+        let vk = VIRTUAL_KEY(key.vkCode as u16);
+        if !key.flags.contains(LLKHF_INJECTED)
+            && RECORDING.with_borrow_mut(|state| state.as_mut().is_some_and(|r| r.handle(foreground, vk, down)))
+        {
+            return LRESULT(1);
+        }
+    }
+    // SAFETY: Forward unhandled events unchanged.
+    unsafe { CallNextHookEx(None, code, w, l) }
+}
+
 struct Hook(HHOOK);
 impl Hook {
     fn install(
@@ -1170,6 +1226,24 @@ impl Drop for Keys {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn shortcut_recorder_only_consumes_its_own_presses_and_releases() {
+        let (tx, rx) = mpsc::channel();
+        let window = HWND(1 as _);
+        let mut r = Recording {
+            window,
+            held: Keyset::default(),
+            on_key: Box::new(move |vk, down| tx.send((vk, down)).unwrap()),
+        };
+        assert!(!r.handle(HWND::default(), VK_LWIN, true));
+        assert!(!r.handle(window, VK_LWIN, false));
+        for vk in [VK_LWIN, VK_LSHIFT, VK_S, VK_S] {
+            assert!(r.handle(window, vk, true));
+        }
+        assert!(r.handle(window, VK_S, false));
+        assert_eq!(rx.try_iter().collect::<Vec<_>>(), [(VK_LWIN.0, true), (VK_LSHIFT.0, true), (VK_S.0, true), (VK_S.0, false)]);
+    }
+
     #[test]
     fn regression_helper_reports_only_the_shortcut_release() {
         let (tx, rx) = mpsc::sync_channel(4);

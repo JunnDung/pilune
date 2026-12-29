@@ -28,7 +28,7 @@ use pilune_platform::files::Files;
 use pilune_platform::find::Finder;
 use pilune_platform::github::GitHubSource;
 use pilune_platform::hooks::Hooks;
-use pilune_platform::keys::{Keys, UiHealth, Want};
+use pilune_platform::keys::{Keys, ShortcutRecorder, UiHealth, Want};
 use pilune_platform::landing::Landing;
 use pilune_platform::lyrics::LyricsSource;
 use pilune_platform::machine::Machine;
@@ -340,6 +340,7 @@ struct Shell {
     switch_frames: Vec<Frame<Action>>,
     /// Cửa sổ Cài đặt, chỉ tạo khi mở lần đầu rồi dùng lại.
     settings: Option<Win<Action>>,
+    recorder: Option<ShortcutRecorder>,
     settings_frames: Vec<Frame<Action>>,
     /// Cửa sổ Trình quản lý tác vụ: tạo khi mở, đóng là huỷ hẳn để trả toàn bộ bộ nhớ vẽ.
     taskmgr: Option<Win<Action>>,
@@ -690,6 +691,7 @@ fn start(opt: Options) -> windows::core::Result<()> {
         screens_pending: false,
         switch_frames: Vec::new(),
         settings: None,
+        recorder: None,
         settings_frames: Vec::new(),
         taskmgr: None,
         taskmgr_frames: Vec::new(),
@@ -1145,6 +1147,9 @@ impl Shell {
                     // Đổi từ thẻ sang bảng cũng làm thẻ mất quyền gõ: chỉ đóng khi đúng nơi đang mở bị mất.
                     Item::Activated(Role::Settings) => self.clipboard_key(false),
                     Item::Activated(_) => {}
+                    Item::FocusLost(Role::Settings) if self.recorder.is_some() => {
+                        self.feed(Msg::Do(0, Action::Settings(settings::Do::CancelShortcut)), &mut effects);
+                    }
                     Item::FocusLost(role) => {
                         let role = match role {
                             Role::Pop(_) => Role::Pop(self.pop_on.unwrap_or(0)),
@@ -2293,6 +2298,9 @@ impl Shell {
     }
 
     fn render_settings(&mut self) {
+        if !self.app.settings.as_ref().is_some_and(|s| s.recording.is_some()) {
+            self.recorder = None;
+        }
         if self.app.settings.as_ref().is_some_and(|s| s.tab == settings::Tab::Terminal)
             && self.app.terminal_shells.is_none()
         {
@@ -2322,6 +2330,19 @@ impl Shell {
             }
         }
         let Some(win) = &self.settings else { return };
+        if s.recording.is_some() && self.recorder.is_none() {
+            let queue = self.queue.clone();
+            match ShortcutRecorder::start(win.hwnd(), move |vk, down| {
+                queue.push(Item::Msg(Msg::Do(0, Action::Settings(settings::Do::ShortcutKey { vk, down }))));
+            }) {
+                Ok(recorder) => self.recorder = Some(recorder),
+                Err(e) => {
+                    self.files.log("shortcut", &e.to_string());
+                    self.queue.push(Item::Msg(Msg::Do(0, Action::Settings(settings::Do::CancelShortcut))));
+                    (self.emit)(Event::Say(pilune_core::t!("Không ghi được phím tắt", "Could not record shortcut").into()));
+                }
+            }
+        }
         let Some(i) = window_monitor(s.monitor, self.monitors.len()) else { return };
         let opening = !win.is_visible();
         let mon = if opening { i } else { self.monitor_of_hwnd(win.hwnd()).unwrap_or(i) };
@@ -2499,7 +2520,7 @@ impl Shell {
             out.push(m.bar.hwnd().0 as isize);
             out.push(m.pill.hwnd().0 as isize);
         }
-        if let Some(s) = &self.settings {
+        if !self.app.config.screenshot.include_settings && let Some(s) = &self.settings {
             out.push(s.hwnd().0 as isize);
         }
         if let Some(t) = &self.taskmgr {

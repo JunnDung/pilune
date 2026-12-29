@@ -204,6 +204,8 @@ pub static ROWS: &[Row] = &[
     Row { tab: Tab::About, title: || crate::t!("Tự cập nhật", "Update automatically"), terms: &["Tự cập nhật", "Update automatically"], advanced: false }, // 195
     Row { tab: Tab::About, title: || crate::t!("Báo lỗi", "Bug report"), terms: &["Báo lỗi", "Bug report", "Báo lỗi (Chép thông tin báo lỗi)", "Bug report (Copy bug report details)"], advanced: false }, // 196
     Row { tab: Tab::About, title: || crate::t!("Mã nguồn mở đã dùng", "Open source credits"), terms: &["Mã nguồn mở đã dùng", "Open source credits", "Pilune & Mã nguồn mở đã dùng", "Pilune & Open source credits"], advanced: false }, // 197
+    Row { tab: Tab::Capture, title: || crate::t!("Chụp cả cửa sổ Cài đặt Pilune", "Include Pilune settings in screenshots"), terms: &["Chụp cả cửa sổ Cài đặt Pilune", "Include Pilune settings in screenshots"], advanced: false }, // 198
+    Row { tab: Tab::Music, title: || crate::t!("Chữ hiển thị lời bài hát", "Lyrics script"), terms: &["Chữ hiển thị lời bài hát", "Lyrics script", "Phiên âm", "Romanized", "Romanization", "Original", "Both"], advanced: false }, // 199
 ];
 pub fn row(id: usize) -> &'static Row { &ROWS[id-1] }
 

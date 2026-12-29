@@ -1374,6 +1374,7 @@ pub(crate) struct LayerSet {
     pub(crate) width_px: f32,
     pub(crate) height_px: f32,
     tree: LayerTree,
+    pointer_x: Option<i32>,
     layers: HashMap<Key, LiveLayer>,
     exiting: Vec<ExitingLayer>,
     scale: f32,
@@ -1501,6 +1502,7 @@ impl LayerSet {
             width_px: w_px,
             height_px: h_px,
             tree: LayerTree::default(),
+            pointer_x: None,
             layers: HashMap::new(),
             exiting: Vec::new(),
             scale,
@@ -1535,6 +1537,8 @@ impl LayerSet {
         })?;
 
         let new_tree = extract(self.root_key, node, laid);
+        let tracking = node.follow.is_some() && node.pointer_x.is_some() && node.pointer_x != self.pointer_x;
+        let direct = reduced_motion || tracking;
 
         // Khung cuộn vừa xuất hiện hoặc biến mất thì nó và các lớp trong nó đổi cha. Dựng lại ngay tại chỗ, không mờ.
         let mut moved = HashSet::new();
@@ -1662,7 +1666,14 @@ impl LayerSet {
                     motion,
                 } => {
                     if let Some(live) = self.layers.get_mut(&key) {
-                        Self::apply_move(comp, live, from, to, motion, scale, reduced_motion, now)?;
+                        if tracking && !reduced_motion && motion == Motion::Slide && from.y == to.y {
+                            // A horizontal sweep must not interrupt a launch bounce on Offset.Y.
+                            let x = (to.x * scale).round();
+                            live.pos_track.snap_x(x);
+                            jump_to(comp, &live.holder, h!("Offset.X"), x)?;
+                        } else {
+                            Self::apply_move(comp, live, from, to, motion, scale, direct, now)?;
+                        }
                     }
                 }
                 LayerOp::Repaint { key, motion } => {
@@ -1694,7 +1705,7 @@ impl LayerSet {
                         live.zoom = to;
                         // Hết phóng to thì vẫn co về quanh đúng hàng cũ.
                         live.zoom_y = nref.node.zoom.map(|z| z.y * scale).or(live.zoom_y);
-                        live.scale_to(comp, Spring::Slide, reduced_motion, now);
+                        live.scale_to(comp, Spring::Slide, direct, now);
                     }
                 }
                 LayerOp::FadeIn { .. } | LayerOp::FadeOut { .. } => {}
@@ -1760,6 +1771,7 @@ impl LayerSet {
         }
 
         drop(spec_map);
+        self.pointer_x = node.pointer_x;
         self.tree = new_tree;
         discarded_any |= self.paint_near(comp, painter, ink, &node_refs, scrolls)?;
         for spec in &self.tree.layers {

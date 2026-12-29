@@ -8,7 +8,7 @@ use pilune_core::data::{
 };
 use pilune_core::fmt;
 use pilune_core::layout::{Cell, Do, Grid, Layout, place};
-use pilune_core::msg::{Action, Card, Page, Place};
+use pilune_core::msg::{Action, Card, Menu, Page, Place};
 use pilune_core::settings;
 use pilune_core::widget::{self, WidgetId, days, intern, online, time};
 use pilune_ui::node::{
@@ -356,7 +356,8 @@ fn wrap_panel(cx: &Cx, page: Page, content: Node<Action>, max_h: f32) -> Node<Ac
         .key(Key::at("panel-page", page_slug(page)), page_motion);
     let aura = if matches!(page, Page::Home | Page::Lyrics) { home_art_aura(cx) } else { None };
     let root = panel_shell_with(cx, page_node, aura, PANEL_W, max_h, 1.0, !cx.glass())
-        .key(Key::of("panel"), Motion::Slide);
+        .key(Key::of("panel"), Motion::Slide)
+        .on(Gesture::Right, Action::Open(Place::Menu(Menu::Pill)));
     if page == Page::Clips && cx.app.coding.clip_ui.preview.is_some() {
         root.on_keys(|n| Some(Action::Clip(pilune_core::coding::ClipDo::Nav(n))))
     } else {

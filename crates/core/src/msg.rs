@@ -465,6 +465,7 @@ pub enum Action {
     Image(snap::Source),
     Resize(snap::Preset),
     Term(crate::term::Cmd),
+    HidePill,
     PillEnter,
     PillLeave,
     PillClick,

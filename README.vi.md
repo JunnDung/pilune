@@ -71,6 +71,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 <img src="docs/media/pages.webp" width="100%" alt="Mở hẹn giờ, kệ file, bố cục, việc cần làm và thời gian code từ bảng">
 
 - Phần ở giữa thanh. Pill hiện giờ, nhạc, hẹn giờ, tải xuống, agent đang chờ bạn, âm lượng vừa đổi và thông báo mới.
+- Bấm chuột phải vào pill để tạm ẩn. Rê chuột đến mép màn hình để hiện lại.
 - Rê chuột hoặc bấm để mở bảng. Lăn chuột, kéo, dùng phím mũi tên hoặc dấu chấm để sang trang.
 - Tự sắp trang: thêm, đổi tên, xoá trang, kéo ô giữa các trang, chọn trong mọi tiện ích và plugin.
 - Thả file vào pill để cất lên kệ.
@@ -84,7 +85,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 - Bìa, tên bài, tiến độ và nút điều khiển cho mọi app báo nhạc với Windows, kể cả trình duyệt.
 - Màu lấy theo bìa và sóng nhạc chuyển động.
-- Lời đồng bộ từ LRCLIB, sáng từng chữ, trên pill hoặc cả trang. Bài chỉ có giờ theo dòng thì giờ từng chữ là ước lượng.
+- Lời đồng bộ từ Better Lyrics, dự phòng bằng LRCLIB, sáng từng chữ, trên pill hoặc cả trang. Bài chỉ có giờ theo dòng thì giờ từng chữ là ước lượng.
 - Kéo để cuộn lời, theo lại bài hát, chép một dòng hoặc cả bài.
 - Có thể bật bìa động của Apple Music, ba mức chất lượng, lưu sẵn trên máy.
 - Nhạc đang phát vẫn giữ chỗ trên pill khi có video chạy ở nơi khác.
@@ -149,6 +150,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 <img src="docs/media/screenshots.webp" width="100%" alt="Chọn một vùng rồi vẽ lên">
 
+- Ghi phím tắt trong Cài đặt hoặc xóa để tắt. Bạn cũng có thể chụp cả cửa sổ Cài đặt Pilune đang hiện.
 - Dùng Print Screen, phím tắt riêng hoặc nút bấm. Kéo một vùng, bấm một cửa sổ hoặc chụp cả màn hình.
 - Mũi tên, khung, bút, chữ, số thứ tự, làm mờ ô vuông và bút dạ quang, có hoàn tác và làm lại.
 - Lấy chữ trong ảnh bằng OCR của Windows. Có thể bật đặt tên file theo nội dung.

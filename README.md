@@ -71,6 +71,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 <img src="docs/media/pages.webp" width="100%" alt="Opening the timer, file shelf, layouts, to-do and coding time from the panel">
 
 - The center of the bar. It shows the clock, music, timers, downloads, agents waiting for you, volume changes and new notifications.
+- Right-click the pill to hide it temporarily. Move to the screen edge to bring it back.
 - Hover or click to open the panel. Scroll, drag, use the arrow keys or the dots to change pages.
 - Build your own pages: add, rename and delete pages, drag tiles between them, choose from every widget and plugin.
 - Drop a file on the pill to keep it on the shelf.
@@ -84,7 +85,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 - Cover, title, progress and controls for any app that reports to Windows media controls, including browsers.
 - Colors taken from the cover, and an animated waveform.
-- Synced lyrics from LRCLIB that light up word by word, on the pill or as a full page. When a song has only line timing, word timing is estimated.
+- Synced lyrics from Better Lyrics with LRCLIB fallback that light up word by word, on the pill or as a full page. When a song has only line timing, word timing is estimated.
 - Drag to scroll the lyrics, follow again, copy a line or the whole song.
 - Optional animated covers from Apple Music, with three quality levels and a local cache.
 - Playing music keeps the pill when a video starts elsewhere.
@@ -149,6 +150,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 <img src="docs/media/screenshots.webp" width="100%" alt="Selecting an area and drawing on it">
 
+- Record a shortcut in Settings or clear it to disable it. You can also include the visible Pilune settings window in captures.
 - Print Screen, a shortcut of your own, or a button. Drag an area, click a window or take the full screen.
 - Arrow, rectangle, pen, text, numbers, mosaic and highlighter, with undo and redo.
 - Get text from the image with Windows OCR. Name the file from its content, if you turn that on.

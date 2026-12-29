@@ -47,6 +47,26 @@ fn words(n: &Node<Action>, l: &Laid) -> String {
 }
 
 #[test]
+fn footer_tooltips_keep_system_actions() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    for pending in [None, Some(Sys::Restart), Some(Sys::ShutDown)] {
+        app.start.confirm = pending;
+        let (node, laid) = view(&ink, &app);
+        let nodes = all(&node, &laid);
+        for (what, label) in [
+            (Sys::Settings, "Cài đặt"), (Sys::Lock, "Khóa"), (Sys::Sleep, "Ngủ"),
+            (Sys::Restart, "Khởi động lại"), (Sys::ShutDown, "Tắt máy"),
+        ] {
+            let (n, _) = nodes.iter().find(|(n, _)| n.on.contains(&(Gesture::Click, Action::Sys(what)))).unwrap();
+            let expected = if pending == Some(what) { format!("{label}?") } else { label.to_owned() };
+            assert!(n.tip, "{what:?}");
+            assert_eq!(n.label.as_ref(), Some(&expected));
+        }
+    }
+}
+
+#[test]
 fn pages_match_the_mockup() {
     let ink = Ink::new().unwrap();
     let mut bad = vec![];
@@ -188,10 +208,13 @@ fn both_menus_have_named_items_that_fit() {
     let ink = Ink::new().unwrap();
     let app = app(&ink);
     let pinned = app.start.pinned[0].clone();
-    for menu in [Menu::Windows, Menu::StartApp(pinned), Menu::StartApp("t-v".into())] {
+    for menu in [Menu::Windows, Menu::Pill, Menu::StartApp(pinned), Menu::StartApp("t-v".into())] {
         let node = view::menu(&Cx::new(&app, 0, &ink), &menu);
         let laid = layout(&ink, &node, 440.0, f32::INFINITY);
         let items: Vec<_> = all(&node, &laid).into_iter().filter(|(n, _)| n.on.iter().any(|(g, _)| *g == Gesture::Click)).collect();
+        if menu == Menu::Pill {
+            assert!(items.iter().any(|(n, _)| n.on.contains(&(Gesture::Click, Action::HidePill))));
+        }
         assert!(items.len() >= 6, "{menu:?}");
         assert!(items.iter().all(|(n, r)| n.label.is_some() && r.h >= 28.0));
         println!("{menu:?} {}", words(&node, &laid));

@@ -162,6 +162,33 @@ fn lyrics_180_seconds_on_500_lines() {
 }
 
 #[test]
+fn simultaneous_rows_sweep_together_until_the_next_timestamp() {
+    fn sweeps(n: &Node<Action>, out: &mut Vec<(String, u64)>) {
+        if let (Kind::Text(text, _), Some(sweep)) = (&n.kind, &n.sweep) {
+            assert_eq!(n.opacity, 1.);
+            out.push((text.clone(), sweep.marks[0].0));
+        }
+        if let Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) = &n.kind {
+            for kid in k { sweeps(kid, out); }
+        }
+    }
+    let ink = Ink::new().unwrap();
+    let mut app = sample::app(&|name| sample_pic(&ink, name));
+    let m = app.media.as_mut().unwrap();
+    (m.at, m.position, m.playing) = (0, 0, true);
+    let song = parse_lrc("[00:01]테스트\n[00:01]<00:01.2>Sample B<00:02>\n[00:05]C");
+    app.lyrics.insert(track_key(m).unwrap(), Some(song));
+    let mut at = |now| {
+        app.now = now;
+        let mut out = vec![];
+        sweeps(&view::lyrics(&Cx::new(&app, 0, &ink), 438., 510.), &mut out);
+        out
+    };
+    assert_eq!(at(4999), [("테스트".into(), 1000), ("Sample B".into(), 1200)]);
+    assert_eq!(at(5000), [("C".into(), 5000)]);
+}
+
+#[test]
 fn word_sweep_changes_at_the_exact_line_boundary() {
     fn sweep(n: &Node<Action>) -> Option<&pilune_ui::node::Sweep> {
         n.sweep.as_deref().or_else(|| match &n.kind {

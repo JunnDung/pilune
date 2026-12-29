@@ -1,4 +1,6 @@
-//! Hỏi lời bài hát từ `lrclib.net` với `User-Agent: Pilune`.
+//! Better Lyrics first, then LRCLIB for missing or unavailable tracks.
+
+mod better;
 
 use std::io;
 use std::sync::Arc;
@@ -34,15 +36,16 @@ pub struct LyricsSource {
     emit: Emit,
     seq: Arc<AtomicU64>,
     base_url: String,
+    better: Option<Arc<better::Source>>,
 }
 
 impl LyricsSource {
     pub fn start(emit: Emit) -> Self {
-        Self::with_base(emit, "https://lrclib.net")
+        Self { better: Some(Arc::default()), ..Self::with_base(emit, "https://lrclib.net") }
     }
 
     pub fn with_base(emit: Emit, base_url: impl Into<String>) -> Self {
-        Self { emit, seq: Arc::new(AtomicU64::new(0)), base_url: base_url.into() }
+        Self { emit, seq: Arc::new(AtomicU64::new(0)), base_url: base_url.into(), better: None }
     }
 
     pub fn fetch(&self, key: TrackKey) {
@@ -50,13 +53,24 @@ impl LyricsSource {
         let seq = self.seq.clone();
         let emit = self.emit.clone();
         let base = self.base_url.clone();
+        let better = self.better.clone();
         worker::aside(move || {
             let cancelled = || seq.load(Ordering::Relaxed) != ticket;
             if cancelled() { return; }
             let result = if crate::artwork::is_metered_network() {
                 Err(io::Error::other("Mạng tính phí"))
             } else {
-                lookup(&base, &key, cancelled)
+                if cancelled() { return; }
+                let first = better.map_or(Ok(None), |source| source.fetch(&key));
+                match first {
+                    Ok(Some(lyrics)) => Ok(Some(lyrics)),
+                    _ if cancelled() => return,
+                    // Preserve retry for transient failures when neither provider has lyrics.
+                    other => match lookup(&base, &key, cancelled) {
+                        Ok(None) => other,
+                        result => result,
+                    },
+                }
             };
             if !cancelled() {
                 emit(match result {
@@ -211,7 +225,7 @@ mod tests {
     fn real_song_reads_cleanly() {
         let song = std::env::var("PILUNE_SONG").unwrap();
         let part: Vec<_> = song.split('|').collect();
-        let key = TrackKey { artist: part[0].into(), title: part[1].into(), duration_s: part[2].parse().unwrap() };
+        let key = TrackKey { album: String::new(), artist: part[0].into(), title: part[1].into(), duration_s: part[2].parse().unwrap() };
         let l = fetch_from("https://lrclib.net", &key, || false).expect("có lời");
         let long = l.lines.iter().map(|l| l.text.chars().count()).max().unwrap();
         println!("{} câu, dài nhất {long}, {} câu có mốc từng chữ, thường {}", l.lines.len(), l.lines.iter().filter(|l| !l.words.is_empty()).count(), l.plain);
@@ -228,7 +242,7 @@ mod tests {
     fn fetch_uses_pilune_ua_and_get_endpoint_first() {
         let body = r#"{"artistName":"Ca sĩ","trackName":"Bài hát","duration":200.0,"instrumental":false,"syncedLyrics":"[00:10.00] Xin chào"}"#.into();
         let (base, rx) = start_mock(vec![(200, body)]);
-        let key = TrackKey { title: "Bài hát".into(), artist: "Ca sĩ".into(), duration_s: 200 };
+        let key = TrackKey { album: String::new(), title: "Bài hát".into(), artist: "Ca sĩ".into(), duration_s: 200 };
 
         let lyr = fetch_from(&base, &key, || false).expect("phải lấy được lời từ /api/get");
         assert_eq!(lyr.line_at(10_000), Some("Xin chào"));
@@ -248,7 +262,7 @@ mod tests {
             {"artistName":"Band","trackName":"Song","duration":200.5,"instrumental":false,"syncedLyrics":"[00:05.00] Khớp sát nhất"}
         ]"#.into();
         let (base, rx) = start_mock(vec![(404, "{}".into()), (200, search_body)]);
-        let key = TrackKey { title: "Song".into(), artist: "Band".into(), duration_s: 200 };
+        let key = TrackKey { album: String::new(), title: "Song".into(), artist: "Band".into(), duration_s: 200 };
 
         let lyr = fetch_from(&base, &key, || false).expect("phải tìm được bản khớp từ /api/search");
         assert_eq!(lyr.line_at(5_000), Some("Khớp sát nhất"));
@@ -262,7 +276,7 @@ mod tests {
 
     #[test]
     fn approximate_get_does_not_hide_a_better_synced_version() {
-        let key = TrackKey { title: "Song".into(), artist: "Band".into(), duration_s: 200 };
+        let key = TrackKey { album: String::new(), title: "Song".into(), artist: "Band".into(), duration_s: 200 };
         let near = r#"{"artistName":"Band","trackName":"Song","duration":202.5,"syncedLyrics":"[00:05]A"}"#;
         let exact = r#"[{"artistName":"Band","trackName":"Song","duration":200,"syncedLyrics":"[00:02]B"}]"#;
         let (url, _requests) = start_mock(vec![(200, near.into()), (200, exact.into())]);
@@ -271,7 +285,7 @@ mod tests {
 
     #[test]
     fn strict_match_and_plain_fallback() {
-        let key = TrackKey { title: "Song (Official Video)".into(), artist: "Band - Topic".into(), duration_s: 200 };
+        let key = TrackKey { album: String::new(), title: "Song (Official Video)".into(), artist: "Band - Topic".into(), duration_s: 200 };
         let bad = r#"{"artistName":"Other","trackName":"Song","duration":200,"syncedLyrics":"[00:01]Sai"}"#;
         let plain = r#"{"artistName":"Band","trackName":"Song","duration":200,"plainLyrics":"A\nB"}"#;
         let good = r#"{"artistName":"Band feat. B","trackName":"Song","duration":203,"syncedLyrics":"[00:01]Đúng"}"#;
@@ -286,7 +300,7 @@ mod tests {
 
     #[test]
     fn errors_are_not_empty_lyrics() {
-        let key = TrackKey { title: "M".into(), artist: "N".into(), duration_s: 180 };
+        let key = TrackKey { album: String::new(), title: "M".into(), artist: "N".into(), duration_s: 180 };
         for status in [200, 429, 503] {
             let (base, _) = start_mock(vec![(status, "?!".into())]);
             assert!(lookup(&base, &key, || false).is_err());

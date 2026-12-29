@@ -1560,6 +1560,7 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
             let auto = cx.app.autostart;
             (
                 vec![
+                    item(t!("Tạm ẩn pill", "Hide pill temporarily"), Some("f-eye-off"), Action::HidePill),
                     item(t!("Chỉnh Pill và Notch", "Edit pill and notch"), Some("f-options"), Action::Settings(settings::Do::Open(settings::Tab::Pill))),
                     item(t!("Cài đặt Pilune", "Pilune settings"), Some("f-settings"), Action::Settings(settings::Do::Open(settings::Tab::Hello))),
                     item(

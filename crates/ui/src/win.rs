@@ -1270,7 +1270,11 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
             scale,
             scrolls,
         )?;
-        attach_top_center_expr(comp, &shell_outer, &view.root, view.width_px)?;
+        // Dock slots already include the spread from the left edge. Centering against
+        // the new width would instantly shift every icon by half the width change.
+        if frame.content.follow.is_none() {
+            attach_top_center_expr(comp, &shell_outer, &view.root, view.width_px)?;
+        }
         shell.Children()?.InsertAtTop(&view.root)?;
 
         root.Children()?.InsertAtTop(&shell_outer)?;
@@ -1398,19 +1402,26 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
         let tw = (next.rect.w * scale).round().max(1.0);
         let th = (next.rect.h * scale).round().max(1.0);
 
-        let size_changed = (next.rect.w - old_rect.w).abs() > 0.5
-            || (next.rect.h - old_rect.h).abs() > 0.5;
+        // Small dock movements accumulate even when consecutive layouts differ by less than half a DIP.
+        let t_pos = Vector2 { x: tx, y: ty };
+        let t_size = Vector2 { x: tw, y: th };
         let geom_changed = revived
-            || size_changed
-            || (next.rect.x - old_rect.x).abs() > 0.5
-            || (next.rect.y - old_rect.y).abs() > 0.5
+            || self.pos_track.target != t_pos
+            || self.size_track.target != t_size
             || old_rad != next.radius
             || scale_changed;
 
         // Khung lớn lên (hoặc đang đóng thì mở lại) dùng lò xo Mở, nhỏ đi dùng lò xo Đóng.
         let old_area = old_rect.w * old_rect.h;
         let new_area = next.rect.w * next.rect.h;
-        let spring = if !revived && new_area < old_area - 1.0 {
+        let horizontal = !revived && old_rect.y == next.rect.y && old_rect.h == next.rect.h;
+        let pointer = next.content.pointer_x;
+        let tracking = horizontal && pointer.is_some() && pointer != self.frame.content.pointer_x;
+        let leaving = self.frame.content.pointer_x.is_some() && pointer.is_none();
+        // Settle the dock, its background and displaced clusters together on exit.
+        let spring = if horizontal && (next.content.follow.is_some() || leaving) {
+            Spring::Slide
+        } else if !revived && new_area < old_area - 1.0 {
             Spring::Close
         } else {
             Spring::Open
@@ -1535,8 +1546,6 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
         // 3. Hình học khung (Offset, Size, CornerRadius) với giữ vận tốc giải tích.
         if geom_changed {
             let (tgt_coff, tgt_csize, tgt_crad) = clip_geom_target(tw, th, next.radius, scale);
-            let t_pos = Vector2 { x: tx, y: ty };
-            let t_size = Vector2 { x: tw, y: th };
 
             // Đảm bảo shell đủ rộng chứa cả kích thước đang chuyển và đích.
             let (cur_sz, _) = self.size_track.current(now);
@@ -1545,7 +1554,7 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
                 y: cur_sz.y.max(th) + 64.0,
             })?;
 
-            if reduced || scale_changed {
+            if reduced || scale_changed || tracking {
                 self.pos_track.snap(t_pos);
                 self.size_track.snap(t_size);
                 self.rad_track.snap(tgt_crad);
@@ -1647,7 +1656,9 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
                 scale,
                 scrolls,
             )?;
-            attach_top_center_expr(comp, &self.shell_outer, &new_view.root, new_view.width_px)?;
+            if next.content.follow.is_none() {
+                attach_top_center_expr(comp, &self.shell_outer, &new_view.root, new_view.width_px)?;
+            }
             self.shell.Children()?.InsertAtTop(&new_view.root)?;
 
             let mut old_view = std::mem::replace(&mut self.view, new_view);
@@ -1752,7 +1763,7 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
                 false,
             )?;
             discarded |= d;
-            if (self.view.width_px - old_w).abs() > 0.5 {
+            if next.content.follow.is_none() && (self.view.width_px - old_w).abs() > 0.5 {
                 attach_top_center_expr(comp, &self.shell_outer, &self.view.root, self.view.width_px)?;
             }
         }
@@ -9153,6 +9164,24 @@ mod tests {
                 leave: None,
             }]);
             assert_eq!(win.inner.state.borrow().frames[0].frame.content, content);
+        }
+    }
+
+    #[test]
+    fn dock_sweep_tracks_subpixel_steps_in_both_directions() {
+        let ui = Ui::new().unwrap();
+        let win: Win<()> = Win::new(&ui, false, |_| {}).unwrap();
+        win.origin(0, 0, 1.5);
+        for i in (0..=40).chain((0..40).rev()) {
+            let spread = i as f32 * 0.25;
+            let w = 200. + spread;
+            let mut frame = at_origin(row([]).size(w, 54.).follow(|_| ()), w, 54.);
+            frame.rect.x = 100. - spread;
+            win.set(vec![frame]);
+            let state = win.inner.state.borrow();
+            let live = &state.frames[0];
+            assert_eq!(live.pos_track.target.x, ((100. - spread) * 1.5).round());
+            assert_eq!(live.size_track.target.x, (w * 1.5).round());
         }
     }
 

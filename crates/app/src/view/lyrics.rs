@@ -2,7 +2,7 @@
 use super::panel::{HOME_HEADER_H, home_media};
 use super::{Cx, ellipsis, icon_button, small_button};
 use pilune_core::color::{MUTED, WHITE};
-use pilune_core::lyrics::{LyricDo as Do, Lyrics, guess_words, media_position, track_key};
+use pilune_core::lyrics::{LyricDo as Do, Lyrics, Provider, guess_words, media_position, track_key};
 use pilune_core::msg::Action;
 use pilune_core::t;
 use pilune_ui::layout;
@@ -28,9 +28,15 @@ fn header(cx: &Cx, w: f32) -> Node<Action> {
         else { super::panel::page_title(cx, cx.app.page_index()) };
     let mut heading: Vec<_> = back.into_iter().collect();
     heading.push(ellipsis(title, 20., 650).grow());
-    if cx.app.config.music.lyrics && cx.app.media.as_ref().and_then(track_key)
-        .is_some_and(|k| matches!(cx.app.lyrics.get(&k), Some(Some(_)))) {
-        heading.push(text("LRCLIB", 12., 600).color(MUTED));
+    if cx.app.config.music.lyrics
+        && let Some(key) = cx.app.media.as_ref().and_then(track_key)
+        && let Some(Some(song)) = cx.app.lyrics.get(&key)
+    {
+        let (label, url) = match song.provider {
+            Provider::BetterLyrics => ("Better Lyrics", "https://docs.betterlyrics.org/"),
+            Provider::Lrclib => ("LRCLIB", "https://lrclib.net/"),
+        };
+        heading.push(text(label, 12., 600).color(MUTED).button(label, Action::Url(url.into())));
     }
     let title = row(heading).gap(10.).size(w, HOME_HEADER_H).pad(20., 0., 20., 0.);
     if let Some(m) = &cx.app.media {
@@ -71,7 +77,7 @@ pub fn lyrics(cx: &Cx, w: f32, max_h: f32) -> Node<Action> {
             }
             _ => {
                 let msg = if app.lyrics.failed(&key) {
-                    t!("Không kết nối được LRCLIB", "Cannot reach LRCLIB")
+                    t!("Không tải được lời bài hát", "Could not load lyrics")
                 } else {
                     t!("Không có lời bài hát", "No lyrics found")
                 };
@@ -112,9 +118,9 @@ fn verses(cx: &Cx, lyr: &Lyrics, pos: u64, id: u64, w: f32, h: f32) -> Node<Acti
     let m = app.media.as_ref().unwrap();
     let animated = app.config.bar.slide != 0 && !app.reduced_motion;
     let moving = m.playing && animating(cx);
-    let active = lyr.lines.partition_point(|l| l.at <= pos).checked_sub(1);
-    let focus = app.lyrics.preview.unwrap_or(if lyr.plain { 0 } else { active.unwrap_or(0) }).min(lyr.lines.len() - 1);
-    let intro = !lyr.plain && active.is_none() && app.lyrics.preview.is_none();
+    let active = lyr.active_rows(pos);
+    let focus = app.lyrics.preview.unwrap_or(active.start).min(lyr.lines.len() - 1);
+    let intro = !lyr.plain && active.is_empty() && app.lyrics.preview.is_none();
     let style = TextStyle { lines: 12, line: 1.26, ..TextStyle::new(24., 700) };
     let mut items = Vec::new();
     let mut top = if lyr.plain { 0. } else { h * 0.37 };
@@ -137,17 +143,40 @@ fn verses(cx: &Cx, lyr: &Lyrics, pos: u64, id: u64, w: f32, h: f32) -> Node<Acti
     let make = |i: usize| {
         let line = &lyr.lines[i];
         let key = Key::at("lyric-line", id.wrapping_add(i as u64));
-        let mut n = if line.text.is_empty() {
-            dots(key, line.at, lyr.lines.get(i + 1).map_or(m.length, |l| l.at), active == Some(i))
+        let (main, roman) = line.display(app.config.music.lyrics_script);
+        let mut n = if main.is_empty() {
+            dots(key, line.at, lyr.lines.get(i + 1).map_or(m.length, |l| l.at), active.contains(&i))
         } else {
-            Node::new(Kind::Text(line.text.clone(), style))
-                .pad(20., 9., 20., 9.).align(Align::Start).color(WHITE)
+            let mut primary = Node::new(Kind::Text(main.to_owned(), style)).align(Align::Start).color(WHITE);
+            if active.contains(&i) && animated {
+                let end = lyr.lines.get(active.end).map_or(m.length, |l| l.at);
+                // Provider word offsets refer only to the original text.
+                let marks = if line.words.is_empty() || main != line.text {
+                    guess_words(main, line.at, end)
+                } else {
+                    line.words.clone()
+                };
+                primary.sweep = (!marks.is_empty()).then(|| Box::new(Sweep { position: pos, playing: moving, marks }));
+            }
+            if roman.is_none() && line.translation.is_none() {
+                primary.pad(20., 9., 20., 9.)
+            } else {
+                // Keep the sweep on its own text layer while scrolling and seeking the entire verse.
+                let mut rows = vec![primary.grow().key(Key::at("lyric-original", key.0), Motion::Jump)];
+                for (value, alpha) in [(roman, 0.85), (line.translation.as_deref(), 0.74)] {
+                    if let Some(value) = value {
+                        let secondary = TextStyle { lines: 6, ..TextStyle::new(16., 500) };
+                        rows.push(Node::new(Kind::Text(value.to_owned(), secondary)).grow().align(Align::Start).color(WHITE.alpha(alpha)));
+                    }
+                }
+                col(rows).gap(3.).pad(20., 9., 20., 9.).align(Align::Start)
+            }
         }.w(Len::Px(w)).key(key,
             if animated { Motion::Lyric((i.abs_diff(focus).min(5) * 15) as u16) } else { Motion::Jump });
-        if !line.text.is_empty() {
+        if !main.is_empty() {
             n = n.on(Gesture::Right, Action::Lyric(Do::Menu(i)));
             if !lyr.plain && m.can_seek && m.length > 0 {
-                n = n.button(&line.text, Action::Lyric(Do::Seek(id, i))).hover(WHITE.alpha(0.06)).radius(10.);
+                n = n.button(main, Action::Lyric(Do::Seek(id, i))).hover(WHITE.alpha(0.06)).radius(10.);
             }
         }
         let height = layout(cx.ink, &n, w, f32::INFINITY).rect.h;
@@ -188,7 +217,7 @@ fn verses(cx: &Cx, lyr: &Lyrics, pos: u64, id: u64, w: f32, h: f32) -> Node<Acti
         );
     }
     for (i, mut n, y, height) in items {
-        let selected = !lyr.plain && Some(i) == active;
+        let selected = active.contains(&i);
         let mid = y + height * 0.5;
         let edge = if i == focus || selected && app.lyrics.preview.is_none() {
             1.
@@ -206,12 +235,6 @@ fn verses(cx: &Cx, lyr: &Lyrics, pos: u64, id: u64, w: f32, h: f32) -> Node<Acti
         n = n.opacity((alpha * edge).max(0.001));
         if animated && !lyr.plain {
             n = n.zoom(if selected { 1. } else { 0.95 }, height * 0.5);
-        }
-        if selected && animated && !lyr.lines[i].text.is_empty() {
-            let line = &lyr.lines[i];
-            let end = lyr.lines.get(i + 1).map_or(m.length, |l| l.at);
-            let marks = if line.words.is_empty() { guess_words(&line.text, line.at, end) } else { line.words.clone() };
-            n.sweep = (!marks.is_empty()).then(|| Box::new(Sweep { position: pos, playing: moving, marks }));
         }
         nodes.push(n);
     }

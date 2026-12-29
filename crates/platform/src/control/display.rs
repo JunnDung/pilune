@@ -698,6 +698,27 @@ fn active_mode(target: Target) -> ColorMode {
     }
 }
 
+/// Windows reports SDR white in thousandths of one linear scRGB unit (80 nits).
+pub(crate) fn sdr_white_level(screen: &Screen) -> Option<f32> {
+    let paths = query_config(QDC_ONLY_ACTIVE_PATHS, None)?;
+    let mut matches = paths.iter().filter(|p| active(p) && matches_source(screen, p));
+    let target = &matches.next()?.targetInfo;
+    // A cloned source has no unique physical white level.
+    if matches.next().is_some() { return None; }
+    let mut white = DISPLAYCONFIG_SDR_WHITE_LEVEL {
+        header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
+            r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL,
+            size: size_of::<DISPLAYCONFIG_SDR_WHITE_LEVEL>() as u32,
+            adapterId: target.adapterId,
+            id: target.id,
+        },
+        SDRWhiteLevel: 0,
+    };
+    // SAFETY: The header is the first field of the correctly sized output packet.
+    let status = unsafe { DisplayConfigGetDeviceInfo(&mut white.header) };
+    (status == 0 && white.SDRWhiteLevel > 0).then_some(white.SDRWhiteLevel as f32 / 1000.0)
+}
+
 fn screen_brightness(screen: &Screen, internal: bool, write: Option<u8>, max: &mut u32) -> Option<u8> {
     // Tra lại cả khi ghi: HDR có thể vừa đổi, một nguồn GDI có thể đang chiếu ra hai màn.
     let paths = query_config(QDC_ONLY_ACTIVE_PATHS, None)?;
