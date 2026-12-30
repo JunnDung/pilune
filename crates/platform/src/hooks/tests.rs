@@ -29,7 +29,7 @@ fn round_trip() {
             r"C:\a b\pilune.exe",
             r"C:\new\pilune.exe",
         ] {
-            assert!(config::update(&path, "claude", exe, Some(true)).unwrap());
+            assert!(config::update_with(&path, "claude", exe, Some(true), false).unwrap());
             let s = fs::read_to_string(&path).unwrap();
             assert_eq!(s.matches("--hook").count(), EVENTS.len());
             assert!(s.contains(if exe.contains("new") { "new" } else { "a b" }));
@@ -185,6 +185,205 @@ fn codex_preserves_edits() {
         fs::read_to_string(path).unwrap(),
         s.replace("other\":1", "other\":2")
     );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn codex_shells() {
+    use std::io::Write;
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+
+    let root = temp("shells");
+    let probe = root.join("probe.rs");
+    fs::write(
+        &probe,
+        r#"
+        #![windows_subsystem = "windows"]
+        fn main() {
+            assert!(std::env::args().skip(1).eq(["--hook", "codex"]));
+            let event = std::io::read_to_string(std::io::stdin()).unwrap();
+            assert!(event.contains("Việt"));
+            println!("received");
+            std::process::exit(if event.contains("fail") { 7 } else { 0 });
+        }
+    "#,
+    )
+    .unwrap();
+    let exe = root.join("pilune.exe");
+    // Cargo records the toolchain path even when CI runs the test without rustc on PATH.
+    let rustc = Path::new(env!("CARGO")).with_file_name("rustc.exe");
+    assert!(
+        Command::new(if rustc.is_file() {
+            &rustc
+        } else {
+            Path::new("rustc")
+        })
+            .arg(&probe)
+            .arg("-o")
+            .arg(&exe)
+            .status()
+            .unwrap()
+            .success()
+    );
+    let cfg = root.join("hooks.json");
+    for dir in ["plain", "Việt Nam", "O'Brien & $test (1) %TEMP% ’ Việt"] {
+        let folder = root.join(dir);
+        fs::create_dir(&folder).unwrap();
+        let target = folder.join("pilune.exe");
+        fs::copy(&exe, &target).unwrap();
+        config::update(&cfg, "codex", target.to_str().unwrap(), Some(true)).unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&fs::read(&cfg).unwrap()).unwrap();
+        let line = v["hooks"]["Stop"][0]["hooks"][0]["command"]
+            .as_str()
+            .unwrap();
+        let mut ps = Command::new("powershell.exe");
+        ps.args(["-NoProfile", "-NonInteractive", "-Command"]).arg(format!(
+            "{line}\nif ($?) {{ exit 0 }}\nif ($LASTEXITCODE) {{ exit $LASTEXITCODE }}\nexit 1"
+        ));
+        let mut cmd = Command::new("cmd.exe");
+        cmd.arg("/C").raw_arg(format!(r#""{line}""#));
+        for (event, code) in [("ok", 0), ("fail", 7)] {
+            let event = format!(r#"{{"status":"{event}","text":"Việt"}}"#);
+            for shell in [&mut ps, &mut cmd] {
+                let mut child = shell
+                    .creation_flags(windows::Win32::System::Threading::CREATE_NO_WINDOW.0)
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::piped())
+                    .spawn()
+                    .unwrap();
+                child
+                    .stdin
+                    .take()
+                    .unwrap()
+                    .write_all(event.as_bytes())
+                    .unwrap();
+                let out = child.wait_with_output().unwrap();
+                assert_eq!(out.status.code(), Some(code), "{shell:?}");
+                assert!(
+                    out.stderr.is_empty(),
+                    "{}",
+                    String::from_utf8_lossy(&out.stderr)
+                );
+                assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "received");
+            }
+        }
+        assert!(config::update(&cfg, "codex", target.to_str().unwrap(), None).unwrap());
+        config::update(&cfg, "codex", "", Some(false)).unwrap();
+        assert!(!cfg.exists());
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn codex_launcher_selection() {
+    let root = temp("launcher");
+    let cfg = root.join("hooks.json");
+    for path in [r"C:\Việt\pilune.exe", r"C:\Việt Nam\pilune.exe"] {
+        config::update(&cfg, "codex", path, Some(true)).unwrap();
+        let contents = fs::read_to_string(&cfg).unwrap();
+        assert!(contents.contains("cmd.exe /d /c "));
+        config::update(&cfg, "codex", path, None).unwrap();
+        assert_eq!(fs::read_to_string(&cfg).unwrap(), contents);
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn codex_migrates_without_enabling_missing_events() {
+    let root = temp("migration");
+    let cfg = root.join("hooks.json");
+    let legacy =
+        r#"{"hooks":[{"type":"command","command":"\"C:\\old\\pilune.exe\" --hook codex"}]}"#;
+    let other = legacy.replace("pilune.exe", "another.exe");
+    let original = format!(r#"{{"hooks":{{"Stop":[{other},{legacy},{legacy}]}}}}"#);
+    fs::write(&cfg, &original).unwrap();
+    let exe = r"C:\old\pilune.exe";
+    assert!(config::update(&cfg, "codex", exe, None).unwrap());
+    let updated = fs::read_to_string(&cfg).unwrap();
+    assert_ne!(updated, original);
+    assert!(updated.contains(&other));
+    assert_eq!(updated.matches("--hook").count(), 2);
+    assert!(!updated.contains("PostToolUse"));
+    config::update(&cfg, "codex", exe, None).unwrap();
+    assert_eq!(fs::read_to_string(&cfg).unwrap(), updated);
+    for _ in 0..2 {
+        config::update(&cfg, "codex", exe, Some(true)).unwrap();
+    }
+    assert_eq!(
+        fs::read_to_string(&cfg).unwrap().matches("--hook").count(),
+        EVENTS.len() + 1
+    );
+    let mixed = fs::read_to_string(&cfg)
+        .unwrap()
+        .replace(&other, &format!("{other},{legacy}"));
+    fs::write(&cfg, mixed).unwrap();
+    config::update(&cfg, "codex", "", Some(false)).unwrap();
+    assert_eq!(
+        fs::read_to_string(&cfg).unwrap(),
+        original.replace(&format!(",{legacy}"), "")
+    );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn claude_exec_form_requires_a_verified_supported_version() {
+    assert!(needs_claude_shell(None));
+    assert!(needs_claude_shell(Some((2, 1, 138))));
+    assert!(!needs_claude_shell(Some((2, 1, 139))));
+    assert!(!needs_claude_shell(Some((3, 0, 0))));
+}
+
+#[test]
+fn claude_switches_between_shell_and_exec_forms() {
+    let root = temp("claude-compat");
+    let cfg = root.join("settings.json");
+    for exe in [r"C:\Apps\pilune.exe", r"C:\O'Brien & $test\pilune.exe"] {
+        for legacy in [false, true, true, false] {
+            assert!(config::update_with(&cfg, "claude", exe, Some(true), legacy).unwrap());
+            let v: serde_json::Value = serde_json::from_slice(&fs::read(&cfg).unwrap()).unwrap();
+            for key in EVENTS {
+                let entries = v["hooks"][key].as_array().unwrap();
+                assert_eq!(entries.len(), 1);
+                let h = &entries[0]["hooks"][0];
+                if !legacy {
+                    assert_eq!(h["args"], serde_json::json!(["--hook", "claude"]));
+                    assert_eq!(h["command"], exe);
+                } else if exe.contains(' ') {
+                    assert!(h["command"].as_str().unwrap().contains(" -EncodedCommand "));
+                } else {
+                    assert_eq!(h["command"], "C:/Apps/pilune.exe --hook claude");
+                }
+            }
+        }
+    }
+    config::update(&cfg, "claude", "", Some(false)).unwrap();
+    assert!(!cfg.exists());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn duplicate_registrations_are_removed_without_touching_neighbors() {
+    let root = temp("duplicates");
+    for (tool, command) in [
+        ("claude", r#"{"hooks":[{"command":"C:\\old\\pilune.exe","args":["--hook","claude"],"type":"command"}]}"#),
+        ("codex", r#"{"hooks":[{"command":"\"C:\\old\\pilune.exe\" --hook codex","type":"command"}]}"#),
+    ] {
+        let cfg = root.join(tool);
+        let other = command.replace("pilune.exe", "other.exe");
+        let original = format!(r#"{{"hooks":{{"Stop":[{command},{other},{command},{command}]}}}}"#);
+        for refresh in [false, true] {
+            fs::write(&cfg, &original).unwrap();
+            if refresh {
+                config::update(&cfg, tool, r"C:\new\pilune.exe", None).unwrap();
+                let result: serde_json::Value = serde_json::from_slice(&fs::read(&cfg).unwrap()).unwrap();
+                assert_eq!(result["hooks"]["Stop"].as_array().unwrap().len(), 2);
+            }
+            config::update(&cfg, tool, "", Some(false)).unwrap();
+            assert_eq!(fs::read_to_string(&cfg).unwrap(), format!(r#"{{"hooks":{{"Stop":[{other}]}}}}"#));
+        }
+    }
     fs::remove_dir_all(root).unwrap();
 }
 

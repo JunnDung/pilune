@@ -357,10 +357,23 @@ unsafe impl Send for SyncEvent {}
 // SAFETY: Event handle của nhân Windows an toàn khi báo hiệu (`SetEvent`) từ luồng khác.
 unsafe impl Sync for SyncEvent {}
 
+fn release_name(pid: u32) -> windows::core::HSTRING {
+    windows::core::HSTRING::from(format!("Local\\Pilune.Release.{pid}"))
+}
+
+/// Let the independent taskbar thread return Explorer without terminating a stuck UI.
+/// A recovered UI sees Hidden::stopped and can take over again.
+pub fn release_unresponsive_bar(pid: u32) {
+    // SAFETY: The event is scoped to the target process and this login session.
+    if let Ok(h) = unsafe { OpenEventW(EVENT_MODIFY_STATE, false, &release_name(pid)) } {
+        SyncEvent(OwnedHandle(h)).signal();
+    }
+}
+
 impl SyncEvent {
-    fn new(manual_reset: bool) -> Result<Self, String> {
-        // SAFETY: Tạo sự kiện cục bộ không tên, ban đầu chưa báo hiệu.
-        let h = unsafe { CreateEventW(None, manual_reset, false, None) }
+    fn new(manual_reset: bool, name: PCWSTR) -> Result<Self, String> {
+        // SAFETY: The caller keeps the optional name alive for this call.
+        let h = unsafe { CreateEventW(None, manual_reset, false, name) }
             .map_err(|e| format!("CreateEventW: {e}"))?;
         Ok(Self(OwnedHandle(h)))
     }
@@ -2040,8 +2053,9 @@ impl Hidden {
     /// Each display can reserve at most one band per edge.
     pub fn start(screens: &[Screen], reservations: &[Reservation], emit: Emit) -> Result<Self, String> {
         screens::ensure_dpi_aware();
-        let stop = SyncEvent::new(true)?;
-        let update_event = SyncEvent::new(false)?;
+        let name = release_name(std::process::id());
+        let stop = SyncEvent::new(true, PCWSTR(name.as_ptr()))?;
+        let update_event = SyncEvent::new(false, PCWSTR::null())?;
         let pending = Arc::new(Mutex::new(None));
         let (tx, rx) = mpsc::sync_channel(1);
 
@@ -2247,6 +2261,20 @@ pub fn restore() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_relaunch_can_release_only_the_stalled_process_taskbar() {
+        let pid = std::process::id();
+        let name = release_name(pid);
+        let stop = SyncEvent::new(true, PCWSTR(name.as_ptr())).unwrap();
+        let update = SyncEvent::new(false, PCWSTR::null()).unwrap();
+        release_unresponsive_bar(pid);
+        // SAFETY: Both synthetic events are owned by this test.
+        unsafe {
+            assert_eq!(WaitForSingleObject(stop.0.raw(), 0), WAIT_OBJECT_0);
+            assert_eq!(WaitForSingleObject(update.0.raw(), 0), WAIT_TIMEOUT);
+        }
+    }
 
     fn horizontal(h: i32) -> Band {
         Band { edge: if h < 0 { Edge::Bottom } else { Edge::Top }, px: h.abs() }

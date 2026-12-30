@@ -563,7 +563,7 @@ fn line(cx: &Cx, at: &str, l: &Line) -> Node<Action> {
     match &l.end {
         End::Switch(on, action) => {
             let name = l.title.as_str();
-            kids.push(row([switch(cx, &format!("{at}/{name}"), *on)]).center().size(42.0, 28.0).button(name, action.clone()));
+            kids.push(row([switch(cx, &format!("{at}/{name}"), *on)]).center().size(42.0, 28.0).button(name, action.clone()).control(pilune_ui::node::Control::Toggle(*on)));
         }
         End::Remove(action) => kids.push(
             row([icon("f-dismiss", 12.0).color(MUTED)])

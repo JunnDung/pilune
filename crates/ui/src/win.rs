@@ -58,7 +58,7 @@ use windows::Win32::System::Ole::{
 };
 use windows::Win32::System::SystemServices::{MK_LBUTTON, MK_RBUTTON, MODIFIERKEYS_FLAGS};
 use windows::Win32::UI::Shell::{
-    BHID_DataObject, DROPFILES, DragQueryFileW, HDROP, IShellItem, SHCreateItemFromParsingName,
+    BHID_DataObject, BHID_SFUIObject, DROPFILES, DragQueryFileW, HDROP, IShellItem, SHCreateItemFromParsingName,
     SHCreateStdEnumFmtEtc,
 };
 use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
@@ -129,11 +129,12 @@ const WM_APP_DROP: u32 = WM_APP + 2;
 const WM_APP_COVERS: u32 = WM_APP + 3;
 
 type DropHook = Rc<dyn Fn(FileDrop)>;
-type DragHook = Rc<dyn Fn(Option<(i32, i32)>)>;
+type DragHook = Rc<dyn Fn(Option<(i32, i32)>) -> Option<String>>;
 
 thread_local! {
     /// Các cửa sổ `Win` đang sống trên luồng này, để thả qua lại giữa thẻ và thanh.
     static HOSTS: RefCell<Vec<HWND>> = const { RefCell::new(Vec::new()) };
+    static APP_DRAGS: RefCell<HashMap<isize, AppDrag>> = RefCell::new(HashMap::new());
     static DRAG_HOOKS: RefCell<HashMap<isize, DragHook>> = RefCell::new(HashMap::new());
     static DROP_HOOKS: RefCell<HashMap<isize, DropHook>> = RefCell::new(HashMap::new());
 }
@@ -146,6 +147,7 @@ const TIMER_THUMBS: usize = 4;
 const TIMER_TYPED: usize = 5;
 /// Tự cuộn vùng cuộn chứa các mốc khi đang kéo một món sát mép trên hoặc dưới.
 const TIMER_SORT_SCROLL: usize = 6;
+mod access;
 mod paging;
 mod region;
 const TIMER_PAGE: usize = 7;
@@ -1395,7 +1397,11 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
             scale,
             scrolls,
         )?;
-        attach_top_center_expr(comp, &shell_outer, &view.root, view.width_px)?;
+        // Dock slots already include the spread from the left edge. Centering against
+        // the new width would instantly shift every icon by half the width change.
+        if frame.content.follow.is_none() {
+            attach_top_center_expr(comp, &shell_outer, &view.root, view.width_px)?;
+        }
         shell.Children()?.InsertAtTop(&view.root)?;
 
         root.Children()?.InsertAtTop(&shell_outer)?;
@@ -1523,19 +1529,26 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
         let tw = (next.rect.w * scale).round().max(1.0);
         let th = (next.rect.h * scale).round().max(1.0);
 
-        let size_changed = (next.rect.w - old_rect.w).abs() > 0.5
-            || (next.rect.h - old_rect.h).abs() > 0.5;
+        // Small dock movements accumulate even when consecutive layouts differ by less than half a DIP.
+        let t_pos = Vector2 { x: tx, y: ty };
+        let t_size = Vector2 { x: tw, y: th };
         let geom_changed = revived
-            || size_changed
-            || (next.rect.x - old_rect.x).abs() > 0.5
-            || (next.rect.y - old_rect.y).abs() > 0.5
+            || self.pos_track.target != t_pos
+            || self.size_track.target != t_size
             || old_rad != next.radius
             || scale_changed;
 
         // Khung lớn lên (hoặc đang đóng thì mở lại) dùng lò xo Mở, nhỏ đi dùng lò xo Đóng.
         let old_area = old_rect.w * old_rect.h;
         let new_area = next.rect.w * next.rect.h;
-        let spring = if !revived && new_area < old_area - 1.0 {
+        let horizontal = !revived && old_rect.y == next.rect.y && old_rect.h == next.rect.h;
+        let pointer = next.content.pointer_x;
+        let tracking = horizontal && pointer.is_some() && pointer != self.frame.content.pointer_x;
+        let leaving = self.frame.content.pointer_x.is_some() && pointer.is_none();
+        // Settle the dock, its background and displaced clusters together on exit.
+        let spring = if horizontal && (next.content.follow.is_some() || leaving) {
+            Spring::Slide
+        } else if !revived && new_area < old_area - 1.0 {
             Spring::Close
         } else {
             Spring::Open
@@ -1667,8 +1680,6 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
         // 3. Hình học khung (Offset, Size, CornerRadius) với giữ vận tốc giải tích.
         if geom_changed {
             let (tgt_coff, tgt_csize, tgt_crad) = clip_geom_target(tw, th, next.radius, scale);
-            let t_pos = Vector2 { x: tx, y: ty };
-            let t_size = Vector2 { x: tw, y: th };
 
             // Đảm bảo shell đủ rộng chứa cả kích thước đang chuyển và đích.
             let (cur_sz, _) = self.size_track.current(now);
@@ -1677,7 +1688,7 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
                 y: cur_sz.y.max(th) + 64.0,
             })?;
 
-            if reduced || scale_changed {
+            if reduced || scale_changed || tracking {
                 self.pos_track.snap(t_pos);
                 self.size_track.snap(t_size);
                 self.rad_track.snap(tgt_crad);
@@ -1779,7 +1790,9 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
                 scale,
                 scrolls,
             )?;
-            attach_top_center_expr(comp, &self.shell_outer, &new_view.root, new_view.width_px)?;
+            if next.content.follow.is_none() {
+                attach_top_center_expr(comp, &self.shell_outer, &new_view.root, new_view.width_px)?;
+            }
             self.shell.Children()?.InsertAtTop(&new_view.root)?;
 
             let mut old_view = std::mem::replace(&mut self.view, new_view);
@@ -1884,7 +1897,7 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
                 false,
             )?;
             discarded |= d;
-            if (self.view.width_px - old_w).abs() > 0.5 {
+            if next.content.follow.is_none() && (self.view.width_px - old_w).abs() > 0.5 {
                 attach_top_center_expr(comp, &self.shell_outer, &self.view.root, self.view.width_px)?;
             }
         }
@@ -2534,6 +2547,8 @@ fn find_node_by_rect_rec<'a, A>(
 /// fades in, instead of one that leaps.
 struct HoverOverlay {
     root: ContainerVisual,
+    // Source visual, snapped destination and width of the centered content.
+    follow: Option<(ContainerVisual, Vector2, f32)>,
     plates: [HoverPlate; 2],
     fade_in: windows::UI::Composition::ScalarKeyFrameAnimation,
     fade_out: windows::UI::Composition::ScalarKeyFrameAnimation,
@@ -2575,17 +2590,18 @@ impl HoverPlate {
     }
 
     fn place(&self, comp: &Compositor, rect: RectF, clip: Option<RectF>, radius: f32, color: Color, scale: f32) {
+        // Shared boundaries must land on the same pixel at fractional DPI.
         let x = (rect.x * scale).round();
         let y = (rect.y * scale).round();
-        let w = (rect.w * scale).round().max(1.0);
-        let h = (rect.h * scale).round().max(1.0);
+        let w = (((rect.x + rect.w) * scale).round() - x).max(1.0);
+        let h = (((rect.y + rect.h) * scale).round() - y).max(1.0);
         let r = (radius * scale).min(w * 0.5).min(h * 0.5).max(0.0);
 
         if let Some(c) = clip {
             let cx = (c.x * scale).round();
             let cy = (c.y * scale).round();
-            let cw = (c.w * scale).round().max(1.0);
-            let ch = (c.h * scale).round().max(1.0);
+            let cw = (((c.x + c.w) * scale).round() - cx).max(1.0);
+            let ch = (((c.y + c.h) * scale).round() - cy).max(1.0);
             let _ = self.root.SetOffset(Vector3 { x: cx, y: cy, z: 0.0 });
             let _ = self.root.SetSize(Vector2 { x: cw, y: ch });
             if let Ok(ic) = comp.CreateInsetClip() {
@@ -2628,7 +2644,33 @@ impl HoverOverlay {
         fade_out.SetDuration(windows::Foundation::TimeSpan { duration: HOVER_OUT_MS * 10_000 })?;
         fade_out.InsertKeyFrame(1.0, 0.0)?;
         parent.Children()?.InsertBelow(&root, &ring.visual)?;
-        Ok(Self { root, plates, fade_in, fade_out, at: 0, visible: false, trailing: false, instant: false, pressed: false, drawn: None })
+        Ok(Self { root, follow: None, plates, fade_in, fade_out, at: 0, visible: false, trailing: false, instant: false, pressed: false, drawn: None })
+    }
+
+    // The overlay lives above all frames. Follow the same compositor spring
+    // and horizontal centering as the content, including between layout passes.
+    fn follow_frame<A>(&mut self, comp: &Compositor, frame: &FrameVisual<A>) -> windows::core::Result<()> {
+        let outer = &frame.shell_outer;
+        let pos = frame.pos_track.target;
+        let width = frame.view.width_px;
+        if let Some((source, dest, w)) = &self.follow {
+            if source == outer && *dest == pos && *w == width {
+                return Ok(());
+            }
+            if source != outer {
+                self.hide(comp, true);
+            }
+        }
+        let expr = comp.CreateExpressionAnimationWithExpression(h!(
+            "Vector3(shell.Offset.X - tx + (shell.Size.X - vw) * 0.5, shell.Offset.Y - ty, 0.0)"
+        ))?;
+        expr.SetReferenceParameter(h!("shell"), outer)?;
+        expr.SetScalarParameter(h!("tx"), pos.x)?;
+        expr.SetScalarParameter(h!("ty"), pos.y)?;
+        expr.SetScalarParameter(h!("vw"), width)?;
+        self.root.StartAnimation(h!("Offset"), &expr)?;
+        self.follow = Some((outer.clone(), pos, width));
+        Ok(())
     }
 
     fn light(&self, comp: &Compositor, index: usize, on: bool, immediate: bool) {
@@ -2708,6 +2750,10 @@ impl HoverOverlay {
         self.press(1.0);
         if immediate {
             self.clear_trail(comp);
+            if self.follow.take().is_some() {
+                let _ = self.root.StopAnimation(h!("Offset"));
+                let _ = self.root.SetOffset(Vector3::zero());
+            }
             if self.drawn.take().is_some() {
                 self.light(comp, self.at, false, true);
             }
@@ -2794,18 +2840,56 @@ impl FocusRingOverlay {
 
 /// Dùng chung cho lớp chú giải thật và ảnh kiểm tra ngoại tuyến.
 pub fn tip_layout(label: &str, anchor: RectF, bounds: RectF) -> (RectF, TextStyle) {
-    let style = TextStyle { lines: if label.contains('\n') { 3 } else { 1 }, ..TextStyle::new(13., 500) };
-    let max = (bounds.w - 32.).clamp(4., if style.lines == 1 { 240. } else { 320. });
+    tip_layout_at_edge(label, anchor, bounds, Edge::Top)
+}
+
+/// Keep tips inside the viewport in the same logical coordinates as the target.
+/// Prefer opening toward the screen interior; flip if there is more space.
+pub fn tip_layout_at_edge(label: &str, anchor: RectF, bounds: RectF, edge: Edge) -> (RectF, TextStyle) {
+    let mx = 6_f32.min((bounds.w / 4.).max(0.));
+    let my = 6_f32.min((bounds.h / 4.).max(0.));
+    let left = bounds.x + mx;
+    let top = bounds.y + my;
+    let right = bounds.x + bounds.w - mx;
+    let bottom = bounds.y + bounds.h - my;
+    let available = (right - left).max(1.);
+    let height = (bottom - top).max(1.);
+    let mut style = TextStyle::new(13., 500);
+    let natural = crate::text::measure(label, style, 4096.).unwrap_or((60., 16.)).0;
+    let max = (available - 20.).clamp(1., 320.);
+    if label.contains('\n') || natural > max {
+        style.lines = 3;
+    }
     let (tw, th) = crate::text::measure(label, style, max).unwrap_or((60., 16.));
-    let w = tw.ceil().clamp(4., max) + 20.;
-    let h = th + 12.;
-    let x = (anchor.x + (anchor.w - w) * 0.5).min(bounds.x + bounds.w - w - 6.).max(bounds.x + 6.);
-    let under = anchor.y + anchor.h + 8.;
-    let y = if under + h > bounds.y + bounds.h { anchor.y - h - 8. } else { under };
-    (RectF { x, y: y.max(bounds.y), w, h }, style)
+    let w = (tw.ceil().min(max) + 20.).min(available);
+    let h = (th.ceil() + 12.).min(height);
+    let mut x = anchor.x + (anchor.w - w) * 0.5;
+    let mut y = anchor.y + (anchor.h - h) * 0.5;
+    let beside = |start: f32, span: f32, size: f32, lo: f32, hi: f32, forward: bool| {
+        let after = start + span + 8.;
+        let before = start - 8. - size;
+        if (forward && after + size <= hi) || (before < lo && hi - after >= start - 8. - lo) {
+            after
+        } else {
+            before
+        }
+    };
+    if edge.vertical() {
+        x = beside(anchor.x, anchor.w, w, left, right, edge == Edge::Left);
+    } else {
+        y = beside(anchor.y, anchor.h, h, top, bottom, edge == Edge::Top);
+    }
+    x = x.clamp(left, (right - w).max(left));
+    y = y.clamp(top, (bottom - h).max(top));
+    (RectF { x, y, w, h }, style)
 }
 
 struct TipOverlay {
+    bounds: RectF,
+    scale: f32,
+    edge: Edge,
+    anchor: RectF,
+    label: String,
     root: ContainerVisual,
     visual: SpriteVisual,
     surface: CompositionDrawingSurface,
@@ -2814,6 +2898,11 @@ struct TipOverlay {
 }
 
 impl TipOverlay {
+    fn padded_rect(&self) -> RectF {
+        let r = self.rect;
+        RectF { x: r.x - 24., y: r.y - 16., w: r.w + 48., h: r.h + 44. }
+    }
+
     fn show(
         ui: &Ui,
         parent: &ContainerVisual,
@@ -2823,12 +2912,7 @@ impl TipOverlay {
         bounds: RectF,
         edge: Edge,
     ) -> windows::core::Result<Self> {
-        let (mut rect, style) = tip_layout(label, anchor, bounds);
-        if edge.vertical() {
-            let x = if edge == Edge::Left { anchor.x + anchor.w + 8. } else { anchor.x - rect.w - 8. };
-            rect.x = x.clamp(6., (bounds.w - rect.w - 6.).max(6.));
-            rect.y = (anchor.y + (anchor.h - rect.h) * 0.5).clamp(6., (bounds.h - rect.h - 6.).max(6.));
-        }
+        let (rect, style) = tip_layout_at_edge(label, anchor, bounds, edge);
         let RectF { x: tx, y: ty, w, h } = rect;
         let pad_x = 10.0;
         let pad_y = 6.0;
@@ -2922,6 +3006,11 @@ impl TipOverlay {
             surface,
             brush,
             rect,
+            anchor,
+            bounds,
+            edge,
+            scale,
+            label: label.to_owned(),
         })
     }
 
@@ -3211,6 +3300,19 @@ enum CursorKind {
     IBeam,
 }
 
+/// Corners of the hover light. A button that fills its frame takes the frame's corners, which the bar and the pill
+/// move there from the button itself. Any other button without corners of its own gets small ones.
+fn hover_radius<A>(st: &WinState<A>, frame: Key, t: &hit::Target<A>) -> f32 {
+    if t.radius > 0.0 {
+        return t.radius;
+    }
+    let Some(f) = st.frames.iter().find(|f| f.id == frame) else { return HOVER_RADIUS };
+    let r = f.frame.rect;
+    if t.rect.w >= r.w - 1.0 && t.rect.h >= r.h - 1.0 { f.frame.radius.into_iter().fold(0.0, f32::max) } else { HOVER_RADIUS }
+}
+
+const HOVER_RADIUS: f32 = 8.0;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct TargetRef {
     frame_id: Key,
@@ -3318,11 +3420,13 @@ struct WinState<A> {
     hovered_target: Option<TargetRef>,
     /// Chỗ con chuột ở lần rê gần nhất.
     pointer: (f32, f32),
-    tip_pending: Option<(TargetRef, String, RectF)>,
+    tip_pending: Option<TargetRef>,
     tip_overlay: Option<TipOverlay>,
     hover_overlay: Option<HoverOverlay>,
     focus_ring: Option<FocusRingOverlay>,
     kbd_focus: Option<TargetRef>,
+    button_filter: Option<fn(&A) -> bool>,
+    selected_button: Option<A>,
     lit_grip: Option<(Key, Key)>,
     grip_drag: Option<(Key, Key, f32)>,
     active_press: Option<ActivePress<A>>,
@@ -3373,6 +3477,7 @@ pub struct Win<A: Clone + PartialEq + 'static> {
 impl<A: Clone + PartialEq + 'static> Drop for Win<A> {
     fn drop(&mut self) {
         HOSTS.with_borrow_mut(|h| h.retain(|w| *w != self.inner.hwnd));
+        APP_DRAGS.with_borrow_mut(|m| m.remove(&(self.inner.hwnd.0 as isize)));
         DRAG_HOOKS.with_borrow_mut(|m| m.remove(&(self.inner.hwnd.0 as isize)));
         DROP_HOOKS.with_borrow_mut(|m| m.remove(&(self.inner.hwnd.0 as isize)));
         // Giải phóng toàn bộ mặt vẽ Composition trước khi đóng HWND.
@@ -3564,6 +3669,8 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
                 hover_overlay: None,
                 focus_ring: Some(focus_ring),
                 kbd_focus: None,
+                button_filter: None,
+                selected_button: None,
                 lit_grip: None,
                 grip_drag: None,
                 active_press: None,
@@ -3586,7 +3693,16 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
             target: Some(target),
             handle: Box::new(move |hwnd, msg, wparam, lparam| {
                 let inner = weak.upgrade()?;
-                inner.on_msg(hwnd, msg, wparam, lparam)
+                if msg == windows::Win32::UI::WindowsAndMessaging::WM_GETOBJECT
+                    && lparam.0 as i32 == windows::Win32::UI::Accessibility::UiaRootObjectId
+                {
+                    return Some(access::connect(&inner, wparam, lparam));
+                }
+                let result = inner.on_msg(hwnd, msg, wparam, lparam);
+                if matches!(msg, WM_KEYDOWN | WM_LBUTTONDOWN) {
+                    access::focus_changed(hwnd);
+                }
+                result
             }),
         });
         let raw = Rc::into_raw(dispatch);
@@ -3628,8 +3744,8 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         self.inner.hwnd
     }
 
-    /// Chỉ báo khi đổi đích kéo, không nhận nội dung thả trên thanh hoặc ô xem trước.
-    pub fn drag_hover(&self, enabled: bool, map: fn(Option<&A>) -> A) {
+    /// Report hover changes and resolve the app from the same button’s menu action.
+    pub fn drag_hover(&self, enabled: bool, map: fn(Option<&A>) -> A, app: fn(&A) -> Option<String>) {
         let key = self.inner.hwnd.0 as isize;
         DRAG_HOOKS.with_borrow_mut(|hooks| {
             if !enabled {
@@ -3640,14 +3756,15 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
                 let weak = Rc::downgrade(&self.inner);
                 let last = RefCell::new(None);
                 Rc::new(move |pt| {
-                    let Some(inner) = weak.upgrade() else { return };
-                    let Ok(st) = inner.state.try_borrow() else { return };
+                    let inner = weak.upgrade()?;
+                    let st = inner.state.try_borrow().ok()?;
                     let hit = pt.and_then(|(x, y)| {
                         let x = (x - st.origin.0) as f32 / st.scale;
                         let y = (y - st.origin.1) as f32 / st.scale;
-                        inner.find_target_at(&st, x, y)?.1.gesture(Gesture::Click)
+                        Some(inner.find_target_at(&st, x, y)?.1)
                     });
-                    let action = map(hit);
+                    let action = map(hit.and_then(|t| t.gesture(Gesture::Click)));
+                    let id = hit.and_then(|t| t.gesture(Gesture::Right)).and_then(app);
                     drop(st);
                     if last.borrow().as_ref() != Some(&action) {
                         last.replace(Some(action.clone()));
@@ -3656,6 +3773,7 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
                     if pt.is_none() {
                         last.replace(None);
                     }
+                    id
                 })
             });
         });
@@ -3686,7 +3804,6 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         let target: IDropTarget = FileDropTarget {
             hwnd: key,
             dragging_out: Arc::clone(&self.inner.dragging_out),
-            hovering: AtomicBool::new(false),
             accepted: AtomicBool::new(false),
         }
         .into();
@@ -3979,6 +4096,16 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         }
     }
 
+    /// Restrict keyboard navigation to visible buttons matching the filter.
+    pub fn focus_buttons(&self, filter: Option<fn(&A) -> bool>, advance: bool) -> bool {
+        let mut st = self.inner.state.borrow_mut();
+        st.button_filter = filter;
+        let selected = self.inner.select_button(&mut st, i32::from(advance));
+        drop(st);
+        access::focus_changed(self.inner.hwnd);
+        selected
+    }
+
     pub fn focus(&self) {
         if !self.inner.takes_keys.get() {
             return;
@@ -3989,6 +4116,8 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         if st.pages.is_none() {
             self.inner.autofocus_input(&mut st);
         }
+        drop(st);
+        access::focus_changed(self.inner.hwnd);
     }
 
     /// Hích lớp của nút mang khoá này: nó nảy lên rồi tự về chỗ, không phải vẽ lại.
@@ -4244,12 +4373,44 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
     /// Nội dung vừa đổi dưới con chuột đứng yên: vệt sáng phải theo nút đang nằm ở đó, không giữ cỡ của nút cũ.
     fn refresh_hover(&self, st: &mut WinState<A>) {
         let (x, y) = st.pointer;
-        let lit = st.hovered_target.and_then(|_| self.find_target_at(st, x, y))
-            .and_then(|(_, t)| Some((t.hover_rect(), t.clip, t.radius, t.hover?, t.instant_tip)));
+        let current = st.hovered_target.and_then(|_| self.find_target_at(st, x, y));
+        let lit = current.and_then(|(id, t)| Some((id, t.hover_rect(), t.clip, hover_radius(st, id, t), t.hover?, t.instant_tip)));
+        if let Some(tip) = &st.tip_overlay {
+            let current_tip = current.and_then(|(id, t)| {
+                let tr = TargetRef { frame_id: id, target_id: t.id };
+                (st.hovered_target == Some(tr) && t.tip).then_some((t.feedback_rect(), t.label.as_ref()?))
+            });
+            if let Some((anchor, label)) = current_tip {
+                let (w, h) = self.room(st);
+                let bounds = RectF { x: 0., y: 0., w, h };
+                if tip.label != *label || tip.scale != st.scale || tip.bounds != bounds || tip.edge != st.bar_edge {
+                    // A change in scale, available room or text can change wrapping.
+                    let label = label.clone();
+                    self.show_tip(st, &label, anchor);
+                } else if tip.anchor != anchor {
+                    // The same slot can move under the pointer. Reuse its surface.
+                    let (at, _) = tip_layout_at_edge(label, anchor, bounds, st.bar_edge);
+                    let offset = Vector3 {
+                        x: (at.x * st.scale).round(),
+                        y: (at.y * st.scale).round(),
+                        z: 0.,
+                    };
+                    if let Some(tip) = &mut st.tip_overlay {
+                        let _ = tip.root.SetOffset(offset);
+                        tip.rect = at;
+                        tip.anchor = anchor;
+                        let padded = tip.padded_rect();
+                        self.expand_hwnd_to_include(st, padded);
+                    }
+                }
+            } else {
+                self.cancel_tip(st);
+            }
+        }
         let comp = self.ui.compositor();
-        if let Some((rect, clip, radius, color, instant)) = lit {
+        if let Some((id, rect, clip, radius, color, instant)) = lit {
             let scale = st.scale;
-            if let Some(ho) = self.hover_overlay(st) {
+            if let Some(ho) = self.hover_overlay(st, id) {
                 ho.show(comp, rect, clip, radius, color, scale, self.ui.is_reduced_motion() || instant, false);
             }
         } else if let Some(ho) = &mut st.hover_overlay {
@@ -4257,11 +4418,16 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         }
     }
 
-    fn hover_overlay<'a>(&self, st: &'a mut WinState<A>) -> Option<&'a mut HoverOverlay> {
+    fn hover_overlay<'a>(&self, st: &'a mut WinState<A>, id: Key) -> Option<&'a mut HoverOverlay> {
         if st.hover_overlay.is_none() {
             st.hover_overlay = HoverOverlay::new(self.ui.compositor(), &self.host_root, st.focus_ring.as_ref()?).ok();
         }
-        st.hover_overlay.as_mut()
+        let hover = st.hover_overlay.as_mut()?;
+        let frame = st.frames.iter().find(|f| f.id == id)?;
+        if hover.follow_frame(self.ui.compositor(), frame).is_err() {
+            hover.hide(self.ui.compositor(), true);
+        }
+        Some(hover)
     }
 
     /// Cuộn tới con mà nút cuộn muốn cho thấy, và quên vị trí cuộn của những nút không còn nữa.
@@ -4410,12 +4576,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             union = Some(union.map_or(r, |u| rect_union(u, r)));
         }
         if let Some(tip) = st.tip_overlay.as_ref().filter(|_| !self.framed) {
-            let tr = RectF {
-                x: tip.rect.x - 24.0,
-                y: tip.rect.y - 16.0,
-                w: tip.rect.w + 48.0,
-                h: tip.rect.h + 44.0,
-            };
+            let tr = tip.padded_rect();
             union = Some(union.map_or(tr, |u| rect_union(u, tr)));
         }
 
@@ -4631,6 +4792,31 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             .iter()
             .find(|f| f.id == tr.frame_id)
             .and_then(|f| f.hit.targets.get(tr.target_id))
+    }
+
+    fn select_button(&self, st: &mut WinState<A>, step: i32) -> bool {
+        let buttons: Vec<_> = st.frames.iter().flat_map(|f| {
+            f.hit.targets.iter().map(move |t| (f.id, t))
+        }).filter_map(|(frame_id, t)| {
+            let action = t.gesture(Gesture::Click)?;
+            st.button_filter?(action).then_some((frame_id, t, action))
+        }).collect();
+        if buttons.is_empty() {
+            st.kbd_focus = None;
+            st.selected_button = None;
+            if let Some(ring) = &st.focus_ring { ring.hide(); }
+            return false;
+        }
+        let index = buttons.iter().position(|(_, _, a)| Some(*a) == st.selected_button.as_ref())
+            .map_or(0, |i| (i as i32 + step).rem_euclid(buttons.len() as i32) as usize);
+        let (frame_id, t, action) = buttons[index];
+        st.selected_button = Some(action.clone());
+        st.kbd_focus = Some(TargetRef { frame_id, target_id: t.id });
+        if let Some(ring) = &st.focus_ring {
+            let _ = ring.brush.SetColor(to_ui_color(self.ui.ink_color().alpha(210. / 255.)));
+            ring.show(t.rect, t.radius, st.scale);
+        }
+        true
     }
 
     fn autofocus_input(&self, st: &mut WinState<A>) {
@@ -5018,6 +5204,20 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         }
     }
 
+    fn show_tip(&self, st: &mut WinState<A>, label: &str, anchor: RectF) {
+        if let Some(old) = st.tip_overlay.take() {
+            old.close(&self.host_root);
+        }
+        let (w, h) = self.room(st);
+        let bounds = RectF { x: 0., y: 0., w, h };
+        if let Ok(tip) = TipOverlay::show(&self.ui, &self.host_root, label, anchor, st.scale, bounds, st.bar_edge) {
+            let padded = tip.padded_rect();
+            st.tip_overlay = Some(tip);
+            self.expand_hwnd_to_include(st, padded);
+            self.sync_region(st);
+        }
+    }
+
     fn cancel_tip(&self, st: &mut WinState<A>) {
         st.tip_pending = None;
         // SAFETY: Hủy hẹn tooltip của cửa sổ hiện tại.
@@ -5213,10 +5413,10 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         }
 
         // 4. Rê nút bên trong khung.
-        let hit_now = self
-            .find_target_at(&st, lx, ly)
-            .map(|(fid, t)| (TargetRef { frame_id: fid, target_id: t.id }, t.clone()));
-        let new_tr = hit_now.as_ref().map(|(tr, _)| *tr);
+        let hit = self.find_target_at(&st, lx, ly);
+        let new_tr = hit.map(|(frame_id, t)| TargetRef { frame_id, target_id: t.id });
+        // Only a transition needs owned actions and tooltip text across state updates.
+        let entered = hit.filter(|_| new_tr != st.hovered_target).map(|(_, t)| t.clone());
 
         let following = new_tr.and_then(|tr| {
             let f = st.frames.iter().find(|f| f.id == tr.frame_id)?;
@@ -5243,17 +5443,18 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             }
             self.cancel_tip(&mut st);
 
-            if let Some((tr, t)) = hit_now {
+            if let (Some(tr), Some(t)) = (new_tr, entered) {
                 if let Some(a) = t.gesture(Gesture::Enter) {
                     out.push(Input::Do(a.clone()));
                 }
                 if let Some(hc) = t.hover {
-                    if let Some(ho) = self.hover_overlay(&mut st) {
+                    let radius = hover_radius(&st, tr.frame_id, &t);
+                    if let Some(ho) = self.hover_overlay(&mut st, tr.frame_id) {
                         ho.show(
                             self.ui.compositor(),
                             t.hover_rect(),
                             t.clip,
-                            t.radius,
+                            radius,
                             hc,
                             scale,
                             reduced || t.instant_tip,
@@ -5270,16 +5471,12 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                 } else {
                     CursorKind::Arrow
                 };
+                let anchor = t.feedback_rect();
                 if t.tip && let Some(label) = t.label {
                     if t.instant_tip {
-                        if let Some(f) = st.frames.iter().find(|f| f.id == tr.frame_id) {
-                            st.tip_overlay = TipOverlay::show(
-                                &self.ui, &self.host_root, &label, t.rect, scale, f.frame.rect, st.bar_edge,
-                            ).ok();
-                            self.sync_region(&mut st);
-                        }
+                        self.show_tip(&mut st, &label, anchor);
                     } else {
-                        st.tip_pending = Some((tr, label, t.rect));
+                        st.tip_pending = Some(tr);
                         // SAFETY: Hẹn hiện tên nút sau 0,4 giây rê chuột.
                         unsafe {
                             let _ = SetTimer(Some(self.hwnd), TIMER_TIP, TIP_DELAY_MS, None);
@@ -5423,6 +5620,11 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                         return out;
                     }
                 }
+            }
+            if let Some(filter) = st.button_filter
+                && !found.as_ref().is_some_and(|(_, t)| t.gesture(Gesture::Click).is_some_and(filter))
+            {
+                out.push(Input::FocusLost);
             }
             let Some((fid, target)) = found else {
                 return out;
@@ -5915,11 +6117,11 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             if !hit::rect_contains(f.frame.rect, lx, ly) {
                 return None;
             }
-            hit::at_wheel(&f.hit, lx, ly).map(|t| (f.id, t.wheel.clone(), t.scroll_key, t.scroll_max))
+            hit::at_wheel(&f.hit, lx, ly).map(|t| (f.id, t.wheel.clone(), t.scroll_key, t.scroll_max, t.spring_wheel))
         });
 
         if st.pages.is_some() {
-            let owns = wheel_hit.as_ref().is_some_and(|(_, wheel, _, max)| {
+            let owns = wheel_hit.as_ref().is_some_and(|(_, wheel, _, max, _)| {
                 *max > 0. || matches!(wheel, Some(crate::node::Wheel::Plain(_) | crate::node::Wheel::Named(..)))
             });
             if st.pages.as_ref().is_some_and(paging::Pages::busy) || !owns {
@@ -5928,7 +6130,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             }
             st.page_wheel.reserve();
         }
-        let Some((fid, wheel_fn, scroll_key, scroll_max)) = wheel_hit else {
+        let Some((fid, wheel_fn, scroll_key, scroll_max, spring_wheel)) = wheel_hit else {
             return out;
         };
 
@@ -5950,7 +6152,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             if (next - cur).abs() > 0.1
                 && let Some(i) = st.frames.iter().position(|f| f.id == fid)
             {
-                self.scroll(&mut st, i, sk, next, false);
+                self.scroll(&mut st, i, sk, next, spring_wheel);
                 self.sync_thumbs(&mut st);
             }
         }
@@ -5970,6 +6172,23 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         let mut out = Vec::new();
         let mut st = self.state.borrow_mut();
 
+        if st.button_filter.is_some() && vk != VK_ESCAPE.0 {
+            let (prev, next) = if st.bar_edge.vertical() { (VK_UP, VK_DOWN) } else { (VK_LEFT, VK_RIGHT) };
+            if vk == prev.0 || vk == next.0 || vk == VK_TAB.0 {
+                let back = vk == prev.0 || (vk == VK_TAB.0 && shift);
+                self.select_button(&mut st, if back { -1 } else { 1 });
+            } else if let Some(t) = st.kbd_focus.and_then(|tr| self.get_target(&st, tr)) {
+                let gesture = if vk == VK_RETURN.0 {
+                    Gesture::Click
+                } else if vk == VK_APPS.0 || (vk == VK_F10.0 && shift) {
+                    Gesture::Right
+                } else {
+                    return out;
+                };
+                out.extend(t.gesture(gesture).cloned().map(Input::Do));
+            }
+            return out;
+        }
         let typing = st.input_state.is_some();
         if let Some(pages) = &mut st.pages {
             if vk == VK_ESCAPE.0 && pages.busy() {
@@ -6801,33 +7020,16 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                             let _ = KillTimer(Some(hwnd), TIMER_TIP);
                         }
                         let mut st = self.state.borrow_mut();
-                        if let Some((tr, label, anchor)) = st.tip_pending.take()
+                        if let Some(tr) = st.tip_pending.take()
                             && st.hovered_target == Some(tr)
                             && st.active_press.is_none()
+                            && let Some((fid, target)) = self.find_target_at(&st, st.pointer.0, st.pointer.1)
+                            && fid == tr.frame_id && target.id == tr.target_id
+                            && target.tip && let Some(label) = target.label.clone()
                         {
-                            if let Some(old) = st.tip_overlay.take() {
-                                old.close(&self.host_root);
-                            }
-                            let scale = st.scale;
-                            if let Ok(tip) = TipOverlay::show(
-                                &self.ui,
-                                &self.host_root,
-                                &label,
-                                anchor,
-                                scale,
-                                { let (w, h) = self.room(&st); RectF { x: 0., y: 0., w, h } },
-                                st.bar_edge,
-                            ) {
-                                let tr_pad = RectF {
-                                    x: tip.rect.x - 24.0,
-                                    y: tip.rect.y - 16.0,
-                                    w: tip.rect.w + 48.0,
-                                    h: tip.rect.h + 44.0,
-                                };
-                                st.tip_overlay = Some(tip);
-                                self.expand_hwnd_to_include(&mut st, tr_pad);
-                                self.sync_region(&mut st);
-                            }
+                            // The dock can magnify between pointer entry and the timer.
+                            let anchor = target.feedback_rect();
+                            self.show_tip(&mut st, &label, anchor);
                         }
                     }
                     TIMER_HIDDEN_DISCARD => {
@@ -6864,6 +7066,7 @@ unsafe extern "system" fn win_wnd_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     if msg == WM_NCDESTROY {
+        access::disconnect(hwnd);
         // SAFETY: Thu hồi `Rc<WndDispatch>` và đóng `DesktopWindowTarget` đúng một lần khi cửa sổ bị hủy.
         unsafe {
             let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const WndDispatch;
@@ -7122,19 +7325,133 @@ fn read_hdrop(obj: &IDataObject) -> Option<Vec<String>> {
     paths
 }
 
+fn open_effect(effect: DROPEFFECT) -> DROPEFFECT {
+    effect & (DROPEFFECT_COPY | DROPEFFECT_LINK)
+}
+
+fn app_parsing_name(id: &str) -> Option<String> {
+    if id.is_empty() || id.contains('\0') { return None; }
+    let path = std::path::Path::new(id);
+    if path.is_absolute() && path.extension().is_some_and(|ext| {
+        ext.eq_ignore_ascii_case("exe") || ext.eq_ignore_ascii_case("lnk")
+    }) {
+        Some(id.to_owned())
+    } else if !id.contains(['/', '\\', ':']) && !matches!(id, "." | "..") {
+        Some(format!(r"shell:AppsFolder\{id}"))
+    } else {
+        None
+    }
+}
+
+fn app_drop_target(id: &str) -> Option<IDropTarget> {
+    let wide: Vec<_> = app_parsing_name(id)?.encode_utf16().chain([0]).collect();
+    // SAFETY: OLE is initialized on this thread and the parsing name is NUL terminated.
+    unsafe {
+        let item: IShellItem = SHCreateItemFromParsingName(PCWSTR(wide.as_ptr()), None).ok()?;
+        use windows::Win32::System::SystemServices::SFGAO_FOLDER;
+        if item.GetAttributes(SFGAO_FOLDER).ok()?.contains(SFGAO_FOLDER) { return None; }
+        if id.to_ascii_lowercase().ends_with(".lnk") {
+            use windows::Win32::{
+                Storage::EnhancedStorage::PKEY_Link_TargetParsingPath,
+                System::Com::CoTaskMemFree,
+                UI::Shell::IShellItem2,
+            };
+            let link: IShellItem2 = item.cast().ok()?;
+            let raw = link.GetString(&PKEY_Link_TargetParsingPath).ok()?;
+            if raw.is_null() { return None; }
+            let target = raw.to_string();
+            CoTaskMemFree(Some(raw.0.cast()));
+            if !target.ok()?.to_ascii_lowercase().ends_with(".exe") { return None; }
+        }
+        item.BindToHandler(None, &BHID_SFUIObject).ok()
+    }
+}
+
+// Keep the original data object and a single Shell target for this hover.
+// Take the session out of the RefCell before calling COM, which can reenter us.
+struct AppDrag {
+    data: Option<IDataObject>,
+    hook: DragHook,
+    id: Option<String>,
+    target: Option<IDropTarget>,
+}
+
+impl AppDrag {
+    fn leave(&mut self) {
+        if let Some(target) = self.target.take() {
+            // SAFETY: Balance DragEnter on the same STA when no Drop was sent.
+            unsafe { let _ = target.DragLeave(); }
+        }
+    }
+
+    fn update(&mut self, keys: MODIFIERKEYS_FLAGS, pt: POINTL, effect: *mut DROPEFFECT, dropping: bool) {
+        let id = (self.hook)(Some((pt.x, pt.y)));
+        if effect.is_null() { return; }
+        // SAFETY: OLE supplies an in/out effect for the duration of this callback.
+        let allowed = open_effect(unsafe { *effect });
+        set_drop_effect(effect, DROPEFFECT_NONE);
+        let entering = self.id != id;
+        if entering {
+            self.leave();
+            self.id = id;
+            if dropping || self.data.is_none() { return; }
+            self.target = self.id.as_deref().and_then(app_drop_target);
+        }
+        let (Some(target), Some(data)) = (&self.target, &self.data) else { return };
+        let mut chosen = allowed;
+        // SAFETY: Both interfaces belong to this STA. Never offer MOVE, even with Shift.
+        let result = unsafe {
+            if entering {
+                target.DragEnter(data, keys, pt, &mut chosen)
+            } else {
+                target.DragOver(keys, pt, &mut chosen)
+            }
+        };
+        if result.is_err() {
+            if entering { self.target = None; }
+            return;
+        }
+        chosen &= allowed;
+        if dropping && chosen != DROPEFFECT_NONE {
+            let target = self.target.take().unwrap();
+            // SAFETY: Only the target that accepted the current point receives the original object.
+            if unsafe { target.Drop(data, keys, pt, &mut chosen) }.is_err() { return; }
+        }
+        set_drop_effect(effect, chosen & allowed);
+    }
+}
+
+impl Drop for AppDrag {
+    fn drop(&mut self) {
+        self.leave();
+        (self.hook)(None);
+    }
+}
+
 #[implement(IDropTarget)]
 struct FileDropTarget {
     hwnd: isize,
     dragging_out: Arc<AtomicBool>,
-    hovering: AtomicBool,
     accepted: AtomicBool,
 }
 
 impl FileDropTarget {
-    fn hover(&self, pt: Option<&POINTL>) -> bool {
-        let Some(f) = DRAG_HOOKS.with_borrow(|m| m.get(&self.hwnd).cloned()) else { return false };
-        f(pt.map(|p| (p.x, p.y)));
-        true
+    fn take_drag(&self) -> Option<AppDrag> {
+        APP_DRAGS.with_borrow_mut(|m| m.remove(&self.hwnd))
+    }
+
+    fn hover_hook(&self) -> Option<DragHook> {
+        DRAG_HOOKS.with_borrow(|m| m.get(&self.hwnd).cloned())
+    }
+
+    fn retain_drag(&self, drag: AppDrag, effect: *mut DROPEFFECT) {
+        // Shell calls may pump messages and destroy or replace the destination.
+        // Drop stale COM objects outside both registries, even after HWND reuse.
+        if self.hover_hook().is_some_and(|hook| Rc::ptr_eq(&hook, &drag.hook)) {
+            APP_DRAGS.with_borrow_mut(|m| m.insert(self.hwnd, drag));
+        } else {
+            set_drop_effect(effect, DROPEFFECT_NONE);
+        }
     }
 
     fn emit_drop(&self, ev: FileDrop) {
@@ -7153,9 +7470,11 @@ impl IDropTarget_Impl for FileDropTarget_Impl {
         _pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
-        if self.hover(Some(_pt)) {
-            self.hovering.store(true, Ordering::Release);
-            set_drop_effect(pdweffect, DROPEFFECT_NONE);
+        if let Some(hook) = self.hover_hook() {
+            let data = pdataobj.as_ref().filter(|obj| has_hdrop(obj)).cloned();
+            let mut drag = AppDrag { data, hook, id: None, target: None };
+            drag.update(_grfkeystate, *_pt, pdweffect, false);
+            self.retain_drag(drag, pdweffect);
             return Ok(());
         }
         let ok = !self.dragging_out.load(Ordering::Acquire) && pdataobj.as_ref().is_some_and(has_hdrop);
@@ -7177,9 +7496,9 @@ impl IDropTarget_Impl for FileDropTarget_Impl {
         _pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
-        if self.hovering.load(Ordering::Acquire) {
-            self.hover(Some(_pt));
-            set_drop_effect(pdweffect, DROPEFFECT_NONE);
+        if let Some(mut drag) = self.take_drag() {
+            drag.update(_grfkeystate, *_pt, pdweffect, false);
+            self.retain_drag(drag, pdweffect);
             return Ok(());
         }
         let effect = if self.accepted.load(Ordering::Acquire) && !self.dragging_out.load(Ordering::Acquire) {
@@ -7192,9 +7511,7 @@ impl IDropTarget_Impl for FileDropTarget_Impl {
     }
 
     fn DragLeave(&self) -> windows::core::Result<()> {
-        if self.hovering.swap(false, Ordering::AcqRel) {
-            self.hover(None);
-        }
+        drop(self.take_drag());
         if self.accepted.swap(false, Ordering::AcqRel) {
             self.emit_drop(FileDrop::Leave);
         }
@@ -7208,8 +7525,12 @@ impl IDropTarget_Impl for FileDropTarget_Impl {
         _pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
-        if self.hovering.swap(false, Ordering::AcqRel) {
-            self.hover(None);
+        if let Some(mut drag) = self.take_drag() {
+            drag.data = pdataobj.as_ref().filter(|obj| has_hdrop(obj)).cloned();
+            drag.update(_grfkeystate, *_pt, pdweffect, true);
+            return Ok(());
+        }
+        if self.hover_hook().is_some() {
             set_drop_effect(pdweffect, DROPEFFECT_NONE);
             return Ok(());
         }
@@ -7530,9 +7851,20 @@ mod tests {
 
     #[test]
     fn non_activating_window_preserves_foreground() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: A fresh test thread, never switching the input desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("PiluneTestForeground"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
         let ui = Ui::new().unwrap();
-        // SAFETY: Đọc cửa sổ foreground hiện tại trước và sau khi mở cửa sổ takes_keys = false.
-        let fg_before = unsafe { GetForegroundWindow() };
+        // Give this desktop a known active window before showing the overlay.
+        let owner: Win<()> = Win::new(&ui, true, |_| {}).unwrap();
+        owner.visible(true);
+        owner.focus();
+        use windows::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
+        // SAFETY: Only inspect this thread's active window on the private desktop.
+        assert_eq!(unsafe { GetActiveWindow() }, owner.hwnd());
         let win: Win<()> = Win::new(&ui, false, |_| {}).unwrap();
         win.origin(40, 40, 1.0);
         win.set(vec![Frame {
@@ -7552,7 +7884,9 @@ mod tests {
         win.visible(true);
         // SAFETY: Đọc lại cửa sổ foreground sau khi hiện cửa sổ takes_keys = false.
         let fg_after = unsafe { GetForegroundWindow() };
-        assert_eq!(fg_before, fg_after, "cửa sổ takes_keys=false không được cướp tiêu điểm");
+        assert_ne!(fg_after, win.hwnd());
+        // SAFETY: A change of foreground on the user's desktop is unrelated.
+        assert_eq!(unsafe { GetActiveWindow() }, owner.hwnd());
         win.visible(false);
     }
 
@@ -8111,6 +8445,12 @@ mod tests {
 
     #[test]
     fn dragging_on_a_compact_bar_never_moves_the_window() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: A fresh test thread, never switching the input desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("PiluneTestCompact"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
         let ui = Ui::new().unwrap();
         let win: Win<Row> = Win::new(&ui, false, |_| {}).unwrap();
         win.origin(-1920, 0, 1.25);
@@ -8526,6 +8866,32 @@ mod tests {
     }
 
     #[test]
+    fn wheel_turn_passes_the_destination_and_stops_exactly() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: Attach only the test thread to a private desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("PiluneWheelBounce"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+        let ui = Ui::new().unwrap();
+        ui.reduced_motion(false);
+        let win = Win::new(&ui, false, |_| {}).unwrap();
+        let w = &win.inner;
+        let frame = || at_origin(row([]).size(400., 100.), 400., 100.);
+        win.set(vec![frame()]);
+        win.paging(0, 2, |n| n);
+        assert_eq!(w.handle_wheel(50, 50, -120), [Input::PreparePage(1)]);
+        win.prepare_page(1, frame).unwrap();
+        let now = Instant::now();
+        assert!(w.tick_page(now + Duration::from_millis(260)).is_empty());
+        assert!(w.state.borrow().pages.as_ref().unwrap().dx < -400.);
+        assert_eq!(w.tick_page(now + Duration::from_secs(1)), [Input::Do(1)]);
+        assert!(!w.state.borrow().pages.as_ref().unwrap().busy());
+        assert_eq!(w.state.borrow().pages.as_ref().unwrap().dx, 0.);
+        assert!(w.tick_page(now + Duration::from_secs(2)).is_empty());
+    }
+
+    #[test]
     fn wheel_pages_reverse_bounce_and_respect_scroll_owner() {
         let ui = Ui::new().unwrap();
         let win = Win::new(&ui, false, |_| {}).unwrap();
@@ -8912,6 +9278,61 @@ mod tests {
     }
 
     #[test]
+    fn bar_navigation_only_cycles_launcher_buttons() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: This test thread has no windows and never switches the input desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("PiluneBarKeys"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+        let ui = Ui::new().unwrap();
+        let win = Win::new(&ui, true, |_| {}).unwrap();
+        win.origin(0, 0, 1.0);
+        let button = |n| text("App", 14., 500).button("App", n).on(Gesture::Right, n + 10);
+        win.set(vec![at_origin(row([button(0), button(1), button(2)]), 200., 40.)]);
+        let key = |vk: VIRTUAL_KEY| win.inner.handle_key_down_inner(vk.0, false, false);
+        assert!(win.focus_buttons(Some(|n| *n > 0), false));
+        assert_eq!(key(VK_RETURN), [Input::Do(1)]);
+        key(VK_LEFT);
+        assert_eq!(key(VK_APPS), [Input::Do(12)]);
+        assert!(win.focus_buttons(Some(|n| *n > 0), true));
+        assert_eq!(win.inner.handle_key_down_inner(VK_F10.0, false, true), [Input::Do(11)]);
+        win.bar_edge(Edge::Left);
+        key(VK_DOWN);
+        assert_eq!(key(VK_RETURN), [Input::Do(2)]);
+        assert_eq!(key(VK_ESCAPE), [Input::Escape]);
+        win.set(vec![at_origin(row([button(2), button(3)]).size(200., 40.), 200., 40.)]);
+        assert!(win.focus_buttons(Some(|n| *n > 0), false));
+        assert_eq!(key(VK_RETURN), [Input::Do(2)]);
+        win.set(vec![at_origin(row([button(3)]).size(200., 40.), 200., 40.)]);
+        assert!(win.focus_buttons(Some(|n| *n > 0), false));
+        assert_eq!(key(VK_RETURN), [Input::Do(3)]);
+        let button = |name, n| text("App", 14., 500).button(name, n);
+        win.set(vec![at_origin(row([button("One", 1), button("Two", 2), button("Three", 3)]), 200., 40.)]);
+        assert!(win.focus_buttons(Some(|_| true), false));
+        access::focus_named(&win.inner, "Two");
+        assert_eq!(key(VK_RETURN), [Input::Do(2)]);
+        key(VK_DOWN);
+        assert_eq!(key(VK_RETURN), [Input::Do(3)]);
+    }
+
+    #[test]
+    fn fullscreen_bar_focus_ends_on_blank_space_click() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: The test never switches the input desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("PiluneBarBlank"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+        let ui = Ui::new().unwrap();
+        let win = Win::new(&ui, true, |_| {}).unwrap();
+        win.origin(0, 0, 1.0);
+        win.set(vec![at_origin(row([text("App", 14., 500).button("App", 1)]).size(200., 40.), 200., 40.)]);
+        assert!(win.focus_buttons(Some(|_| true), false));
+        assert_eq!(win.inner.handle_lbutton_down(190, 20), [Input::FocusLost]);
+    }
+
+    #[test]
     fn frame_on_nav_handles_arrows_enter_apps_and_shift_f10() {
         let ui = Ui::new().unwrap();
         let win: Win<TrayNav> = Win::new(&ui, true, |_| {}).unwrap();
@@ -9114,6 +9535,127 @@ mod tests {
         win.visible(false);
         win.set(Vec::new());
         assert!(win.inner.state.borrow().saved_frames.is_empty());
+    }
+
+    #[test]
+    fn automation_on_private_desktop() {
+        use windows::Win32::System::Com::*;
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop, HDESK};
+        use windows::Win32::UI::Accessibility::*;
+        use windows::Win32::UI::WindowsAndMessaging::{PeekMessageW, PM_REMOVE};
+        // SAFETY: Both test threads attach before creating any windows. Never switch desktops.
+        let desk = unsafe {
+            let d = CreateDesktopW(w!("PiluneAutomation"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(d).unwrap();
+            d.0 as usize
+        };
+        let ui = Ui::new().unwrap();
+        let invoked = Rc::new(Cell::new(false));
+        let flag = invoked.clone();
+        let moved = Rc::new(Cell::new(false));
+        let slider_flag = moved.clone();
+        let win = Win::new(&ui, true, move |event| {
+            if let Input::Do(42) = event { flag.set(true); }
+            if let Input::Do(50) = event { slider_flag.set(true); }
+        }).unwrap();
+        win.origin(100, 100, 1.);
+        let secret = Node::new(Kind::Input {
+            hint: "Key".into(), style: TextStyle::new(14., 500), make: |_| 0, live: None, secret: true,
+        }).size(200., 32.);
+        let button = space().size(200., 32.).button("Apply", 42);
+        let slider = space().size(200., 32.).drag(0, 10., |_, x| (x * 100.).round() as i32)
+            .control(Control::Slider { min: 20, max: 60, value: 25 }).tip("Size");
+        win.set(vec![at_origin(col([button, secret, slider]), 200., 96.)]);
+        win.visible(true);
+        assert!(!access::connected(win.hwnd()));
+        let handle = win.hwnd().0 as usize;
+        let (tx, rx) = std::sync::mpsc::channel();
+        let client = std::thread::spawn(move || {
+            // SAFETY: The client owns this MTA thread. Only handle values cross apartments.
+            unsafe {
+                SetThreadDesktop(HDESK(desk as _)).unwrap();
+                CoInitializeEx(None, COINIT_MULTITHREADED).ok().unwrap();
+                let api: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).unwrap();
+                let root = api.ElementFromHandle(HWND(handle as _)).unwrap();
+                let walker = api.RawViewWalker().unwrap();
+                let button = walker.GetFirstChildElement(&root).unwrap();
+                assert_eq!(button.CurrentName().unwrap(), "Apply");
+                assert_eq!(button.CurrentControlType().unwrap(), UIA_ButtonControlTypeId);
+                let r = button.CurrentBoundingRectangle().unwrap();
+                assert_eq!((r.left, r.top, r.right, r.bottom), (100, 100, 300, 132));
+                let edit = walker.GetNextSiblingElement(&button).unwrap();
+                assert_eq!(edit.CurrentControlType().unwrap(), UIA_EditControlTypeId);
+                assert!(edit.CurrentIsPassword().unwrap().as_bool());
+                assert_eq!(edit.CurrentName().unwrap(), "Key");
+                if let Ok(value) = edit.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId) {
+                    value.SetValue(&windows::core::BSTR::from("private-test-value")).unwrap();
+                    if let Ok(s) = value.CurrentValue() { assert!(s.is_empty()); }
+                    assert_eq!(edit.CurrentName().unwrap(), "Key");
+                }
+                let slider = walker.GetNextSiblingElement(&edit).unwrap();
+                assert_eq!(slider.CurrentControlType().unwrap(), UIA_SliderControlTypeId);
+                let range = slider.GetCurrentPatternAs::<IUIAutomationRangeValuePattern>(UIA_RangeValuePatternId).unwrap();
+                assert_eq!(range.CurrentValue().unwrap(), 25.);
+                range.SetValue(40.).unwrap();
+                button.GetCurrentPatternAs::<IUIAutomationInvokePattern>(UIA_InvokePatternId).unwrap().Invoke().unwrap();
+                tx.send(()).unwrap();
+                for _ in 0..1000 {
+                    if button.CurrentName().is_err() { return; }
+                }
+                panic!("Detached provider still responds");
+            }
+        });
+        let mut window = Some(win);
+        let start = Instant::now();
+        while !client.is_finished() {
+            assert!(start.elapsed() < Duration::from_secs(30));
+            if rx.try_recv().is_ok() { drop(window.take()); }
+            let mut msg = MSG::default();
+            // SAFETY: Dispatch only this private thread's messages.
+            unsafe {
+                while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                    DispatchMessageW(&msg);
+                }
+            }
+            std::thread::yield_now();
+        }
+        client.join().unwrap();
+        assert!(!access::connected(HWND(handle as _)));
+        assert!(invoked.get());
+        assert!(moved.get());
+    }
+
+    #[test]
+    #[ignore = "Frame CPU benchmark"]
+    fn access_frame_cycles() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: Attach only the benchmark thread to a private desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("PiluneFrameCost"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+        let ui = Ui::new().unwrap();
+
+        use windows::Win32::System::{Threading::GetCurrentThread, WindowsProgramming::QueryThreadCycleTime};
+        let win: Win<()> = Win::new(&ui, true, |_| {}).unwrap();
+        win.origin(0, 0, 1.);
+        let cycles = || {
+            let mut n = 0;
+            // SAFETY: Read the calling thread's counter.
+            unsafe { QueryThreadCycleTime(GetCurrentThread(), &mut n).unwrap() };
+            n
+        };
+        let mut samples = [0; 21];
+        for sample in &mut samples {
+            let start = cycles();
+            for _ in 0..200 {
+                let row = Node::new(Kind::Space).size(200., 32.).button("row", ());
+                win.inner.apply_frames(vec![at_origin(row, 200., 32.)], false);
+            }
+            *sample = (cycles() - start) / 200;
+        }
+        samples.sort();
+        eprintln!("cycles/frame p25 median p75 {} {} {}", samples[5], samples[10], samples[15]);
     }
 
     #[test]
@@ -9334,6 +9876,12 @@ mod tests {
     #[test]
     #[ignore = "CPU benchmark for synthetic pointer moves"]
     fn hover_change_cycles() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: Attach only the benchmark thread to a private desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("PiluneHoverCost"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
         let ui = Ui::new().unwrap();
         let win: Win<()> = Win::new(&ui, true, |_| {}).unwrap();
         win.origin(-32000, -32000, 1.0);
@@ -9407,6 +9955,91 @@ mod tests {
         }
         win.visible(false);
         assert!(win.inner.state.borrow().hover_overlay.is_none());
+    }
+
+    #[test]
+    fn delayed_tip_tracks_the_visible_slot_before_and_after_the_timer() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: Attach only the test thread to a private desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("Pilunedelayed_ti"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+        let ui = Ui::new().unwrap();
+        let win: Win<()> = Win::new(&ui, true, |_| {}).unwrap();
+        win.origin(-32000, -32000, 1.25);
+        win.bar_edge(Edge::Bottom);
+        let show = |inset: f32, name: &str| {
+            let mut item = Node::new(Kind::Space).size(40., 65.).button(name, ()).tip(name);
+            item.feedback_inset = [inset, 0.];
+            let mut frame = at_origin(item, 40., 65.);
+            frame.rect.x = 100.;
+            frame.rect.y = 200.;
+            win.inner.apply_frames(vec![frame], false);
+        };
+        show(23., "Pinned");
+        let (x, y) = {
+            let mut st = win.inner.state.borrow_mut();
+            st.tracking_mouse = true;
+            (st.origin.0 + 150 - st.hwnd_rect.left, st.origin.1 + 300 - st.hwnd_rect.top)
+        };
+        let _ = win.inner.handle_mouse_move(x, y);
+        assert!(win.inner.state.borrow().tip_pending.is_some());
+        show(20., "Pinned");
+        win.inner.on_msg(win.hwnd(), WM_TIMER, WPARAM(TIMER_TIP), LPARAM(0));
+        let bottom = || {
+            let st = win.inner.state.borrow();
+            let rect = st.tip_overlay.as_ref().unwrap().rect;
+            rect.y + rect.h
+        };
+        assert_eq!(bottom(), 212.);
+        show(16., "Pinned");
+        assert_eq!(bottom(), 208.);
+        show(16., "Different");
+        assert_eq!(win.inner.state.borrow().tip_overlay.as_ref().unwrap().label, "Different");
+        win.inner.handle_mouse_leave();
+        assert!(win.inner.state.borrow().tip_overlay.is_none());
+    }
+
+    #[test]
+    fn small_dock_movements_keep_the_hover_and_frame_together() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: Attach only the test thread to a private desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("Pilunesmall_dock"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+        let ui = Ui::new().unwrap();
+        let win: Win<()> = Win::new(&ui, true, |_| {}).unwrap();
+        let scale = 1.25;
+        win.origin(-32000, -32000, scale);
+        let move_frame = |x: f32| {
+            let item = Node::new(Kind::Space).size(28., 28.).hover(WHITE).button("Wi-Fi", ());
+            let mut frame = at_origin(item, 28., 28.);
+            frame.rect.x = x;
+            win.inner.apply_frames(vec![frame], false);
+        };
+        move_frame(26.);
+        let (x, y) = {
+            let mut st = win.inner.state.borrow_mut();
+            st.tracking_mouse = true;
+            (st.origin.0 + 46 - st.hwnd_rect.left, st.origin.1 + 17 - st.hwnd_rect.top)
+        };
+        let _ = win.inner.handle_mouse_move(x, y);
+        // Accumulated movement exceeds seven physical pixels even though
+        // every individual update is smaller than half a logical pixel.
+        for i in 1..=16 {
+            move_frame(26. - i as f32 * 0.375);
+        }
+        let st = win.inner.state.borrow();
+        let frame = &st.frames[0];
+        let hover = st.hover_overlay.as_ref().unwrap();
+        assert!(hover.visible);
+        assert_eq!(frame.pos_track.target.x, (frame.frame.rect.x * scale).round());
+        assert_eq!(frame.pos_track.target.x, (hover.drawn.unwrap().0.x * scale).round());
+        let (source, dest, _) = hover.follow.as_ref().expect("compositor follow binding");
+        assert_eq!(*source, frame.shell_outer);
+        assert_eq!(*dest, frame.pos_track.target);
     }
 
     #[test]
@@ -9491,6 +10124,32 @@ mod tests {
         win.inner.handle_wheel(50, 50, -120);
         assert_eq!(win.inner.state.borrow().frames[0].view.painted(), 15);
         assert_eq!(show(99, 3, "hàng"), 10);
+    }
+
+    #[test]
+    fn the_hover_light_takes_the_corners_of_what_it_covers() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: Attach only the test thread to a private desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("Pilunethe_hover_"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+        use pilune_core::color::WHITE;
+        let ui = Ui::new().unwrap();
+        let win: Win<()> = Win::new(&ui, false, |_| {}).unwrap();
+        win.origin(0, 0, 1.0);
+        let button = |w: f32, r: f32| Node::new(Kind::Space).size(w, 30.0).radius(r).hover(WHITE.alpha(0.1)).on(Gesture::Click, ());
+        let corner = |frame: [f32; 4], content: Node<()>| {
+            win.set(vec![]);
+            win.set(vec![Frame { radius: frame, ..at_origin(content, 100.0, 30.0) }]);
+            win.inner.handle_mouse_move(50, 15);
+            win.inner.handle_mouse_move(20, 15);
+            win.inner.state.borrow().hover_overlay.as_ref().and_then(|o| o.drawn).unwrap().2
+        };
+        assert_eq!(corner([15.0; 4], button(100.0, 0.0)), 15.0, "a bar item, whose corners moved to its frame");
+        assert_eq!(corner([15.0; 4], row([button(60.0, 0.0)])), HOVER_RADIUS);
+        assert_eq!(corner([15.0; 4], row([button(60.0, 5.0)])), 5.0);
+        assert_eq!(corner([0.0; 4], button(100.0, 0.0)), 0.0, "a strip along the screen edge");
     }
 
     #[test]
@@ -9596,6 +10255,33 @@ mod tests {
             }]);
             assert_eq!(win.inner.state.borrow().frames[0].frame.content, content);
         }
+    }
+
+    #[test]
+    fn dock_sweep_tracks_subpixel_steps_in_both_directions() {
+        let ui = Ui::new().unwrap();
+        let win: Win<()> = Win::new(&ui, false, |_| {}).unwrap();
+        win.origin(0, 0, 1.5);
+        for i in (0..=40).chain((0..40).rev()) {
+            let spread = i as f32 * 0.25;
+            let w = 200. + spread;
+            let mut frame = at_origin(row([]).size(w, 54.).follow(|_| ()), w, 54.);
+            frame.content.pointer_x = Some((i, 0));
+            frame.rect.x = 100. - spread;
+            win.set(vec![frame]);
+            let state = win.inner.state.borrow();
+            let live = &state.frames[0];
+            assert_eq!(live.pos_track.target.x, ((100. - spread) * 1.5).round());
+            assert_eq!(live.size_track.target.x, (w * 1.5).round());
+        }
+        win.set(vec![at_origin(row([]).size(200., 54.).follow(|_| ()), 200., 54.)]);
+        let idle = Instant::now() + Duration::from_secs(10);
+        let state = win.inner.state.borrow();
+        assert!(state.exiting_frames.is_empty());
+        assert!(state.frames.iter().all(|f| f.is_settled(idle) && f.next_deadline(idle).is_none()));
+        win.inner.arm_settle_timer(&state, idle);
+        // SAFETY: The private test window owns this timer. It should already be gone.
+        assert!(unsafe { KillTimer(Some(win.hwnd()), TIMER_SETTLE) }.is_err());
     }
 
     /// Icon trên Dock: chuột đi tới đâu cũng báo, rời ra báo một lần, và phóng to không vẽ lại gì.
@@ -9978,6 +10664,66 @@ mod tests {
             .layer_velocity(lk, Instant::now())
             .unwrap();
         assert!(v_after.x > 100.0, "đổi nội dung không được đặt vận tốc về 0: {}", v_after.x);
+    }
+
+    #[test]
+    fn app_drop_never_offers_move_or_binds_a_directory() {
+        use windows::Win32::System::Ole::DROPEFFECT_MOVE;
+        assert_eq!(open_effect(DROPEFFECT_MOVE), DROPEFFECT_NONE);
+        assert_eq!(open_effect(DROPEFFECT_MOVE | DROPEFFECT_LINK | DROPEFFECT_COPY), DROPEFFECT_LINK | DROPEFFECT_COPY);
+        assert_eq!(app_parsing_name(r"C:\Data"), None);
+        assert_eq!(app_parsing_name(r"C:\Data\file.txt"), None);
+        assert_eq!(app_parsing_name(r"C:\Tools\App.exe").as_deref(), Some(r"C:\Tools\App.exe"));
+        assert_eq!(app_parsing_name(r"C:\Tools\Editor.lnk").as_deref(), Some(r"C:\Tools\Editor.lnk"));
+        assert_eq!(app_parsing_name("Package!App").as_deref(), Some(r"shell:AppsFolder\Package!App"));
+    }
+
+    #[test]
+    fn app_drag_releases_data_after_reentrant_window_teardown() {
+        let hwnd = -234;
+        let hook: DragHook = Rc::new(move |_| {
+            // Simulate window teardown during a reentrant Shell callback.
+            DRAG_HOOKS.with_borrow_mut(|m| m.remove(&hwnd));
+            None
+        });
+        DRAG_HOOKS.with_borrow_mut(|m| m.insert(hwnd, hook));
+        let target: IDropTarget = FileDropTarget {
+            hwnd, dragging_out: Arc::default(), accepted: AtomicBool::new(false),
+        }.into();
+        let data = hdrop_data_object(&["C:\\file.txt".into()]);
+        let mut effect = DROPEFFECT_COPY;
+        // SAFETY: Synthetic data, no window or external drop target.
+        unsafe { target.DragEnter(&data, MK_LBUTTON, POINTL::default(), &mut effect) }.unwrap();
+        let leaked = APP_DRAGS.with_borrow_mut(|m| m.remove(&hwnd));
+        assert!(leaked.is_none());
+    }
+
+    #[test]
+    fn app_drop_forwards_files_only_to_the_hovered_target() {
+        use windows::Win32::System::Ole::DROPEFFECT_MOVE;
+        let events = Rc::new(RefCell::new(Vec::new()));
+        let log = events.clone();
+        DROP_HOOKS.with_borrow_mut(|m| m.insert(-1, Rc::new(move |ev| log.borrow_mut().push(ev))));
+        let paths = vec![r"C:\file one.txt".into(), r"C:\file two.txt".into()];
+        let pt = POINTL { x: 1, y: 1 };
+        let mut drag = AppDrag {
+            data: Some(hdrop_data_object(&paths)),
+            hook: Rc::new(|_| Some("editor".into())),
+            id: Some("editor".into()),
+            target: Some(FileDropTarget {
+                hwnd: -1, dragging_out: Arc::default(),
+                accepted: AtomicBool::new(true),
+            }.into()),
+        };
+        let mut effect = DROPEFFECT_MOVE;
+        drag.update(MK_LBUTTON, pt, &mut effect, false);
+        assert_eq!(effect, DROPEFFECT_NONE);
+        effect = DROPEFFECT_COPY | DROPEFFECT_MOVE;
+        drag.update(MK_LBUTTON, pt, &mut effect, true);
+        assert_eq!(effect, DROPEFFECT_COPY);
+        assert_eq!(*events.borrow(), [FileDrop::Drop(paths)]);
+        assert!(drag.target.is_none());
+        DROP_HOOKS.with_borrow_mut(|m| m.remove(&-1));
     }
 
     #[test]

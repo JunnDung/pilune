@@ -270,14 +270,13 @@ enum WinTap {
 /// Máy trạng thái thuần, không gọi Windows.
 struct Machine {
     want: Want,
+    layout_picker: bool,
     /// Lúc bắt đầu nhấn Win, và tới giờ có còn là một lần bấm riêng hay không.
     win: Option<(u64, WinTap)>,
     /// Đang giữ Alt để chọn cửa sổ.
     choosing: bool,
     /// Keys without Alt resize the window now.
     resizing: bool,
-    /// Đã nhường lượt Alt này cho Windows do phím che bị từ chối.
-    alt_pass: bool,
     /// Alt vật lý vừa đến nhưng Windows chưa cập nhật trạng thái phím.
     alt_at: [Option<u64>; 2],
     /// Phím nào đang giữ và lần nhấn đó đã chặn hay đã cho qua. Quyết định một lần lúc nhấn: tin lặp và tin nhả theo
@@ -321,6 +320,15 @@ fn is_alt(vk: VIRTUAL_KEY) -> bool {
     matches!(vk, VK_MENU | VK_LMENU | VK_RMENU)
 }
 
+fn layout_release(vk: VIRTUAL_KEY, mods: Mods) -> bool {
+    match vk {
+        VK_SPACE => mods.win || (mods.ctrl && !mods.alt),
+        VK_SHIFT | VK_LSHIFT | VK_RSHIFT => mods.alt || mods.ctrl,
+        VK_CONTROL | VK_LCONTROL | VK_RCONTROL => mods.shift,
+        _ => is_alt(vk) && mods.shift,
+    }
+}
+
 fn is_modifier(vk: VIRTUAL_KEY) -> bool {
     is_win(vk)
         || is_alt(vk)
@@ -345,7 +353,8 @@ fn return_on_failure(hot: Hot) -> bool {
     matches!(
         hot,
         Hot::VolumeUp | Hot::VolumeDown | Hot::VolumeMute | Hot::Clips | Hot::Notices | Hot::Search
-            | Hot::Quick | Hot::TaskManager | Hot::Tray | Hot::Control | Hot::Number(_) | Hot::NewWindow(_)
+            | Hot::Quick | Hot::TaskManager | Hot::Tray | Hot::Bar | Hot::Control | Hot::Number(_) | Hot::NewWindow(_) | Hot::AppMenu(_)
+            | Hot::LastActive(_)
             | Hot::Terminal | Hot::Snap | Hot::Chat | Hot::Workspace(_) | Hot::ToWorkspace(_) | Hot::LastWorkspace | Hot::Tile(_) | Hot::Own { .. }
     )
 }
@@ -354,10 +363,10 @@ impl Machine {
     fn new(want: Want) -> Self {
         Self {
             want,
+            layout_picker: false,
             win: None,
             choosing: false,
             resizing: false,
-            alt_pass: false,
             alt_at: [None; 2],
             eaten: Keyset::default(),
             passed: Keyset::default(),
@@ -390,12 +399,7 @@ impl Machine {
         }
         if is_alt(vk) {
             let side = usize::from(vk == VK_RMENU);
-            let was_down = self.alt_at[side].is_some();
             self.alt_at[side] = down.then_some(ms);
-            // Nhấn Alt mới, hoặc nhả Alt: lần giữ trước đã hết.
-            if !down || (!was_down && !self.choosing) {
-                self.alt_pass = false;
-            }
             if down {
                 self.spoil();
             } else if std::mem::take(&mut self.choosing) {
@@ -405,17 +409,16 @@ impl Machine {
         }
         // Tin nhả Alt đã mất: chốt như thể vừa thả, phím này thì xét như thường.
         let mut mods = mods;
-        if vk == VK_TAB && mods.alt {
+        if vk == VK_TAB && down && mods.alt {
             // Windows đã thấy Alt, mất cờ từ đây là dấu hiệu đã nhả.
             self.alt_at = [None; 2];
-        } else if vk == VK_TAB && self.want.tab {
+        } else if vk == VK_TAB && !mods.alt && self.want.tab {
             mods.alt = self.alt_at.iter().flatten().any(|&at| ms.saturating_sub(at) <= 200);
         }
         let lost = self.choosing && !mods.alt;
         if lost {
             self.alt_at = [None; 2];
             self.choosing = false;
-            self.alt_pass = false;
         }
         let out = if is_win(vk) {
             if down { self.win_down(repeat, ms, mods, full) } else { self.win_up(ms) }
@@ -547,6 +550,7 @@ impl Machine {
             }
             let hot = match vk {
                 VK_A if self.want.win_a => Some(Hot::Control),
+                VK_T if self.want.numbers => Some(Hot::Bar),
                 VK_B if self.want.win_b => Some(Hot::Tray),
                 VK_V if self.want.win_v => Some(Hot::Clips),
                 VK_N if self.want.win_n => Some(Hot::Notices),
@@ -555,6 +559,18 @@ impl Machine {
                 _ => None,
             };
             return hot.map_or(PASS, |hot| Out { mask: Mask::Key, ..block(hot) });
+        }
+        if mods == (Mods { win: true, ctrl: true, ..Mods::default() })
+            && self.want.numbers
+            && let Some(n) = digit(vk)
+        {
+            return Out { mask: Mask::Key, ..block(Hot::LastActive(n)) };
+        }
+        if mods == (Mods { win: true, alt: true, ..Mods::default() })
+            && self.want.numbers
+            && let Some(n) = digit(vk)
+        {
+            return Out { mask: Mask::Key, ..block(Hot::AppMenu(n)) };
         }
         if mods == (Mods { win: true, shift: true, ..Mods::default() })
             && self.want.numbers
@@ -590,7 +606,6 @@ impl Machine {
             && mods.alt
             && !mods.ctrl
             && !mods.win
-            && !self.alt_pass
         {
             self.choosing = true;
             return Out {
@@ -658,10 +673,6 @@ impl Machine {
     fn give_back(&mut self, vk: VIRTUAL_KEY) {
         if self.eaten.set(vk, false) {
             self.passed.set(vk, true);
-        }
-        if vk == VK_TAB && self.choosing {
-            // Đã nhường lượt Alt này cho Windows, kể cả khi Tab được nhấn lại.
-            self.alt_pass = true;
         }
         self.choosing = false;
     }
@@ -767,6 +778,16 @@ impl State {
     }
 
     /// Gửi phím qua kênh. Với âm lượng và lệnh một lần, hàng chờ đầy hoặc bên nhận đóng thì trả `false` để nhường lại cho Windows.
+    fn finish(&mut self, vk: VIRTUAL_KEY, out: Out, masked: bool) -> bool {
+        // The mask only prevents menu activation. UIPI can reject it even
+        // when the hook received Tab and can still suppress the switcher.
+        if !masked && !matches!(out.hot, Some(Hot::Switch { .. })) {
+            self.machine.give_back(vk);
+            return false;
+        }
+        self.deliver(vk, out)
+    }
+
     fn deliver(&mut self, vk: VIRTUAL_KEY, out: Out) -> bool {
         if let Some(hot) = out.hot {
             if return_on_failure(hot) {
@@ -874,6 +895,12 @@ fn handle(k: &KBDLLHOOKSTRUCT, down: bool) -> bool {
             ctrl: pressed(VK_CONTROL),
         };
         s.machine.resizing = down && s.machine.want.tiles && crate::desks::resizing();
+        if down && vk == VK_SPACE && mods.win {
+            s.machine.layout_picker = true;
+        }
+        if !down && (layout_release(vk, mods) || (is_win(vk) && std::mem::take(&mut s.machine.layout_picker))) {
+            crate::status::layout_shortcut();
+        }
         let health = s.health.as_ref();
         let out = s.machine.on(
             vk,
@@ -917,11 +944,7 @@ fn handle(k: &KBDLLHOOKSTRUCT, down: bool) -> bool {
         Mask::Key => send(None),
         Mask::KeyThenWinUp => send(Some(vk)),
     };
-    if !masked {
-        with(|s| s.machine.give_back(vk));
-        return false;
-    }
-    let block = with(|s| s.deliver(vk, out)).unwrap_or(false);
+    let block = with(|s| s.finish(vk, out, masked)).unwrap_or(false);
     watch_clicks(vk);
     if before != with(|s| s.waiting()) {
         // SAFETY: gửi vào hàng đợi của chính luồng này.
@@ -979,6 +1002,77 @@ unsafe extern "system" fn mouse(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
         drop(done);
     }
     // SAFETY: chuột luôn đi tiếp.
+    unsafe { CallNextHookEx(None, code, w, l) }
+}
+
+// Install last so recording takes precedence over Pilune's own shortcuts.
+pub struct ShortcutRecorder {
+    _hook: Hook,
+}
+
+struct Recording {
+    window: HWND,
+    held: Keyset,
+    chord: Option<pilune_core::settings::ShortcutRecording>,
+    on_key: Box<dyn Fn(u16, bool)>,
+}
+
+impl Recording {
+    fn new(window: HWND, on_key: impl Fn(u16, bool) + 'static) -> Self {
+        Self { window, held: Keyset::default(), chord: Some(Default::default()), on_key: Box::new(on_key) }
+    }
+
+    fn handle(&mut self, foreground: HWND, vk: VIRTUAL_KEY, down: bool) -> bool {
+        if self.window != foreground { self.chord = None; }
+        let Some(chord) = &mut self.chord else { return false };
+        let held = self.held.set(vk, down);
+        if held != down {
+            // End capture synchronously before queueing the terminal event.
+            if vk == VK_ESCAPE || chord.key(vk.0, down).is_some() { self.chord = None; }
+            (self.on_key)(vk.0, down);
+        }
+        down || held
+    }
+}
+
+thread_local! {
+    static RECORDING: RefCell<Option<Recording>> = const { RefCell::new(None) };
+}
+
+impl ShortcutRecorder {
+    pub fn start(window: HWND, on_key: impl Fn(u16, bool) + 'static) -> io::Result<Self> {
+        let hook = Hook::install(WH_KEYBOARD_LL, record_key)?;
+        RECORDING.set(Some(Recording::new(window, on_key)));
+        Ok(Self { _hook: hook })
+    }
+}
+
+impl Drop for ShortcutRecorder {
+    fn drop(&mut self) {
+        RECORDING.set(None);
+    }
+}
+
+unsafe extern "system" fn record_key(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if code == HC_ACTION as i32 {
+        // SAFETY: WH_KEYBOARD_LL supplies a live keyboard event for HC_ACTION.
+        let key = unsafe { &*(l.0 as *const KBDLLHOOKSTRUCT) };
+        // SAFETY: Only compare the foreground handle with the recording window.
+        let foreground = unsafe { GetForegroundWindow() };
+        let down = matches!(w.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
+        let vk = VIRTUAL_KEY(key.vkCode as u16);
+        // SAFETY: Read only the current event's virtual key before Windows updates its state.
+        // Leave repeats from keys held before recording to their original owner.
+        let repeat = down && unsafe { GetAsyncKeyState(i32::from(vk.0)) } < 0;
+        if !key.flags.contains(LLKHF_INJECTED)
+            && RECORDING.with_borrow_mut(|state| state.as_mut().is_some_and(|r| {
+                (!repeat || r.held.has(vk)) && r.handle(foreground, vk, down)
+            }))
+        {
+            return LRESULT(1);
+        }
+    }
+    // SAFETY: Forward unhandled events unchanged.
     unsafe { CallNextHookEx(None, code, w, l) }
 }
 
@@ -1060,7 +1154,6 @@ fn release_choosing() {
             s.push(hot);
         }
         if !held && std::mem::take(&mut s.machine.choosing) {
-            s.machine.alt_pass = false;
             s.machine.alt_at = [None; 2];
             s.tell(Hot::Commit);
         }
@@ -1249,19 +1342,56 @@ impl Drop for Keys {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn shortcut_recorder_stops_on_escape_or_focus_loss() {
+        let window = HWND(1 as _);
+        for escape in [true, false] {
+            let mut r = Recording::new(window, |_, _| {});
+            assert!(r.handle(window, VK_LCONTROL, true));
+            if escape {
+                assert!(r.handle(window, VK_ESCAPE, true));
+            } else {
+                assert!(!r.handle(HWND::default(), VK_S, true));
+            }
+            assert!(!r.handle(window, VK_LCONTROL, false));
+            assert!(!r.handle(window, VK_F2, true));
+        }
+    }
+
+    #[test]
+    fn shortcut_recorder_only_consumes_its_own_presses_and_releases() {
+        let (tx, rx) = mpsc::channel();
+        let window = HWND(1 as _);
+        let mut r = Recording::new(window, move |vk, down| tx.send((vk, down)).unwrap());
+
+        assert!(!r.handle(window, VK_LWIN, false));
+        for vk in [VK_LWIN, VK_LSHIFT, VK_S, VK_S] {
+            assert!(r.handle(window, vk, true));
+        }
+        assert!(r.handle(window, VK_S, false));
+        // The queued Settings action has not run yet.
+        assert!(!r.handle(window, VK_A, true));
+        assert!(!r.handle(window, VK_A, false));
+        assert!(!r.handle(window, VK_LWIN, false));
+        assert_eq!(rx.try_iter().collect::<Vec<_>>(), [(VK_LWIN.0, true), (VK_LSHIFT.0, true), (VK_S.0, true), (VK_S.0, false)]);
+    }
+
+    #[test]
     fn regression_helper_reports_only_the_shortcut_release() {
         let (tx, rx) = mpsc::sync_channel(4);
         let mut s = State {
             machine: Machine::new(ALL), seen: 0, tx, owed: None, dead: false, mouse: None,
             health: Some(UiHealth::for_helper(1)),
         };
-        assert!(s.deliver(VK_V, block(Hot::Clips)));
-        assert_eq!(rx.try_recv(), Ok(KeyEvent::Down(Hot::Clips, b'V')));
-        s.release_admin(b'A');
-        s.release_admin(b'V');
-        s.release_admin(b'V');
-        assert_eq!(rx.try_recv(), Ok(KeyEvent::Up(b'V')));
-        assert!(rx.try_recv().is_err());
+        for (vk, hot) in [(VK_V, Hot::Clips), (VK_T, Hot::Bar), (ONE, Hot::LastActive(0))] {
+            let key = vk.0 as u8;
+            assert!(s.deliver(vk, block(hot)));
+            assert_eq!(rx.try_recv(), Ok(KeyEvent::Down(hot, key)));
+            s.release_admin(b'A');
+            s.release_admin(key);
+            s.release_admin(key);
+            assert_eq!(rx.try_recv(), Ok(KeyEvent::Up(key)));
+            assert!(rx.try_recv().is_err());
+        }
     }
 
     #[test]
@@ -1503,6 +1633,17 @@ mod tests {
     }
 
     #[test]
+    fn layout_release_detects_either_modifier_order() {
+        let mods = Mods::default();
+        assert!(layout_release(VK_SPACE, Mods { win: true, ..mods }));
+        assert!(layout_release(VK_LSHIFT, Mods { alt: true, ..mods }));
+        assert!(layout_release(VK_RCONTROL, Mods { shift: true, ..mods }));
+        assert!(layout_release(VK_LMENU, Mods { shift: true, ..mods }));
+        assert!(!layout_release(VK_RSHIFT, mods));
+        assert!(!layout_release(VK_A, Mods { win: true, ..mods }));
+    }
+
+    #[test]
     fn keyboard_language_shortcuts_go_to_windows_even_with_conflicts() {
         for modifier in [VK_LWIN, VK_RWIN, VK_LCONTROL] {
             let win = modifier != VK_LCONTROL;
@@ -1568,6 +1709,32 @@ mod tests {
     }
 
     #[test]
+    fn bar_ctrl_number_requires_enabled_numbers() {
+        for enabled in [false, true] {
+            let mut b = Board::new(Want { numbers: enabled, ..ALL });
+            b.down(VK_LWIN);
+            b.down(VK_LCONTROL);
+            let expected = Out { mask: Mask::Key, ..block(Hot::LastActive(0)) };
+            assert_eq!(b.down(ONE), if enabled { expected } else { PASS });
+            assert_eq!(b.up(ONE), if enabled { BLOCK } else { PASS });
+        }
+    }
+
+    #[test]
+    fn bar_alt_number_requires_enabled_numbers() {
+        let mut b = Board::new(ALL);
+        b.down(VK_LWIN);
+        b.down(VK_LMENU);
+        assert_eq!(b.down(ONE), Out { mask: Mask::Key, ..block(Hot::AppMenu(0)) });
+        assert_eq!(b.down(ONE), BLOCK);
+        assert_eq!(b.up(ONE), BLOCK);
+        let mut off = Board::new(Want { numbers: false, ..ALL });
+        off.down(VK_LWIN);
+        off.down(VK_LMENU);
+        assert_eq!(off.down(ONE), PASS);
+    }
+
+    #[test]
     fn win_number_still_works_and_is_not_a_tap() {
         for n in 0..9 {
             let vk = VIRTUAL_KEY(0x31 + n);
@@ -1600,12 +1767,11 @@ mod tests {
             b.up(VK_LWIN);
             b.idle();
         }
-        for vk in [VK_LCONTROL, VK_LMENU] {
-            let mut b = Board::new(ALL);
-            b.down(VK_LWIN);
-            b.down(vk);
-            assert_eq!(b.down(ONE), PASS);
-        }
+        let mut b = Board::new(ALL);
+        b.down(VK_LWIN);
+        b.down(VK_LCONTROL);
+        b.down(VK_LSHIFT);
+        assert_eq!(b.down(ONE), PASS);
         assert_eq!(Board::new(ALL).down(ONE), PASS);
     }
 
@@ -1877,16 +2043,32 @@ mod tests {
     }
 
     #[test]
-    fn a_refused_mask_gives_the_key_back() {
+    fn previous_tab_release_does_not_clear_a_new_physical_alt() {
         let mut b = Board::new(ALL);
         b.down(VK_LMENU);
-        b.down(VK_TAB);
-        b.m.give_back(VK_TAB);
-        assert_eq!(b.up(VK_TAB), PASS);
-        assert_eq!(b.down(VK_TAB), PASS);
-        assert_eq!(b.up(VK_TAB), PASS);
-        assert_eq!(b.up(VK_LMENU), PASS);
+        assert_eq!(b.down(VK_TAB).hot, NEXT);
+        assert_eq!(b.up(VK_LMENU).hot, Some(Hot::Commit));
+        b.down(VK_LMENU);
+        assert_eq!(b.up(VK_TAB), BLOCK);
+        b.mods.alt = false;
+        assert_eq!(b.hot(VK_TAB), NEXT);
+        assert_eq!(b.up(VK_LMENU).hot, Some(Hot::Commit));
         b.idle();
+    }
+
+    #[test]
+    fn rapid_switches_survive_a_refused_mask_and_a_busy_ui() {
+        let (tx, _rx) = mpsc::sync_channel(1);
+        let mut s = State { machine: Machine::new(ALL), seen: 0, tx, owed: None, dead: false, mouse: None, health: None };
+        for i in 0..3 {
+            for (j, (vk, down, alt)) in [
+                (VK_LMENU, true, false), (VK_TAB, true, true), (VK_LMENU, false, true), (VK_TAB, false, false)
+            ].into_iter().enumerate() {
+                let mods = Mods { alt, ..Mods::default() };
+                let out = s.machine.on(vk, down, 100 + i * 40 + j as u64 * 10, mods, || false, || true, || false, || None);
+                assert_eq!(s.finish(vk, out, out.mask != Mask::Key), vk == VK_TAB);
+            }
+        }
     }
 
     #[test]
@@ -1901,7 +2083,7 @@ mod tests {
 
     #[test]
     fn win_a_and_win_b_eat_without_opening_start_and_respect_mods_and_fullscreen() {
-        for (vk, hot) in [(VK_A, Hot::Control), (VK_B, Hot::Tray)] {
+        for (vk, hot) in [(VK_A, Hot::Control), (VK_B, Hot::Tray), (VK_T, Hot::Bar)] {
             let mut b = Board::new(ALL);
             assert_eq!(b.down(VK_LWIN), PASS);
             let want = Out { mask: Mask::Key, ..block(hot) };

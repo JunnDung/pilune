@@ -54,6 +54,36 @@ fn words(n: &Node<Action>, l: &Laid) -> String {
 }
 
 #[test]
+fn long_network_name_wraps_and_keeps_the_detail_action() {
+    use pilune_core::msg::{Card, Place};
+    use pilune_ui::node::Gesture;
+
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink, ControlPage::Main);
+    let name = "Workshop Network Pro";
+    app.control.radios.wifi = Some(true);
+    let wifi = app.control.wifi.as_mut().unwrap();
+    wifi.connected = true;
+    wifi.name = Some(name.into());
+    let (node, laid) = view(&ink, &app, ControlPage::Main);
+    if let Some(dir) = std::env::var_os("PILUNE_HOVER_OUT") {
+        std::fs::create_dir_all(&dir).unwrap();
+        save_png(&paint(&ink, &node, &laid, 1.5), &std::path::Path::new(&dir).join("network.png")).unwrap();
+    }
+    let nodes = all(&node, &laid);
+    let (_, text) = nodes.iter().find(|(n, _)| {
+        matches!(&n.kind, Kind::Text(s, style) if s == name && style.lines == 2)
+    }).expect("two-line network name");
+    let (button, bounds) = nodes.iter().find(|(n, _)| {
+        n.tip && n.label.as_deref().is_some_and(|s| s.contains(name))
+    }).expect("full name on hover");
+    assert!(text.h > 20.0 && text.y + text.h <= bounds.y + bounds.h + 0.5);
+    assert!(button.on.iter().any(|e| matches!(e,
+        (Gesture::Click, Action::Open(Place::Card(Card::Control(ControlPage::Wifi))))
+    )));
+}
+
+#[test]
 fn pages_match_the_mockup() {
     let ink = Ink::new().unwrap();
     let mut bad = vec![];

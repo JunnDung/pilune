@@ -72,6 +72,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 <img src="docs/media/pages.webp" width="100%" alt="Mở hẹn giờ, kệ file, bố cục, việc cần làm và thời gian code từ bảng">
 
 - Phần ở giữa thanh. Pill hiện giờ, nhạc, hẹn giờ, tải xuống, agent đang chờ bạn, âm lượng vừa đổi và thông báo mới.
+- Bấm chuột phải vào pill để tạm ẩn. Rê chuột đến mép màn hình để hiện lại.
 - Rê chuột hoặc bấm để mở bảng. Lăn chuột, kéo, dùng phím mũi tên hoặc dấu chấm để sang trang.
 - Tự sắp trang: thêm, đổi tên, xoá trang, kéo ô giữa các trang, chọn trong mọi tiện ích và plugin.
 - Thả file vào pill để cất lên kệ.
@@ -85,7 +86,8 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 - Bìa, tên bài, tiến độ và nút điều khiển cho mọi app báo nhạc với Windows, kể cả trình duyệt.
 - Màu lấy theo bìa và sóng nhạc chuyển động.
-- Lời đồng bộ từ LRCLIB, sáng từng chữ, trên pill hoặc cả trang. Bài chỉ có giờ theo dòng thì giờ từng chữ là ước lượng.
+- Lời đồng bộ từ Better Lyrics, dự phòng bằng LRCLIB, sáng từng chữ, trên pill hoặc cả trang. Bài chỉ có giờ theo dòng thì giờ từng chữ là ước lượng.
+- Khi bật lời bài hát, Pilune gửi tên bài, nghệ sĩ, album và thời lượng đến [Better Lyrics](https://docs.betterlyrics.org/) để tra trong bộ nhớ đệm. Nếu thiếu mốc từng từ hoặc cần đối chiếu xem có đúng bài không, Pilune gửi tên bài, nghệ sĩ và thời lượng đến LRCLIB. Pilune lưu thông tin bài hát và lời nếu có trong các tệp JSON không mã hóa tại `%LOCALAPPDATA%\Pilune\lyrics` (tối đa 32 MiB). Sau bảy ngày, Pilune ngừng dùng lời đã lưu. Kết quả trống chỉ được dùng trong 15 phút. Tệp vẫn còn cho đến khi bị ghi đè hoặc xóa.
 - Kéo để cuộn lời, theo lại bài hát, chép một dòng hoặc cả bài.
 - Có thể bật bìa động của Apple Music, ba mức chất lượng, lưu sẵn trên máy.
 - Nhạc đang phát vẫn giữ chỗ trên pill khi có video chạy ở nơi khác.
@@ -151,9 +153,10 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 <img src="docs/media/screenshots.webp" width="100%" alt="Chọn một vùng rồi vẽ lên">
 
+- Ghi phím tắt trong Cài đặt hoặc xóa để tắt. Bạn cũng có thể chụp cả cửa sổ Cài đặt Pilune đang hiện.
 - Dùng Print Screen, phím tắt riêng hoặc nút bấm. Kéo một vùng, bấm một cửa sổ hoặc chụp cả màn hình.
 - Mũi tên, khung, bút, chữ, số thứ tự, làm mờ ô vuông và bút dạ quang, có hoàn tác và làm lại.
-- Lấy chữ trong ảnh bằng OCR của Windows. Có thể bật đặt tên file theo nội dung.
+- Lấy chữ trong ảnh bằng OCR của Windows, hoặc chọn từng từ/dòng ngay trên ảnh chụp. Quét mã QR để chép nội dung hoặc mở liên kết `http`/`https` đã kiểm tra. Có thể bật đặt tên file theo nội dung.
 - Lịch sử 20 ảnh gần nhất. Thu nhỏ hoặc đổi sang JPEG, PNG, không kèm dữ liệu GPS.
 
 #### File và tải xuống
@@ -180,7 +183,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 <img src="docs/media/planning.webp" width="100%" alt="Lịch, thư, gói đăng ký, việc cần làm và ghi chú">
 
 - **Lịch** từ Google, Outlook hoặc bất kỳ liên kết ICS nào, có âm lịch. Hai lần nhắc và nút Tham gia cho cuộc họp trực tuyến.
-- **Thư:** số thư chưa đọc, người gửi và tiêu đề của nhiều tài khoản. Dùng được mật khẩu ứng dụng và tự tìm máy chủ IMAP. Đăng nhập Google và Microsoft qua trình duyệt cần [đăng ký ứng dụng](docs/mail-sign-in.md).
+- **Thư:** số thư chưa đọc, người gửi và tiêu đề của nhiều tài khoản. Có thể tự nhập máy chủ IMAP, cổng, kiểu bảo mật (TLS, STARTTLS hoặc không mã hoá trên mạng riêng) và tên đăng nhập, hoặc dùng mật khẩu ứng dụng và tự tìm máy chủ (mặc định TLS). Đăng nhập Google và Microsoft qua trình duyệt cần [đăng ký ứng dụng](docs/mail-sign-in.md).
 - **Gói đăng ký:** nhắc gia hạn và hết hạn dùng thử, tổng tháng và năm theo từng loại tiền.
 
 ### Chăm sóc máy
@@ -212,7 +215,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 <img src="docs/media/themes.webp" width="100%" alt="Màu đổi theo hình nền, rồi tới năm chủ đề">
 
-- Màu theo hình nền, 16 chủ đề có sẵn, hoặc 1.276 chủ đề trong kho, có Catppuccin, Nord, Dracula và Tokyo Night.
+- Màu theo hình nền, 17 chủ đề có sẵn, hoặc 1.276 chủ đề trong kho, có Catppuccin, Nord, Dracula và Tokyo Night.
 - Khi Wallpaper Engine là màn hình nền, Pilune lấy màu và ảnh xem trước hình nền theo wallpaper đang chạy trên từng màn hình.
 - Chọn giao diện tối, sáng hoặc theo Windows. Nền theo hình nền, đậm màu, kính mờ, kính lỏng hoặc màu đơn. Tự chọn màu nhấn và màu nền, Pilune giữ độ tương phản cho dễ đọc.
 - Chỉnh độ bo góc, viền, bóng, khoảng cách mép, chiều cao thanh, cỡ icon, cỡ và độ đậm của chữ, kiểu và tốc độ chuyển động.
@@ -221,6 +224,8 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 - Hình nền riêng cho từng màn hình, từ tranh miễn bản quyền của Bảo tàng Nghệ thuật Cleveland, Wallhaven hoặc thư mục của bạn.
 
 #### Cài đặt
+
+Mở Pilune lần nữa để vào Cài đặt hoặc quay lại trang đang xem.
 
 <img src="docs/media/settings.webp" width="100%" alt="Đi qua các mục Cài đặt và tìm “hide bar”">
 
@@ -316,8 +321,11 @@ Dịch vụ nào hỗ trợ thì có đăng nhập qua trình duyệt, hoặc d�
 | Win+N | Thông báo |
 | Win+V | Kho tạm |
 | Win+B | Khay hệ thống |
+| Win+T | Chọn biểu tượng ứng dụng. Dùng phím mũi tên để di chuyển, Enter để mở, Shift+F10 để xem menu và Esc để thoát |
 | Win+X | Menu nhanh, có ngủ, ngủ đông, đăng xuất, khởi động lại và tắt máy |
 | Win+1…9 | Mở hoặc chuyển tới app. Thêm Shift để mở cửa sổ mới |
+| Win+Ctrl+1…9 | Chuyển tới cửa sổ vừa dùng của ứng dụng hoặc nhóm |
+| Win+Alt+1…9 | Mở menu ứng dụng hoặc nhóm |
 | Win+` | Terminal |
 | Alt+Tab | Chuyển cửa sổ |
 | Alt+1…9 | Chuyển workspace, khi đã bật workspace. Thêm Shift để mang cửa sổ theo |

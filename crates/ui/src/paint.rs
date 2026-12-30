@@ -390,7 +390,7 @@ fn draw_kind<A>(
             let draw = |c| draw_text_in(rt, s, *style, ir, n.justify, n.align, c);
             // Ảnh tĩnh mô phỏng mặt nạ tại vị trí hiện hành. Khi chạy thật chỉ vẽ chữ một lần.
             if !skip_keyed && let Some(sweep) = &n.sweep {
-                draw(color.alpha(0.42));
+                draw(color.alpha(crate::layer::SWEEP_DIM));
                 for row in sweep.rows(s, *style, ir.w) {
                     let clip = d2d_rect(RectF { x: ir.x, y: ir.y + row.top, w: row.x, h: row.height });
                     // SAFETY: Khung cắt hợp lệ, gỡ ngay sau khi vẽ trên cùng đích.

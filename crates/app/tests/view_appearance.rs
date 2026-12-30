@@ -1056,6 +1056,7 @@ fn the_pill_can_sit_on_the_other_edge_from_the_bar() {
         position: 10_500,
         at: app.now,
         length: 210_000,
+        rate_milli: 1000,
         can_prev: true,
         can_next: true,
         can_seek: true,
@@ -1247,4 +1248,30 @@ fn side_bar_pictures_and_bounds() {
         }
     }
     if std::env::var_os("PILUNE_OUT").is_some() { pilune_core::lang::set_english(old); }
+}
+
+#[test]
+fn side_clock_shows_seconds_and_period() {
+    use pilune_core::config::Edge;
+    let ink = Ink::new().unwrap();
+    let mut app = sample::app(&|n| sample_pic(&ink, n));
+    app.config.clock.seconds = true;
+    app.config.clock.twelve_hour = true;
+    app.config.bar.width = 40;
+    for edge in [Edge::Left, Edge::Right] {
+        app.config.bar.position = edge;
+        let cx = Cx::new(&app, 0, &ink);
+        let status = view::cluster(&cx, Cluster::Status);
+        let laid = layout(&ink, &status, cx.thickness(), cx.screen_h());
+        if std::env::var_os("PILUNE_OUT").is_some() {
+            save_if_ra(&format!("side-clock-{edge:?}"), &paint(&ink, &status, &laid, 2.));
+        }
+        let mut labels = Vec::new();
+        walk(&status, &laid, &mut |node, _| {
+            if let Kind::Text(s, _) = &node.kind { labels.push(s.clone()); }
+        });
+        let clock = app.bar_time();
+        let parts = clock.split([':', ' ']).collect::<Vec<_>>();
+        assert!(labels.windows(parts.len()).any(|w| w == parts.as_slice()));
+    }
 }

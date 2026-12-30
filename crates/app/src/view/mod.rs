@@ -58,6 +58,9 @@ pub struct Cx<'a> {
     /// Số ô app tối đa trên thanh cho bề rộng hiện tại; `None` thì tự tính từ bề rộng màn hình.
     pub apps_cap: Option<usize>,
     pub preview_width: Option<f32>,
+    /// Too little room for every cluster: the corner shows only the time, a side bar only the workspace in use.
+    /// See [`bar::make_room`].
+    pub tight: bool,
     /// Phần đang vẽ nằm ở mép dưới màn hình. Mặc định là mép của thanh, xem [`Cx::for_pill`].
     pub edge: Edge,
     /// Mặt vẽ bìa album động đang sẵn sàng cho bảng chính (`None` trên pill thu gọn và pill giả lập).
@@ -78,7 +81,7 @@ static FALLBACK_THEME: Theme = Theme {
 
 impl<'a> Cx<'a> {
     pub fn new(app: &'a App, monitor: MonitorId, ink: &'a Ink) -> Self {
-        Self { app, monitor, ink, wave: [1.0; 4], pointer: None, zoom: f32::INFINITY, lyric_room: LYRIC_W, apps_cap: None, preview_width: None, edge: app.bar_edge(monitor), video: None, art: None }
+        Self { app, monitor, ink, wave: [1.0; 4], pointer: None, zoom: f32::INFINITY, lyric_room: LYRIC_W, apps_cap: None, preview_width: None, tight: false, edge: app.bar_edge(monitor), video: None, art: None }
     }
 
     pub fn thickness(&self) -> f32 {

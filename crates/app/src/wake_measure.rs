@@ -35,7 +35,7 @@ fn sample_updates_only_the_machine_at_the_same_width() {
 }
 
 #[test]
-fn lyrics_yield_to_another_deadline() {
+fn lyrics_and_clock_can_refresh_together() {
     use pilune_core::lyrics;
     let mut app = fixture();
     app.config.music.lyrics = true;
@@ -54,8 +54,8 @@ fn lyrics_yield_to_another_deadline() {
     app.config.clock.seconds = true;
     let both = QuietBatch::begin(&app).unwrap();
     let fx = app.on(1000, Msg::Event(Event::Wake));
-    assert_eq!(first.lyric_only(&app, &fx), Some(true));
-    assert_eq!(both.lyric_only(&app, &fx), None);
+    assert_eq!(first.changes(&app, &fx), Some((true, false)));
+    assert_eq!(both.changes(&app, &fx), Some((true, true)));
     assert_eq!(app.current_lyric(), Some("B"));
 }
 
@@ -195,4 +195,67 @@ fn minute() {
         off.load(Ordering::Relaxed),
         snapshots.load(Ordering::Relaxed)
     );
+}
+
+fn clock_replay(ticks: u64, fast: bool) -> (u64, u64, u64) {
+    use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+    use windows::Win32::System::{Threading::GetCurrentThread, WindowsProgramming::QueryThreadCycleTime};
+    // SAFETY: Attach a fresh test thread before creating any windows.
+    unsafe {
+        let desk = CreateDesktopW(windows::core::w!("PiluneClockReplay"), None, None, Default::default(), 0x1ff, None).unwrap();
+        SetThreadDesktop(desk).unwrap();
+    }
+    let ui = pilune_ui::Ui::new().unwrap();
+    let win = pilune_ui::Win::new(&ui, false, |_| {}).unwrap();
+    win.origin(0, 0, 1.);
+    let mut app = pilune_core::sample::app(&|name| pilune_ui::sample_pic(ui.ink(), name));
+    app.open = None;
+    app.config.clock.seconds = true;
+    app.pill = Pill::Date;
+    let width = 1920.;
+    let mut cache = frames::bar(&Cx::new(&app, 0, ui.ink()), width).0;
+    win.set(cache.clone());
+    let cycles = || {
+        let mut n = 0;
+        // SAFETY: Read only the current thread's CPU cycle counter.
+        unsafe { QueryThreadCycleTime(GetCurrentThread(), &mut n).unwrap() };
+        n
+    };
+    let mut full = 0;
+    let mut total = 0;
+    for i in 0..ticks + 10 {
+        let quiet = QuietBatch::begin(&app).unwrap();
+        let effects = app.on(app.now + 1000, Msg::Event(Event::Wake));
+        let clock_only = quiet.changes(&app, &effects) == Some((false, true));
+        let start = cycles();
+        let cx = Cx::new(&app, 0, ui.ink());
+        let updated = fast && clock_only && frames::update_clock(&cx, width, &win, &mut cache);
+        if !updated {
+            let bar = frames::bar(&cx, width).0;
+            cache.clone_from(&bar);
+            win.set(bar);
+        }
+        if i >= 10 {
+            total += cycles() - start;
+            full += u64::from(!updated);
+        }
+        if ticks <= 10 {
+            assert!(cache == frames::bar(&cx, width).0);
+        }
+    }
+    (full, total / ticks, pilune_platform::snap::process_memory_bytes().0)
+}
+
+#[test]
+fn clock_matches_full_layout() {
+    assert_eq!(clock_replay(10, true).0, 0);
+}
+
+#[test]
+#[ignore = "Measure full and isolated clock updates on a private desktop"]
+fn clock_cost() {
+    for fast in [false, true, false, true, false, true] {
+        let result = std::thread::spawn(move || clock_replay(60, fast)).join().unwrap();
+        eprintln!("clock fast={fast} full/cycles/private={result:?}");
+    }
 }

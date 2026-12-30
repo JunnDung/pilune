@@ -70,6 +70,7 @@ pub fn app(pic: &dyn Fn(&str) -> Pic) -> App {
         position: 151_000,
         at: 0,
         length: 418_000,
+        rate_milli: 1000,
         can_prev: true,
         can_next: true,
         can_seek: true,

@@ -72,6 +72,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 <img src="docs/media/pages.webp" width="100%" alt="Opening the timer, file shelf, layouts, to-do and coding time from the panel">
 
 - The center of the bar. It shows the clock, music, timers, downloads, agents waiting for you, volume changes and new notifications.
+- Right-click the pill to hide it temporarily. Move to the screen edge to bring it back.
 - Hover or click to open the panel. Scroll, drag, use the arrow keys or the dots to change pages.
 - Build your own pages: add, rename and delete pages, drag tiles between them, choose from every widget and plugin.
 - Drop a file on the pill to keep it on the shelf.
@@ -85,7 +86,8 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 - Cover, title, progress and controls for any app that reports to Windows media controls, including browsers.
 - Colors taken from the cover, and an animated waveform.
-- Synced lyrics from LRCLIB that light up word by word, on the pill or as a full page. When a song has only line timing, word timing is estimated.
+- Synced lyrics from Better Lyrics with LRCLIB fallback that light up word by word, on the pill or as a full page. When a song has only line timing, word timing is estimated.
+- With lyrics enabled, Pilune asks [Better Lyrics](https://docs.betterlyrics.org/) for cached lyrics by title, artist, album and duration. LRCLIB receives title, artist and duration if word timing is unavailable or the answer has to be checked against a second source. Pilune stores the track details and any lyrics in plain JSON in `%LOCALAPPDATA%\Pilune\lyrics` (up to 32 MiB). It stops using cached lyrics after seven days and empty results after 15 minutes. Files remain until overwritten or deleted.
 - Drag to scroll the lyrics, follow again, copy a line or the whole song.
 - Optional animated covers from Apple Music, with three quality levels and a local cache.
 - Playing music keeps the pill when a video starts elsewhere.
@@ -151,9 +153,10 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 <img src="docs/media/screenshots.webp" width="100%" alt="Selecting an area and drawing on it">
 
+- Record a shortcut in Settings or clear it to disable it. You can also include the visible Pilune settings window in captures.
 - Print Screen, a shortcut of your own, or a button. Drag an area, click a window or take the full screen.
 - Arrow, rectangle, pen, text, numbers, mosaic and highlighter, with undo and redo.
-- Get text from the image with Windows OCR. Name the file from its content, if you turn that on.
+- Get text from the image with Windows OCR, or select individual words and lines right on the capture. Scan QR codes to copy their contents or open validated `http`/`https` links. Name the file from its content, if you turn that on.
 - History of the last 20. Resize or convert to JPEG or PNG, without GPS metadata.
 
 #### Files and downloads
@@ -180,7 +183,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 <img src="docs/media/planning.webp" width="100%" alt="Calendar, mail, subscriptions, to-do and notes">
 
 - **Calendar** from Google, Outlook or any ICS link, with lunar dates. Two reminders and a Join button for online meetings.
-- **Mail:** unread count, senders and subjects from several accounts. App passwords and automatic IMAP discovery. Google and Microsoft browser sign-in needs an [app registration](docs/mail-sign-in.md).
+- **Mail:** unread count, senders and subjects from several accounts. You can enter the IMAP host, port, security (TLS, STARTTLS or none on a private network) and sign-in name, or use app passwords and automatic discovery (TLS by default). Google and Microsoft browser sign-in needs an [app registration](docs/mail-sign-in.md).
 - **Subscriptions:** renewals and trials with reminders, and totals per month and year for each currency.
 
 ### Looking after the PC
@@ -212,7 +215,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 <img src="docs/media/themes.webp" width="100%" alt="Colors following the wallpaper, then five themes">
 
-- Colors from your wallpaper, 16 built-in themes, or 1,276 more in the gallery, including Catppuccin, Nord, Dracula and Tokyo Night.
+- Colors from your wallpaper, 17 built-in themes, or 1,276 more in the gallery, including Catppuccin, Nord, Dracula and Tokyo Night.
 - When Wallpaper Engine is your desktop, Pilune takes colors and the wallpaper preview from its active wallpaper on each screen.
 - Choose dark, light or follow Windows. Pair it with wallpaper, vivid wallpaper, frosted glass, liquid glass or a solid background. Your own accent and background colors, with contrast fixed for you.
 - Adjust corners, outline, shadow, edge gap, bar height, icon size, text size and weight, and animation style and speed.
@@ -221,6 +224,8 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - Wallpaper per display, from public-domain paintings of the Cleveland Museum of Art, Wallhaven, or your own folder.
 
 #### Settings
+
+Launch Pilune again to open Settings or return to the page you were using.
 
 <img src="docs/media/settings.webp" width="100%" alt="Moving through Settings and searching for “hide bar”">
 
@@ -316,8 +321,11 @@ Services that support it offer browser sign-in or reuse the official command-lin
 | Win+N | Notifications |
 | Win+V | Clipboard |
 | Win+B | System tray |
+| Win+T | Focus app icons. Use the arrow keys to move, Enter to open, Shift+F10 for the menu and Esc to leave |
 | Win+X | Quick menu, with sleep, hibernate, sign out, restart and shut down |
 | Win+1…9 | Open or switch to an app. Add Shift for a new window |
+| Win+Ctrl+1…9 | Switch to the last active window of an app or group |
+| Win+Alt+1…9 | Open an app or group menu |
 | Win+` | Terminal |
 | Alt+Tab | Switch windows |
 | Alt+1…9 | Switch workspace, when workspaces are on. Add Shift to take the window along |

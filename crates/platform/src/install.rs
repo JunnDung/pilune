@@ -236,6 +236,7 @@ pub fn install(target: &Target, bins: Binaries<'_>, opts: InstallOptions, step: 
 
 fn open_pilune(target: &Target) -> io::Result<()> {
     Command::new(target.exe_path())
+        .arg("--guard")
         .current_dir(&target.install_dir)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

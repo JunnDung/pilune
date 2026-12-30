@@ -26,16 +26,41 @@ Generated from `cargo metadata --format-version 1 --locked` for the whole worksp
 
 | SPDX license | Libraries |
 |---|---|
+| (MIT OR Apache-2.0) AND ISC | rqrr |
 | (MIT OR Apache-2.0) AND Unicode-3.0 | unicode-ident |
 | Apache-2.0 | alacritty_terminal |
 | Apache-2.0 OR MIT | atomic-waker, concurrent-queue, equivalent, fastrand, indexmap, pin-project-lite, polling, vte |
 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | linux-raw-sys, rustix, rustix-openpty |
-| MIT | libsqlite3-sys, redox_syscall, rsqlite-vfs, rusqlite, sqlite-wasm-rs, winnow, zmij |
+| MIT | libsqlite3-sys, lru, redox_syscall, rsqlite-vfs, rusqlite, sqlite-wasm-rs, winnow, zmij |
 | MIT OR Apache-2.0 | arrayvec, base64, bitflags, cc, cfg-if, crossbeam-utils, errno, find-msvc-tools, futures-io, hashbrown, hashlink, hermit-abi, home, itoa, libc, lock_api, log, miow, parking_lot, parking_lot_core, piper, pkg-config, proc-macro2, quote, regex-automata, regex-syntax, roxmltree, scopeguard, serde, serde_core, serde_derive, serde_json, serde_spanned, shlex, signal-hook, signal-hook-registry, smallvec, syn, thiserror, thiserror-impl, toml_datetime, toml_edit, toml_parser, toml_writer, unicode-width, windows, windows-collections, windows-core, windows-future, windows-implement, windows-interface, windows-link, windows-numerics, windows-reference, windows-result, windows-strings, windows-sys, windows-targets, windows-threading, windows-time, windows_aarch64_gnullvm, windows_aarch64_msvc, windows_i686_gnu, windows_i686_gnullvm, windows_i686_msvc, windows_x86_64_gnu, windows_x86_64_gnullvm, windows_x86_64_msvc, yaml-rust2 |
 | MIT OR Apache-2.0 OR Zlib | cursor-icon |
-| MIT/Apache-2.0 | arraydeque, fallible-iterator, fallible-streaming-iterator, vcpkg |
+| MIT/Apache-2.0 | arraydeque, fallible-iterator, fallible-streaming-iterator, g2gen, g2p, g2poly, vcpkg |
 | Unlicense OR MIT | aho-corasick, memchr |
 | Zlib | foldhash |
+
+## quirc (via rqrr)
+
+```
+quirc -- QR-code recognition library
+Copyright (C) 2010-2012 Daniel Beer <dlbeer@gmail.com>
+
+ISC License
+===========
+
+Permission to use, copy, modify, and/or distribute this software for
+any purpose with or without fee is hereby granted, provided that the
+above copyright notice and this permission notice appear in all
+copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL
+WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL
+DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR
+PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+```
 
 ## Hanken Grotesk
 

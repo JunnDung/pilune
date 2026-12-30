@@ -4,12 +4,15 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::mem::size_of;
 use std::rc::Rc;
-use std::sync::Once;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, Once, Weak};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
 use pilune_core::color::{Color, WHITE};
 use pilune_core::data::{Bitmap, MonitorInfo, Rect};
 use pilune_core::snap::{Editor, MonitorShot, Phase, SelectionState, ToolKind, WindowBox, crop_virtual};
+use pilune_core::snap::{OcrLayout, TextSelection, rect_contains, safe_qr_url};
+use pilune_core::t;
+use pilune_platform::{desktop, snap as recognition};
 use pilune_ui::Ink;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
@@ -24,15 +27,20 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GetCursorPos, GetForegroundWindow, GetWindowRect,
     IDC_ARROW, IDC_CROSS, IDC_HAND, IDC_IBEAM, IsWindow, LoadCursorW, RegisterClassExW, SW_SHOW,
     SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetCursor, SetForegroundWindow, SetWindowPos, ShowWindow,
-    WM_CHAR, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_PAINT,
+    CS_DBLCLKS, KillTimer, PostMessageW, SW_SHOWNORMAL, SetTimer, WM_APP, WM_CAPTURECHANGED,
+    WM_LBUTTONDBLCLK, WM_TIMER, WM_CHAR, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_PAINT,
     WM_RBUTTONDOWN, WM_SETCURSOR, WNDCLASSEXW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
-use windows::core::w;
+use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::core::{HSTRING, w};
 
-use crate::view::snap::{self as snap_view, ToolbarCmd, ToolbarHit};
+use crate::view::snap::{self as snap_view, Scan, ToolbarCmd, ToolbarHit};
 
 const SNAP_CLASS: windows::core::PCWSTR = w!("PiluneSnapOverlay");
 const PIN_CLASS: windows::core::PCWSTR = w!("PiluneSnapPin");
+const WM_SCAN_DONE: u32 = WM_APP + 43;
+const NOTICE_TIMER: usize = 1;
+const VK_A: u16 = 0x41;
 const VK_C: u16 = 0x43;
 const VK_F: u16 = 0x46;
 const VK_S: u16 = 0x53;
@@ -44,18 +52,188 @@ pub enum SnapOut {
     Cancel,
     Copy(Bitmap),
     Save(Bitmap),
-    Ocr(Bitmap),
     Pin { bitmap: Bitmap, region: Rect },
 }
 
 type Hear = Rc<dyn Fn(SnapOut)>;
+
+struct PendingScan {
+    id: usize,
+    result: Mutex<Option<Scan>>,
+}
+
+struct ScanJob {
+    base: Weak<Bitmap>,
+    dest: Weak<PendingScan>,
+    window: isize,
+    qr: bool,
+}
+
+impl ScanJob {
+    fn run(self) {
+        let Some(base) = self.base.upgrade() else { return };
+        if self.dest.strong_count() == 0 { return; }
+        let scan = inspect(base, self.qr);
+        let Some(dest) = self.dest.upgrade() else { return };
+        *dest.result.lock().unwrap() = Some(scan);
+        // SAFETY: Chỉ gửi mã lượt quét, không gửi con trỏ. Cửa sổ mới bỏ qua mã cũ
+        // kể cả khi Windows tái sử dụng HWND. Khi đóng, kết quả tự huỷ theo Arc.
+        unsafe {
+            let _ = PostMessageW(Some(HWND(self.window as _)), WM_SCAN_DONE, WPARAM(dest.id), LPARAM(0));
+        }
+    }
+
+    /// Chỉ có một lớp phủ. Nếu thoát rồi quét lại liên tục, chỉ giữ yêu cầu mới nhất
+    /// bên cạnh lượt đang chạy, không tạo thêm luồng hay giữ ảnh cũ trong hàng chờ.
+    fn submit(self) -> bool {
+        struct Queue {
+            running: bool,
+            next: Option<ScanJob>,
+        }
+        static QUEUE: Mutex<Queue> = Mutex::new(Queue { running: false, next: None });
+        let mut queue = QUEUE.lock().unwrap();
+        if queue.running {
+            queue.next = Some(self);
+            return true;
+        }
+        queue.running = std::thread::Builder::new().name("snap-scan".into()).spawn(move || {
+            let mut job = self;
+            loop {
+                job.run();
+                let mut queue = QUEUE.lock().unwrap();
+                let Some(next) = queue.next.take() else {
+                    queue.running = false;
+                    break;
+                };
+                job = next;
+            }
+        }).is_ok();
+        queue.running
+    }
+}
+
+struct Inspection {
+    scan: Scan,
+    pending: Option<Arc<PendingScan>>,
+    dragging: bool,
+    notice: Option<&'static str>,
+}
+
+fn inspect(base: Arc<Bitmap>, qr: bool) -> Scan {
+    if qr {
+        let Some(hits) = recognition::qr::scan_isolated(base) else {
+            return Scan::Message(t!("Không thể quét", "Could not scan").into());
+        };
+        if hits.is_empty() {
+            Scan::Message(t!("Không tìm thấy mã QR", "No QR code found").into())
+        } else {
+            Scan::Qr { hits, active: 0 }
+        }
+    } else {
+        match recognition::recognize(&base) {
+            Ok(out) if !out.text.is_empty() => recognized_text(out),
+            Ok(_) => Scan::Message(t!("Không tìm thấy chữ", "No text found").into()),
+            Err(e) => Scan::Message(e.user_message()),
+        }
+    }
+}
+
+fn recognized_text(out: recognition::OcrOut) -> Scan {
+    let layout = OcrLayout { lines: out.lines };
+    let full = pilune_core::snap::ocr_full_text(&out.text);
+    Scan::Text { layout, selection: None, full }
+}
+
+impl Inspection {
+    fn start(hwnd: HWND, base: &Arc<Bitmap>, qr: bool) -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(1);
+        let id = NEXT.fetch_add(1, Ordering::Relaxed);
+        let pending = Arc::new(PendingScan { id, result: Mutex::new(None) });
+        let started = ScanJob {
+            base: Arc::downgrade(base),
+            dest: Arc::downgrade(&pending),
+            window: hwnd.0 as isize,
+            qr,
+        }.submit();
+        let message = if !started {
+            t!("Không thể bắt đầu quét", "Could not start scan")
+        } else if qr {
+            t!("Đang quét QR…", "Scanning QR codes…")
+        } else {
+            t!("Đang lấy chữ…", "Recognizing text…")
+        };
+        Self {
+            scan: Scan::Message(message.into()),
+            pending: started.then_some(pending),
+            dragging: false,
+            notice: None,
+        }
+    }
+
+    fn complete(&mut self, id: usize) -> bool {
+        let Some(pending) = &self.pending else { return false };
+        if id != pending.id { return false; }
+        let Some(scan) = pending.result.lock().unwrap().take() else { return false };
+        self.pending = None;
+        self.scan = scan;
+        true
+    }
+
+    fn pointer_down(&mut self, x: i32, y: i32, double: bool, shift: bool) {
+        self.dragging = false;
+        match &mut self.scan {
+            Scan::Text { layout, selection, .. } => {
+                let Some(index) = layout.hit(x, y) else {
+                    *selection = None;
+                    return;
+                };
+                if double {
+                    *selection = layout.select_line(index.0);
+                } else {
+                    let anchor = selection.filter(|_| shift).map_or(index, |s| s.anchor);
+                    *selection = Some(TextSelection { anchor, active: index });
+                    self.dragging = true;
+                }
+            }
+            Scan::Qr { hits, active } => {
+                if let Some(i) = hits.iter().position(|hit| rect_contains(hit.rect, x, y)) {
+                    *active = i;
+                    self.notice = None;
+                }
+            }
+            Scan::Message(_) => {}
+        }
+    }
+
+    fn drag(&mut self, x: i32, y: i32) -> bool {
+        if self.dragging
+            && let Scan::Text { layout, selection: Some(selection), .. } = &mut self.scan
+            && let Some(index) = layout.nearest(x, y)
+            && selection.active != index
+        {
+            selection.active = index;
+            return true;
+        }
+        false
+    }
+
+    fn payload(&self, all: bool) -> Option<String> {
+        match &self.scan {
+            Scan::Text { layout, selection: Some(s), .. } if !all => Some(layout.extract(*s)),
+            Scan::Text { full, .. } => Some(full.clone()),
+            Scan::Qr { hits, active } => Some(hits.get(*active)?.text.clone()),
+            Scan::Message(_) => None,
+        }
+    }
+}
 
 struct OverlayState {
     hwnd: HWND,
     shots: Vec<MonitorShot>,
     sel: SelectionState,
     /// Ảnh vùng đã cắt trước khi vẽ chú thích (tạo đúng một lần khi vào `Phase::Editing`).
-    base_crop: Option<Bitmap>,
+    base_crop: Option<Arc<Bitmap>>,
+    inspection: Option<Inspection>,
     editor: Editor,
     drawing: bool,
     hovered_cmd: Option<ToolbarCmd>,
@@ -71,14 +249,14 @@ impl OverlayState {
             && let Some(region) = self.sel.region
             && self.base_crop.is_none()
         {
-            self.base_crop = Some(crop_virtual(&self.shots, region));
+            self.base_crop = Some(Arc::new(crop_virtual(&self.shots, region)));
         }
     }
 
     fn export_bitmap(&mut self) -> Option<(Bitmap, Rect)> {
         self.editor.commit_text();
         let region = self.sel.region?;
-        let base = self.base_crop.get_or_insert_with(|| crop_virtual(&self.shots, region));
+        let base = self.base_crop.get_or_insert_with(|| Arc::new(crop_virtual(&self.shots, region)));
         Some((snap_view::render_export(base, &self.editor, &self.ink), region))
     }
 
@@ -190,6 +368,7 @@ impl SnapOverlay {
             CLASS.call_once(|| {
                 let wc = WNDCLASSEXW {
                     cbSize: size_of::<WNDCLASSEXW>() as u32,
+                    style: CS_DBLCLKS,
                     lpfnWndProc: Some(wnd_proc),
                     hInstance: hinst,
                     hCursor: LoadCursorW(None, IDC_CROSS).unwrap_or_default(),
@@ -219,7 +398,8 @@ impl SnapOverlay {
                 hwnd,
                 shots,
                 sel,
-                base_crop,
+                base_crop: base_crop.map(Arc::new),
+                inspection: None,
                 editor: Editor::default(),
                 drawing: false,
                 hovered_cmd: None,
@@ -288,18 +468,22 @@ fn paint_overlay(hwnd: HWND) {
             if st.sel.phase == Phase::Editing {
                 st.enter_editing();
                 let Some(region) = st.sel.region else { return };
-                let annotated = match &st.base_crop {
-                    Some(base) => snap_view::render_export(base, &st.editor, &st.ink),
-                    None => return,
+                let Some(base) = &st.base_crop else { return };
+                let rendered;
+                let annotated = if st.inspection.is_some() {
+                    base.as_ref()
+                } else {
+                    rendered = snap_view::render_export(base, &st.editor, &st.ink);
+                    &rendered
                 };
                 let tb_mon = st.toolbar_monitor_index();
                 st.toolbar_hit = None;
                 for (idx, shot) in st.shots.iter().enumerate() {
                     let mr = shot.info.rect;
-                    let (bmp, hit) = snap_view::compose_editing(
+                    let (bmp, hit) = snap_view::compose_frame(
                         &st.shots,
                         region,
-                        &annotated,
+                        annotated,
                         &st.editor,
                         st.hovered_cmd,
                         &st.ink,
@@ -307,6 +491,7 @@ fn paint_overlay(hwnd: HWND) {
                         mr,
                         shot.info.scale.max(1.0),
                         idx == tb_mon,
+                        st.inspection.as_ref().map(|s| (&s.scan, s.notice)),
                     );
                     if hit.is_some() {
                         st.toolbar_hit = hit;
@@ -374,10 +559,26 @@ fn repaint(hwnd: HWND) {
     }
 }
 
+fn show_notice(hwnd: HWND, message: &'static str) {
+    ACTIVE.with_borrow_mut(|slot| {
+        if let Some(st) = slot.as_mut().filter(|s| s.hwnd == hwnd)
+            && let Some(scan) = &mut st.inspection
+        {
+            scan.notice = Some(message);
+            // SAFETY: Chỉ báo trong 1,4 giây. WM_TIMER huỷ ngay lần đầu, Esc cũng huỷ.
+            unsafe { SetTimer(Some(hwnd), NOTICE_TIMER, 1400, None) };
+            repaint(hwnd);
+        }
+    });
+}
+
 fn run_toolbar_cmd(cmd: ToolbarCmd) {
     enum Next {
         Repaint(HWND),
         Finish(SnapOut),
+        Clipboard(HWND, String),
+        Open(HWND, String),
+        Exit(HWND),
     }
     let next = ACTIVE.with_borrow_mut(|slot| {
         let st = slot.as_mut()?;
@@ -412,7 +613,42 @@ fn run_toolbar_cmd(cmd: ToolbarCmd) {
             }
             ToolbarCmd::Copy => st.export_bitmap().map(|(b, _)| Next::Finish(SnapOut::Copy(b))),
             ToolbarCmd::Save => st.export_bitmap().map(|(b, _)| Next::Finish(SnapOut::Save(b))),
-            ToolbarCmd::Ocr => st.export_bitmap().map(|(b, _)| Next::Finish(SnapOut::Ocr(b))),
+            ToolbarCmd::Ocr | ToolbarCmd::Qr => {
+                st.editor.commit_text();
+                st.inspection = Some(Inspection::start(st.hwnd, st.base_crop.as_ref()?, cmd == ToolbarCmd::Qr));
+                st.toolbar_hit = None;
+                st.hovered_cmd = None;
+                Some(Next::Repaint(st.hwnd))
+            }
+            ToolbarCmd::ExitScan => {
+                st.inspection = None;
+                st.toolbar_hit = None;
+                st.hovered_cmd = None;
+                Some(Next::Exit(st.hwnd))
+            }
+            ToolbarCmd::SelectAll => {
+                if let Scan::Text { layout, selection, .. } = &mut st.inspection.as_mut()?.scan {
+                    *selection = layout.select_all();
+                }
+                Some(Next::Repaint(st.hwnd))
+            }
+            ToolbarCmd::NextQr => {
+                let inspection = st.inspection.as_mut()?;
+                if let Scan::Qr { hits, active } = &mut inspection.scan {
+                    *active = (*active + 1) % hits.len();
+                    inspection.notice = None;
+                }
+                Some(Next::Repaint(st.hwnd))
+            }
+            ToolbarCmd::CopySelection | ToolbarCmd::CopyAll => {
+                let payload = st.inspection.as_ref()?.payload(cmd == ToolbarCmd::CopyAll)?;
+                Some(Next::Clipboard(st.hwnd, payload))
+            }
+            ToolbarCmd::OpenLink => {
+                let Scan::Qr { hits, active } = &st.inspection.as_ref()?.scan else { return None };
+                let url = safe_qr_url(&hits.get(*active)?.text)?;
+                Some(Next::Open(st.hwnd, url.to_owned()))
+            }
             ToolbarCmd::Pin => st.export_bitmap().map(|(bitmap, region)| Next::Finish(SnapOut::Pin { bitmap, region })),
             ToolbarCmd::Cancel => Some(Next::Finish(SnapOut::Cancel)),
         }
@@ -420,18 +656,77 @@ fn run_toolbar_cmd(cmd: ToolbarCmd) {
     match next {
         Some(Next::Repaint(h)) => repaint(h),
         Some(Next::Finish(out)) => finish(out),
+        Some(Next::Exit(hwnd)) => {
+            // SAFETY: Đang ở luồng giao diện của lớp phủ, kết thúc cả thao tác kéo còn dở.
+            unsafe {
+                let _ = KillTimer(Some(hwnd), NOTICE_TIMER);
+                let _ = ReleaseCapture();
+            }
+            repaint(hwnd);
+        }
+        Some(Next::Clipboard(hwnd, payload)) => {
+            let message = if desktop::copy(hwnd, &payload).is_ok() {
+                t!("Đã chép", "Copied")
+            } else {
+                t!("Không thể chép", "Copy failed")
+            };
+            show_notice(hwnd, message);
+        }
+        Some(Next::Open(hwnd, url)) => {
+            let target = HSTRING::from(url.as_str());
+            // SAFETY: Chỉ sau khi người dùng bấm mở URL HTTP(S) đã kiểm tra. HSTRING còn sống,
+            // không truyền tham số hay dòng lệnh. Không giữ mượn ACTIVE trong khi gọi Shell.
+            let result = unsafe { ShellExecuteW(Some(hwnd), w!("open"), &target, None, None, SW_SHOWNORMAL) };
+            if result.0 as isize <= 32 {
+                show_notice(hwnd, t!("Không mở được liên kết", "Could not open link"));
+            }
+        }
         None => {}
     }
 }
 
 unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
+        WM_SCAN_DONE => {
+            ACTIVE.with_borrow_mut(|slot| {
+                if let Some(st) = slot.as_mut().filter(|s| s.hwnd == hwnd)
+                    && let Some(scan) = &mut st.inspection
+                    && scan.complete(wp.0)
+                {
+                    st.toolbar_hit = None;
+                    st.hovered_cmd = None;
+                    repaint(hwnd);
+                }
+            });
+            return LRESULT(0);
+        }
+        WM_TIMER if wp.0 == NOTICE_TIMER => {
+            // SAFETY: Bộ hẹn giờ thông báo chỉ thuộc cửa sổ này và chỉ chạy một lần.
+            let _ = unsafe { KillTimer(Some(hwnd), NOTICE_TIMER) };
+            ACTIVE.with_borrow_mut(|slot| {
+                if let Some(scan) = slot.as_mut().and_then(|st| st.inspection.as_mut()) {
+                    scan.notice = None;
+                    repaint(hwnd);
+                }
+            });
+            return LRESULT(0);
+        }
+        WM_CAPTURECHANGED => {
+            ACTIVE.with_borrow_mut(|slot| {
+                if let Some(scan) = slot.as_mut().and_then(|st| st.inspection.as_mut()) {
+                    scan.dragging = false;
+                }
+            });
+            return LRESULT(0);
+        }
         WM_ERASEBKGND => return LRESULT(1),
         WM_SETCURSOR => {
             let cursor_id = ACTIVE.with_borrow(|slot| {
                 let Some(st) = slot.as_ref() else { return IDC_CROSS };
                 if st.hovered_cmd.is_some() {
                     IDC_HAND
+                } else if let Some(scan) = &st.inspection {
+                    if matches!(scan.scan, Scan::Text { .. }) { IDC_IBEAM } else { IDC_ARROW }
                 } else if st.sel.phase == Phase::Editing && st.editor.tool == ToolKind::Text {
                     IDC_IBEAM
                 } else {
@@ -458,6 +753,12 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
                     st.sel.pointer_move(vx, vy);
                     return Some(st.hwnd);
                 }
+                if let Some(scan) = &mut st.inspection
+                    && scan.dragging
+                    && let Some(r) = st.sel.region
+                {
+                    return scan.drag(vx - r.x, vy - r.y).then_some(st.hwnd);
+                }
                 if st.drawing
                     && let Some(r) = st.sel.region
                 {
@@ -476,7 +777,7 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
             }
             return LRESULT(0);
         }
-        WM_LBUTTONDOWN => {
+        WM_LBUTTONDOWN | WM_LBUTTONDBLCLK => {
             enum Action {
                 CaptureAndPaint(HWND),
                 Toolbar(ToolbarCmd),
@@ -497,6 +798,10 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
                 if let Some(r) = st.sel.region
                     && pilune_core::snap::rect_contains(r, vx, vy)
                 {
+                    if let Some(scan) = &mut st.inspection {
+                        scan.pointer_down(vx - r.x, vy - r.y, msg == WM_LBUTTONDBLCLK, key_down(VK_SHIFT.0));
+                        return Some(if scan.dragging { Action::CaptureAndPaint(hwnd) } else { Action::Repaint(hwnd) });
+                    }
                     st.editor.pointer_down((vx - r.x) as f32, (vy - r.y) as f32);
                     st.drawing = !matches!(st.editor.tool, ToolKind::Number | ToolKind::Text);
                     return Some(if st.drawing { Action::CaptureAndPaint(st.hwnd) } else { Action::Repaint(st.hwnd) });
@@ -516,8 +821,6 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
             return LRESULT(0);
         }
         WM_LBUTTONUP => {
-            // SAFETY: Trả chuột sau khi nhả nút kéo.
-            let _ = unsafe { ReleaseCapture() };
             let need = ACTIVE.with_borrow_mut(|slot| {
                 let st = slot.as_mut()?;
                 let (vx, vy) = client_to_virtual(lp, st.sel.bounds);
@@ -525,6 +828,12 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
                     st.sel.pointer_up(vx, vy);
                     st.enter_editing();
                     return Some(st.hwnd);
+                }
+                if let Some(scan) = &mut st.inspection {
+                    let r = st.sel.region?;
+                    let moved = scan.drag(vx - r.x, vy - r.y);
+                    scan.dragging = false;
+                    return moved.then_some(st.hwnd);
                 }
                 if st.drawing {
                     st.drawing = false;
@@ -535,6 +844,8 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
                 }
                 None
             });
+            // SAFETY: Trả chuột sau khi cập nhật từ cuối. WM_CAPTURECHANGED có thể đến đồng bộ.
+            let _ = unsafe { ReleaseCapture() };
             if let Some(h) = need {
                 repaint(h);
             }
@@ -567,6 +878,17 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM)
             let vk = wp.0 as u16;
             let ctrl = key_down(VK_CONTROL.0);
             let shift = key_down(VK_SHIFT.0);
+
+            if ACTIVE.with_borrow(|s| s.as_ref().is_some_and(|st| st.inspection.is_some())) {
+                if vk == VK_ESCAPE.0 {
+                    run_toolbar_cmd(ToolbarCmd::ExitScan);
+                } else if ctrl && vk == VK_A {
+                    run_toolbar_cmd(ToolbarCmd::SelectAll);
+                } else if ctrl && vk == VK_C {
+                    run_toolbar_cmd(ToolbarCmd::CopySelection);
+                }
+                return LRESULT(0);
+            }
 
             // Khi đang gõ chữ trên ảnh: Enter xác nhận chữ, Esc huỷ ô chữ, Backspace xoá ký tự cuối.
             let typing = ACTIVE.with_borrow(|s| s.as_ref().is_some_and(|st| st.editor.typing.is_some()));
@@ -920,4 +1242,61 @@ unsafe extern "system" fn pin_wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPA
     }
     // SAFETY: Chuyển tiếp thông điệp khác cho Windows.
     unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
+}
+
+#[cfg(test)]
+mod scan_tests {
+    use super::*;
+    use pilune_core::snap::{OcrLineBox, OcrWordBox};
+
+    #[test]
+    fn preserves_unboxed_lines_and_rtl_reading_order() {
+        let rect = Rect { x: 0, y: 0, w: 50, h: 12 };
+        let words = [(30, "שלום"), (0, "עולם")].map(|(x, text)| OcrWordBox {
+            text: text.into(), rect: Rect { x, w: 20, ..rect },
+        });
+        let text = "שלום עולם\r\n2026";
+        let scan = recognized_text(recognition::OcrOut {
+            text: text.into(), lines: vec![OcrLineBox { rect, words: words.into() }],
+            language: "he".into(), words: 3, prominent: None,
+        });
+        let mut session = Inspection { scan, pending: None, dragging: false, notice: None };
+        session.pointer_down(35, 5, false, false);
+        assert!(session.drag(-200, 5));
+        assert_eq!(session.payload(false).as_deref(), Some("שלום עולם"));
+        assert_eq!(session.payload(true).as_deref(), Some(text));
+    }
+
+    #[test]
+    fn stale_completion_is_ignored_and_click_drag_copy_work_without_clipboard() {
+        let word = |x, s: &str| OcrWordBox {
+            text: s.into(), rect: Rect { x, y: 5, w: 20, h: 10 },
+        };
+        let layout = OcrLayout { lines: vec![OcrLineBox {
+            rect: Rect { x: 0, y: 5, w: 80, h: 10 },
+            words: vec![word(0, "a"), word(30, "b"), word(60, "c")],
+        }] };
+        let result = Scan::Text { layout, selection: None, full: "a b c".into() };
+        let mut session = Inspection {
+            scan: Scan::Message(String::new()),
+            pending: Some(Arc::new(PendingScan { id: 2, result: Mutex::new(Some(result)) })),
+            dragging: false,
+            notice: None,
+        };
+        assert!(!session.complete(1));
+        assert_eq!(session.payload(false), None);
+        assert!(session.complete(2));
+        assert!(!session.complete(2));
+        assert_eq!(session.payload(false).as_deref(), Some("a b c"));
+        session.pointer_down(35, 10, false, false);
+        assert_eq!(session.payload(false).as_deref(), Some("b"));
+        assert_eq!(session.payload(true).as_deref(), Some("a b c"));
+        assert!(session.drag(-12, 10));
+        assert_eq!(session.payload(false).as_deref(), Some("a b"));
+        session.pointer_down(70, 10, false, true);
+        assert_eq!(session.payload(false).as_deref(), Some("b c"));
+        session.pointer_down(40, 10, true, false);
+        assert_eq!(session.payload(false).as_deref(), Some("a b c"));
+        assert!(!session.drag(35, 10));
+    }
 }

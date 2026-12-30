@@ -45,6 +45,12 @@ pub fn card(cx: &Cx, c: &Card) -> Node<Action> {
         Card::Walls(tab) => sheet(cx, 380.0, [15.0, 13.0, 15.0, 15.0], library::walls(cx, *tab)),
         Card::Widget(id) => sheet(cx, 380.0, [15.0, 13.0, 15.0, 15.0], super::widget::card(cx, id)),
     };
+    if matches!(c, Card::Widget("calendar")) && cx.app.config.bar.slide != 0
+        && let Kind::Col(kids) = &mut card.kind
+        && let Some(body) = kids.first_mut()
+    {
+        body.spring_wheel = body.scroll;
+    }
     if matches!(c, Card::Widget(_) | Card::Windows(_) | Card::Group(_) | Card::Tray) {
         super::button_feedback(&mut card, None);
     }
@@ -580,6 +586,7 @@ pub(super) fn switch(cx: &Cx, name: &str, on: bool) -> Node<Action> {
         .key(Key::at("switch", name), Motion::Stretch);
     let knob = blank(Len::Px(21.0), 21.0).bg(WHITE).radius(10.5).key(Key::at("knob", name), Motion::Stretch);
     stack([track, row([knob]).pad(if on { 19.0 } else { 2.0 }, 2.0, 0.0, 0.0)]).size(42.0, 25.0)
+        .control(pilune_ui::node::Control::Toggle(on))
 }
 
 // ---- Hạn mức AI ----
@@ -618,7 +625,16 @@ fn card_quotas(list: &[Quota]) -> Vec<&Quota> {
 pub fn quotas(cx: &Cx) -> Vec<Node<Action>> {
     let visible = card_quotas(&cx.app.quotas);
     if visible.is_empty() {
-        let mut out = vec![note(t!("Chưa thấy công cụ AI nào trên máy", "No AI tools found"))];
+        let style = TextStyle { lines: 4, line: 1.4, ..TextStyle::new(13.0, 500) };
+        let help = t!(
+            "Chưa thấy công cụ AI nào. Cài Claude Code, Codex hoặc agy (công cụ dòng lệnh của Antigravity) rồi đăng nhập.",
+            "No AI tools found. Install Claude Code, Codex or agy (Antigravity's command-line tool), then sign in."
+        );
+        let open = Action::Settings(settings::Do::Open(settings::Tab::Ai));
+        let mut out = vec![
+            Node::new(Kind::Text(help.into(), style)).color(MUTED).w(Len::Fill(1.0)),
+            row([super::small_button(t!("Cài đặt AI", "AI settings"), open), space()]).pad(0.0, 12.0, 0.0, 0.0),
+        ];
         if let Some(tokens) = cx.app.coding.tokens {
             out.extend(token_block(cx, tokens));
         }
@@ -1603,6 +1619,12 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
             let auto = cx.app.autostart;
             (
                 vec![
+                    item(if cx.apart() {
+                        t!("Tạm ẩn pill", "Hide pill temporarily")
+                    } else {
+                        // A pill inside the bar slides away together with it.
+                        t!("Tạm ẩn thanh và pill", "Hide bar and pill temporarily")
+                    }, Some("f-eye-off"), Action::HidePill),
                     item(t!("Chỉnh Pill và Notch", "Edit pill and notch"), Some("f-options"), Action::Settings(settings::Do::Open(settings::Tab::Pill))),
                     item(t!("Cài đặt Pilune", "Pilune settings"), Some("f-settings"), Action::Settings(settings::Do::Open(settings::Tab::Hello))),
                     item(

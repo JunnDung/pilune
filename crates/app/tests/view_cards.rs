@@ -168,6 +168,21 @@ fn card_keeps_its_height_while_numbers_are_loading() {
 }
 
 #[test]
+fn quota_017_empty_card_names_the_cli_and_opens_ai_settings() {
+    use pilune_core::settings::{Do, Tab};
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    app.quotas.clear();
+    let card = view::card(&Cx::new(&app, 0, &ink), &Card::Quota);
+    let message = all(&card);
+    assert!(message.contains("Claude") && message.contains("agy"), "{message}");
+    assert!(has_action(&card, &|a| matches!(a, Action::Settings(Do::Open(Tab::Ai)))));
+    if let Some(dir) = std::env::var_os("QUOTA_IMAGES") {
+        save_png(&draw(&ink, &card).1, &std::path::Path::new(&dir).join("quota-empty.png")).unwrap();
+    }
+}
+
+#[test]
 fn quota_states_and_many_accounts_fit_a_small_screen() {
     let ink = Ink::new().unwrap();
     let mut app = app(&ink);

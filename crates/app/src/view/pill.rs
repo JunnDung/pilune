@@ -252,7 +252,7 @@ pub fn shoulders(cx: &Cx) -> (Node<Action>, Node<Action>) {
 }
 
 fn pill_date(cx: &Cx, h: f32) -> Node<Action> {
-    row([ellipsis(fmt::date(&cx.app.clock), 14.5, 600).color(WHITE)])
+    row([ellipsis(cx.app.full_date(), 14.5, 600).color(WHITE)])
         .h(Len::Px(h))
         .pad(14.0, 0.0, 14.0, 0.0)
 }

@@ -1,4 +1,4 @@
-//! Nguồn đọc thư qua Graph, Gmail API và IMAP qua TLS bằng `Windows.Networking.Sockets.StreamSocket` (cổng 993, TLS 1.2 trở lên).
+//! Nguồn đọc thư qua Graph, Gmail API và IMAP bằng `Windows.Networking.Sockets.StreamSocket` (TLS 1.2+, STARTTLS hoặc không mã hoá khi người dùng chọn).
 //!
 //! Không chạy chương trình ngoài, không bao giờ bỏ qua lỗi chứng chỉ TLS, không lưu mật khẩu hay tiêu đề thư
 //! ra đĩa hoặc log. Sai mật khẩu thì dừng hẳn cho tới khi người dùng đổi mật khẩu trong Cài đặt.
@@ -21,8 +21,8 @@ use pilune_core::msg::{Emit, Event};
 use pilune_core::settings;
 use pilune_core::widget::Data;
 use pilune_core::widget::mail::{
-    self, BoxReport, BoxSpec, BoxStatus, MAX_SESSION_BYTES, MailError, MailReport, MailboxSnapshot, ParseBox,
-    fetch_mailbox, parse_box,
+    self, BoxReport, BoxSpec, BoxStatus, MAX_SESSION_BYTES, MailError, MailReport, MailboxSnapshot, ParseBox, Security,
+    fetch_mailbox, parse_box, start_tls,
 };
 use windows::Foundation::{IAsyncAction, IAsyncOperation};
 use windows::Networking::HostName;
@@ -139,7 +139,7 @@ fn wait_op<T: RuntimeType + Send + 'static>(
     }
 }
 
-/// Luồng TLS 1.2+ dùng `Windows.Networking.Sockets.StreamSocket` có hạn giờ chung cho cả lượt.
+/// Luồng IMAP dùng `Windows.Networking.Sockets.StreamSocket` có hạn giờ chung cho cả lượt.
 struct WinRtTlsStream {
     socket: StreamSocket,
     reader: DataReader,
@@ -150,23 +150,47 @@ struct WinRtTlsStream {
 }
 
 impl WinRtTlsStream {
-    fn connect(host: &str, port: &str, deadline: Instant) -> io::Result<Self> {
+    fn connect(host: &str, port: &str, security: Security, deadline: Instant) -> io::Result<Self> {
         let socket = StreamSocket::new().map_err(|_| io::Error::other("không tạo được socket mạng"))?;
         let control = socket.Control().map_err(|_| io::Error::other("không cấu hình được TLS"))?;
-        // Bắt buộc tối thiểu TLS 1.2 và không bao giờ thêm ngoại lệ vào `IgnorableServerCertificateErrors`.
-        control
-            .SetMinProtectionLevel(SocketProtectionLevel::Tls12)
-            .map_err(|_| io::Error::other("không đặt được mức TLS 1.2"))?;
-
         let host_name = HostName::CreateHostName(&HSTRING::from(host))
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "tên máy chủ không hợp lệ"))?;
         let service = HSTRING::from(port);
-        // `Tls13` cho phép đàm phán TLS 1.3 hoặc hạ xuống TLS 1.2 (bị chặn đáy bởi `MinProtectionLevel = Tls12`).
-        let op = socket
-            .ConnectWithProtectionLevelAsync(&host_name, &service, SocketProtectionLevel::Tls13)
-            .or_else(|_| socket.ConnectWithProtectionLevelAsync(&host_name, &service, SocketProtectionLevel::Tls12))
-            .map_err(|_| io::Error::other("không mở được kết nối TLS"))?;
+        let op = match security {
+            Security::Tls => {
+                // Bắt buộc tối thiểu TLS 1.2 và không bao giờ thêm ngoại lệ vào `IgnorableServerCertificateErrors`.
+                control
+                    .SetMinProtectionLevel(SocketProtectionLevel::Tls12)
+                    .map_err(|_| io::Error::other("không đặt được mức TLS 1.2"))?;
+                socket
+                    .ConnectWithProtectionLevelAsync(&host_name, &service, SocketProtectionLevel::Tls13)
+                    .or_else(|_| socket.ConnectWithProtectionLevelAsync(&host_name, &service, SocketProtectionLevel::Tls12))
+                    .map_err(|_| io::Error::other("không mở được kết nối TLS"))?
+            }
+            Security::StartTls => {
+                control
+                    .SetMinProtectionLevel(SocketProtectionLevel::Tls12)
+                    .map_err(|_| io::Error::other("không đặt được mức TLS 1.2"))?;
+                socket
+                    .ConnectWithProtectionLevelAsync(&host_name, &service, SocketProtectionLevel::PlainSocket)
+                    .map_err(|_| io::Error::other("không mở được kết nối IMAP"))?
+            }
+            Security::Plain => socket
+                .ConnectWithProtectionLevelAsync(&host_name, &service, SocketProtectionLevel::PlainSocket)
+                .map_err(|_| io::Error::other("không mở được kết nối IMAP"))?,
+        };
         wait_action(&op, deadline, &socket)?;
+        if security == Security::Tls {
+            let level = socket
+                .Information()
+                .map_err(|_| io::Error::other("không đọc được mức TLS"))?
+                .ProtectionLevel()
+                .map_err(|_| io::Error::other("không đọc được mức TLS"))?;
+            if !matches!(level, SocketProtectionLevel::Tls12 | SocketProtectionLevel::Tls13) {
+                let _ = socket.Close();
+                return Err(io::Error::other("TLS chưa được bật"));
+            }
+        }
 
         let input = socket.InputStream().map_err(|_| io::Error::other("không mở được luồng đọc"))?;
         let output = socket.OutputStream().map_err(|_| io::Error::other("không mở được luồng ghi"))?;
@@ -177,6 +201,46 @@ impl WinRtTlsStream {
         let writer = DataWriter::CreateDataWriter(&output).map_err(|_| io::Error::other("không tạo được bộ ghi"))?;
 
         Ok(Self { socket, reader, writer, pending: Vec::new(), pos: 0, deadline })
+    }
+
+    fn has_pending(&self) -> bool {
+        self.pos < self.pending.len()
+    }
+
+    /// Nâng cấp kết nối STARTTLS lên TLS 1.2+ sau khi lệnh STARTTLS thành công.
+    fn upgrade(&mut self, host: &str) -> io::Result<()> {
+        if self.has_pending() || self.reader.UnconsumedBufferLength().unwrap_or(0) > 0 {
+            return Err(io::Error::other("dữ liệu thừa trước STARTTLS"));
+        }
+        let _ = self.reader.DetachStream();
+        let _ = self.writer.DetachStream();
+        let host_name = HostName::CreateHostName(&HSTRING::from(host))
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "tên máy chủ không hợp lệ"))?;
+        let op = self
+            .socket
+            .UpgradeToSslAsync(SocketProtectionLevel::Tls13, &host_name)
+            .or_else(|_| self.socket.UpgradeToSslAsync(SocketProtectionLevel::Tls12, &host_name))
+            .map_err(|_| io::Error::other("không nâng cấp được TLS"))?;
+        wait_action(&op, self.deadline, &self.socket)?;
+        let level = self
+            .socket
+            .Information()
+            .map_err(|_| io::Error::other("không đọc được mức TLS"))?
+            .ProtectionLevel()
+            .map_err(|_| io::Error::other("không đọc được mức TLS"))?;
+        if !matches!(level, SocketProtectionLevel::Tls12 | SocketProtectionLevel::Tls13) {
+            return Err(io::Error::other("TLS chưa được bật sau STARTTLS"));
+        }
+        let input = self.socket.InputStream().map_err(|_| io::Error::other("không mở được luồng đọc"))?;
+        let output = self.socket.OutputStream().map_err(|_| io::Error::other("không mở được luồng ghi"))?;
+        self.reader = DataReader::CreateDataReader(&input).map_err(|_| io::Error::other("không tạo được bộ đọc"))?;
+        self.reader
+            .SetInputStreamOptions(InputStreamOptions::Partial)
+            .map_err(|_| io::Error::other("không cấu hình được bộ đọc"))?;
+        self.writer = DataWriter::CreateDataWriter(&output).map_err(|_| io::Error::other("không tạo được bộ ghi"))?;
+        self.pending.clear();
+        self.pos = 0;
+        Ok(())
     }
 }
 
@@ -241,14 +305,23 @@ impl Drop for WinRtTlsStream {
     }
 }
 
-/// Đọc một hòm thư qua TLS 1.2+ cổng 993 với hạn giờ 20 giây cho cả lượt.
-pub(crate) fn fetch_tls(spec: &BoxSpec, password: &str) -> Result<MailboxSnapshot, MailError> {
+/// Đọc một hòm thư qua IMAP với hạn giờ 20 giây cho cả lượt.
+pub(crate) fn fetch_imap(spec: &BoxSpec, password: &str) -> Result<MailboxSnapshot, MailError> {
     let _ro = RoGuard::init().map_err(|e| MailError::Io(e.to_string()))?;
     let deadline = Instant::now() + TURN_TIMEOUT;
-    let (host, port) = mail::imap_endpoint(&spec.host).ok_or_else(|| MailError::Protocol(String::new()))?;
-    let mut stream = WinRtTlsStream::connect(host, &port.to_string(), deadline)
+    let (host, port) = spec.endpoint().ok_or_else(|| MailError::Protocol(String::new()))?;
+    let mut stream = WinRtTlsStream::connect(host, &port.to_string(), spec.security, deadline)
         .map_err(|e| MailError::Io(e.to_string()))?;
-    fetch_mailbox(&mut stream, &spec.email, password, MAX_SESSION_BYTES)
+    let login = spec.login_name();
+    let greeted = match spec.security {
+        Security::StartTls => {
+            start_tls(&mut stream, mail::MAX_STARTTLS_BYTES)?;
+            stream.upgrade(host).map_err(|e| MailError::Io(e.to_string()))?;
+            true
+        }
+        Security::Tls | Security::Plain => false,
+    };
+    fetch_mailbox(&mut stream, &spec.email, login, password, MAX_SESSION_BYTES, greeted)
 }
 
 // ---- Theo dõi từng hòm thư: 5 phút/lần, lùi dần khi lỗi mạng, dừng hẳn khi sai mật khẩu ----
@@ -500,12 +573,14 @@ impl Mail {
         let cancel = Arc::new(AtomicBool::new(false));
         self.pending = Some((id, cancel.clone()));
         worker::aside(move || {
-            let result = match job {
-                Job::Web(provider, expected) => web::login(&config, provider, expected, &cancel),
-                Job::Imap { email, password, host } => discovery::check(email, password.0, host, &cancel),
-                Job::Remove(entry) => Ok(Verified { entry, ..Verified::default() }),
+            let (replace, result) = match job {
+                Job::Web(provider, expected) => (None, web::login(&config, provider, expected, &cancel)),
+                Job::Imap { email, password, server, replace } => {
+                    (replace, discovery::check(email, password.0, server, &cancel))
+                }
+                Job::Remove(entry) => (None, Ok(Verified { entry, ..Verified::default() })),
             };
-            done(result.and_then(|verified| persist(&shared, verified, &cancel, edit)));
+            done(result.and_then(|verified| persist(&shared, verified, replace.as_deref(), &cancel, edit)));
         });
     }
 }
@@ -514,7 +589,32 @@ fn is_web(entry: &str) -> bool {
     matches!(parse_box(entry), ParseBox::Ok(spec) if matches!(spec.host.as_str(), mail::GOOGLE | mail::MICROSOFT))
 }
 
-fn persist(shared: &Shared, verified: Verified, cancel: &AtomicBool,
+fn replace_or_insert_account(list: &mut Vec<String>, entry: &str, replace: Option<&str>) -> Option<String> {
+    let key = mail::entry_key(entry);
+    if list.iter().any(|e| mail::entry_key(e) == key) {
+        return None;
+    }
+    if let Some(orig) = replace {
+        let orig_key = mail::entry_key(orig);
+        if let Some(prev) = list.iter_mut().find(|e| mail::entry_key(e) == orig_key) {
+            return Some(std::mem::replace(prev, entry.into()));
+        }
+    }
+    let email = mail::email_of_entry(entry);
+    if let Some(prev) = list.iter_mut().find(|e| mail::email_of_entry(e).eq_ignore_ascii_case(&email)) {
+        Some(std::mem::replace(prev, entry.into()))
+    } else {
+        list.push(entry.into());
+        None
+    }
+}
+
+/// Windows Credential Manager ignores case, so deleting "user=Bob" would also delete a new "user=bob".
+fn same_credential(a: &str, b: &str) -> bool {
+    a.to_lowercase() == b.to_lowercase()
+}
+
+fn persist(shared: &Shared, verified: Verified, replace: Option<&str>, cancel: &AtomicBool,
     edit: impl FnOnce(&dyn Fn(&Config) -> pilune_core::config::Edit) -> bool) -> Result<(), Failure> {
     use pilune_core::config::{Edit, Value};
     let Verified { entry, secret, snapshot, access } = verified;
@@ -541,13 +641,8 @@ fn persist(shared: &Shared, verified: Verified, cancel: &AtomicBool,
             if removing {
                 list.retain(|e| mail::entry_key(e) != key);
                 *old.borrow_mut() = Some(entry.clone());
-            } else if !list.iter().any(|e| mail::entry_key(e) == key) {
-                let email = mail::email_of_entry(&entry);
-                if let Some(prev) = list.iter_mut().find(|e| mail::email_of_entry(e).eq_ignore_ascii_case(&email)) {
-                    *old.borrow_mut() = Some(std::mem::replace(prev, entry.clone()));
-                } else {
-                    list.push(entry.clone());
-                }
+            } else {
+                *old.borrow_mut() = replace_or_insert_account(&mut list, &entry, replace);
             }
             Edit::Put("mail".into(), "accounts".into(), Value::List(list))
         }),
@@ -569,7 +664,7 @@ fn persist(shared: &Shared, verified: Verified, cancel: &AtomicBool,
     if let Some(prev) = old.into_inner() {
         let old_key = mail::entry_key(&prev);
         let revoke_token = if removing { removed } else { revoke(&prev) };
-        if !removing {
+        if !removing && !same_credential(&old_key, &key) {
             secrets::set(settings::MAIL, &old_key, "").map_err(|_| t!("Không xoá được khoá cũ trong Windows.", "Could not remove old Windows credentials."))?;
         }
         drop(guard);
@@ -676,7 +771,7 @@ fn run_one(entry: &str, config: &MailConfig, access: &mut oauth::Access) -> BoxO
         ParseBox::Invalid(reason) => BoxOutcome::Static(
             BoxReport {
                 key: mail::entry_key(entry),
-                email: entry.into(),
+                email: mail::email_of_entry(entry),
                 provider: String::new(),
                 webmail: None,
                 unread: 0,
@@ -708,7 +803,7 @@ fn run_one(entry: &str, config: &MailConfig, access: &mut oauth::Access) -> BoxO
                     true,
                 );
             };
-            let res = fetch_tls(&spec, &password);
+            let res = fetch_imap(&spec, &password);
             BoxOutcome::Fetched(spec, res)
         }
     }
@@ -741,6 +836,8 @@ mod tests {
             host: "imap.gmail.com".into(),
             provider: "Gmail".into(),
             webmail: Some("https://mail.google.com/".into()),
+            security: Security::Tls,
+            login: None,
         }
     }
 
@@ -790,9 +887,31 @@ mod tests {
             host: "imap.gmail.com".into(),
             provider: "Gmail".into(),
             webmail: Some("https://mail.google.com/".into()),
+            security: Security::Tls,
+            login: None,
         };
-        let err = fetch_tls(&spec, "wrong-invalid-password").unwrap_err();
+        let err = fetch_imap(&spec, "wrong-invalid-password").unwrap_err();
         assert_eq!(err, MailError::AuthFailed, "phải nối TLS thành công tới Gmail và nhận đúng AuthFailed");
+    }
+
+    #[test]
+    #[ignore = "nối thật tới imap.gmx.net:143 để kiểm tra STARTTLS, không đăng nhập"]
+    fn live_starttls_upgrades_and_talks_over_tls() {
+        let _ro = RoGuard::init().unwrap();
+        let deadline = Instant::now() + TURN_TIMEOUT;
+        let mut s = WinRtTlsStream::connect("imap.gmx.net", "143", Security::StartTls, deadline).unwrap();
+        start_tls(&mut s, MAX_SESSION_BYTES).unwrap();
+        s.upgrade("imap.gmx.net").unwrap();
+        s.write_all(b"X1 LOGOUT\r\n").unwrap();
+        s.flush().unwrap();
+        let mut buf = [0u8; 512];
+        let n = s.read(&mut buf).unwrap();
+        assert!(buf[..n].starts_with(b"* BYE"), "{}", String::from_utf8_lossy(&buf[..n]));
+
+        // Chứng chỉ không khớp tên máy chủ thì phải dừng, không gửi gì thêm.
+        let mut s = WinRtTlsStream::connect("imap.gmx.net", "143", Security::StartTls, deadline).unwrap();
+        start_tls(&mut s, MAX_SESSION_BYTES).unwrap();
+        assert!(s.upgrade("imap.example.com").is_err());
     }
 
     #[test]
@@ -878,5 +997,35 @@ mod tests {
         source.want(&ctx, true, true);
         assert!(source.shared.inner.lock().unwrap().trackers[0].halted);
         assert!(matches!(rx.try_recv(), Ok(Event::Widget(Data::Mail(mail::Data::Report(Some(r))))) if r.boxes.len() == 1));
+    }
+
+    #[test]
+    fn changing_only_the_case_of_a_sign_in_name_keeps_the_password() {
+        let old = mail::entry_key("a@x.test imap.x.test user=Bob");
+        let new = mail::entry_key("a@x.test imap.x.test user=bob");
+        assert_ne!(old, new);
+        assert!(same_credential(&old, &new));
+        assert!(!same_credential(&old, &mail::entry_key("a@x.test imap.x.test user=bill")));
+    }
+
+    #[test]
+    fn editing_manual_account_preserves_sibling_account_and_invalid_entry_hides_trailing_tokens() {
+        let mut list = vec!["a@gmail.com @google".into(), "a@gmail.com custom.test:1993".into()];
+        let replaced = replace_or_insert_account(
+            &mut list,
+            "a@gmail.com custom.test:2993 starttls",
+            Some("a@gmail.com custom.test:1993"),
+        );
+        assert_eq!(replaced.as_deref(), Some("a@gmail.com custom.test:1993"));
+        assert_eq!(list, ["a@gmail.com @google", "a@gmail.com custom.test:2993 starttls"]);
+
+        let mut access = oauth::Access::default();
+        let BoxOutcome::Static(rep, true) =
+            run_one("u@corp.example mail.corp.example AccidentalSecret123", &MailConfig::default(), &mut access)
+        else {
+            panic!()
+        };
+        assert_eq!(rep.email, "u@corp.example");
+        assert!(!format!("{rep:?}").contains("AccidentalSecret123"));
     }
 }

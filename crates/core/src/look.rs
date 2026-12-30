@@ -214,7 +214,7 @@ pub struct Preset {
     pub accent: Option<Color>,
 }
 
-/// 16 chủ đề có sẵn: Theo hình nền, Đen tuyền và 14 chủ đề tối của rustyfiles (MIT, Özer Güzel).
+/// 17 chủ đề có sẵn: Orbit, Theo hình nền, Đen tuyền và 14 chủ đề tối của rustyfiles (MIT, Özer Güzel).
 pub static PRESETS: crate::lang::Table<Preset> = crate::lang::table!(label, [
     Preset { id: WALLPAPER_ID, name: label("Theo hình nền", "Wallpaper"), deep: None, top: None, accent: None },
     Preset {
@@ -321,6 +321,13 @@ pub static PRESETS: crate::lang::Table<Preset> = crate::lang::table!(label, [
         deep: Some(Color::rgb(0x1e2228)),
         top: Some(Color::rgb(0x272c33)),
         accent: Some(Color::rgb(0x6cb8f0)),
+    },
+    Preset {
+        id: "orbit",
+        name: "Orbit",
+        deep: Some(Color::rgb(0x101525)),
+        top: Some(Color::rgb(0x20263a)),
+        accent: Some(Color::rgb(0x76e4dc)),
     },
 ]);
 
@@ -990,7 +997,8 @@ mod tests {
 
     #[test]
     fn presets_and_catalog_have_expected_entries_and_filters() {
-        assert_eq!(PRESETS.len(), 16);
+        assert_eq!(PRESETS.len(), 17);
+        assert_eq!(preset("orbit").unwrap().accent, Some(Color::rgb(0x76e4dc)));
         assert_eq!(PRESETS[0].id, WALLPAPER_ID);
         assert_eq!(PRESETS[1].id, OLED_ID);
         assert_eq!(preset("deep-tide").unwrap().name, "Deep Tide");

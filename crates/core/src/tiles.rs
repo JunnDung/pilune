@@ -634,6 +634,7 @@ mod tests {
             cover: None,
             backdrop: None,
             playing: true,
+            rate_milli: 1000,
             can_prev: true,
             can_next: true,
             can_seek: true,

@@ -21,6 +21,15 @@ pub struct Dock {
     pub x: Option<i32>,
 }
 
+const ENTRY_MS: Ms = 128;
+/// About how long the slide spring takes to bring the icons back to rest.
+const SETTLE_MS: f32 = 170.0;
+
+fn smooth(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
 enum DockTarget {
     App(String),
     Group(usize),
@@ -32,6 +41,7 @@ enum DockTarget {
 pub(crate) struct Timers {
     open: Option<(MonitorId, DockTarget, Ms)>,
     close: Option<Ms>,
+    entered: Option<Ms>,
     shrunk: Option<Ms>,
     group_preview_open: Option<(String, Ms)>,
     group_preview_close: Option<Ms>,
@@ -42,6 +52,25 @@ pub(crate) struct Timers {
 }
 
 impl App {
+    pub fn dock_progress(&self) -> f32 {
+        let Some(start) = self.state.dock.entered else { return 1.0 };
+        smooth(self.now.saturating_sub(start) as f32 / ENTRY_MS as f32)
+    }
+
+    /// When the ramp began. A pointer that comes back while the icons still shrink goes on from their size.
+    fn entry_start(&self, monitor: MonitorId, now: Ms) -> Ms {
+        let t = &self.state.dock;
+        let (Some(_), Some(start), Some(rest)) = (self.dock.filter(|d| d.monitor == monitor), t.entered, t.shrunk) else {
+            return now;
+        };
+        let left = rest.saturating_sub(SHRINK_MS);
+        let size = smooth(left.saturating_sub(start) as f32 / ENTRY_MS as f32)
+            * smooth(1.0 - now.saturating_sub(left) as f32 / SETTLE_MS);
+        // Inverse of `smooth`.
+        let t = 0.5 - ((1.0 - 2.0 * size).asin() / 3.0).sin();
+        now.saturating_sub((t * ENTRY_MS as f32).round() as Ms)
+    }
+
     /// App đang được xem trước nhờ rê chuột, không phải do bấm mở.
     pub fn previewing(&self) -> Option<&str> {
         match &self.open {
@@ -81,6 +110,9 @@ impl App {
             }
             Action::Dock(_) if self.reduced_motion => {}
             Action::Dock(Some(x)) => {
+                if !self.dock.is_some_and(|d| d.monitor == monitor && d.x.is_some()) {
+                    self.state.dock.entered = Some(self.entry_start(monitor, now));
+                }
                 self.dock = Some(Dock { monitor, x: Some(x) });
                 self.state.dock.shrunk = None;
             }
@@ -229,6 +261,10 @@ impl App {
             t.open.as_ref().map(|o| o.2),
             t.close,
             t.shrunk,
+            t.entered.filter(|_| self.dock.is_some_and(|d| d.x.is_some())).and_then(|start| {
+                let end = start.saturating_add(ENTRY_MS);
+                (self.now < end).then(|| (start + (self.now.saturating_sub(start)) / 16 * 16).saturating_add(16).min(end))
+            }),
             t.group_preview_open.as_ref().map(|o| o.1),
             t.group_preview_close,
         ]
@@ -396,6 +432,37 @@ mod tests {
         assert_eq!(app.previewing(), Some("two"), "còn một cửa sổ thì vẫn xem được");
         app.on(500, Msg::Event(Event::Apps(vec![entry("two", &[])])));
         assert_eq!(app.open, None);
+    }
+
+    #[test]
+    fn entry_wakes_stop_at_full_zoom() {
+        let mut app = app();
+        for i in 0..=8 {
+            app.on(i * 16, Msg::Do(0, Action::Dock(Some(i as i32))));
+            assert_eq!(app.dock_wake(), (i < 8).then_some((i + 1) * 16));
+        }
+    }
+
+    #[test]
+    fn coming_back_goes_on_from_the_current_size() {
+        let back_after = |away: Ms| {
+            let mut app = app();
+            app.on(0, Msg::Do(0, Action::Dock(Some(100))));
+            app.on(200, Msg::Do(0, Action::Dock(Some(101))));
+            app.on(300, Msg::Do(0, Action::Dock(None)));
+            assert_eq!(app.dock_wake(), Some(800), "no ramp frames while the icons shrink");
+            app.on(300 + away, Msg::Do(0, Action::Dock(Some(102))));
+            app.dock_progress()
+        };
+        assert!(back_after(10) > 0.95);
+        assert!((0.35..0.65).contains(&back_after(85)));
+        assert_eq!(back_after(200), 0.0);
+        // Leaving in the middle of the ramp keeps the smaller size.
+        let mut app = app();
+        app.on(0, Msg::Do(0, Action::Dock(Some(100))));
+        app.on(64, Msg::Do(0, Action::Dock(None)));
+        app.on(70, Msg::Do(0, Action::Dock(Some(100))));
+        assert!((0.4..0.55).contains(&app.dock_progress()));
     }
 
     #[test]

@@ -263,6 +263,7 @@ fn pill_lyrics_keeps_fixed_width_uses_roll_and_falls_back_to_title() {
         position: 5_000,
         at: 1_000,
         length: 210_000,
+        rate_milli: 1000,
         can_prev: true,
         can_next: true,
         can_seek: true,

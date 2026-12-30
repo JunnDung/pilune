@@ -7,7 +7,7 @@ use pilune_core::config::{Edge, PillEdge, Shape};
 use pilune_core::data::Sample;
 use pilune_core::msg::{Action, Card, Menu, Page, Place, Tab};
 use pilune_core::sample;
-use pilune_ui::node::Key;
+use pilune_ui::node::{Gesture, Key};
 use pilune_ui::{Ink, RectF, sample_pic};
 
 const W: f32 = 1920.0;
@@ -44,6 +44,28 @@ fn cards_grow_from_their_cluster_and_stay_on_screen() {
 }
 
 #[test]
+fn temporary_hide_leaves_only_the_edge_handle_over_tab_height() {
+    use pilune_core::msg::Msg;
+    let ink = Ink::new().unwrap();
+    for edge in [PillEdge::Bar, PillEdge::Top] {
+        let mut app = app(&ink);
+        app.config.bar.position = Edge::Bottom;
+        app.config.pill.edge = edge;
+        app.on(app.now, Msg::Do(0, Action::HidePill));
+        let cx = Cx::new(&app, 0, &ink);
+        let pill = frames::pill(&cx, W);
+        assert_eq!(pill.len(), 1);
+        assert_eq!(pill[0].rect.h, 4.0);
+        assert_eq!(pill[0].enter, Some(Action::PillEnter));
+        if edge == PillEdge::Bar {
+            assert!(frames::bar(&cx, W).0.iter().all(|f| f.rect.h <= 4.0));
+        } else {
+            assert_eq!(pill[0].rect.y, 0.0);
+        }
+    }
+}
+
+#[test]
 fn panel_and_pill_share_one_frame_with_hover_actions() {
     let ink = Ink::new().unwrap();
     let mut app = app(&ink);
@@ -58,6 +80,7 @@ fn panel_and_pill_share_one_frame_with_hover_actions() {
         assert_ne!(closed[0].content.key, open[0].content.key, "đổi khoá gốc để mờ chéo");
         assert_eq!(open[0].enter, Some(Action::PillEnter));
         assert_eq!(open[0].leave, Some(Action::PillLeave));
+        assert!(open[0].content.on.contains(&(Gesture::Right, Action::Open(Place::Menu(Menu::Pill)))));
         assert!((open[0].rect.w, open[0].rect.x) == (438.0, (W - 438.0) / 2.0));
         assert_eq!(other[0].rect, closed[0].rect, "màn hình kia vẫn là pill");
         assert_eq!(closed.len(), if shape == Shape::Notch { 3 } else { 1 });
@@ -252,6 +275,31 @@ fn dock_icons(app: &App, ink: &Ink) -> (RectF, Vec<(RectF, f32)>) {
     }
     walk(&dock.content, &laid, dock.rect.x, &mut out);
     (cluster, out)
+}
+
+#[test]
+fn dock_entry_ramps_through_motion_then_tracks_exactly() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    let start = app.now;
+    app.dock = Some(pilune_core::dock::Dock { monitor: 0, x: None });
+    let (rest, icons) = dock_icons(&app, &ink);
+    let center = |r: RectF| (r.x + r.w * 0.5).round() as i32;
+    let mut prev = (rest.x, 1.0);
+    for i in 0..=10 {
+        let index = if i == 9 { icons.len() - 1 } else { 1 };
+        let x = center(icons[index].0) + (i % 2) as i32;
+        app.on(start + 16 * i, pilune_core::msg::Msg::Do(0, Action::Dock(Some(x))));
+        let (r, grown) = dock_icons(&app, &ink);
+        let (slot, scale) = grown[index];
+        if i <= 8 {
+            assert!((scale - prev.1).abs() < 0.13 && (r.x - prev.0).abs() < 5.0);
+        }
+        if i >= 8 {
+            assert!(scale > 1.63 && (center(slot) - x).abs() <= 2);
+        }
+        prev = (r.x, scale);
+    }
 }
 
 #[test]
@@ -1131,6 +1179,145 @@ fn side_bar_short_displays_keep_start_and_overflow_at_all_scales() {
                     let pill = frames::pill(&cx, cx.screen_w());
                     assert!(pill.iter().all(|f| f.rect.x >= 40. && f.rect.x + f.rect.w <= cx.screen_w() - 40.));
                 }
+            }
+        }
+    }
+}
+
+#[test]
+fn side_bar_aligned_apps_leave_a_drop_target_for_the_empty_list() {
+    use pilune_core::config::AppAlignment;
+    use pilune_core::msg::{Msg, Sorted};
+    use pilune_core::settings::{Do, LEFT_END, code};
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    app.config.bar.locked = false;
+    app.config.bar.left.clear();
+    app.config.bar.right = vec!["apps".into(), "machine".into()];
+    app.config.bar.app_alignment = Some(AppAlignment::Start);
+    app.config.bar.position = Edge::Right;
+    app.on(0, Msg::Do(0, Action::Settings(Do::Sort { id: code("machine"), step: Sorted::Start, bar: true })));
+    let (frames, places) = frames::bar(&Cx::new(&app, 0, &ink), W);
+    let apps = places.iter().find(|p| p.0 == Cluster::Apps).unwrap().1;
+    let zone = frames.iter().find(|f| f.content.sort.as_ref().is_some_and(|s| s.id == LEFT_END))
+        .expect("empty upper list needs a drop target");
+    assert!(zone.rect.h > 0. && zone.rect.y + zone.rect.h <= apps.y);
+}
+
+#[test]
+fn side_bar_aligned_apps_track_the_pointer_through_thin_borders() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    app.config.pill.shape = Shape::Floating;
+    app.config.bar.app_alignment = Some(pilune_core::config::AppAlignment::Center);
+    app.themes[0].surface.thin_border = true;
+    for edge in [Edge::Left, Edge::Right] {
+        app.config.bar.position = edge;
+        let (frames, _) = frames::bar(&Cx::new(&app, 0, &ink), W);
+        let apps = frames.iter().find(|f| f.id == Key::at("cluster", "apps")).unwrap();
+        assert!(apps.content.follow.is_some());
+    }
+}
+
+#[test]
+#[ignore = "Measure frame cycles on a private desktop"]
+fn sweep_cycles() {
+    use windows::Win32::System::{Threading::GetCurrentThread, WindowsProgramming::QueryThreadCycleTime};
+    let cycles = || {
+        let mut count = 0;
+        // SAFETY: Only the current thread's counter is read.
+        unsafe { QueryThreadCycleTime(GetCurrentThread(), &mut count).unwrap() };
+        count
+    };
+    let ui = pilune_ui::Ui::new().unwrap();
+    for dock in [true, false] {
+        let win = pilune_ui::Win::new(&ui, false, |_| {}).unwrap();
+        win.origin(0, 0, 1.5);
+        let mut app = sample::switch(&|name| sample_pic(ui.ink(), name));
+        let r = frames::bar(&Cx::new(&app, 0, ui.ink()), W).1.into_iter().find(|p| p.0 == Cluster::Apps).unwrap().1;
+        for run in 0..4 {
+            let start = cycles();
+            for i in 0..120 {
+                if dock {
+                    let t = (i % 40 - 20_i32).abs() as f32 / 20.;
+                    app.dock = Some(pilune_core::dock::Dock { monitor: 0, x: Some((r.x + r.w * t) as i32) });
+                    win.set(frames::bar(&Cx::new(&app, 0, ui.ink()), W).0);
+                } else {
+                    let s = app.switch.as_mut().unwrap();
+                    s.picked = i as usize % s.windows.len();
+                    win.set(vec![frames::switch(&Cx::new(&app, 0, ui.ink()), W)]);
+                }
+            }
+            if run > 0 { eprintln!("dock={dock} cycles/frame={}", (cycles() - start) / 120); }
+        }
+    }
+}
+
+/// A bar item is one button as large as its frame: the hover light needs round corners from one of the two.
+#[test]
+fn hovering_a_bar_item_lights_a_round_shape() {
+    let ink = Ink::new().unwrap();
+    for edge in [Edge::Top, Edge::Bottom, Edge::Left] {
+        for shape in [Shape::Floating, Shape::Notch] {
+            let mut app = app(&ink);
+            app.config.bar.position = edge;
+            app.config.pill.shape = shape;
+            app.config.bar.left = ["wallpaper", "project", "quota", "github", "weather"].map(String::from).into();
+            let cx = Cx::new(&app, 0, &ink);
+            let (all, places) = frames::bar(&cx, W);
+            let items = all.iter().filter(|f| places.iter().any(|p| p.1 == f.rect) && f.content.hover.is_some());
+            let mut seen = 0;
+            for f in items {
+                seen += 1;
+                assert!(f.radius[0].max(f.content.radius) >= 8.0, "{edge:?} {shape:?} {:?}", f.content.label);
+            }
+            assert!(seen > 0 || edge == Edge::Left, "{edge:?} {shape:?}");
+        }
+    }
+}
+
+#[test]
+fn vertical_dock_sweeps_have_one_contiguous_hit_band() {
+    use pilune_core::dock::Dock;
+    use pilune_ui::{hit, layout};
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    app.config.bar.gap = 8;
+    app.config.pill.shape = Shape::Floating;
+    app.config.dock.labels = false;
+    for scale in [1., 1.25, 1.5] {
+        app.monitors[0].scale = scale;
+        app.monitors[0].rect.w = (W * scale) as i32;
+        app.monitors[0].rect.h = (1080. * scale) as i32;
+        for edge in [Edge::Top, Edge::Bottom] {
+            app.config.bar.position = edge;
+            app.config.pill.edge = if edge == Edge::Top { PillEdge::Bottom } else { PillEdge::Top };
+            app.dock = Some(Dock { monitor: 0, x: None });
+            let (rest, icons) = dock_icons(&app, &ink);
+            let icon = icons[1].0;
+            let x = ((icon.x + icon.w * 0.5) * scale).round() / scale;
+            let mut previous: Option<Vec<bool>> = None;
+            for pointer in [None, Some(x as i32)] {
+                app.dock = Some(Dock { monitor: 0, x: pointer });
+                let (all, _) = frames::bar(&Cx::new(&app, 0, &ink), W);
+                let dock = all.iter().find(|f| f.id == Key::of("dock")).unwrap();
+                let laid = layout(&ink, &dock.content, dock.rect.w, dock.rect.h);
+                let tree = hit::build(&dock.content, &laid, (dock.rect.x, dock.rect.y), &Default::default());
+                let mut active = Vec::new();
+                for px in 0..app.monitors[0].rect.h {
+                    let y = px as f32 / scale;
+                    let on = hit::rect_contains(dock.rect, x, y) && hit::at(&tree, x, y).is_some();
+                    if hit::rect_contains(rest, x, y) {
+                        assert!(on, "{edge:?} {scale} {pointer:?} at {y}");
+                    }
+                    active.push(on);
+                }
+                assert!(!active[0] && !active[active.len() - 1]);
+                assert_eq!(active.windows(2).filter(|v| v[0] != v[1]).count(), 2);
+                if let Some(before) = previous {
+                    assert!(active.iter().zip(before).all(|(&on, was)| !was || on));
+                }
+                previous = Some(active);
             }
         }
     }

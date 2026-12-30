@@ -99,6 +99,9 @@ impl App {
             | Hot::Quick
             | Hot::TaskManager
             | Hot::NewWindow(_)
+            | Hot::Bar
+            | Hot::LastActive(_)
+            | Hot::AppMenu(_)
             | Hot::VolumeUp
             | Hot::VolumeDown
             | Hot::VolumeMute

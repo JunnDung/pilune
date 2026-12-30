@@ -20,13 +20,17 @@ use windows::Win32::Graphics::Direct3D11::{
     ID3D11DeviceContext, ID3D11Texture2D,
 };
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmFlush, DwmGetWindowAttribute};
+use windows::Win32::Graphics::Dxgi::Common::{
+    DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_R16G16B16A16_FLOAT,
+};
 use windows::Win32::Graphics::Dxgi::{
     CreateDXGIFactory1, DXGI_ERROR_WAIT_TIMEOUT, DXGI_OUTDUPL_FRAME_INFO, IDXGIDevice, IDXGIFactory1,
-    IDXGIOutput1, IDXGIResource,
+    IDXGIAdapter1, IDXGIOutput, IDXGIOutput1, IDXGIOutput6, IDXGIResource,
 };
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BitBlt, CAPTUREBLT, CreateCompatibleDC, CreateDIBSection,
-    DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, HMONITOR, ReleaseDC, SRCCOPY, SelectObject,
+    DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, HMONITOR, MONITOR_DEFAULTTONULL, MonitorFromWindow,
+    ReleaseDC, SRCCOPY, SelectObject,
 };
 use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX};
 use windows::Win32::System::Threading::GetCurrentProcess;
@@ -142,7 +146,59 @@ fn create_d3d_device() -> Result<(ID3D11Device, ID3D11DeviceContext)> {
     Err(Error::from(E_FAIL))
 }
 
-fn read_texture_bgra(device: &ID3D11Device, ctx: &ID3D11DeviceContext, tex: &ID3D11Texture2D) -> Result<Bitmap> {
+// Build once per HDR frame so the pixel loop needs no floating-point powers.
+fn scrgb_to_srgb(white: f32) -> Vec<u8> {
+    let mut table = vec![0; 65536];
+    // Negative channels and NaNs stay black. Positive infinity saturates.
+    table[0x7c00] = 255;
+    for (bits, byte) in table[..0x7c00].iter_mut().enumerate() {
+        // Binary16 has a 10-bit fraction and exponent bias 15. Subnormals have no leading 1.
+        let exponent = (bits >> 10) as i32;
+        let fraction = (bits & 0x3ff) as f32 / 1024.0;
+        let value = if exponent == 0 {
+            fraction * 2.0_f32.powi(-14)
+        } else {
+            (1.0 + fraction) * 2.0_f32.powi(exponent - 15)
+        };
+        let linear = value / white;
+        // Preserve shadows and midtones, reserving room above diffuse white for highlights.
+        let excess = (linear - 0.6).max(0.0);
+        let mapped = linear.min(0.6) + 0.4 * excess / (0.4 + excess);
+        let srgb = if mapped <= 0.0031308 {
+            12.92 * mapped
+        } else {
+            1.055 * mapped.powf(1.0 / 2.4) - 0.055
+        };
+        *byte = (srgb * 255.0).round() as u8;
+    }
+    table
+}
+
+fn row_layout(w: usize, h: usize, pitch: usize, bpp: usize) -> Option<(usize, usize)> {
+    let src = w.checked_mul(bpp)?;
+    let len = w.checked_mul(h)?.checked_mul(4)?;
+    (src <= pitch && pitch.checked_mul(h)? <= isize::MAX as usize).then_some((src, len))
+}
+
+fn convert_row(src: &[u8], dst: &mut [u8], table: Option<&[u8]>) {
+    if let Some(table) = table {
+        let channel = |lo, hi| table[u16::from_le_bytes([lo, hi]) as usize];
+        for (rgba, bgra) in src.as_chunks::<8>().0.iter().zip(dst.as_chunks_mut::<4>().0) {
+            let &[r0, r1, g0, g1, b0, b1, _, _] = rgba;
+            *bgra = [channel(b0, b1), channel(g0, g1), channel(r0, r1), 255];
+        }
+    } else {
+        dst.copy_from_slice(src);
+        for p in dst.as_chunks_mut::<4>().0 { p[3] = 255; }
+    }
+}
+
+fn read_texture_bgra(
+    device: &ID3D11Device,
+    ctx: &ID3D11DeviceContext,
+    tex: &ID3D11Texture2D,
+    hdr_white: Option<f32>,
+) -> Result<Bitmap> {
     let mut desc = D3D11_TEXTURE2D_DESC::default();
     // SAFETY: `desc` là vùng ghi hợp lệ cho `GetDesc`.
     unsafe { tex.GetDesc(&mut desc) };
@@ -151,6 +207,11 @@ fn read_texture_bgra(device: &ID3D11Device, ctx: &ID3D11DeviceContext, tex: &ID3
     if w == 0 || h == 0 {
         return Err(Error::from(E_FAIL));
     }
+    let (pixel_bytes, table) = match (desc.Format, hdr_white) {
+        (DXGI_FORMAT_B8G8R8A8_UNORM, None) => (4, None),
+        (DXGI_FORMAT_R16G16B16A16_FLOAT, Some(white)) => (8, Some(scrgb_to_srgb(white))),
+        _ => return Err(Error::from(E_FAIL)),
+    };
     let staging_desc = D3D11_TEXTURE2D_DESC {
         Width: w,
         Height: h,
@@ -173,26 +234,39 @@ fn read_texture_bgra(device: &ID3D11Device, ctx: &ID3D11DeviceContext, tex: &ID3
         let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
         ctx.Map(&staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?;
         let pitch = mapped.RowPitch as usize;
-        let row_bytes = (w as usize) * 4;
-        let mut px = vec![0u8; row_bytes * (h as usize)];
         let src_base = mapped.pData.cast::<u8>();
-        if !src_base.is_null() && pitch >= row_bytes {
-            for y in 0..h as usize {
-                let src = std::slice::from_raw_parts(src_base.add(y * pitch), row_bytes);
-                let dst = &mut px[y * row_bytes..(y + 1) * row_bytes];
-                dst.copy_from_slice(src);
-                // Ảnh màn hình luôn đục hoàn toàn.
-                for p in dst.as_chunks_mut::<4>().0 {
-                    p[3] = 255;
-                }
-            }
+        let layout = row_layout(w as usize, h as usize, pitch, pixel_bytes);
+        let mut px = Vec::new();
+        let Some((src_bytes, len)) = layout.filter(|&(_, len)| {
+            !src_base.is_null() && px.try_reserve_exact(len).is_ok()
+        }) else {
+            ctx.Unmap(&staging, 0);
+            return Err(Error::from(E_FAIL));
+        };
+        px.resize(len, 0);
+        for (y, dst) in px.chunks_exact_mut(w as usize * 4).enumerate() {
+            // Read only initialized pixel bytes, skipping any padding between rows.
+            let src = std::slice::from_raw_parts(src_base.add(y * pitch), src_bytes);
+            convert_row(src, dst, table.as_deref());
         }
         ctx.Unmap(&staging, 0);
         Ok(Bitmap { w, h, px })
     }
 }
 
-fn capture_item_wgc(item: &GraphicsCaptureItem) -> Result<Bitmap> {
+fn capture_item_wgc(item: &GraphicsCaptureItem, hdr_white: Option<f32>) -> Result<Bitmap> {
+    if hdr_white.is_some() && let Ok(bitmap) = capture_format(item, hdr_white) {
+        return Ok(bitmap);
+    }
+    capture_format(item, None)
+}
+
+fn frame_fits(pool: (i32, i32), content: (i32, i32)) -> bool {
+    // A resized frame can have undefined borders or be cropped by the old pool.
+    pool == content && pool.0 > 0 && pool.1 > 0
+}
+
+fn capture_format(item: &GraphicsCaptureItem, hdr_white: Option<f32>) -> Result<Bitmap> {
     let size = item.Size()?;
     if size.Width <= 0 || size.Height <= 0 {
         return Err(Error::from(E_FAIL));
@@ -211,9 +285,12 @@ fn capture_item_wgc(item: &GraphicsCaptureItem) -> Result<Bitmap> {
         result
     }
     using(winrt_dev, |winrt_dev| {
-        let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(
-            winrt_dev, DirectXPixelFormat::B8G8R8A8UIntNormalized, 1, size,
-        )?;
+        let format = if hdr_white.is_some() {
+            DirectXPixelFormat::R16G16B16A16Float
+        } else {
+            DirectXPixelFormat::B8G8R8A8UIntNormalized
+        };
+        let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(winrt_dev, format, 1, size)?;
         using(pool, |pool| {
             let (tx, rx) = mpsc::sync_channel::<()>(1);
             let token = pool.FrameArrived(&TypedEventHandler::new(move |_, _| {
@@ -226,11 +303,15 @@ fn capture_item_wgc(item: &GraphicsCaptureItem) -> Result<Bitmap> {
                 session.StartCapture()?;
                 rx.recv_timeout(Duration::from_millis(800)).map_err(|_| Error::from(E_FAIL))?;
                 using(pool.TryGetNextFrame()?, |frame| {
+                    let content = frame.ContentSize()?;
+                    if !frame_fits((size.Width, size.Height), (content.Width, content.Height)) {
+                        return Err(Error::from(E_FAIL));
+                    }
                     let surface = frame.Surface()?;
                     let access: IDirect3DDxgiInterfaceAccess = surface.cast()?;
                     // SAFETY: Bề mặt và khung còn sống trong khi đọc texture D3D11.
                     let tex: ID3D11Texture2D = unsafe { access.GetInterface()? };
-                    read_texture_bgra(&device, &ctx, &tex)
+                    read_texture_bgra(&device, &ctx, &tex, hdr_white)
                 })
             }));
             let _ = pool.RemoveFrameArrived(token);
@@ -245,7 +326,12 @@ pub fn capture_window_wgc(hwnd: HWND) -> Result<Bitmap> {
     let interop = windows::core::factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>()?;
     // SAFETY: `hwnd` là handle cửa sổ hợp lệ; WGC trả về `GraphicsCaptureItem` riêng cho cửa sổ đó.
     let item: GraphicsCaptureItem = unsafe { interop.CreateForWindow(hwnd)? };
-    capture_item_wgc(&item)
+    // SAFETY: The window handle was accepted by WGC. Offscreen windows have no monitor.
+    let monitor = unsafe { MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL) };
+    let white = crate::screens::screens().ok().and_then(|screens| {
+        screens.iter().find(|s| s.handle == monitor.0 as isize).and_then(hdr_white_level)
+    });
+    capture_item_wgc(&item, white)
 }
 
 fn capture_monitor_wgc(screen: &Screen) -> Result<Bitmap> {
@@ -253,10 +339,10 @@ fn capture_monitor_wgc(screen: &Screen) -> Result<Bitmap> {
     let interop = windows::core::factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>()?;
     // SAFETY: `screen.handle` là `HMONITOR` đang hoạt động lấy từ `EnumDisplayMonitors`.
     let item: GraphicsCaptureItem = unsafe { interop.CreateForMonitor(HMONITOR(screen.handle as _))? };
-    capture_item_wgc(&item)
+    capture_item_wgc(&item, hdr_white_level(screen))
 }
 
-fn capture_monitor_dxgi(screen: &Screen) -> Result<Bitmap> {
+fn dxgi_output(screen: &Screen) -> Result<(IDXGIAdapter1, IDXGIOutput)> {
     // SAFETY: Tạo DXGIFactory1 và duyệt adapter/output theo đúng trình tự COM.
     unsafe {
         let factory: IDXGIFactory1 = CreateDXGIFactory1()?;
@@ -268,46 +354,72 @@ fn capture_monitor_dxgi(screen: &Screen) -> Result<Bitmap> {
             while let Ok(output) = adapter.EnumOutputs(out_idx) {
                 out_idx += 1;
                 let Ok(desc) = output.GetDesc() else { continue };
-                if desc.Monitor != target {
-                    continue;
+                if desc.Monitor == target {
+                    return Ok((adapter, output));
                 }
-                let mut dev = None;
-                let mut ctx = None;
-                D3D11CreateDevice(
-                    &adapter,
-                    D3D_DRIVER_TYPE(D3D_DRIVER_TYPE_UNKNOWN.0),
-                    Default::default(),
-                    D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-                    None,
-                    D3D11_SDK_VERSION,
-                    Some(&mut dev),
-                    None,
-                    Some(&mut ctx),
-                )?;
-                let (Some(device), Some(context)) = (dev, ctx) else {
-                    return Err(Error::from(E_FAIL));
-                };
-                let out1: IDXGIOutput1 = output.cast()?;
-                let dupl = out1.DuplicateOutput(&device)?;
-                for _ in 0..8 {
-                    let mut info = DXGI_OUTDUPL_FRAME_INFO::default();
-                    let mut res: Option<IDXGIResource> = None;
-                    match dupl.AcquireNextFrame(120, &mut info, &mut res) {
-                        Ok(()) => {
-                            let bmp = res
-                                .ok_or_else(|| Error::from(E_FAIL))
-                                .and_then(|r| r.cast::<ID3D11Texture2D>())
-                                .and_then(|tex| read_texture_bgra(&device, &context, &tex));
-                            let _ = dupl.ReleaseFrame();
-                            if info.LastPresentTime != 0 || bmp.is_ok() {
-                                return bmp;
-                            }
-                        }
-                        Err(e) if e.code() == DXGI_ERROR_WAIT_TIMEOUT => continue,
-                        Err(e) => return Err(e),
+            }
+        }
+        Err(Error::from(E_FAIL))
+    }
+}
+
+fn hdr_white_level(screen: &Screen) -> Option<f32> {
+    // A fresh factory observes HDR toggles even when the monitor handle stays the same.
+    let (_, output) = dxgi_output(screen).ok()?;
+    let output: IDXGIOutput6 = output.cast().ok()?;
+    // SAFETY: The output remains alive for the duration of the query.
+    let desc = unsafe { output.GetDesc1().ok()? };
+    if desc.ColorSpace != DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 {
+        return None;
+    }
+    // Fall back to typical desktop white (200 nits) only on a confirmed HDR output.
+    Some(crate::control::display::sdr_white_level(screen).unwrap_or(2.5))
+}
+
+fn capture_monitor_dxgi(screen: &Screen) -> Result<Bitmap> {
+    let (adapter, output) = dxgi_output(screen)?;
+    // SAFETY: The device uses the output's adapter and each acquired frame is released below.
+    unsafe {
+        // Duplication returns an unrotated surface. Let the GDI fallback
+        // capture desktop coordinates when WGC failed on a rotated output.
+        use windows::Win32::Graphics::Dxgi::Common::DXGI_MODE_ROTATION_IDENTITY;
+        if output.GetDesc()?.Rotation != DXGI_MODE_ROTATION_IDENTITY {
+            return Err(Error::from(E_FAIL));
+        }
+        let mut dev = None;
+        let mut ctx = None;
+        D3D11CreateDevice(
+            &adapter,
+            D3D_DRIVER_TYPE(D3D_DRIVER_TYPE_UNKNOWN.0),
+            Default::default(),
+            D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+            None,
+            D3D11_SDK_VERSION,
+            Some(&mut dev),
+            None,
+            Some(&mut ctx),
+        )?;
+        let (Some(device), Some(context)) = (dev, ctx) else {
+            return Err(Error::from(E_FAIL));
+        };
+        let out1: IDXGIOutput1 = output.cast()?;
+        let dupl = out1.DuplicateOutput(&device)?;
+        for _ in 0..8 {
+            let mut info = DXGI_OUTDUPL_FRAME_INFO::default();
+            let mut res: Option<IDXGIResource> = None;
+            match dupl.AcquireNextFrame(120, &mut info, &mut res) {
+                Ok(()) => {
+                    let bmp = res
+                        .ok_or_else(|| Error::from(E_FAIL))
+                        .and_then(|r| r.cast::<ID3D11Texture2D>())
+                        .and_then(|tex| read_texture_bgra(&device, &context, &tex, None));
+                    let _ = dupl.ReleaseFrame();
+                    if info.LastPresentTime != 0 || bmp.is_ok() {
+                        return bmp;
                     }
                 }
-                return Err(Error::from(E_FAIL));
+                Err(e) if e.code() == DXGI_ERROR_WAIT_TIMEOUT => continue,
+                Err(e) => return Err(e),
             }
         }
         Err(Error::from(E_FAIL))
@@ -491,6 +603,47 @@ mod tests {
     use windows::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows::Win32::UI::WindowsAndMessaging::*;
     use windows::core::w;
+
+    #[test]
+    fn hdr_frame_rejects_resize_during_capture() {
+        assert!(frame_fits((800, 600), (800, 600)));
+        assert!(!frame_fits((800, 600), (799, 600)));
+        assert!(!frame_fits((800, 600), (800, 601)));
+    }
+
+    #[test]
+    fn hdr_rows_and_stride() {
+        let lut = scrgb_to_srgb(2.);
+        assert_eq!(lut[0x7c00], 255);
+        assert_eq!((lut[0xfc00], lut[0x7e01], lut[0xbc00]), (0, 0, 0));
+        assert!(lut[..=0x7c00].windows(2).all(|w| w[0] <= w[1]));
+        assert_eq!(lut[0x3c00], 188);
+        let mut out = [0; 4];
+        convert_row(&[0, 0x3c, 0, 0xbc, 0, 0x7c, 0, 0], &mut out, Some(&lut));
+        assert_eq!(out, [255, 0, 188, 255]);
+        convert_row(&[33, 127, 249, 1], &mut out, None);
+        assert_eq!(out, [33, 127, 249, 255]);
+        assert_eq!(row_layout(3, 2, 32, 8), Some((24, 24)));
+        assert_eq!(row_layout(3, 2, 23, 8), None);
+        assert_eq!(row_layout(3, usize::MAX, 32, 8), None);
+        assert_eq!(row_layout(usize::MAX, 3, 32, 8), None);
+    }
+
+    #[test]
+    #[ignore = "Measure synthetic 4K conversion without accessing a display"]
+    fn hdr_conversion_cost() {
+        let src = (0..3840 * 2160 * 8).map(|i| i as u8).collect::<Vec<_>>();
+        let mut dst = vec![0; 3840 * 2160 * 4];
+        for _ in 0..4 {
+            let start = std::time::Instant::now();
+            let lut = scrgb_to_srgb(2.5);
+            for (row, out) in src.as_chunks::<{ 3840 * 8 }>().0.iter().zip(dst.as_chunks_mut::<{ 3840 * 4 }>().0) {
+                convert_row(row, out, Some(&lut));
+            }
+            std::hint::black_box(&dst);
+            eprintln!("4K HDR {:?}", start.elapsed());
+        }
+    }
 
     const TEST_RGB: u32 = 0x00C4_7A28; // COLORREF 0x00BBGGRR => R=0x28, G=0x7A, B=0xC4
 

@@ -336,6 +336,7 @@ fn every_scene_is_reached_by_real_clicks() {
             position: 9_000,
             at: 0,
             length: 214_000,
+            rate_milli: 1000,
             can_prev: true,
             can_next: true,
             can_seek: true,

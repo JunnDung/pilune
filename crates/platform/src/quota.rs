@@ -208,22 +208,81 @@ pub(crate) fn empty_dir() -> Option<PathBuf> {
     Some(path)
 }
 
+struct CliSearch {
+    dirs: Vec<PathBuf>,
+    home: Option<PathBuf>,
+    local: Option<PathBuf>,
+    roaming: Option<PathBuf>,
+}
+
+impl CliSearch {
+    fn system() -> Self {
+        use windows::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+        use crate::status::read_reg_string;
+        Self::new(
+            [
+                env::var_os("PATH"),
+                read_reg_string(HKEY_CURRENT_USER, "Environment", "Path").map(Into::into),
+                read_reg_string(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment", "Path").map(Into::into),
+            ],
+            env::home_dir(),
+            env::var_os("LOCALAPPDATA").map(PathBuf::from),
+            env::var_os("APPDATA").map(PathBuf::from),
+        )
+    }
+
+    fn new(paths: [Option<std::ffi::OsString>; 3], home: Option<PathBuf>, local: Option<PathBuf>, roaming: Option<PathBuf>) -> Self {
+        let dirs = paths.iter().flatten().flat_map(env::split_paths).collect();
+        Self { dirs, home, local, roaming }
+    }
+
+    fn candidates(&self, name: &str) -> impl Iterator<Item = PathBuf> {
+        let fallback = [
+            self.roaming.as_ref().map(|p| p.join("npm")),
+            self.local.as_ref().map(|p| p.join("Microsoft/WinGet/Links")),
+            self.home.as_ref().map(|p| p.join(".local/bin")),
+            self.local.as_ref().filter(|_| name == "agy").map(|p| p.join("agy/bin")),
+        ];
+        // T3 Code keeps its command-line tool here; prefer it over anything else called t3.
+        let own = self.home.as_ref().filter(|_| name == "t3").map(|p| p.join(".t3/bin"));
+        own.into_iter().chain(self.dirs.iter().cloned()).chain(fallback.into_iter().flatten())
+            .filter(|dir| dir.is_absolute())
+            .flat_map(move |dir| ["exe", "cmd"].map(|ext| dir.join(format!("{name}.{ext}"))))
+            .filter(move |path| {
+                if !path.is_file() || desktop_path(path) || app_alias(path) {
+                    return false;
+                }
+                let Ok(target) = path.canonicalize() else { return false };
+                !desktop_path(&target)
+            })
+    }
+}
+
+/// Whether a program lies where a desktop app is installed. A folder that only happens to be called "claude" does not count.
+fn desktop_path(path: &Path) -> bool {
+    let is = |part: &std::ffi::OsStr, names: &[&str]| names.iter().any(|name| part.eq_ignore_ascii_case(name));
+    let mut parent = std::ffi::OsStr::new("");
+    path.iter().any(|part| {
+        let installed = is(parent, &["Programs", "Local", "Program Files", "Program Files (x86)"]);
+        parent = part;
+        is(part, &["AnthropicClaude", "WindowsApps", "Antigravity.exe"]) || installed && is(part, &["Claude", "Antigravity"])
+    })
+}
+
+fn app_alias(path: &Path) -> bool {
+    use windows::Win32::{Storage::FileSystem::{FindClose, FindFirstFileW, WIN32_FIND_DATAW},
+        System::SystemServices::IO_REPARSE_TAG_APPEXECLINK};
+    let mut data = WIN32_FIND_DATAW::default();
+    // SAFETY: The search uses a live UTF-16 path and a writable result. Close the search handle once.
+    unsafe {
+        let Ok(handle) = FindFirstFileW(&windows::core::HSTRING::from(path.as_os_str()), &mut data) else { return true };
+        let _ = FindClose(handle);
+    }
+    data.dwReserved0 == IO_REPARSE_TAG_APPEXECLINK
+}
+
 pub(crate) fn find(name: &str) -> Option<PathBuf> {
-    if name == "t3" {
-        let path = env::home_dir()?.join(".t3/bin/t3.cmd");
-        if path.is_file() {
-            return Some(path);
-        }
-    }
-    for dir in env::split_paths(&env::var_os("PATH")?).filter(|d| d.is_absolute()) {
-        for ext in ["exe", "cmd"] {
-            let path = dir.join(format!("{name}.{ext}"));
-            if path.is_file() {
-                return Some(path);
-            }
-        }
-    }
-    None
+    CliSearch::system().candidates(name).next()
 }
 
 fn scan_sessions(dir: &Path, latest: &mut Option<(SystemTime, PathBuf)>) {
@@ -435,7 +494,7 @@ struct State {
     known: Vec<Quota>,
     emit: Emit,
     last: std::collections::HashMap<Tool, Instant>,
-    t3_last: Option<Instant>,
+    t3_last: Option<(Instant, Vec<Quota>)>,
 }
 
 impl Quotas {
@@ -495,7 +554,7 @@ impl State {
     fn due(&self, tool: Tool, why: Why) -> bool {
         let time = now();
         let age = self.last.get(&tool).map(|i| i.elapsed().as_secs() as Unix).unwrap_or_else(|| {
-            let read = self.known.iter().filter(|q| q.tool == tool && q.read_at <= time);
+            let read = self.known.iter().filter(|q| q.tool == tool && q.source == QuotaSource::Tool && q.state == QuotaState::Ok && q.read_at <= time);
             read.map(|q| time.saturating_sub(q.read_at)).min().unwrap_or(Unix::MAX)
         });
         due(tool, why, age)
@@ -543,77 +602,73 @@ impl State {
     }
 
     fn refresh_tools(&mut self, why: Why) {
-        if self.use_t3 {
-            let time = now();
-            if self.t3_last.map_or_else(
-                || {
-                    self.known.iter().any(|q| {
-                        q.source == QuotaSource::T3Code
-                            && (0..300).contains(&time.saturating_sub(q.read_at))
-                    })
-                },
-                |t| t.elapsed().as_secs() < 300,
-            ) {
-                return;
-            }
-            self.t3_last = Some(Instant::now());
-            if let Some(path) = find("t3") {
-                match invoke(&path, &["usage", "limits"], "") {
-                    Some(s) if t3_offline(&s) => (),
-                    Some(s) => return self.distribute(quota::t3(&s, now())),
-                    None => return self.distribute(Err(QuotaState::Unreadable)),
-                }
-            }
-            self.send(
-                Tool::Antigravity,
-                failed(
-                    Tool::Antigravity,
-                    &self.known,
-                    QuotaState::Stale,
-                    QuotaSource::T3Code,
-                ),
-            );
-        }
-        for (tool, name) in TOOLS.into_iter().zip(["claude", "codex", "agy"]) {
-            if self.use_t3 && tool == Tool::Antigravity {
-                continue;
-            }
-            if !self.due(tool, why) {
-                continue;
-            }
-            if blocked(why) {
-                return;
-            }
-            self.last.insert(tool, Instant::now());
-            let rows = native(tool, find(name).as_deref(), &self.known, now());
-            self.send(tool, rows);
-        }
+        let search = std::cell::OnceCell::new();
+        let find = |name: &str| search.get_or_init(CliSearch::system).candidates(name).next();
+        self.refresh_tools_with(
+            why,
+            || find("t3").and_then(|path| invoke(&path, &["usage", "limits"], "")),
+            |tool, name, known| native(tool, find(name).as_deref(), known, now()),
+        );
     }
 
-    fn distribute(&mut self, result: Result<Vec<Quota>, QuotaState>) {
-        for tool in TOOLS {
-            let rows = match &result {
-                Err(state) => failed(tool, &self.known, *state, QuotaSource::T3Code),
-                Ok(rows) => rows
-                    .iter()
-                    .filter(|q| q.tool == tool)
-                    .cloned()
-                    .map(|mut q| {
-                        if q.state != QuotaState::Ok
-                            && let Some(old) = self
-                                .known
-                                .iter()
-                                .find(|old| old.tool == tool && old.account == q.account)
-                        {
-                            q = Quota {
-                                state: q.state,
-                                ..old.clone()
-                            };
-                        }
-                        q
-                    })
-                    .collect(),
-            };
+    fn refresh_tools_with(
+        &mut self,
+        why: Why,
+        read_t3: impl FnOnce() -> Option<String>,
+        mut read_native: impl FnMut(Tool, &str, &[Quota]) -> Vec<Quota>,
+    ) {
+        // Cool down the T3 request, not the tools missing from its reply.
+        let mut updated = false;
+        if self.use_t3 {
+            let time = now();
+            if self.t3_last.is_none() {
+                let cached: Vec<_> = self.known.iter().filter(|q| {
+                    q.source == QuotaSource::T3Code && q.state == QuotaState::Ok && !q.windows.is_empty()
+                        && (0..300).contains(&time.saturating_sub(q.read_at))
+                }).cloned().collect();
+                if let Some(age) = cached.iter().map(|q| time - q.read_at).max() {
+                    // Just after a restart the PC may have been on for less time than the age of the saved answer.
+                    let at = Instant::now();
+                    self.t3_last = Some((at.checked_sub(Duration::from_secs(age as u64)).unwrap_or(at), cached));
+                }
+            }
+            if self.t3_last.as_ref().is_none_or(|(at, _)| at.elapsed().as_secs() >= 300) {
+                let rows = read_t3().filter(|s| !t3_offline(s))
+                    .and_then(|s| quota::t3(&s, now()).ok()).unwrap_or_default();
+                self.t3_last = Some((Instant::now(), rows));
+                updated = true;
+            }
+        }
+        for (tool, name) in TOOLS.into_iter().zip(["claude", "codex", "agy"]) {
+            let mut rows: Vec<_> = self.t3_last.iter().flat_map(|(_, rows)| rows)
+                .filter(|q| q.tool == tool).cloned().collect();
+            if rows.iter().any(|q| q.state == QuotaState::Ok && !q.windows.is_empty()) {
+                if !updated { continue; }
+            } else {
+                if !self.due(tool, why) || blocked(why) {
+                    // T3 Code stopped reporting this tool and its CLI may not run yet, so the old numbers are no longer current.
+                    if updated && self.known.iter().any(|q| q.tool == tool && q.source == QuotaSource::T3Code && q.state == QuotaState::Ok) {
+                        self.send(tool, failed(tool, &self.known, QuotaState::Stale, QuotaSource::T3Code));
+                    }
+                    continue;
+                }
+                self.last.insert(tool, Instant::now());
+                let native = read_native(tool, name, &self.known);
+                if !native.is_empty() {
+                    self.send(tool, native);
+                    continue;
+                }
+                if rows.is_empty() && self.use_t3 {
+                    rows = failed(tool, &self.known, QuotaState::Stale, QuotaSource::T3Code);
+                }
+            }
+            for row in &mut rows {
+                if row.state != QuotaState::Ok
+                    && let Some(old) = self.known.iter().find(|q| q.tool == tool && q.account == row.account)
+                {
+                    *row = Quota { state: row.state, ..old.clone() };
+                }
+            }
             self.send(tool, rows);
         }
     }

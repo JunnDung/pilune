@@ -85,7 +85,7 @@ pub(super) struct Pages<A> {
     /// Con lăn dọc đưa trang mới lên từ dưới, còn kéo, phím và nút trang trượt ngang.
     vertical: bool,
     /// Quãng đã đi, luôn tính theo bề rộng khung kể cả khi trượt dọc.
-    dx: f32,
+    pub(super) dx: f32,
     requested: Vec<usize>,
     neighbours: Vec<Neighbour<A>>,
     glide: Option<Glide>,
@@ -235,7 +235,8 @@ fn place<A>(st: &mut WinState<A>) {
         if toward {
             shared = f.view.has_page_backdrop() && n.view.has_page_backdrop();
             if shared { n.view.page_backdrop((0., 0.), n.frame.rect.h, false); }
-            let t = dx.abs() / r.w;
+            // Only the content may overshoot. Keep the shell between the two page bounds.
+            let t = (dx.abs() / r.w).min(1.);
             y += (n.frame.rect.y - r.y) * t;
             height += (n.frame.rect.h - r.h) * t;
         }
@@ -357,13 +358,22 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         let mut st = self.state.borrow_mut();
         let Some(p) = &mut st.pages else { return vec![] };
         let Some(g) = &p.glide else { return vec![] };
-        let t = if !p.animate || self.ui.is_reduced_motion() { 1.0 } else {
-            (now.duration_since(g.start).as_secs_f32() / 0.20).min(1.0)
-        };
+        let elapsed = now.duration_since(g.start);
         let (dest, make) = (g.dest, p.make);
-        p.dx = g.to + (g.from - g.to) * (1.0 - t).powi(3);
+        let done = !p.animate || self.ui.is_reduced_motion() || if p.vertical {
+            elapsed >= Duration::from_millis(Spring::Slide.max_settle_ms())
+        } else {
+            elapsed >= Duration::from_millis(200)
+        };
+        p.dx = if done {
+            g.to
+        } else if p.vertical {
+            Spring::Slide.sample(g.from, 0., g.to, elapsed.as_secs_f32()).0
+        } else {
+            g.to + (g.from - g.to) * (1.0 - elapsed.as_secs_f32() / 0.20).powi(3)
+        };
         place(&mut st);
-        if t < 1.0 { return vec![]; }
+        if !done { return vec![]; }
         let WinState { pages, frames, scrolls, .. } = &mut *st;
         let p = pages.as_mut().unwrap();
         let f = &mut frames[0];

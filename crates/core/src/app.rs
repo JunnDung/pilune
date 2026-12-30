@@ -332,6 +332,7 @@ pub struct App {
     pub tray_hidden: Vec<TrayIcon>,
     /// Ô đang chọn bằng bàn phím (`Win+B`) trong bảng biểu tượng khay.
     pub tray_picked: Option<usize>,
+    pub bar_focus: Option<MonitorId>,
     /// Icon khay đang nằm dưới chuột, để thẻ khay ghi thông tin của nó.
     pub tray_over: Option<TrayId>,
     /// Biểu tượng khay đang chờ bấm lần hai trong 3 giây để tắt hẳn.
@@ -467,6 +468,7 @@ pub(crate) struct State {
     /// Chuột đang ở thanh hoặc mép của nó. Pill có số riêng là `pill_hovered`.
     bar_near: Option<MonitorId>,
     hidden_once: Option<MonitorId>,
+    hidden_pill: Option<MonitorId>,
     charge_id: u64,
     lowest_battery: u8,
     /// Lúc thanh tự ẩn hiện ra, và lúc nó trượt đi.
@@ -503,6 +505,11 @@ pub(crate) struct State {
 }
 
 impl App {
+    /// The mouse is holding something of the bar.
+    pub fn dragging_on_bar(&self) -> bool {
+        self.sorting.as_ref().is_some_and(|s| s.bar.is_some()) || self.app_sorting.is_some()
+    }
+
     pub fn new(config: Config, saved: Saved) -> Self {
         let quotas = saved.quotas.clone();
         let timer_restored = saved.timer.is_some();
@@ -554,6 +561,7 @@ impl App {
             tray_pinned: Vec::new(),
             tray_hidden: Vec::new(),
             tray_picked: None,
+            bar_focus: None,
             tray_over: None,
             tray_kill_confirm: None,
             media_apps: vec![],
@@ -633,6 +641,7 @@ impl App {
                 tuck_at: None,
                 bar_near: None,
                 hidden_once: None,
+                hidden_pill: None,
                 charge_id: 0,
                 lowest_battery: 100,
                 bar_windows: vec![],
@@ -719,7 +728,13 @@ impl App {
                     self.state.idle_quota_at = now.saturating_add(IDLE_QUOTA_MS);
                 }
             }
+            // A queued fullscreen event can outlive its screen. Before the first
+            // monitor snapshot, fullscreen events may still establish the indices.
+            Msg::Event(Event::Fullscreen(mon, _)) if !self.monitors.is_empty() && mon >= self.monitors.len() => {
+                self.advance_timers(now, &mut fx);
+            }
             Msg::Event(Event::Fullscreen(mon, true)) => {
+                if self.state.hidden_pill == Some(mon) { self.reveal_hidden_pill(); }
                 self.set_fullscreen(mon, true, &mut fx);
                 self.dock = None;
                 self.dock_forget();
@@ -739,6 +754,9 @@ impl App {
                         self.set_open(None, &mut fx);
                     }
                 }
+                if self.config.pill.edge != cfg.pill.edge || self.config.bar.position != cfg.bar.position {
+                    self.reveal_hidden_pill();
+                }
                 self.on_config(now, *cfg);
                 if self.config.pill.notice_icon {
                     self.state.pill_unseen.clear();
@@ -750,6 +768,7 @@ impl App {
                 self.advance_timers(now, &mut fx);
             }
             Msg::Event(Event::Monitors(list)) => {
+                self.reveal_hidden_pill();
                 self.on_monitors(list, &mut fx);
                 self.advance_timers(now, &mut fx);
             }
@@ -779,6 +798,7 @@ impl App {
         self.widgets_after(&mut fx);
         self.sync_artwork(&mut fx);
         self.sync_pill(now);
+        if self.pill.is_news() { self.reveal_hidden_pill(); }
         self.sync_bar(now);
         self.sync_tuck(now);
         self.sync_lyrics(&mut fx);
@@ -908,6 +928,7 @@ impl App {
             self.state.bar_settle = None;
         }
         if self.state.hidden_once.is_some() && self.state.hidden_once == self.bar_up {
+            if self.state.hidden_pill == self.bar_up { self.reveal_hidden_pill(); }
             self.state.hidden_once = None;
         }
         if !self.config.bar.auto_hide.enabled() && self.state.hidden_once.is_none() {
@@ -935,12 +956,28 @@ impl App {
         }
     }
 
+    fn reveal_hidden_pill(&mut self) {
+        if let Some(mon) = self.state.hidden_pill.take()
+            && self.state.hidden_once == Some(mon)
+        {
+            self.state.hidden_once = None;
+        }
+    }
+
+    fn hide_bar_once(&mut self, mon: MonitorId) {
+        self.state.hidden_once = Some(mon);
+        self.bar_up = None;
+        self.state.bar_near = None;
+        self.state.bar_show = None;
+        self.state.bar_hide = None;
+    }
+
     /// Thanh đang trượt khỏi màn hình này.
     pub fn bar_tucked(&self, mon: MonitorId) -> bool {
         // Trên app toàn màn hình thì chế độ chạm mép đã lo việc ẩn hiện.
         let covered = self.fullscreen.get(mon).copied().unwrap_or(false);
         use crate::config::AutoHide;
-        if self.bar_up == Some(mon) || covered { return false; }
+        if self.bar_focus == Some(mon) || self.bar_up == Some(mon) || covered { return false; }
         if self.state.hidden_once == Some(mon) { return true; }
         match self.config.bar.auto_hide {
             AutoHide::Never => false,
@@ -968,7 +1005,7 @@ impl App {
     /// Pill đang thu lại còn một vạch trên màn hình này. Nằm giữa thanh thì thanh hiện là nó hiện theo.
     pub fn pill_tucked(&self, mon: MonitorId) -> bool {
         if self.apart_on(mon) {
-            !self.config.pill.reserve_space && self.tucked
+            self.state.hidden_pill == Some(mon) || (!self.config.pill.reserve_space && self.tucked)
         } else {
             (self.state.hidden_once == Some(mon) || self.tucked) && self.bar_tucked(mon)
         }
@@ -1017,7 +1054,7 @@ impl App {
         let m = self.media.as_ref()?;
         let key = lyrics::track_key(m)?;
         let pos = lyrics::media_position(m, self.now);
-        self.lyrics.get(&key)?.as_ref()?.line_at(pos)
+        self.lyrics.get(&key)?.as_ref()?.line_at_script(pos, self.config.music.lyrics_script)
     }
 
     /// Bài đang phát có lời, kể cả lúc đang dạo nhạc. Video thì không tính.
@@ -1031,10 +1068,11 @@ impl App {
     /// Câu quyết định bề rộng pill lúc đang có lời, xem [`LyricsState::typical_long_line`]. Đoạn dạo dài thì `None`.
     pub fn lyric_for_width(&self) -> Option<&str> {
         let m = self.media.as_ref().filter(|_| self.config.music.lyrics)?;
-        if self.lyrics.get(&lyrics::track_key(m)?)?.as_ref()?.rests_at(lyrics::media_position(m, self.now)) {
+        let song = self.lyrics.get(&lyrics::track_key(m)?)?.as_ref()?;
+        if song.rests_at(lyrics::media_position(m, self.now)) {
             return None;
         }
-        self.lyrics.typical_long_line(m)
+        song.typical_text(self.config.music.lyrics_script)
     }
 
     /// Có được phép hiện bìa album động hay không (cấu hình, pin, giảm chuyển động, toàn màn hình).
@@ -1132,6 +1170,12 @@ impl App {
     }
 
     fn sync_lyrics(&mut self, fx: &mut Vec<Effect>) {
+        if self.lyrics.pending.as_ref().is_some_and(|pending| {
+            !self.config.music.lyrics || self.media.as_ref().and_then(lyrics::track_key).as_ref() != Some(pending)
+        }) {
+            self.lyrics.pending = None;
+            fx.push(Effect::CancelLyrics);
+        }
         if !self.lyrics_open() || !self.config.music.lyrics || self.lyrics.resume.is_some_and(|t| self.now >= t) {
             self.lyrics.follow();
         }
@@ -1161,7 +1205,7 @@ impl App {
         let pos = lyrics::media_position(m, now);
         let idx = lyr.lines.partition_point(|l| l.at <= pos);
         let at = lyr.lines.get(idx)?.at;
-        (m.length == 0 || at <= m.length).then(|| now.saturating_add(at - pos))
+        (m.length == 0 || at <= m.length).then(|| now.saturating_add((at - pos).saturating_mul(1000).div_ceil(u64::from(m.rate_milli.max(1)))))
     }
 
     fn lyric_action(&mut self, action: lyrics::LyricDo, fx: &mut Vec<Effect>) {
@@ -1182,8 +1226,7 @@ impl App {
         match action {
             Scroll(step) => {
                 let pos = lyrics::media_position(m, self.now);
-                let active = lyr.lines.partition_point(|l| l.at <= pos).saturating_sub(1);
-                let from = self.lyrics.preview.unwrap_or(if lyr.plain { 0 } else { active });
+                let from = self.lyrics.preview.unwrap_or_else(|| lyr.active_rows(pos).start);
                 let to = from.saturating_add_signed(-(step as isize)).min(lyr.lines.len().saturating_sub(1));
                 self.lyrics.resume = (!lyr.plain).then(|| self.now.saturating_add(4500));
                 self.lyrics.preview = Some(to);
@@ -1385,9 +1428,28 @@ impl App {
         time
     }
 
+    fn jalali_date(&self) -> Option<crate::widget::jalali::Jalali> {
+        let c = self.clock;
+        (self.config.calendar.jalali && c.year != 0 && c.month != 0 && c.day != 0)
+            .then(|| crate::widget::jalali::Jalali::from_solar(c.year, c.month, c.day))
+    }
+
+    pub fn full_date(&self) -> String {
+        self.jalali_date().map_or_else(|| crate::fmt::date(&self.clock), |date| date.label())
+    }
+
+    pub fn compact_date(&self) -> String {
+        let (d, m) = self.jalali_date().map_or((self.clock.day, self.clock.month), |date| (date.day, date.month));
+        format!("{d:02}/{m:02}")
+    }
+
     pub fn bar_date(&self) -> String {
         use crate::config::DateStyle;
-        let c = self.clock;
+        let mut c = self.clock;
+        let jalali = self.jalali_date();
+        if let Some(date) = jalali {
+            (c.year, c.month, c.day) = (date.year, date.month, date.day);
+        }
         let cfg = &self.config.clock;
         let day = crate::config::WeekStart::Monday.names()[usize::from(c.weekday % 7)];
         if !cfg.pattern.trim().is_empty() {
@@ -1397,7 +1459,10 @@ impl App {
         }
         let date = match cfg.date {
             DateStyle::Numeric => crate::tf!("{}/{}", "{1}/{0}", c.day, c.month),
-            DateStyle::Text => crate::t!(format!("{} thg {}", c.day, c.month), format!("{} {}", crate::fmt::month(c.month), c.day)),
+            DateStyle::Text => match jalali {
+                Some(date) => crate::tf!("{} {}", "{} {}", date.day, date.name()),
+                None => crate::t!(format!("{} thg {}", c.day, c.month), format!("{} {}", crate::fmt::month(c.month), c.day)),
+            },
             DateStyle::Year => crate::tf!("{}/{}/{}", "{1}/{0}/{2}", c.day, c.month, c.year),
         };
         if cfg.weekday { crate::tf!("{day} {date}", "{day}, {date}") } else { date }
@@ -1410,6 +1475,12 @@ impl App {
     /// Hạn đổi lời và hạn sớm nhất của mọi việc khác. Giao diện có thể
     /// cập nhật riêng pill khi chỉ hạn đầu tới, kể cả lúc nhận mẫu máy.
     pub fn wake_deadlines(&self, now: Ms) -> [Option<Ms>; 2] {
+        let [lyric, second, other] = self.render_deadlines(now);
+        [lyric, second.into_iter().chain(other).min()]
+    }
+
+    /// Separate the two deadlines that can update a single visual.
+    pub fn render_deadlines(&self, now: Ms) -> [Option<Ms>; 3] {
         let mut earliest: Option<Ms> = self.state.icon_deadline;
         let mut consider = |t: Ms| {
             earliest = Some(earliest.map_or(t, |e| e.min(t)));
@@ -1424,13 +1495,13 @@ impl App {
             }
         }
         if let Some(s) = &self.switch && s.show_at > now { consider(s.show_at); }
-        if self.config.clock.seconds && self.config.bar.shows("time") && !self.away && self.monitors.iter().enumerate().any(|(i, _)| {
+        let second = if self.config.clock.seconds && self.config.bar.shows("time") && !self.away && self.monitors.iter().enumerate().any(|(i, _)| {
             self.has_bar(i) && !self.bar_tucked(i)
                 && !self.fullscreen.get(i).copied().unwrap_or(false)
         }) {
             let elapsed = now.saturating_sub(self.clock_at);
-            consider(now.saturating_add(1000 - elapsed % 1000));
-        }
+            Some(now.saturating_add(1000 - elapsed % 1000))
+        } else { None };
         if let Some((_, at)) = self.state.hover_open {
             consider(at);
         }
@@ -1530,8 +1601,11 @@ impl App {
                 && m.playing
                 && m.length > 0
             {
-                let position = m.position.saturating_add(now.saturating_sub(m.at));
-                consider(now.saturating_add(1_000 - position % 1_000));
+                let position = lyrics::media_position(m, now);
+                if position < m.length {
+                    let remaining = 1000 - position % 1000;
+                    consider(now.saturating_add((remaining * 1000).div_ceil(u64::from(m.rate_milli.max(1)))));
+                }
             }
             if let Some(at) = self.lyrics.resume && self.lyric_views().1 { consider(at); }
             if self.config.pill.download_notices
@@ -1556,7 +1630,7 @@ impl App {
             consider(self.state.idle_quota_at);
         }
 
-        [self.lyric_wake(now), earliest]
+        [self.lyric_wake(now), second, earliest]
     }
 
     fn edit_plan(&mut self, mon: MonitorId, id: u32, fx: &mut Vec<Effect>) {
@@ -1985,8 +2059,14 @@ impl App {
                 }
             }
             Event::Spots(spots) => self.layout_read(now, spots, fx),
-            Event::LyricsFailed(key) => self.lyrics.fail(key),
-            Event::Lyrics(key, lyr) => self.lyrics.insert(key, lyr),
+            Event::LyricsFailed(key) => {
+                if self.lyrics.pending.as_ref() == Some(&key) { self.lyrics.fail(key); }
+            }
+            Event::Lyrics(key, lyr) => {
+                if self.config.music.lyrics && self.media.as_ref().and_then(lyrics::track_key).as_ref() == Some(&key) {
+                    self.lyrics.insert(key, lyr);
+                }
+            }
             Event::Artwork(key, path) => self.artwork.insert(key, path),
             Event::ArtworkStill(key, pic) => self.artwork.insert_still(key, pic),
             Event::Headset(h) => {
@@ -2076,6 +2156,7 @@ impl App {
             }
             Event::ReducedMotion(on) => {
                 self.reduced_motion = on;
+                if on { self.dock = None; }
             }
             Event::BrowserProfiles(profiles) => {
                 self.browser_profiles = profiles;
@@ -2375,8 +2456,7 @@ impl App {
             && let (Some(new), Some(old)) = (&mut media, &self.media)
         {
             // App nhạc còn báo chỗ cũ, lấy theo thì thanh nhảy lùi rồi mới nhảy tới.
-            let ran = if old.playing { now.saturating_sub(old.at) } else { 0 };
-            (new.position, new.at) = (old.position.saturating_add(ran).min(old.length), now);
+            (new.position, new.at) = (lyrics::media_position(old, now), now);
         }
         self.media = media;
     }
@@ -2400,7 +2480,22 @@ impl App {
 
     pub(crate) fn on_action(&mut self, now: Ms, mon: MonitorId, action: Action, fx: &mut Vec<Effect>) {
         match action {
+            Action::HidePill => {
+                self.state.pill_hovered = None;
+                self.state.hover_open = None;
+                self.set_open(None, fx);
+                self.state.pill.resume_active(now);
+                self.reveal_hidden_pill();
+                self.state.hidden_pill = Some(mon);
+                if !self.apart_on(mon) {
+                    self.hide_bar_once(mon);
+                }
+            }
             Action::PillEnter => {
+                let tucked = self.pill_tucked(mon);
+                if self.state.hidden_pill == Some(mon) {
+                    self.reveal_hidden_pill();
+                }
                 self.state.pill_hovered = Some(mon);
                 if matches!(self.open, Some(Open { monitor: m, place: Place::Panel(_), held: false }) if m == mon) {
                     self.state.hover_close = None;
@@ -2415,7 +2510,7 @@ impl App {
                 // Đang giữ mở thẻ, menu hay bảng thì lướt qua pill không được đóng mất nó.
                 if self.config.pill.open_by == OpenBy::Hover && !self.open.as_ref().is_some_and(|o| o.held) {
                     // Chạm mép để gọi pill ra thì chỉ hiện pill, ở lại lâu hơn mới bung bảng.
-                    let wait = if self.pill_tucked(mon) { PEEK_OPEN_MS } else { HOVER_OPEN_MS };
+                    let wait = if tucked { PEEK_OPEN_MS } else { HOVER_OPEN_MS };
                     self.state.hover_open = Some((mon, now.saturating_add(wait)));
                 }
             }
@@ -2445,11 +2540,7 @@ impl App {
                     BlankAction::Start => Action::StartButton,
                     BlankAction::HideBar => {
                         self.set_open(None, fx);
-                        self.state.hidden_once = Some(mon);
-                        self.bar_up = None;
-                        self.state.bar_near = None;
-                        self.state.bar_show = None;
-                        self.state.bar_hide = None;
+                        self.hide_bar_once(mon);
                         return;
                     }
                 };
@@ -2574,6 +2665,7 @@ impl App {
                     self.set_open(Some(Open { monitor: mon, place, held: true }), fx);
                 }
             }
+            Action::Back if self.bar_focus.is_some() => self.bar_focus = None,
             Action::Back if self.shelf_ui.preview.is_some() => self.shelf_ui.preview = None,
             Action::Back if self.shelf_menu.is_some() => self.shelf_menu = None,
             Action::Back if !self.shelf_ui.selected.is_empty() => {
@@ -2625,6 +2717,27 @@ impl App {
                 self.state.hover_open = None;
                 self.state.hover_close = None;
                 self.set_open(None, fx);
+            }
+            Action::BarCycle(target) => {
+                let Some(mut entry) = self.bar_target(&target).cloned() else { return };
+                if self.config.bar.apps_per_screen && !entry.windows.is_empty() {
+                    entry.windows.retain(|w| w.monitor == mon);
+                    if entry.windows.is_empty() { return; }
+                }
+                self.set_open(None, fx);
+                match entry.windows.as_slice() {
+                    [] => fx.push(Effect::Launch(entry.id)),
+                    [w] => fx.push(Effect::Activate(w.id)),
+                    windows => fx.push(Effect::Activate(self.cycle_app_window(&entry.id, windows))),
+                }
+            }
+            Action::BarAdmin(target) => {
+                let Some(entry) = self.bar_target(&target) else { return };
+                self.on_action(now, mon, Action::AppVerb(entry.id.clone(), crate::msg::Verb::Admin), fx);
+            }
+            Action::BarNew(target) => {
+                let Some(entry) = self.bar_target(&target) else { return };
+                self.on_action(now, mon, Action::AppNew(entry.id.clone()), fx);
             }
             Action::AppClick(id) => {
                 self.state.app_cycle = None;
@@ -2819,14 +2932,20 @@ impl App {
                     Group(usize),
                     App(AppEntry),
                 }
-                let pick = match self.bar_slots().get(n) {
+                let pick = match self.slots_on(mon).get(n) {
                     Some(BarItem::Window(_, w)) => {
                         let w = (*w).clone();
                         self.toggle_window(&w, fx);
                         return;
                     }
                     Some(BarItem::Group { index, .. }) => Pick::Group(*index),
-                    Some(BarItem::App(entry)) => Pick::App((*entry).clone()),
+                    Some(BarItem::App(entry)) => {
+                        let mut entry = (*entry).clone();
+                        if self.config.bar.apps_per_screen {
+                            entry.windows.retain(|w| w.monitor == mon);
+                        }
+                        Pick::App(entry)
+                    }
                     None => return,
                 };
                 match pick {
@@ -2905,6 +3024,10 @@ impl App {
                 });
                 self.set_open(next, fx);
             }
+            Action::Hot(Hot::Bar) => {
+                self.set_open(None, fx);
+                self.bar_focus = Some(mon);
+            }
             Action::Hot(Hot::Tray) => {
                 if matches!(self.open, Some(Open { place: Place::Card(Card::Tray), .. })) {
                     return self.set_open(None, fx);
@@ -2928,8 +3051,30 @@ impl App {
                 self.set_open((!shown).then_some(Open { monitor: mon, place, held: true }), fx);
                 self.direct = page;
             }
+            Action::Hot(Hot::LastActive(n)) => {
+                let Some(slot) = self.slots_on(mon).into_iter().nth(n) else { return };
+                let local = |w: &&AppWindow| !self.config.bar.apps_per_screen || w.monitor == mon;
+                let recent = |w: &&AppWindow| std::cmp::Reverse((w.active, w.used));
+                let window = match slot {
+                    BarItem::Window(_, w) => Some(w),
+                    BarItem::App(a) => a.windows.iter().filter(local).min_by_key(recent),
+                    BarItem::Group { apps, .. } => apps.into_iter().flat_map(|a| &a.windows)
+                        .filter(local).min_by_key(recent),
+                };
+                if let Some(id) = window.map(|w| w.id) {
+                    self.on_action(now, mon, Action::WindowClick(id), fx);
+                }
+            }
+            Action::Hot(Hot::AppMenu(n)) => {
+                let menu = match self.slots_on(mon).get(n) {
+                    Some(BarItem::App(a) | BarItem::Window(a, _)) => Menu::App(a.id.clone()),
+                    Some(BarItem::Group { index, .. }) => Menu::Group(*index),
+                    None => return,
+                };
+                self.on_action(now, mon, Action::Open(Place::Menu(menu)), fx);
+            }
             Action::Hot(Hot::NewWindow(n)) => {
-                match self.bar_slots().get(n) {
+                match self.slots_on(mon).get(n) {
                     Some(BarItem::App(a) | BarItem::Window(a, _)) => {
                         let id = a.id.clone();
                         self.on_action(now, mon, Action::AppNew(id), fx);
@@ -3502,6 +3647,12 @@ impl App {
     }
 
     pub(crate) fn set_open(&mut self, next: Option<Open>, fx: &mut Vec<Effect>) {
+        self.bar_focus = None;
+        if let Some(Open { monitor, place: Place::Panel(_) | Place::Chat | Place::Start, .. }) = &next
+            && self.state.hidden_pill == Some(*monitor)
+        {
+            self.reveal_hidden_pill();
+        }
         self.shelf_ui.preview = None;
         if matches!(next, Some(Open { place: Place::Panel(Page::Notices), .. })) {
             self.state.pill_unseen.clear();
@@ -4433,6 +4584,14 @@ impl App {
         self.apps = out;
     }
 
+    fn bar_target(&self, target: &crate::msg::BarTarget) -> Option<&AppEntry> {
+        use crate::msg::BarTarget;
+        self.apps.iter().find(|entry| match target {
+            BarTarget::App(id) => entry.id == *id,
+            BarTarget::Window(id) => entry.windows.iter().any(|w| w.id == *id),
+        })
+    }
+
     fn cycle_app_window(&mut self, app_id: &str, windows: &[AppWindow]) -> WindowId {
         if let Some(cycle) = &mut self.state.app_cycle
             && cycle.app_id == app_id
@@ -4520,12 +4679,12 @@ impl App {
         }
 
         self.tray_pinned = pinned;
+        self.tray_picked = self.tray_picked.and_then(|i| {
+            let last = hidden.len().checked_sub(1)?;
+            let id = self.tray_hidden.get(i)?.id;
+            Some(hidden.iter().position(|icon| icon.id == id).unwrap_or(i.min(last)))
+        });
         self.tray_hidden = hidden;
-        if self.tray_hidden.is_empty() {
-            self.tray_picked = None;
-        } else if let Some(i) = self.tray_picked {
-            self.tray_picked = Some(i.min(self.tray_hidden.len() - 1));
-        }
     }
 
     fn on_tray_nav(&mut self, nav: TrayNav, fx: &mut Vec<Effect>) {
@@ -4691,7 +4850,9 @@ impl App {
         };
 
         let focus = self.is_focus();
-        self.waiting = raw.iter().any(|a| is_waiting(a.state));
+        let waiting = raw.iter().any(|a| is_waiting(a.state));
+        if waiting && !self.waiting { self.reveal_hidden_pill(); }
+        self.waiting = waiting;
 
         if self.state.seen_agents {
             // Gỡ tin chờ duyệt của những agent không còn chờ.
@@ -4735,15 +4896,18 @@ impl App {
     }
 
     fn on_quota(&mut self, tool: Tool, list: Vec<Quota>, fx: &mut Vec<Effect>) {
-        let pos = self.quotas.iter().position(|q| q.tool == tool);
-        self.quotas.retain(|q| q.tool != tool);
-        match pos {
-            Some(idx) => {
-                for (offset, q) in list.iter().cloned().enumerate() {
-                    self.quotas.insert(idx + offset, q);
+        let same_tool = self.quotas.iter().filter(|q| q.tool == tool).eq(&list);
+        if !same_tool {
+            let pos = self.quotas.iter().position(|q| q.tool == tool);
+            self.quotas.retain(|q| q.tool != tool);
+            match pos {
+                Some(idx) => {
+                    for (offset, q) in list.iter().cloned().enumerate() {
+                        self.quotas.insert(idx + offset, q);
+                    }
                 }
+                None => self.quotas.extend(list.iter().cloned()),
             }
-            None => self.quotas.extend(list.iter().cloned()),
         }
 
         let now_unix = self.unix();
@@ -4759,8 +4923,10 @@ impl App {
             }
         }
 
-        self.saved.quotas = self.quotas.clone();
-        fx.push(Effect::Save(Box::new(self.saved.clone())));
+        if !same_tool && self.saved.quotas != self.quotas {
+            self.saved.quotas = self.quotas.clone();
+            fx.push(Effect::Save(Box::new(self.saved.clone())));
+        }
     }
 
     fn arm_quota_resets(&mut self) {
@@ -5510,6 +5676,7 @@ mod tests {
             position: 0,
             at: 0,
             length: 120_000,
+            rate_milli: 1000,
             can_prev: true,
             can_next: true,
             can_seek: true,
@@ -5915,6 +6082,51 @@ mod tests {
         assert_eq!(app.pill, Pill::Said("Còn 9% pin".into()));
         app.on(5003, Msg::Event(Event::ChargeTime(1, None)));
         assert_eq!(app.pill, Pill::Said("Còn 9% pin".into()));
+    }
+
+    #[test]
+    fn temporary_hide_yields_to_news_and_display_changes() {
+        for edge in [crate::config::PillEdge::Bar, crate::config::PillEdge::Bottom] {
+            for event in 0..4 {
+                let mut app = mk_app();
+                app.config.bar.position = crate::config::Edge::Top;
+                app.config.pill.edge = edge;
+                app.on(0, Msg::Event(Event::Agents(Some(vec![mk_agent("a", AgentState::Running, 10_000, false)]))));
+                app.on(10, Msg::Do(0, Action::HidePill));
+                assert!(app.pill_tucked(0));
+                let next = match event {
+                    0 => Event::Notice(mk_notice(1, "Test", "A", "B")),
+                    1 => Event::Agents(Some(vec![mk_agent("a", AgentState::WaitingCommand, 10_001, false)])),
+                    2 => Event::Monitors(vec![app.monitors[0].clone()]),
+                    _ => Event::Fullscreen(0, true),
+                };
+                app.on(1000, Msg::Event(next));
+                if event == 3 { app.on(1100, Msg::Event(Event::Fullscreen(0, false))); }
+                assert!(!app.pill_tucked(0), "{event}");
+            }
+        }
+    }
+
+    #[test]
+    fn temporary_hide_survives_music_until_edge_reveal() {
+        use crate::config::{Edge, PillEdge};
+        for edge in [PillEdge::Bar, PillEdge::Bottom] {
+            let mut app = mk_app();
+            app.config.bar.position = Edge::Top;
+            app.config.pill.edge = edge;
+            app.config.pill.stay_for_music = true;
+            let config = app.config.clone();
+            app.on(0, Msg::Event(Event::Media(Some(mk_media(true)))));
+            app.on(10, Msg::Do(1, Action::Open(Place::Menu(Menu::Pill))));
+            app.on(20, Msg::Do(1, Action::HidePill));
+            app.on(30, Msg::Event(Event::Media(Some(mk_media(true)))));
+            assert!(app.open.is_none() && app.pill_tucked(1) && !app.pill_tucked(0));
+            assert_eq!(app.bar_tucked(1), edge == PillEdge::Bar);
+            app.on(40, Msg::Do(1, Action::PillEnter));
+            app.on(1000, Msg::Event(Event::Wake));
+            assert!(!app.pill_tucked(1) && app.media.unwrap().playing);
+            assert_eq!(app.config, config);
+        }
     }
 
     #[test]
@@ -6752,6 +6964,135 @@ mod tests {
     }
 
     #[test]
+    fn bar_shift_click_launches_even_when_middle_closes() {
+        use crate::msg::BarTarget;
+        let mut app = mk_app();
+        app.config.dock.middle_click_closes = true;
+        app.on(0, Msg::Event(Event::Apps(vec![mk_entry("one", vec![mk_win(11, true)])])));
+        for target in [BarTarget::App("one".into()), BarTarget::Window(11)] {
+            let fx = app.on(1, Msg::Do(0, Action::BarNew(target)));
+            assert_eq!(fx, [Effect::Launch("one".into())]);
+        }
+        assert!(app.on(2, Msg::Do(0, Action::BarNew(BarTarget::Window(99)))).is_empty());
+    }
+
+    #[test]
+    fn bar_focus_ends_when_switching_windows() {
+        let mut app = mk_app();
+        app.on(0, Msg::Event(Event::Apps(vec![mk_entry("editor", vec![mk_win(11, false)])])));
+        app.on(1, Msg::Do(0, Action::Hot(Hot::Bar)));
+        app.on(2, Msg::Do(0, Action::Hot(Hot::Switch { back: false })));
+        assert_eq!(app.bar_focus, None);
+        assert!(app.switch.is_some());
+    }
+
+    #[test]
+    fn bar_ctrl_click_stays_on_the_filtered_monitor() {
+        let mut app = mk_app();
+        app.config.bar.apps_per_screen = true;
+        let mut remote = mk_win(22, false);
+        remote.monitor = 1;
+        app.on(0, Msg::Event(Event::Apps(vec![mk_entry("editor", vec![mk_win(11, true), remote])])));
+        let click = Action::BarCycle(crate::msg::BarTarget::App("editor".into()));
+        assert_eq!(app.on(1, Msg::Do(0, click.clone())), [Effect::Activate(11)]);
+        assert_eq!(app.on(2, Msg::Do(1, click)), [Effect::Activate(22)]);
+    }
+
+    #[test]
+    fn bar_ctrl_click_cycles_without_minimizing() {
+        use crate::msg::BarTarget;
+        let mut app = mk_app();
+        app.on(0, Msg::Event(Event::Apps(vec![
+            mk_entry("multi", vec![mk_win(11, true), mk_win(22, false), mk_win(33, false)]),
+            mk_entry("one", vec![mk_win(44, true)]),
+            mk_entry("closed", vec![]),
+        ])));
+        let click = |target| Msg::Do(0, Action::BarCycle(target));
+        assert_eq!(app.on(1, click(BarTarget::Window(11))), [Effect::Activate(22)]);
+        assert_eq!(app.on(2, click(BarTarget::App("multi".into()))), [Effect::Activate(33)]);
+        assert_eq!(app.on(3, click(BarTarget::Window(22))), [Effect::Activate(11)]);
+        assert_eq!(app.on(4, click(BarTarget::Window(44))), [Effect::Activate(44)]);
+        assert_eq!(app.on(5, click(BarTarget::App("closed".into()))), [Effect::Launch("closed".into())]);
+    }
+
+    #[test]
+    fn bar_ctrl_shift_click_requests_only_admin() {
+        use crate::msg::{BarTarget, Verb};
+        let mut app = mk_app();
+        app.on(0, Msg::Event(Event::Apps(vec![mk_entry("one", vec![mk_win(11, true)])])));
+        for target in [BarTarget::App("one".into()), BarTarget::Window(11)] {
+            let fx = app.on(1, Msg::Do(0, Action::BarAdmin(target)));
+            assert_eq!(fx, [Effect::AppVerb("one".into(), Verb::Admin)]);
+        }
+    }
+
+    #[test]
+    fn bar_keyboard_focus_reveals_auto_hidden_icons_until_escape_or_menu() {
+        let mut app = mk_app();
+        app.config.bar.auto_hide = crate::config::AutoHide::Always;
+        app.on(0, Msg::Event(Event::Apps(vec![mk_entry("editor", vec![mk_win(7, false)])])));
+        app.on(1, Msg::Do(0, Action::Hot(Hot::Bar)));
+        assert!(!app.bar_tucked(0));
+        app.on(2, Msg::Do(0, Action::Back));
+        assert_eq!(app.bar_focus, None);
+        app.on(3, Msg::Do(0, Action::Hot(Hot::Bar)));
+        app.on(4, Msg::Do(0, Action::Hot(Hot::AppMenu(0))));
+        assert_eq!(app.bar_focus, None);
+        assert_eq!(app_menu_id(&app.open), Some("editor"));
+    }
+
+    #[test]
+    fn all_number_shortcuts_target_the_same_local_app() {
+        let mut app = mk_app();
+        app.config.bar.apps_per_screen = true;
+        let mut here = mk_win(22, false);
+        here.monitor = 1;
+        app.on(0, Msg::Event(Event::Apps(vec![
+            mk_entry("other", vec![mk_win(11, false)]),
+            mk_entry("here", vec![mk_win(33, false), here]),
+        ])));
+        for key in [Hot::Number(0), Hot::LastActive(0)] {
+            assert_eq!(app.on(1, Msg::Do(1, Action::Hot(key))), [Effect::Activate(22)]);
+        }
+        assert_eq!(app.on(2, Msg::Do(1, Action::Hot(Hot::NewWindow(0)))), [Effect::Launch("here".into())]);
+        app.on(3, Msg::Do(1, Action::Hot(Hot::AppMenu(0))));
+        assert_eq!(app_menu_id(&app.open), Some("here"));
+    }
+
+    #[test]
+    fn bar_alt_number_uses_the_visible_slot() {
+        let mut app = mk_app();
+        app.config.bar.apps_per_screen = true;
+        let mut here = mk_win(22, false);
+        here.monitor = 1;
+        app.on(0, Msg::Event(Event::Apps(vec![
+            mk_entry("other", vec![mk_win(11, false)]),
+            mk_entry("here", vec![here]),
+        ])));
+        assert!(app.on(1, Msg::Do(1, Action::Hot(Hot::AppMenu(1)))).is_empty());
+        app.on(2, Msg::Do(1, Action::Hot(Hot::AppMenu(0))));
+        assert_eq!(app_menu_id(&app.open), Some("here"));
+    }
+
+    #[test]
+    fn bar_last_active_uses_recent_local_window_without_cycling() {
+        let mut app = mk_app();
+        app.config.bar.apps_per_screen = true;
+        let mut recent = mk_win(22, false);
+        recent.used = 50;
+        recent.minimized = true;
+        let mut remote = mk_win(33, true);
+        remote.monitor = 1;
+        remote.used = 100;
+        app.on(0, Msg::Event(Event::Apps(vec![mk_entry("editor", vec![mk_win(11, false), recent, remote])])));
+        for at in 1..=2 {
+            assert_eq!(app.on(at, Msg::Do(0, Action::Hot(Hot::LastActive(0)))), [Effect::Activate(22)]);
+        }
+        assert_eq!(app.on(3, Msg::Do(1, Action::Hot(Hot::LastActive(0)))), [Effect::Activate(33)]);
+        assert!(app.on(4, Msg::Do(0, Action::Hot(Hot::LastActive(1)))).is_empty());
+    }
+
+    #[test]
     fn bar_middle_uses_most_recent_window() {
         let mut app = mk_app();
         let mut recent = mk_win(22, false);
@@ -6902,6 +7243,28 @@ mod tests {
         }
         assert_eq!(app.config.apps.order, ["code", "term"]);
         assert!(app.config.apps.groups.is_empty());
+    }
+
+    #[test]
+    fn a_bar_drag_lasts_from_the_first_move_to_the_release() {
+        use crate::settings::{Do, code};
+        let mut app = App::new(Config::default(), Saved::default());
+        app.config.bar.left = vec!["machine".into(), "quota".into()];
+        app.on(0, Msg::Event(Event::Apps(vec![mk_entry("term", vec![mk_win(1, false)])])));
+        let widget = |step| Action::Settings(Do::Sort { id: code("machine"), step, bar: true });
+        let icon = |step| Action::AppSort(code("term"), step);
+        for end in [Sorted::Cancel, Sorted::Drop] {
+            for make in [&widget as &dyn Fn(Sorted) -> Action, &icon] {
+                assert!(!app.dragging_on_bar());
+                app.on(1, Msg::Do(0, make(Sorted::Start)));
+                assert!(app.dragging_on_bar());
+                // Closing the card in the middle of it does not end it.
+                app.on(2, Msg::Do(0, Action::Dismiss));
+                assert!(app.dragging_on_bar());
+                app.on(3, Msg::Do(0, make(end)));
+            }
+        }
+        assert!(!app.dragging_on_bar());
     }
 
     #[test]
@@ -7324,6 +7687,19 @@ mod tests {
     // ---- Khay ----
 
     #[test]
+    fn tray_selection_follows_the_icon_when_a_neighbor_disappears() {
+        let mut app = mk_app();
+        let mut icons = vec![mk_tray(1, "a"), mk_tray(2, "b"), mk_tray(3, "c")];
+        app.on(1, Msg::Event(Event::Tray(icons.clone())));
+        app.on(2, Msg::Do(0, Action::Hot(Hot::Tray)));
+        app.on(3, Msg::Do(0, Action::TrayNav(TrayNav::Right)));
+        icons.remove(0);
+        app.on(4, Msg::Event(Event::Tray(icons)));
+        let fx = app.on(5, Msg::Do(0, Action::TrayNav(TrayNav::Enter)));
+        assert!(matches!(fx.first(), Some(Effect::TrayClick(2, TrayClick::Left, _))));
+    }
+
+    #[test]
     fn tray_updates_content_immediately_and_rebuilds_on_key_or_order_changes() {
         let mut app = App::new(Config::default(), Default::default());
         app.config.tray.pinned = Some(vec!["pin".into()]);
@@ -7478,8 +7854,11 @@ mod tests {
             state: QuotaState::Ok,
             read_at: 10_000,
         };
-        let fx = app.on(1_000, Msg::Event(Event::Quota(Tool::Claude, vec![quota])));
+        let fx = app.on(1_000, Msg::Event(Event::Quota(Tool::Claude, vec![quota.clone()])));
         assert_eq!(wakes(&fx), vec![Some(60_000)]);
+        assert!(fx.iter().any(|e| matches!(e, Effect::Save(_))));
+        let fx_same = app.on(2_000, Msg::Event(Event::Quota(Tool::Claude, vec![quota])));
+        assert!(!fx_same.iter().any(|e| matches!(e, Effect::Save(_))));
 
         let fx = app.on(60_000, Msg::Event(Event::Wake));
         assert!(fx.contains(&Effect::RefreshQuota(Why::ResetPassed)));
@@ -7815,6 +8194,17 @@ mod tests {
         let fx = app.on(30, Msg::Do(0, Action::Hot(Hot::Control)));
         assert_eq!(app.open, None);
         assert!(fx.contains(&Effect::WatchControl(None)));
+    }
+
+    #[test]
+    fn late_fullscreen_after_unplug_does_not_hide_reconnected_screen() {
+        let mut app = mk_app();
+        let both = app.monitors.clone();
+        app.on(1, Msg::Event(Event::Monitors(vec![both[0].clone()])));
+        app.on(2, Msg::Event(Event::Fullscreen(1, true)));
+        assert!(!app.any_fullscreen());
+        app.on(3, Msg::Event(Event::Monitors(both)));
+        assert_eq!(app.fullscreen, [false, false]);
     }
 
     #[test]

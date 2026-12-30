@@ -165,8 +165,9 @@ struct Shared {
 
 impl Shared {
     fn sync_poll(self: &Arc<Self>) {
-        let want = self.inner.lock().unwrap().needs_hyper_poll();
+        // Read the state under the poll lock: a stale answer would restart polling after the card closed.
         let mut guard = self.poll.lock().unwrap();
+        let want = self.inner.lock().unwrap().needs_hyper_poll();
         if want && guard.is_none() {
             let s = self.clone();
             *guard = Some(self.worker.every(1, move || poll_hyper(&s)));
@@ -823,6 +824,28 @@ mod tests {
         // Đóng thẻ khi không có lượt tải -> tắt hẳn nhịp hỏi.
         mgr.want(false);
         assert!(!mgr.is_polling_hyper(), "đóng thẻ lúc rảnh phải dừng hẳn nhịp hỏi hyperdownload");
+    }
+
+    #[test]
+    fn closing_the_card_wins_over_a_poll_update_already_in_progress() {
+        let dir = TempDir::new();
+        let mgr = Manager::new_with(
+            Worker::start(),
+            Arc::new(|_| {}),
+            &Config::default(),
+            Some(dir.0.join("missing.json")),
+            fake_clip,
+            EngineConfig::default(),
+        );
+        let shared = mgr.shared.clone();
+        shared.inner.lock().unwrap().card_open = true;
+        let guard = shared.poll.lock().unwrap();
+        let background = { let s = shared.clone(); thread::spawn(move || s.sync_poll()) };
+        thread::sleep(Duration::from_millis(100));
+        shared.inner.lock().unwrap().card_open = false;
+        drop(guard);
+        background.join().unwrap();
+        assert!(!mgr.is_polling_hyper());
     }
 
     #[test]

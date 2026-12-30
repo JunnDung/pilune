@@ -214,41 +214,44 @@ pub static ROWS: &[Row] = &[
     Row { tab: Tab::Chat, title: || crate::t!("Thư mục làm việc", "Working folder"), terms: &["Thư mục làm việc", "Working folder", "Claude Code"], advanced: false }, // 205
     Row { tab: Tab::Chat, title: || crate::t!("Hồ sơ máy chủ MCP", "MCP server profile"), terms: &["MCP", "Hồ sơ máy chủ MCP", "MCP server profile"], advanced: false }, // 206
     Row { tab: Tab::Look, title: || crate::t!("Sáng tối", "Brightness"), terms: &["Sáng tối", "Brightness", "giao diện sáng", "chế độ tối", "light theme", "dark theme"], advanced: false }, // 207
-    Row { tab: Tab::Bar, title: || crate::t!("Độ bo góc", "Corner radius"), terms: &["Độ bo góc", "Corner radius", "bo góc thanh", "round bar"], advanced: false }, // 208
-    Row { tab: Tab::Switch, title: || crate::t!("Alt+Tab riêng từng workspace", "Alt+Tab within the workspace"), terms: &["Alt+Tab riêng từng workspace", "Alt+Tab within the workspace"], advanced: false }, // 209
-    Row { tab: Tab::Alerts, title: || crate::t!("Gom vào một icon trên thanh", "Collect behind a bar icon"), terms: &["Gom vào một icon trên thanh", "Collect behind a bar icon", "chuông", "bell"], advanced: false }, // 210
-    Row { tab: Tab::Alerts, title: || crate::t!("Tự hiện thông báo mới", "Show new ones briefly"), terms: &["Tự hiện thông báo mới", "Show new ones briefly"], advanced: false }, // 211
-    Row { tab: Tab::Desks, title: || crate::t!("Thay icon app bằng workspace", "Workspaces instead of app icons"), terms: &["Thay icon app bằng workspace", "Workspaces instead of app icons", "workspace", "không gian làm việc", "virtual desktop", "GlazeWM"], advanced: false }, // 212
-    Row { tab: Tab::Desks, title: || crate::t!("Hiện workspace trên màn hình phụ", "Workspaces on other displays"), terms: &["Hiện workspace trên màn hình phụ", "Workspaces on other displays"], advanced: false }, // 213
-    Row { tab: Tab::Desks, title: || crate::t!("Ai quản lý workspace", "Managed by"), terms: &["Ai quản lý workspace", "Managed by"], advanced: false }, // 214
-    Row { tab: Tab::Desks, title: || crate::t!("Phím workspace", "Workspace keys"), terms: &["Phím workspace", "Workspace keys", "alt 1"], advanced: false }, // 215
-    Row { tab: Tab::Desks, title: || crate::t!("Bấm lại để quay về", "Pick again to go back"), terms: &["Bấm lại để quay về", "Pick again to go back"], advanced: false }, // 216
-    Row { tab: Tab::Desks, title: || crate::t!("Chỉ màn hình chính", "Primary display only"), terms: &["Chỉ màn hình chính", "Primary display only"], advanced: false }, // 217
-    Row { tab: Tab::Desks, title: || crate::t!("Màu viền cửa sổ đang dùng", "Border of the window in use"), terms: &["Màu viền cửa sổ đang dùng", "Border of the window in use", "viền cửa sổ", "window border"], advanced: false }, // 218
-    Row { tab: Tab::Desks, title: || crate::t!("Độ dày viền", "Border width"), terms: &["Độ dày viền", "Border width"], advanced: false }, // 219
-    Row { tab: Tab::Desks, title: || crate::t!("Màu viền cửa sổ khác", "Border of other windows"), terms: &["Màu viền cửa sổ khác", "Border of other windows"], advanced: false }, // 220
-    Row { tab: Tab::Desks, title: || crate::t!("Tự xếp ô", "Tile windows"), terms: &["Tự xếp ô", "Tile windows", "tiling", "xếp cửa sổ", "window manager"], advanced: false }, // 221
-    Row { tab: Tab::Desks, title: || crate::t!("Khoảng cách giữa cửa sổ", "Gap between windows"), terms: &["Khoảng cách giữa cửa sổ", "Gap between windows"], advanced: false }, // 222
-    Row { tab: Tab::Desks, title: || crate::t!("Khoảng cách với mép", "Gap at the edges"), terms: &["Khoảng cách với mép", "Gap at the edges"], advanced: false }, // 223
-    Row { tab: Tab::Desks, title: || crate::t!("Khoảng cách với mép trên", "Gap at the top"), terms: &["Khoảng cách với mép trên", "Gap at the top"], advanced: false }, // 224
-    Row { tab: Tab::Desks, title: || crate::t!("Một cửa sổ thì sát mép", "No edge gap for one window"), terms: &["Một cửa sổ thì sát mép", "No edge gap for one window"], advanced: false }, // 225
-    Row { tab: Tab::Desks, title: || crate::t!("Cửa sổ mới", "New windows"), terms: &["Cửa sổ mới", "New windows"], advanced: false }, // 226
-    Row { tab: Tab::Desks, title: || crate::t!("Cửa sổ nổi ra giữa", "Center floating windows"), terms: &["Cửa sổ nổi ra giữa", "Center floating windows"], advanced: false }, // 227
-    Row { tab: Tab::Desks, title: || crate::t!("Phím toàn màn hình", "Full screen key"), terms: &["Phím toàn màn hình", "Full screen key"], advanced: false }, // 228
-    Row { tab: Tab::Desks, title: || crate::t!("Độ đậm cửa sổ đang dùng", "Opacity of the window in use"), terms: &["Độ đậm cửa sổ đang dùng", "Opacity of the window in use"], advanced: false }, // 229
-    Row { tab: Tab::Desks, title: || crate::t!("Độ đậm cửa sổ khác", "Opacity of other windows"), terms: &["Độ đậm cửa sổ khác", "Opacity of other windows"], advanced: false }, // 230
-    Row { tab: Tab::Desks, title: || crate::t!("Góc cửa sổ", "Window corners"), terms: &["Góc cửa sổ", "Window corners"], advanced: false }, // 231
-    Row { tab: Tab::Desks, title: || crate::t!("Ẩn thanh tiêu đề", "Hide title bars"), terms: &["Ẩn thanh tiêu đề", "Hide title bars"], advanced: false }, // 232
-    Row { tab: Tab::Desks, title: || crate::t!("Con trỏ chuột đi theo", "Mouse pointer goes along"), terms: &["Con trỏ chuột đi theo", "Mouse pointer goes along"], advanced: false }, // 233
-    Row { tab: Tab::Desks, title: || crate::t!("Rê chuột tới đâu dùng cửa sổ đó", "Use the window under the mouse"), terms: &["Rê chuột tới đâu dùng cửa sổ đó", "Use the window under the mouse", "focus follows mouse"], advanced: false }, // 234
-    Row { tab: Tab::Desks, title: || crate::t!("Thêm phím, lệnh viết như GlazeWM", "Add a key, with a command as in GlazeWM"), terms: &["Thêm phím, lệnh viết như GlazeWM", "Add a key, with a command as in GlazeWM", "phím tự đặt", "your own keys"], advanced: false }, // 235
-    Row { tab: Tab::Desks, title: || crate::t!("Đặt tên workspace", "Name a workspace"), terms: &["Đặt tên workspace", "Name a workspace"], advanced: false }, // 236
-    Row { tab: Tab::Desks, title: || crate::t!("Luôn hiện một workspace, cả khi trống", "Always show a workspace, even when empty"), terms: &["Luôn hiện một workspace, cả khi trống", "Always show a workspace, even when empty"], advanced: false }, // 237
-    Row { tab: Tab::Desks, title: || crate::t!("Gắn workspace với một màn hình", "Tie a workspace to a display"), terms: &["Gắn workspace với một màn hình", "Tie a workspace to a display"], advanced: false }, // 238
-    Row { tab: Tab::Desks, title: || crate::t!("Thêm app luôn nổi", "Add an app that floats"), terms: &["Thêm app luôn nổi", "Add an app that floats", "floating"], advanced: false }, // 239
-    Row { tab: Tab::Desks, title: || crate::t!("Thêm app để yên ở mọi workspace", "Add an app to leave alone"), terms: &["Thêm app để yên ở mọi workspace", "Add an app to leave alone"], advanced: false }, // 240
-    Row { tab: Tab::Desks, title: || crate::t!("Thêm app mở ở một workspace", "Add an app that opens in one workspace"), terms: &["Thêm app mở ở một workspace", "Add an app that opens in one workspace"], advanced: false }, // 241
-    Row { tab: Tab::Desks, title: || crate::t!("Nhập cấu hình GlazeWM", "Import GlazeWM settings"), terms: &["Nhập cấu hình GlazeWM", "Import GlazeWM settings"], advanced: false }, // 242
+    Row { tab: Tab::Calendar, title: || crate::t!("Ngày Jalali", "Jalali date"), terms: &["Ngày Jalali", "Jalali date", "Persian", "Solar Hijri", "Ba Tư", "Celali", "Şemsi Hicri"], advanced: false }, // 208
+    Row { tab: Tab::Capture, title: || crate::t!("Chụp cả cửa sổ Cài đặt Pilune", "Include Pilune settings in screenshots"), terms: &["Chụp cả cửa sổ Cài đặt Pilune", "Include Pilune settings in screenshots"], advanced: false }, // 209
+    Row { tab: Tab::Music, title: || crate::t!("Chữ hiển thị lời bài hát", "Lyrics script"), terms: &["Chữ hiển thị lời bài hát", "Lyrics script", "Phiên âm", "Romanized", "Romanization", "Original", "Both"], advanced: false }, // 210
+    Row { tab: Tab::Bar, title: || crate::t!("Độ bo góc", "Corner radius"), terms: &["Độ bo góc", "Corner radius", "bo góc thanh", "round bar"], advanced: false }, // 211
+    Row { tab: Tab::Switch, title: || crate::t!("Alt+Tab riêng từng workspace", "Alt+Tab within the workspace"), terms: &["Alt+Tab riêng từng workspace", "Alt+Tab within the workspace"], advanced: false }, // 212
+    Row { tab: Tab::Alerts, title: || crate::t!("Gom vào một icon trên thanh", "Collect behind a bar icon"), terms: &["Gom vào một icon trên thanh", "Collect behind a bar icon", "chuông", "bell"], advanced: false }, // 213
+    Row { tab: Tab::Alerts, title: || crate::t!("Tự hiện thông báo mới", "Show new ones briefly"), terms: &["Tự hiện thông báo mới", "Show new ones briefly"], advanced: false }, // 214
+    Row { tab: Tab::Desks, title: || crate::t!("Thay icon app bằng workspace", "Workspaces instead of app icons"), terms: &["Thay icon app bằng workspace", "Workspaces instead of app icons", "workspace", "không gian làm việc", "virtual desktop", "GlazeWM"], advanced: false }, // 215
+    Row { tab: Tab::Desks, title: || crate::t!("Hiện workspace trên màn hình phụ", "Workspaces on other displays"), terms: &["Hiện workspace trên màn hình phụ", "Workspaces on other displays"], advanced: false }, // 216
+    Row { tab: Tab::Desks, title: || crate::t!("Ai quản lý workspace", "Managed by"), terms: &["Ai quản lý workspace", "Managed by"], advanced: false }, // 217
+    Row { tab: Tab::Desks, title: || crate::t!("Phím workspace", "Workspace keys"), terms: &["Phím workspace", "Workspace keys", "alt 1"], advanced: false }, // 218
+    Row { tab: Tab::Desks, title: || crate::t!("Bấm lại để quay về", "Pick again to go back"), terms: &["Bấm lại để quay về", "Pick again to go back"], advanced: false }, // 219
+    Row { tab: Tab::Desks, title: || crate::t!("Chỉ màn hình chính", "Primary display only"), terms: &["Chỉ màn hình chính", "Primary display only"], advanced: false }, // 220
+    Row { tab: Tab::Desks, title: || crate::t!("Màu viền cửa sổ đang dùng", "Border of the window in use"), terms: &["Màu viền cửa sổ đang dùng", "Border of the window in use", "viền cửa sổ", "window border"], advanced: false }, // 221
+    Row { tab: Tab::Desks, title: || crate::t!("Độ dày viền", "Border width"), terms: &["Độ dày viền", "Border width"], advanced: false }, // 222
+    Row { tab: Tab::Desks, title: || crate::t!("Màu viền cửa sổ khác", "Border of other windows"), terms: &["Màu viền cửa sổ khác", "Border of other windows"], advanced: false }, // 223
+    Row { tab: Tab::Desks, title: || crate::t!("Tự xếp ô", "Tile windows"), terms: &["Tự xếp ô", "Tile windows", "tiling", "xếp cửa sổ", "window manager"], advanced: false }, // 224
+    Row { tab: Tab::Desks, title: || crate::t!("Khoảng cách giữa cửa sổ", "Gap between windows"), terms: &["Khoảng cách giữa cửa sổ", "Gap between windows"], advanced: false }, // 225
+    Row { tab: Tab::Desks, title: || crate::t!("Khoảng cách với mép", "Gap at the edges"), terms: &["Khoảng cách với mép", "Gap at the edges"], advanced: false }, // 226
+    Row { tab: Tab::Desks, title: || crate::t!("Khoảng cách với mép trên", "Gap at the top"), terms: &["Khoảng cách với mép trên", "Gap at the top"], advanced: false }, // 227
+    Row { tab: Tab::Desks, title: || crate::t!("Một cửa sổ thì sát mép", "No edge gap for one window"), terms: &["Một cửa sổ thì sát mép", "No edge gap for one window"], advanced: false }, // 228
+    Row { tab: Tab::Desks, title: || crate::t!("Cửa sổ mới", "New windows"), terms: &["Cửa sổ mới", "New windows"], advanced: false }, // 229
+    Row { tab: Tab::Desks, title: || crate::t!("Cửa sổ nổi ra giữa", "Center floating windows"), terms: &["Cửa sổ nổi ra giữa", "Center floating windows"], advanced: false }, // 230
+    Row { tab: Tab::Desks, title: || crate::t!("Phím toàn màn hình", "Full screen key"), terms: &["Phím toàn màn hình", "Full screen key"], advanced: false }, // 231
+    Row { tab: Tab::Desks, title: || crate::t!("Độ đậm cửa sổ đang dùng", "Opacity of the window in use"), terms: &["Độ đậm cửa sổ đang dùng", "Opacity of the window in use"], advanced: false }, // 232
+    Row { tab: Tab::Desks, title: || crate::t!("Độ đậm cửa sổ khác", "Opacity of other windows"), terms: &["Độ đậm cửa sổ khác", "Opacity of other windows"], advanced: false }, // 233
+    Row { tab: Tab::Desks, title: || crate::t!("Góc cửa sổ", "Window corners"), terms: &["Góc cửa sổ", "Window corners"], advanced: false }, // 234
+    Row { tab: Tab::Desks, title: || crate::t!("Ẩn thanh tiêu đề", "Hide title bars"), terms: &["Ẩn thanh tiêu đề", "Hide title bars"], advanced: false }, // 235
+    Row { tab: Tab::Desks, title: || crate::t!("Con trỏ chuột đi theo", "Mouse pointer goes along"), terms: &["Con trỏ chuột đi theo", "Mouse pointer goes along"], advanced: false }, // 236
+    Row { tab: Tab::Desks, title: || crate::t!("Rê chuột tới đâu dùng cửa sổ đó", "Use the window under the mouse"), terms: &["Rê chuột tới đâu dùng cửa sổ đó", "Use the window under the mouse", "focus follows mouse"], advanced: false }, // 237
+    Row { tab: Tab::Desks, title: || crate::t!("Thêm phím, lệnh viết như GlazeWM", "Add a key, with a command as in GlazeWM"), terms: &["Thêm phím, lệnh viết như GlazeWM", "Add a key, with a command as in GlazeWM", "phím tự đặt", "your own keys"], advanced: false }, // 238
+    Row { tab: Tab::Desks, title: || crate::t!("Đặt tên workspace", "Name a workspace"), terms: &["Đặt tên workspace", "Name a workspace"], advanced: false }, // 239
+    Row { tab: Tab::Desks, title: || crate::t!("Luôn hiện một workspace, cả khi trống", "Always show a workspace, even when empty"), terms: &["Luôn hiện một workspace, cả khi trống", "Always show a workspace, even when empty"], advanced: false }, // 240
+    Row { tab: Tab::Desks, title: || crate::t!("Gắn workspace với một màn hình", "Tie a workspace to a display"), terms: &["Gắn workspace với một màn hình", "Tie a workspace to a display"], advanced: false }, // 241
+    Row { tab: Tab::Desks, title: || crate::t!("Thêm app luôn nổi", "Add an app that floats"), terms: &["Thêm app luôn nổi", "Add an app that floats", "floating"], advanced: false }, // 242
+    Row { tab: Tab::Desks, title: || crate::t!("Thêm app để yên ở mọi workspace", "Add an app to leave alone"), terms: &["Thêm app để yên ở mọi workspace", "Add an app to leave alone"], advanced: false }, // 243
+    Row { tab: Tab::Desks, title: || crate::t!("Thêm app mở ở một workspace", "Add an app that opens in one workspace"), terms: &["Thêm app mở ở một workspace", "Add an app that opens in one workspace"], advanced: false }, // 244
+    Row { tab: Tab::Desks, title: || crate::t!("Nhập cấu hình GlazeWM", "Import GlazeWM settings"), terms: &["Nhập cấu hình GlazeWM", "Import GlazeWM settings"], advanced: false }, // 245
 ];
 pub fn row(id: usize) -> &'static Row { &ROWS[id-1] }
 

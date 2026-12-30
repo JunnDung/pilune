@@ -205,8 +205,16 @@ fn unzoom(h: HWND) {
         return;
     }
     show(h, SW_SHOWNOACTIVATE);
-    for _ in 0..30 {
+    for remaining in (1..=30).rev() {
         if !special(h) {
+            // The restored style is visible before the owner finishes WM_WINDOWPOSCHANGED.
+            // Wait for its message handler before comparing Win32 and DWM frame bounds.
+            use windows::Win32::UI::WindowsAndMessaging::{SendMessageTimeoutW, SMTO_ABORTIFHUNG, WM_NULL};
+            // SAFETY: No payload, bounded wait on the arranging worker only.
+            unsafe {
+                let _ = SendMessageTimeoutW(h, WM_NULL, Default::default(), Default::default(),
+                    SMTO_ABORTIFHUNG, remaining * 10, None);
+            }
             return;
         }
         std::thread::sleep(Duration::from_millis(10));
@@ -306,6 +314,9 @@ mod tests {
             // SAFETY: Cửa sổ của luồng này, tự huỷ khi luồng kết thúc.
             unsafe {
                 SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+                use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+                let desktop = CreateDesktopW(w!("PiluneArrangeGridOnly017"), None, None, Default::default(), 0x1ff, None).unwrap();
+                SetThreadDesktop(desktop).unwrap();
                 let make = |i: i32| {
                     let ex = WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TRANSPARENT;
                     let at = 200 + i * 60;

@@ -8,7 +8,7 @@ use pilune_core::data::{
 };
 use pilune_core::fmt;
 use pilune_core::layout::{Cell, Do, Grid, Layout, place};
-use pilune_core::msg::{Action, Card, Page, Place};
+use pilune_core::msg::{Action, Card, Menu, Page, Place};
 use pilune_core::settings;
 use pilune_core::widget::{self, WidgetId, days, intern, online, time};
 use pilune_ui::node::{
@@ -364,7 +364,8 @@ fn wrap_panel(cx: &Cx, page: Page, content: Node<Action>, max_h: f32) -> Node<Ac
         .key(Key::at("panel-page", page_slug(page)), page_motion);
     let aura = if matches!(page, Page::Home | Page::Lyrics) { home_art_aura(cx) } else { None };
     let root = panel_shell_with(cx, page_node, aura, PANEL_W, max_h, 1.0, !cx.glass())
-        .key(Key::of("panel"), Motion::Slide);
+        .key(Key::of("panel"), Motion::Slide)
+        .on(Gesture::Right, Action::Open(Place::Menu(Menu::Pill)));
     if page == Page::Clips && cx.app.coding.clip_ui.preview.is_some() {
         root.on_keys(|n| Some(Action::Clip(pilune_core::coding::ClipDo::Nav(n))))
     } else {
@@ -425,11 +426,12 @@ fn page_home(cx: &Cx, max_h: f32) -> Node<Action> {
     let footer = if count > 1 || hover { 38.0 } else { 0.0 };
     let lyrics = cx.app.extra_page().is_some_and(|p| p.id == "lyrics");
     let mut kids = if lyrics { vec![super::lyrics(cx, PANEL_W, max_h - footer)] } else {
-        let body = home_grid(cx)
+        let mut body = home_grid(cx)
             .pad(18.0, 0.0, 18.0, if footer > 0.0 { 3.0 } else { 14.0 })
             .max_h((max_h - home_header_h(cx) - footer).max(0.0))
             .scroll()
             .key(Key::at("home-scroll", page), Motion::Slide);
+        body.spring_wheel = cx.app.config.bar.slide != 0;
         vec![home_header(cx), body]
     };
     let mut dots = vec![];
@@ -757,7 +759,7 @@ pub(super) fn home_header(cx: &Cx) -> Node<Action> {
     };
     let left = col([
         Node::new(Kind::Text(greet, greet_style)).color(WHITE),
-        ellipsis(fmt::date(c), 14.0, 500).color(MUTED),
+        ellipsis(cx.app.full_date(), 14.0, 500).color(MUTED),
     ])
     .gap(2.0)
     .grow();
@@ -891,6 +893,7 @@ pub(super) fn seek_bar(cx: &Cx, media: &Media, frac: f32, remaining: Option<u32>
     let mut n = stack(layers)
         .w(Len::Fill(1.0))
         .h(Len::Px(SEEK_H))
+        .control(pilune_ui::node::Control::Slider { min: 0, max: 100, value: (frac * 100.).round() as u8 })
         .drag(track, KNOB * 0.5, |_, at| Action::Seek((at * 1_000.0).round() as u16))
         .on(Gesture::Enter, Action::SeekNear(true))
         .on(Gesture::Leave, Action::SeekNear(false));

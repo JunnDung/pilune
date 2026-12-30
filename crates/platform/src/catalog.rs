@@ -17,7 +17,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use pilune_core::data::{Bitmap, Installed, Pic, Unix};
 use pilune_core::msg::{Emit, Event, Verb};
 use windows::Win32::Foundation::{
-    E_INVALIDARG, HANDLE, HWND, LPARAM, LRESULT, PROPERTYKEY, SIZE, WAIT_OBJECT_0, WPARAM,
+    ERROR_CANCELLED, E_INVALIDARG, HANDLE, HWND, LPARAM, LRESULT, PROPERTYKEY, SIZE, WAIT_OBJECT_0, WPARAM,
 };
 use windows::Win32::Graphics::Gdi::{DeleteObject, HBITMAP, HGDIOBJ};
 use windows::Win32::Storage::EnhancedStorage::{PKEY_AppUserModel_ID, PKEY_Link_TargetParsingPath};
@@ -1684,6 +1684,10 @@ fn parse_start_layout_with(
 
 // ---- Menu bấm phải (`verb`) ----
 
+fn try_admin_link(first: &Result<()>) -> bool {
+    first.as_ref().is_err_and(|e| e.code() != ERROR_CANCELLED.to_hresult())
+}
+
 fn run_as_admin(id: &str) -> Result<()> {
     if looks_like_path(id) {
         let dir = Path::new(id)
@@ -1694,8 +1698,8 @@ fn run_as_admin(id: &str) -> Result<()> {
     }
 
     let first = shell_exec_apps_folder_pidl(w!("runas"), id);
-    if first.is_ok() {
-        return Ok(());
+    if !try_admin_link(&first) {
+        return first;
     }
     if let Some(target) = apps::link_target(id)
         && Path::new(&target).exists()
@@ -2239,6 +2243,13 @@ mod tests {
             ]
         );
         assert!(parse_start_layout_json("{broken", &catalog).is_empty());
+    }
+
+    #[test]
+    fn bar_ctrl_shift_cancel_does_not_retry() {
+        assert!(!try_admin_link(&Ok(())));
+        assert!(!try_admin_link(&Err(ERROR_CANCELLED.to_hresult().into())));
+        assert!(try_admin_link(&Err(E_INVALIDARG.into())));
     }
 
     #[test]

@@ -79,7 +79,9 @@ fn lyrics_gallery_and_clicks() {
                         .max()
                         .unwrap()
                 };
-                assert!(peak(30) > 235 && peak(190) < 180, "đầu {}, cuối {}", peak(30), peak(190));
+                // Upcoming words must remain legible and visibly dimmer than sung words.
+                let (sung, upcoming) = (peak(30), peak(190));
+                assert!(sung > 235 && upcoming >= 190 && sung.saturating_sub(upcoming) >= 40, "đầu {}, cuối {}", sung, upcoming);
             }
             if let Some(dir) = std::env::var_os("PILUNE_OUT") {
                 let dir = std::path::Path::new(&dir);
@@ -159,6 +161,33 @@ fn lyrics_180_seconds_on_500_lines() {
     }
     println!("180 s / 500 câu, 1800 lần dựng: {paints} lần vẽ câu, tối đa {count} lớp, {peak} byte BGRA ở 100%");
     assert!((60..=70).contains(&paints) && count <= 14);
+}
+
+#[test]
+fn simultaneous_rows_sweep_together_until_the_next_timestamp() {
+    fn sweeps(n: &Node<Action>, out: &mut Vec<(String, u64)>) {
+        if let (Kind::Text(text, _), Some(sweep)) = (&n.kind, &n.sweep) {
+            assert_eq!(n.opacity, 1.);
+            out.push((text.clone(), sweep.marks[0].0));
+        }
+        if let Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) = &n.kind {
+            for kid in k { sweeps(kid, out); }
+        }
+    }
+    let ink = Ink::new().unwrap();
+    let mut app = sample::app(&|name| sample_pic(&ink, name));
+    let m = app.media.as_mut().unwrap();
+    (m.at, m.position, m.playing) = (0, 0, true);
+    let song = parse_lrc("[00:01]테스트\n[00:01]<00:01.2>Sample B<00:02>\n[00:05]C");
+    app.lyrics.insert(track_key(m).unwrap(), Some(song));
+    let mut at = |now| {
+        app.now = now;
+        let mut out = vec![];
+        sweeps(&view::lyrics(&Cx::new(&app, 0, &ink), 438., 510.), &mut out);
+        out
+    };
+    assert_eq!(at(4999), [("테스트".into(), 1000), ("Sample B".into(), 1200)]);
+    assert_eq!(at(5000), [("C".into(), 5000)]);
 }
 
 #[test]

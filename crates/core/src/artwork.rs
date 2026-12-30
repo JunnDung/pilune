@@ -903,6 +903,7 @@ mod tests {
             position: 0,
             at: 0,
             length: 180_000,
+            rate_milli: 1000,
             can_prev: true,
             can_next: true,
             can_seek: true,

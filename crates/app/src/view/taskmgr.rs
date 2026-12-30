@@ -942,6 +942,7 @@ fn process_row(
         .bg(row_bg)
         .hover(HOVER)
         .radius(8.0)
+        .control(pilune_ui::node::Control::ListItem)
         .on(Gesture::Click, act(Do::RowClick { key, ctrl: false, shift: false }))
         .on(Gesture::Right, act(Do::OpenContextMenu { key, row_idx: abs_idx }))
         .on(Gesture::Double, act(Do::ToggleDetail))

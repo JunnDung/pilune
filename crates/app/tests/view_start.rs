@@ -6,6 +6,7 @@ use pilune_core::app::App;
 use pilune_core::data::{Installed, MonitorInfo, Rect};
 use pilune_core::msg::{Action, Menu, Msg, Nav, Sys};
 use pilune_core::sample;
+use pilune_core::search::Found;
 use pilune_core::start::View;
 use pilune_ui::layer::LayerOp;
 use pilune_ui::node::{Gesture, Key, Kind, Node};
@@ -44,6 +45,26 @@ fn all<'a>(n: &'a Node<Action>, l: &Laid) -> Vec<(&'a Node<Action>, RectF)> {
 fn words(n: &Node<Action>, l: &Laid) -> String {
     let text = |(n, _): &(&Node<Action>, RectF)| if let Kind::Text(s, _) = &n.kind { Some(s.clone()) } else { None };
     all(n, l).iter().filter_map(text).collect::<Vec<_>>().join("|")
+}
+
+#[test]
+fn footer_tooltips_keep_system_actions() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    for pending in [None, Some(Sys::Restart), Some(Sys::ShutDown)] {
+        app.start.confirm = pending;
+        let (node, laid) = view(&ink, &app);
+        let nodes = all(&node, &laid);
+        for (what, label) in [
+            (Sys::Settings, "Cài đặt"), (Sys::Lock, "Khóa"), (Sys::Sleep, "Ngủ"),
+            (Sys::Restart, "Khởi động lại"), (Sys::ShutDown, "Tắt máy"),
+        ] {
+            let (n, _) = nodes.iter().find(|(n, _)| n.on.contains(&(Gesture::Click, Action::Sys(what)))).unwrap();
+            let expected = if pending == Some(what) { format!("{label}?") } else { label.to_owned() };
+            assert!(n.tip, "{what:?}");
+            assert_eq!(n.label.as_ref(), Some(&expected));
+        }
+    }
 }
 
 #[test]
@@ -152,6 +173,20 @@ fn every_target_is_at_least_28_px_and_named() {
 }
 
 #[test]
+fn search_height_stays_stable_between_app_and_web() {
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    act(&mut app, Action::StartType("vsc".into()));
+    assert!(matches!(app.start.found.as_slice(), [Found::App(_), Found::Web(_)]));
+    let height = view(&ink, &app).1.rect.h;
+    for (nav, index) in [(Nav::Down, 1), (Nav::Up, 0)] {
+        act(&mut app, Action::StartNav(nav));
+        assert_eq!(app.start.picked, Some(index));
+        assert_eq!(view(&ink, &app).1.rect.h, height);
+    }
+}
+
+#[test]
 fn picked_row_is_highlighted() {
     let ink = Ink::new().unwrap();
     let mut app = app(&ink);
@@ -188,10 +223,13 @@ fn both_menus_have_named_items_that_fit() {
     let ink = Ink::new().unwrap();
     let app = app(&ink);
     let pinned = app.start.pinned[0].clone();
-    for menu in [Menu::Windows, Menu::StartApp(pinned), Menu::StartApp("t-v".into())] {
+    for menu in [Menu::Windows, Menu::Pill, Menu::StartApp(pinned), Menu::StartApp("t-v".into())] {
         let node = view::menu(&Cx::new(&app, 0, &ink), &menu);
         let laid = layout(&ink, &node, 440.0, f32::INFINITY);
         let items: Vec<_> = all(&node, &laid).into_iter().filter(|(n, _)| n.on.iter().any(|(g, _)| *g == Gesture::Click)).collect();
+        if menu == Menu::Pill {
+            assert!(items.iter().any(|(n, _)| n.on.contains(&(Gesture::Click, Action::HidePill))));
+        }
         assert!(items.len() >= 6, "{menu:?}");
         assert!(items.iter().all(|(n, r)| n.label.is_some() && r.h >= 28.0));
         println!("{menu:?} {}", words(&node, &laid));

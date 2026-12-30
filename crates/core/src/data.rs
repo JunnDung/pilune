@@ -259,6 +259,8 @@ pub struct Media {
     pub at: Ms,
     /// 0 là không biết.
     pub length: Ms,
+    /// Playback speed in thousandths.
+    pub rate_milli: u32,
     pub can_prev: bool,
     pub can_next: bool,
     /// App nhạc cho nhảy tới chỗ khác trong bài.

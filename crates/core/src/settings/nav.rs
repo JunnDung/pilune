@@ -191,7 +191,7 @@ impl Tab {
             about: || crate::t!("Bật lời bài hát chạy theo nhạc, bìa album động và nền theo nhạc", "Turn on synced lyrics, animated cover art and album background"),
             parent: None, related: &[40, 43, 189],
             @fields
-            music { album_background, cover_quality, lyrics, motion_cover }
+            music { album_background, cover_quality, lyrics, lyrics_script, motion_cover }
         },
         Look {
             category: Category::Appearance, area: Area::Screen, icon: "k-paint-brush",
@@ -273,7 +273,7 @@ impl Tab {
             about: || crate::t!("Chọn công cụ chụp, phím Print Screen, phím tắt riêng và thư mục lưu ảnh", "Choose capture tool, Print Screen behavior, shortcut and save folder"),
             parent: None, related: &[42],
             @fields
-            screenshot { auto_name, folder, print_screen, shortcut, tool }
+            screenshot { auto_name, folder, include_settings, print_screen, shortcut, tool }
         },
         Terminal {
             category: Category::Windows, area: Area::Windows, icon: "i-windows11",
@@ -308,7 +308,7 @@ impl Tab {
             about: || crate::t!("Bật lịch âm, chuông nhắc họp, nối lịch ngoài và nhắc hạn gói đăng ký", "Show lunar dates, meeting reminders, external calendars and renewals"),
             parent: None, related: &[123, 74],
             @fields
-            calendar { chime, early_reminder, final_reminder, lunar, week_start }
+            calendar { chime, early_reminder, final_reminder, lunar, jalali, week_start }
         },
         Mail {
             category: Category::Time, area: Area::Bar, icon: "k-calendar",

@@ -1,5 +1,6 @@
 //! Lịch tháng có âm lịch, sự kiện từ các lịch đã nối, và mặt trăng.
 
+use super::jalali::Jalali;
 use super::lunar;
 use super::time::{self, date_of, day_number, weekday_of};
 use super::{Bit, Block, Button, Cell, Day, Do, End, Face, Glyph, Hero, Line, Mark, Month, Tone};
@@ -197,7 +198,7 @@ fn calendar(app: &App) -> Face {
 
     let events = merged_events(app);
     let show_lunar = app.config.calendar.lunar;
-    let today_lunar = lunar::from_solar(c.year, c.month, c.day);
+    let jalali = app.config.calendar.jalali;
     let chip = if let Some(ev) = upcoming_for_chip(app, &events) {
         if ev.all_day {
             vec![Bit::Text(ev.title, Tone::Plain)]
@@ -207,7 +208,11 @@ fn calendar(app: &App) -> Face {
                 Bit::Text(format!("{:02}:{:02}", ev.start_hm.0, ev.start_hm.1), Tone::Muted),
             ]
         }
+    } else if jalali {
+        let date = Jalali::from_solar(c.year, c.month, c.day);
+        vec![Bit::Text(crate::tf!("{}/{} · {}", "{1}/{0} · {2}", c.day, c.month, date.label()), Tone::Plain)]
     } else if show_lunar {
+        let today_lunar = lunar::from_solar(c.year, c.month, c.day);
         vec![Bit::Text(crate::tf!("{}/{} · {}", "{1}/{0} · {2}", c.day, c.month, today_lunar.short_label()), Tone::Plain)]
     } else {
         vec![Bit::Text(crate::tf!("{}/{}", "{1}/{0}", c.day, c.month), Tone::Plain)]
@@ -227,7 +232,13 @@ fn calendar(app: &App) -> Face {
         let has_event = !lunar::holidays(y, m, d, l).is_empty() || events.iter().any(|e| event_on_day(e, dn));
         days.push(Day {
             day: d,
-            sub: if show_lunar { l.cell_label() } else { String::new() },
+            sub: if jalali {
+                Jalali::from_solar(y, m, d).cell_label()
+            } else if show_lunar {
+                l.cell_label()
+            } else {
+                String::new()
+            },
             dim: y != view_y || m != view_m,
             today: (y, m, d) == (c.year, c.month, c.day),
             picked: (y, m, d) == picked,
@@ -263,7 +274,9 @@ fn calendar(app: &App) -> Face {
     card.push(Block::Section(day_heading));
 
     let picked_lunar = lunar::from_solar(py, pm, pd);
-    if show_lunar {
+    if jalali {
+        card.push(Block::Note(Jalali::from_solar(py, pm, pd).label()));
+    } else if show_lunar {
         card.push(Block::Note(lunar::full_description(py, pm, pd, picked_lunar)));
     }
 
@@ -418,6 +431,25 @@ mod tests {
             minute: 5,
         })));
         app
+    }
+
+    #[test]
+    fn jalali_calendar_and_clock_share_the_selected_date_system() {
+        let mut app = test_app();
+        assert!(!app.config.calendar.jalali);
+        app.config = crate::config::parse("[calendar]\njalali = true").unwrap();
+        app.config.clock.pattern = "%Y-%m-%d".into();
+        assert_eq!(app.bar_date(), "1405-10-04");
+        assert_eq!(app.compact_date(), "04/10");
+        assert_eq!(app.full_date(), "4 Dey 1405");
+        app.config.clock.pattern.clear();
+        app.config.clock.date = crate::config::DateStyle::Text;
+        app.config.clock.weekday = false;
+        assert_eq!(app.bar_date(), "4 Dey");
+        let f = calendar(&app);
+        assert!(matches!(&f.chip[..], [Bit::Text(s, _)] if s.contains("4 Dey")));
+        assert!(f.card.iter().any(|b| matches!(b, Block::Note(s) if s.contains("4 Dey 1405"))));
+        assert!(matches!(&f.card[0], Block::Month(m) if m.days.iter().any(|d| d.today && d.sub == "4")));
     }
 
     #[test]
@@ -617,6 +649,7 @@ mod tests {
             position: 0,
             at: 0,
             length: 120_000,
+            rate_milli: 1000,
             can_prev: false,
             can_next: false,
             can_seek: false,

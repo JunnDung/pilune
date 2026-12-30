@@ -614,7 +614,9 @@ fn locate(tool: Tool, id: &str) -> Option<PathBuf> {
 
 type Watch = Vec<(String, Tool)>;
 pub struct SessionWatch {
-    _poll: crate::worker::PollHandle,
+    worker: Worker,
+    poll: Mutex<Option<crate::worker::PollHandle>>,
+    job: Arc<dyn Fn() + Send + Sync>,
     wanted: Arc<Mutex<Watch>>,
 }
 
@@ -676,7 +678,7 @@ impl SessionWatch {
         let busy = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let queue = worker.clone();
         let watch = wanted.clone();
-        let poll = worker.on_bar(1, move || {
+        let job = Arc::new(move || {
             use std::sync::atomic::Ordering;
             if watch.lock().unwrap().is_empty() || busy.swap(true, Ordering::AcqRel) {
                 return;
@@ -688,7 +690,12 @@ impl SessionWatch {
                 busy.store(false, Ordering::Release);
             });
         });
-        Self { _poll: poll, wanted }
+        Self {
+            worker: worker.clone(),
+            poll: Mutex::new(None),
+            job,
+            wanted,
+        }
     }
 
     pub fn look(&self, agents: &[pilune_core::data::Agent]) {
@@ -707,6 +714,17 @@ impl SessionWatch {
                 .filter(|a| matches!(a.tool, Tool::Claude | Tool::Codex))
                 .map(|a| (a.id.clone(), a.tool)),
         );
+        let active = !wanted.is_empty();
+        drop(wanted);
+        let mut poll = self.poll.lock().unwrap();
+        if active {
+            if poll.is_none() {
+                let job = self.job.clone();
+                *poll = Some(self.worker.on_bar(1, move || job()));
+            }
+        } else {
+            *poll = None;
+        }
     }
 }
 

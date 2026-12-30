@@ -25,6 +25,7 @@ pub mod services;
 pub mod days;
 pub mod downloads;
 pub mod ics;
+pub(crate) mod jalali;
 pub mod lunar;
 pub mod machine;
 pub mod mail;

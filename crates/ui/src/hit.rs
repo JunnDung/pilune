@@ -42,6 +42,7 @@ pub struct Target<A> {
     pub radius: f32,
     pub hover: Option<Color>,
     pub hover_width: Option<f32>,
+    pub feedback_inset: [f32; 2],
     pub press: f32,
     pub on: Vec<(Gesture, A)>,
     pub hold: Option<A>,
@@ -62,7 +63,22 @@ pub struct Target<A> {
     pub input_live: Option<Live<A>>,
     pub input_pad: [f32; 4],
     pub scroll_key: Option<Key>,
+    pub spring_wheel: bool,
     pub scroll_max: f32,
+}
+
+pub(crate) fn is_target<A>(n: &Node<A>) -> bool {
+    !n.on.is_empty()
+        || n.hold.is_some()
+        || n.wheel.is_some()
+        || n.drag.is_some()
+        || n.carry.is_some()
+        || n.accept.is_some()
+        || n.sort.is_some()
+        || (n.tip && n.label.is_some())
+        || n.hover.is_some()
+        || matches!(n.kind, Kind::Input { .. })
+        || n.scroll
 }
 
 impl<A> Target<A> {
@@ -81,9 +97,15 @@ impl<A> Target<A> {
         self.is_input || self.on.iter().any(|(g, _)| *g == Gesture::Click)
     }
 
+    /// The painted slot can be smaller than the hit area reserved for magnification.
+    pub fn feedback_rect(&self) -> RectF {
+        let [top, bottom] = self.feedback_inset;
+        RectF { y: self.rect.y + top, h: (self.rect.h - top - bottom).max(0.), ..self.rect }
+    }
+
     pub fn hover_rect(&self) -> RectF {
         let w = self.hover_width.unwrap_or(self.rect.w).min(self.rect.w);
-        RectF { x: self.rect.x + (self.rect.w - w) * 0.5, w, ..self.rect }
+        RectF { x: self.rect.x + (self.rect.w - w) * 0.5, w, ..self.feedback_rect() }
     }
 
     pub fn gesture(&self, g: Gesture) -> Option<&A> {
@@ -224,19 +246,7 @@ fn collect<A: Clone>(
         _ => (false, None, None, None, None, None),
     };
 
-    let interesting = !n.on.is_empty()
-        || n.hold.is_some()
-        || n.wheel.is_some()
-        || n.drag.is_some()
-        || n.carry.is_some()
-        || n.accept.is_some()
-        || n.sort.is_some()
-        || (n.tip && n.label.is_some())
-        || n.hover.is_some()
-        || is_input
-        || n.scroll;
-
-    if interesting {
+    if is_target(n) {
         let id = out.len();
         out.push(Target {
             id,
@@ -247,6 +257,7 @@ fn collect<A: Clone>(
             radius: n.radius,
             hover: n.hover,
             hover_width: n.hover_width,
+            feedback_inset: n.feedback_inset,
             press: n.press,
             on: n.on.clone(),
             hold: n.hold.clone(),
@@ -267,6 +278,7 @@ fn collect<A: Clone>(
             input_live,
             input_pad: n.pad,
             scroll_key,
+            spring_wheel: n.spring_wheel,
             scroll_max,
         });
     }

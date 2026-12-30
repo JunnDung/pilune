@@ -31,11 +31,16 @@ use windows::{
 };
 
 /// Đổi khi giao thức hoặc trợ thủ đổi. Bản đã cài khác số này thì từ chối, Pilune nhắc bật lại công tắc để cập nhật.
-const VERSION: u8 = 7;
+const VERSION: u8 = 8;
 /// Room for the longest message.
 const LONGEST: usize = 160;
 /// Codes of the user's own keys: first those that act once, then those that go on while held.
-const OWN: usize = 112;
+const OWN: usize = 126;
+/// First codes of the workspaces, right after [`HOT`], and of the tiling keys.
+const WORKSPACE: u8 = 22;
+const TILE: u8 = 86;
+// The ranges must not overlap, and 255 stays free as a code that is never valid.
+const _: () = assert!(HOT.len() == WORKSPACE as usize && TILE as usize + KEYS.len() < OWN && OWN + 2 * MAX <= 255);
 const WANT: u8 = 0;
 const FRONT: u8 = 1;
 const CLOSE: u8 = 2;
@@ -133,6 +138,7 @@ const HOT: &[Hot] = &[
     Hot::Close,
     Hot::Cancel,
     Hot::Commit,
+    Hot::Bar,
     Hot::LastWorkspace,
 ];
 fn hot_from(n: u8) -> Option<Hot> {
@@ -140,8 +146,10 @@ fn hot_from(n: u8) -> Option<Hot> {
         32..=40 => Hot::Number((n - 32).into()),
         41..=49 => Hot::NewWindow((n - 41).into()),
         50..=58 => Hot::Jump((n - 50).into()),
-        59..=67 => Hot::Workspace((n - 59).into()),
-        68..=76 => Hot::ToWorkspace((n - 68).into()),
+        59..=67 => Hot::AppMenu((n - 59).into()),
+        68..=76 => Hot::LastActive((n - 68).into()),
+        WORKSPACE..=30 => Hot::Workspace((n - WORKSPACE).into()),
+        77..=85 => Hot::ToWorkspace((n - 77).into()),
         n if usize::from(n) >= OWN => {
             let line = usize::from(n) - OWN;
             match line.checked_sub(MAX) {
@@ -150,7 +158,7 @@ fn hot_from(n: u8) -> Option<Hot> {
                 Some(_) => return None,
             }
         }
-        77.. => Hot::Tile(match usize::from(n - 77) {
+        TILE.. => Hot::Tile(match usize::from(n - TILE) {
             i if i == KEYS.len() => Tile::Resizing(false),
             i => KEYS.get(i)?.2,
         }),

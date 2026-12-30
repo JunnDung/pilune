@@ -3,7 +3,7 @@ use super::*;
 use pilune_core::data::Secret;
 use pilune_core::msg::Nav;
 use pilune_core::settings::mail::{Do as Mail, Provider, Step};
-use pilune_core::widget::mail::{self, BoxStatus, ParseBox};
+use pilune_core::widget::mail::{self, BoxStatus, ParseBox, Security};
 
 fn action(a: Mail) -> Action {
     act(Do::Mail(a))
@@ -17,7 +17,23 @@ pub(super) fn privacy_note() -> &'static str {
 }
 
 fn notice(message: &str) -> N {
-    line(vec![text(message, 13., 500).color(WARN).grow()]).h(Len::Px(42.))
+    let style = TextStyle { lines: 4, line: 1.35, ..TextStyle::new(13., 500) };
+    line(vec![Node::new(Kind::Text(message.into(), style)).color(WARN).grow()]).pad(15., 9., 15., 9.)
+}
+
+fn danger_notice(message: &str) -> N {
+    let style = TextStyle { lines: 4, line: 1.35, ..TextStyle::new(13., 600) };
+    let banner = row([
+        icon("f-warning", 16.).color(BAD),
+        Node::new(Kind::Text(message.into(), style)).color(BAD).grow(),
+    ])
+    .gap(10.)
+    .align(Align::Center)
+    .pad(11., 8., 11., 8.)
+    .bg(BAD.alpha(0.10))
+    .radius(10.)
+    .grow();
+    line(vec![banner]).pad(15., 4., 13., 4.)
 }
 
 pub(super) fn accounts(cx: &Cx, s: &Settings) -> N {
@@ -29,6 +45,7 @@ pub(super) fn accounts(cx: &Cx, s: &Settings) -> N {
             ParseBox::Ok(spec) => (spec.provider, spec.email, true),
             _ => (t!("Hòm thư", "Mailbox").into(), mail::email_of_entry(entry), false),
         };
+        let manual = matches!(mail::parse_box(entry), ParseBox::Ok(spec) if mail::is_manual_server(&spec));
         let (status, retry) = match report.map(|b| &b.status) {
             _ if !mail::is_valid_email(&address) => (t!("Địa chỉ không hợp lệ", "Invalid address"), false),
             _ if !valid => (t!("Cần đăng nhập lại", "Sign-in required"), true),
@@ -47,6 +64,8 @@ pub(super) fn accounts(cx: &Cx, s: &Settings) -> N {
         ];
         if retry {
             items.push(button(t!("Đăng nhập lại", "Sign in again"), action(Mail::Retry(entry.clone()))));
+        } else if manual {
+            items.push(button(t!("Sửa", "Edit"), action(Mail::Retry(entry.clone()))));
         }
         items.push(button(t!("Gỡ", "Remove"), action(Mail::Remove(entry.clone()))));
         rows.push(line(items).h(Len::Px(60.)));
@@ -301,6 +320,16 @@ pub(super) fn wizard(cx: &Cx, s: &Settings) -> Vec<N> {
                     |v| action(Mail::Password(Secret(v))),
                     true,
                 ));
+                if p == Other && m.host.is_none() {
+                    let label = t!("Tự nhập máy chủ", "Set up the server manually");
+                    rows.push(
+                        line(vec![icon("k-globe", 16.), text(label, 14., 500)])
+                            .h(Len::Px(44.))
+                            .radius(10.)
+                            .hover(HOVER)
+                            .button(label, action(Mail::Manual)),
+                    );
+                }
                 if let Some(host) = &m.host {
                     rows.push(field(
                         s,
@@ -311,13 +340,68 @@ pub(super) fn wizard(cx: &Cx, s: &Settings) -> Vec<N> {
                         |v| action(Mail::Host(v)),
                         false,
                     ));
+                    if p == Other {
+                        let port_hint = m.security.default_port().to_string();
+                        rows.push(field(
+                            s,
+                            "mail-port",
+                            t!("Cổng", "Port"),
+                            &port_hint,
+                            &m.port,
+                            |v| action(Mail::Port(v)),
+                            false,
+                        ));
+                        rows.push(field(
+                            s,
+                            "mail-login",
+                            t!("Tên đăng nhập", "Sign-in name"),
+                            t!("Để trống nếu trùng email", "Blank if same as email"),
+                            &m.login,
+                            |v| action(Mail::Login(v)),
+                            false,
+                        ));
+                        let sec_label = t!("Bảo mật", "Security");
+                        rows.push(
+                            line(vec![
+                                text(sec_label, 14., 500).w(Len::Px(170.)),
+                                super::segments(
+                                    cx,
+                                    sec_label,
+                                    &[
+                                        ("SSL/TLS", m.security == Security::Tls, action(Mail::Security(Security::Tls))),
+                                        (
+                                            "STARTTLS",
+                                            m.security == Security::StartTls,
+                                            action(Mail::Security(Security::StartTls)),
+                                        ),
+                                        (t!("Không", "None"), m.security == Security::Plain, action(Mail::Security(Security::Plain))),
+                                    ],
+                                ),
+                            ])
+                            .h(Len::Px(50.)),
+                        );
+                        if m.security == Security::Plain {
+                            let host_trim = host.trim();
+                            if !host_trim.is_empty() && !mail::is_private_imap_host(host_trim) {
+                                rows.push(danger_notice(t!(
+                                    "Máy chủ này nằm ngoài mạng riêng. Không mã hoá sẽ gửi lộ mật khẩu và thư qua Internet; hãy chọn SSL/TLS hoặc STARTTLS.",
+                                    "This server is outside a private network. Without encryption, your password and mail are sent in plain text over the Internet. Choose SSL/TLS or STARTTLS."
+                                )));
+                            } else {
+                                rows.push(notice(t!(
+                                    "Mật khẩu và thư sẽ gửi không mã hoá. Chỉ dùng trong mạng riêng.",
+                                    "Your password and mail are sent unencrypted. Use only on a private network."
+                                )));
+                            }
+                        }
+                    }
                 }
                 let submit = if m.original.is_some() {
                     t!("Kiểm tra và lưu", "Check and save")
                 } else {
                     t!("Kiểm tra và thêm", "Check and add")
                 };
-                rows.push(line(vec![space(), primary(cx, submit)]).h(Len::Px(56.)));
+                rows.push(line(vec![space(), primary(cx, submit)]).h(Len::Px(50.)));
             }
             Step::List => {}
         }

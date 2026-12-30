@@ -341,6 +341,8 @@ pub struct Node<A> {
     /// Nền khi rê chuột, phủ lên `fill`.
     pub hover: Option<Color>,
     pub hover_width: Option<f32>,
+    /// Top and bottom hit slop to exclude from hover paint and tooltip anchors.
+    pub feedback_inset: [f32; 2],
     pub radius: f32,
     /// Màu chữ và màu icon một màu. Con không đặt thì lấy của cha.
     pub color: Option<Color>,
@@ -350,6 +352,8 @@ pub struct Node<A> {
     pub motion: Motion,
     /// Cuộn dọc khi nội dung cao hơn khung. Nút phải có `key` để nhớ vị trí cuộn.
     pub scroll: bool,
+    /// Animate wheel steps using the compositor scroll spring.
+    pub spring_wheel: bool,
     /// Chỉ cho nút `scroll`: cuộn tới một con.
     pub reveal: Option<Reveal>,
     /// Lún xuống còn tỉ lệ này khi nhấn.
@@ -377,12 +381,15 @@ pub struct Node<A> {
     /// Đặt ở nút gốc của khung: báo chỗ của chuột theo chiều ngang mỗi khi nó đi trên một nút bấm trong khung,
     /// và báo `None` một lần khi nó rời đi.
     pub follow: Option<Follow<A>>,
+    /// Pointer and entry progress bits that drove this layout. None lets it settle.
+    pub pointer_x: Option<(i32, u32)>,
     /// Đặt ở nút gốc của khung không có ô gõ: nhận phím mũi tên, Enter, `Shift+F10` hoặc phím Menu.
     pub on_nav: Option<fn(TrayNav) -> Option<A>>,
     /// Đặt ở nút gốc của khung không có ô gõ: nhận phím điều hướng mở rộng (như Dấu cách, Ctrl+P, Del trong xem trước).
     pub on_keys: Option<fn(Nav) -> Option<A>>,
     /// Tên đọc cho công cụ hỗ trợ. Rê chuột 0,4 giây thì hiện tên này khi `tip` bật.
     pub label: Option<String>,
+    pub control: Control,
     pub tip: bool,
     /// Chú giải tức thời chỉ nhận đúng vùng vẽ, dùng cho ô dữ liệu nhỏ sát nhau.
     pub instant_tip: bool,
@@ -466,6 +473,14 @@ pub struct Sort<A> {
     pub source: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Control {
+    Plain,
+    Toggle(bool),
+    Slider { min: u8, max: u8, value: u8 },
+    ListItem,
+}
+
 impl<A> Node<A> {
     pub fn new(kind: Kind<A>) -> Self {
         Self {
@@ -481,6 +496,7 @@ impl<A> Node<A> {
             fill: None,
             hover: None,
             hover_width: None,
+            feedback_inset: [0.; 2],
             radius: 0.0,
             color: None,
             opacity: 1.0,
@@ -488,6 +504,7 @@ impl<A> Node<A> {
             key: None,
             motion: Motion::Slide,
             scroll: false,
+            spring_wheel: false,
             reveal: None,
             press: 1.0,
             on: vec![],
@@ -503,9 +520,11 @@ impl<A> Node<A> {
             zoom: None,
             sweep: None,
             follow: None,
+            pointer_x: None,
             on_nav: None,
             on_keys: None,
             label: None,
+            control: Control::Plain,
             tip: false,
             instant_tip: false,
         }
@@ -586,6 +605,11 @@ impl<A> Node<A> {
         self.scroll = true;
         self
     }
+    pub fn control(mut self, control: Control) -> Self {
+        self.control = control;
+        self
+    }
+
     /// Nút bấm: nhận cú bấm trái, có tên, lún nhẹ khi nhấn.
     pub fn button(mut self, label: impl Into<String>, a: A) -> Self {
         self.label = Some(label.into());
@@ -725,6 +749,7 @@ impl<A> Node<A> {
             fill,
             hover,
             hover_width,
+            feedback_inset,
             radius,
             color,
             opacity,
@@ -732,6 +757,7 @@ impl<A> Node<A> {
             key,
             motion,
             scroll,
+            spring_wheel,
             reveal,
             press,
             on,
@@ -747,9 +773,11 @@ impl<A> Node<A> {
             zoom,
             sweep,
             follow,
+            pointer_x,
             on_nav,
             on_keys,
             label,
+            control,
             tip,
             instant_tip,
         } = self;
@@ -784,6 +812,7 @@ impl<A> Node<A> {
             fill: fill.map(|f| scale_fill(f, k)),
             hover,
             hover_width,
+            feedback_inset: feedback_inset.map(|v| v * k),
             radius: radius * k,
             color,
             opacity,
@@ -791,6 +820,7 @@ impl<A> Node<A> {
             key,
             motion,
             scroll,
+            spring_wheel,
             reveal,
             press,
             on,
@@ -808,9 +838,11 @@ impl<A> Node<A> {
             sweep,
             zoom: zoom.map(|Zoom { by, y }| Zoom { by, y: y * k }),
             follow,
+            pointer_x,
             on_nav,
             on_keys,
             label,
+            control,
             tip,
             instant_tip,
         }
@@ -831,6 +863,7 @@ impl<A> Node<A> {
             fill,
             hover: _,
             hover_width: _,
+            feedback_inset: _,
             radius,
             color,
             opacity,
@@ -838,6 +871,7 @@ impl<A> Node<A> {
             key: _,
             motion: _,
             scroll: _,
+            spring_wheel: _,
             reveal: _,
             press: _,
             on: _,
@@ -853,9 +887,11 @@ impl<A> Node<A> {
             zoom: _,
             sweep: _,
             follow: _,
+            pointer_x: _,
             on_nav: _,
             on_keys: _,
             label: _,
+            control: _,
             tip: _,
             instant_tip: _,
         } = self;
@@ -885,6 +921,7 @@ impl<A> Node<A> {
             fill,
             hover: None,
             hover_width: None,
+            feedback_inset: [0.; 2],
             radius,
             color,
             opacity,
@@ -892,6 +929,7 @@ impl<A> Node<A> {
             key: None,
             motion: Motion::Slide,
             scroll: false,
+            spring_wheel: false,
             reveal: None,
             press: 1.0,
             on: vec![],
@@ -907,9 +945,11 @@ impl<A> Node<A> {
             zoom: None,
             sweep: None,
             follow: None,
+            pointer_x: None,
             on_nav: None,
             on_keys: None,
             label: None,
+            control: Control::Plain,
             tip: false,
             instant_tip: false,
         }

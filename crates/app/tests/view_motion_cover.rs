@@ -80,6 +80,7 @@ fn base_app(ink: &Ink, title: &str, artist: &str, cover: Pic) -> App {
         position: 92_000,
         at: app.now,
         length: 215_000,
+        rate_milli: 1000,
         can_prev: true,
         can_next: true,
         can_seek: true,

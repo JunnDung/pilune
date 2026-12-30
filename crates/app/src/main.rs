@@ -9,7 +9,18 @@ fn needs_guard(keep_taskbar: bool, guarded: bool) -> bool {
     !keep_taskbar && !guarded
 }
 
+fn reopen_settings(args: &[String], request: impl FnOnce() -> bool) -> bool {
+    args.is_empty() && request()
+}
+
 fn main() -> ExitCode {
+    if std::env::args_os().nth(1).as_deref() == Some(pilune_platform::snap::qr::WORKER_ARG.as_ref()) {
+        return if pilune_platform::snap::qr::run_worker().is_ok() {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        };
+    }
     #[cfg(feature = "measure")]
     pilune_ui::measure::startup("main");
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -60,12 +71,24 @@ fn main() -> ExitCode {
         }
         return shell::run(Options { take_over: !has("--keep-taskbar"), check: has("--check") });
     }
+    if reopen_settings(&args, shell::request_settings) {
+        return ExitCode::SUCCESS;
+    }
     taskbar::guard(&["--bar"])
 }
 
 #[cfg(test)]
 mod regression {
     use super::*;
+    #[test]
+    fn only_a_second_manual_launch_opens_settings() {
+        assert!(reopen_settings(&[], || true));
+        assert!(!reopen_settings(&[], || false));
+        for arg in ["--guard", "--bar", "--restore", "--hook", "--scan-qr", "--update", "--probe", "--other"] {
+            assert!(!reopen_settings(&[arg.into()], || panic!("internal launch")));
+        }
+    }
+
     #[test]
     fn direct_bar_requires_guard() {
         assert!(needs_guard(false, false));

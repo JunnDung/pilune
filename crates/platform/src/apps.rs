@@ -2204,7 +2204,7 @@ fn suspended_frame(h: HWND) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::FindWindowExW;
     use windows::core::w;
 
-    if !is_class(h, "ApplicationFrameWindow") || read_window_title(h).trim().is_empty() {
+    if !is_class(h, "ApplicationFrameWindow") {
         return false;
     }
     let class = w!("Windows.UI.Core.CoreWindow");
@@ -2228,18 +2228,25 @@ fn suspended_frame(h: HWND) -> bool {
     false
 }
 
-fn keep_store_window(cloak: u32, iconic: bool, on_current_desktop: impl FnOnce() -> bool, live: impl FnOnce() -> bool) -> bool {
-    cloak == DWM_CLOAKED_SHELL && on_current_desktop() && (iconic || live())
+fn keep_store_window(cloak: u32, iconic: bool, current: bool, titled: bool, live: bool) -> bool {
+    cloak == DWM_CLOAKED_SHELL && current && titled && (iconic || live)
 }
 
 #[test]
 fn suspended_store_frame_needs_a_live_app_on_this_desktop() {
     let shell = DWM_CLOAKED_SHELL;
-    assert!(keep_store_window(shell, false, || true, || true));
-    assert!(keep_store_window(shell, true, || true, || panic!()));
-    assert!(!keep_store_window(shell, false, || true, || false));
-    for (cloak, current) in [(shell, false), (1, true), (3, true)] {
-        assert!(!keep_store_window(cloak, false, || current, || panic!()));
+    for (cloak, iconic, current, titled, live, expected) in [
+        (shell, false, true, true, true, true),
+        (shell, true, true, true, false, true),
+        (shell, false, true, true, false, false),
+        (shell, false, false, true, true, false),
+        (shell, true, false, true, true, false),
+        (shell, false, true, false, true, false),
+        (shell, true, true, false, false, false),
+        (1, false, true, true, true, false),
+        (3, false, true, true, true, false),
+    ] {
+        assert_eq!(keep_store_window(cloak, iconic, current, titled, live), expected);
     }
 }
 
@@ -2255,7 +2262,7 @@ fn current_desktop(h: HWND) -> bool {
 /// A frameless always-on-top window shown without focus, such as the message popup of Zalo. Electron keeps
 /// it off the Windows taskbar with `ITaskbarList::DeleteTab`, which leaves nothing to read on the window.
 fn notification_popup(h: HWND) -> bool {
-    use windows::Win32::UI::WindowsAndMessaging::{GWL_STYLE, WS_CAPTION, WS_THICKFRAME};
+    use windows::Win32::UI::WindowsAndMessaging::GWL_STYLE;
     let mut r = RECT::default();
     // SAFETY: Only reads attributes of a window from a WinEvent.
     let (style, ex) = unsafe {
@@ -2264,12 +2271,26 @@ fn notification_popup(h: HWND) -> bool {
         }
         (GetWindowLongW(h, GWL_STYLE) as u32, GetWindowLongW(h, GWL_EXSTYLE) as u32)
     };
-    ex & (WS_EX_TOPMOST.0 | WS_EX_APPWINDOW.0) == WS_EX_TOPMOST.0
-        && style & WS_CAPTION.0 != WS_CAPTION.0
-        && style & WS_THICKFRAME.0 == 0
+    popup_style(style, ex, || store_frame(h))
         && !monitor_bounds(h).is_some_and(|m| rect_covers(Rect {
             x: r.left, y: r.top, w: r.right - r.left, h: r.bottom - r.top,
         }, m))
+}
+
+fn popup_style(style: u32, ex: u32, store: impl FnOnce() -> bool) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{WS_CAPTION, WS_THICKFRAME};
+    ex & (WS_EX_TOPMOST.0 | WS_EX_APPWINDOW.0) == WS_EX_TOPMOST.0
+        && style & WS_CAPTION.0 != WS_CAPTION.0
+        && style & WS_THICKFRAME.0 == 0
+        && !store()
+}
+
+#[test]
+fn immersive_frames_are_not_notification_popups() {
+    for style in [0x940b_0000, 0xb40b_0000] {
+        assert!(!popup_style(style, 0x0020_0008, || true));
+    }
+    assert!(popup_style(0x8000_0000, WS_EX_TOPMOST.0, || false));
 }
 
 fn monitor_bounds(h: HWND) -> Option<Rect> {
@@ -2363,7 +2384,14 @@ fn inspect_candidate(h: HWND, own: &[WindowId], desktop: HWND, shell: HWND) -> C
         if cloak == DWM_CLOAKED_SHELL && (crate::cloak::is_ours(h.0 as isize) || crate::cloak::is_coming(h.0 as isize)) {
             cloak = 0;
         }
-        let retained = keep_store_window(cloak, small, || store_frame(h) && current_desktop(h), || suspended_frame(h));
+        let retained = if cloak == DWM_CLOAKED_SHELL && store_frame(h) {
+            let current = current_desktop(h);
+            let titled = current && !read_window_title(h).trim().is_empty();
+            let live = titled && !small && suspended_frame(h);
+            keep_store_window(cloak, small, current, titled, live)
+        } else {
+            false
+        };
         Candidate {
             hidden: unknown || (!small && helper(h, style)),
             shell: false,
@@ -2418,6 +2446,11 @@ struct EnumAppsState<'a> {
 unsafe extern "system" fn collect_app_window(h: HWND, data: LPARAM) -> BOOL {
     // SAFETY: data trỏ tới EnumAppsState trên stack của enumerate_app_windows suốt lời gọi đồng bộ.
     let st = unsafe { &mut *(data.0 as *mut EnumAppsState<'_>) };
+    collect_candidate(st, h);
+    BOOL(1)
+}
+
+fn collect_candidate(st: &mut EnumAppsState<'_>, h: HWND) {
     let mut c = inspect_candidate(h, st.own, st.desktop, st.shell);
     if !c.hidden && !c.tool && !c.shell && !c.own && c.cloaked == 0 {
         c.representative = representative_window(h, c.app, st.own, st.desktop, st.shell) == h;
@@ -2425,11 +2458,32 @@ unsafe extern "system" fn collect_app_window(h: HWND, data: LPARAM) -> BOOL {
             st.list.push((h, c.minimized));
         }
     }
-    BOOL(1)
 }
 
 pub(crate) fn enumerate_app_windows(own: &[WindowId]) -> impl Iterator<Item = HWND> {
     app_window_states(own).into_iter().map(|(h, _)| h)
+}
+
+fn collect_missing_frames(
+    st: &mut EnumAppsState<'_>,
+    frames: impl Iterator<Item = HWND>,
+    mut collect: impl FnMut(&mut EnumAppsState<'_>, HWND),
+) {
+    for h in frames {
+        if !st.list.iter().any(|&(seen, _)| seen == h) {
+            collect(st, h);
+        }
+    }
+}
+
+#[test]
+fn store_frames_outside_desktop_band_are_collected_once() {
+    let [first, second, third] = [1usize, 2, 3].map(|id| HWND(id as _));
+    let mut st = EnumAppsState {
+        own: &[], desktop: HWND::default(), shell: HWND::default(), list: vec![(first, false)],
+    };
+    collect_missing_frames(&mut st, [first, second, third].into_iter(), |st, h| st.list.push((h, true)));
+    assert_eq!(st.list, [(first, false), (second, true), (third, true)]);
 }
 
 fn app_window_states(own: &[WindowId]) -> Vec<(HWND, bool)> {
@@ -2447,6 +2501,16 @@ fn app_window_states(own: &[WindowId]) -> Vec<(HWND, bool)> {
     unsafe {
         let _ = EnumWindows(Some(collect_app_window), LPARAM((&raw mut st) as isize));
     }
+    // EnumWindows skips inactive immersive bands. Append their hosts after desktop
+    // windows, preserving the latter's Z order. Bound the walk in case it changes.
+    let mut prev = None;
+    let frames = std::iter::from_fn(|| {
+        use windows::Win32::UI::WindowsAndMessaging::FindWindowExW;
+        // SAFETY: Static class name and a previous top-level handle, no messages sent.
+        prev = unsafe { FindWindowExW(None, prev, windows::core::w!("ApplicationFrameWindow"), None) }.ok();
+        prev
+    });
+    collect_missing_frames(&mut st, frames.take(128), collect_candidate);
     st.list
 }
 
@@ -3690,12 +3754,16 @@ mod tests {
             let deadline = Instant::now() + Duration::from_secs(2);
             while !ready() {
                 // Deliver out-of-context WinEvents without dispatching the helper timers.
-                // SAFETY: Only peek at the queue of this thread.
+                // A posted message left at the head of the queue would keep them back, so drop it.
+                // SAFETY: Only reads the queue of this thread.
                 unsafe {
-                    let _ = PeekMessageW(&mut MSG::default(), None, 0, 0,
-                        windows::Win32::UI::WindowsAndMessaging::PM_NOREMOVE);
+                    let _ = PeekMessageW(&mut MSG::default(), None, 0, 0, PM_REMOVE);
                 }
-                assert!(Instant::now() < deadline, "WinEvent was not delivered {at} {:?} hook {} watch {} pending {:?}", EVENT_COUNTS.get(), inner().fg_hook.is_some(), inner().frame_watch.is_some(), inner().pending_refresh);
+                if Instant::now() >= deadline {
+                    let st = inner();
+                    panic!("WinEvent was not delivered {at} {:?} hook {} watch {} pending {:?}",
+                        EVENT_COUNTS.get(), st.fg_hook.is_some(), st.frame_watch.is_some(), st.pending_refresh);
+                }
                 std::thread::yield_now();
             }
         };

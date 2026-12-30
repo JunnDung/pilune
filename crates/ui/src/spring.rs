@@ -299,6 +299,12 @@ impl TrackedSpring2 {
         self.settled_flag = true;
     }
 
+    pub(crate) fn snap_x(&mut self, x: f32) {
+        self.x0.x = x;
+        self.v0.x = 0.0;
+        self.target.x = x;
+    }
+
     pub fn current(&self, now: Instant) -> (Vector2, Vector2) {
         if self.settled_flag {
             return (self.target, Vector2::zero());

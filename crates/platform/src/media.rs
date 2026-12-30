@@ -660,6 +660,8 @@ fn flush(
         artist: m.artist.clone(),
         album: m.album.clone(),
         playing,
+        rate_milli: playback.PlaybackRate().and_then(|r| r.Value()).ok()
+            .filter(|v| (0.1..=16.).contains(v)).map_or(1000, |v| (v * 1000.).round() as u32),
         raw_pos_ms,
         last_updated_ft,
         length,
@@ -805,6 +807,7 @@ fn now_filetime() -> i64 {
 fn resolve_position(
     raw_pos_ms: Ms,
     last_updated_ft: i64,
+    rate: u32,
     now_ft: i64,
     playing: bool,
     length: Ms,
@@ -813,14 +816,9 @@ fn resolve_position(
     if playing && last_updated_ft > 0 {
         let delta_ms = (i128::from(now_ft) - i128::from(last_updated_ft)) / 10_000;
         // Mốc hệ thống có thể đi trước đồng hồ vừa đọc. Không kéo lời lùi theo sai số này.
-        let adjusted = i128::from(raw_pos_ms) + delta_ms.max(0);
+        let adjusted = i128::from(raw_pos_ms) + delta_ms.max(0) * i128::from(rate) / 1000;
         pos = adjusted.min(i128::from(Ms::MAX)) as Ms;
     }
-    if length > 0 { pos.min(length) } else { pos }
-}
-
-fn expected_position(prev_pos: Ms, prev_at: Ms, now_tick: Ms, length: Ms) -> Ms {
-    let pos = prev_pos.saturating_add(now_tick.saturating_sub(prev_at));
     if length > 0 { pos.min(length) } else { pos }
 }
 
@@ -835,6 +833,7 @@ struct RawMedia {
     raw_pos_ms: Ms,
     last_updated_ft: i64,
     length: Ms,
+    rate_milli: u32,
     can_prev: bool,
     can_next: bool,
     can_seek: bool,
@@ -879,6 +878,8 @@ struct MediaState {
     web_art: Option<(u32, u32, Vec<u8>)>,
     /// Vừa bảo app nhạc nhảy chỗ: trước lúc này thì số nó báo có thể còn là chỗ cũ.
     settle: Option<Ms>,
+    // A repeated timeline is not a new sample, even on a playback-state event.
+    timeline: Option<(Ms, i64)>,
     /// Lúc bài đang hiện bị tạm dừng trong khi còn nguồn phát khác.
     paused_since: Option<Ms>,
 }
@@ -921,6 +922,8 @@ impl MediaState {
         let Some(r) = raw else {
             self.retry = None;
             self.track_key = None;
+            self.timeline = None;
+            self.settle = None;
             self.clear_art();
             return self.emitted.take().map(|_| None);
         };
@@ -989,10 +992,25 @@ impl MediaState {
         if !settling {
             self.settle = None;
         }
+        let sample = (r.raw_pos_ms, r.last_updated_ft);
+        let previous = self.timeline.filter(|_| same_track);
+        if !settling {
+            self.timeline = Some(sample);
+        }
+        let unchanged = previous == Some(sample);
+        let missing = sample == (0, 0) && previous.is_some_and(|(_, stamp)| stamp != 0);
+        // Some players advance Position without updating LastUpdatedTime.
+        // Adding the age again would advance lyrics twice for that interval.
+        let stamp = if previous.is_some_and(|(_, stamp)| stamp == r.last_updated_ft) {
+            0
+        } else {
+            r.last_updated_ft
+        };
         let position = match &self.emitted {
-            Some(p) if settling && p.playing => expected_position(p.position, p.at, now_tick, r.length),
-            Some(p) if settling => p.position,
-            _ => resolve_position(r.raw_pos_ms, r.last_updated_ft, now_ft, r.playing, r.length),
+            Some(p) if settling || unchanged || missing => {
+                pilune_core::lyrics::media_position(p, now_tick)
+            }
+            _ => resolve_position(r.raw_pos_ms, stamp, r.rate_milli, now_ft, r.playing, r.length),
         };
         let next = Media {
             title: r.title,
@@ -1001,6 +1019,7 @@ impl MediaState {
             cover: self.cover.clone(),
             backdrop: self.backdrop.clone(),
             playing: r.playing,
+            rate_milli: r.rate_milli,
             position,
             at: now_tick,
             length: r.length,
@@ -1018,13 +1037,14 @@ impl MediaState {
                 && prev.cover == next.cover
                 && prev.backdrop == next.backdrop
                 && prev.playing == next.playing
+                && prev.rate_milli == next.rate_milli
                 && prev.length == next.length
                 && prev.can_prev == next.can_prev
                 && prev.can_next == next.can_next
                 && prev.can_seek == next.can_seek;
             if same_meta {
                 if next.playing {
-                    let expected = expected_position(prev.position, prev.at, now_tick, next.length);
+                    let expected = pilune_core::lyrics::media_position(prev, now_tick);
                     if next.position.abs_diff(expected) < POSITION_DRIFT_MS {
                         return None;
                     }
@@ -1103,6 +1123,7 @@ mod tests {
             raw_pos_ms: pos_ms,
             last_updated_ft,
             length: 180_000,
+            rate_milli: 1000,
             can_prev: true,
             can_next: true,
             can_seek: true,
@@ -1133,6 +1154,38 @@ mod tests {
         assert!(!is_music("MSEdge", false, || false));
         assert!(!is_music("308046B0AF4A39CB", false, || false));
         assert!(is_music("Chrome", false, || true));
+    }
+
+    #[test]
+    fn position_advancing_under_a_frozen_timestamp_is_not_counted_twice() {
+        let mut st = MediaState::default();
+        let mut sample = |pos, now| {
+            st.apply(Some(sample_raw("Song", pos, 10_000_000, false)), now, now as i64 * 10_000, 65, || None, counting_decode)
+                .map(|m| m.unwrap().position)
+        };
+        assert_eq!(sample(5000, 1000), Some(5000));
+        assert_eq!(sample(5250, 1250), None);
+        assert_eq!(sample(5500, 1500), None);
+        assert_eq!(sample(30_000, 1750), Some(30_000));
+    }
+
+    #[test]
+    fn delayed_timeline_does_not_restart_lyrics_after_seek() {
+        let mut st = MediaState::default();
+        let sample = |st: &mut MediaState, pos, stamp, now, playing| {
+            let mut raw = sample_raw("Song", pos, stamp, false);
+            raw.playing = playing;
+            st.apply(Some(raw), now, now as i64 * 10_000, 65, || None, counting_decode)
+                .map(|m| m.unwrap().position)
+        };
+        assert_eq!(sample(&mut st, 5000, 10_000_000, 1000, true), Some(5000));
+        st.seeked(90_000, 2000);
+        assert_eq!(sample(&mut st, 0, 0, 2500, true), None);
+        assert_eq!(sample(&mut st, 5000, 10_000_000, 3200, true), None);
+        assert_eq!(sample(&mut st, 0, 0, 4000, false), Some(92_000));
+        assert_eq!(sample(&mut st, 0, 0, 5000, true), Some(92_000));
+        assert_eq!(sample(&mut st, 94_000, 70_000_000, 7000, true), None);
+        assert_eq!(sample(&mut st, 0, 80_000_000, 8000, true), Some(0));
     }
 
     #[test]
@@ -1500,7 +1553,7 @@ mod tests {
         let short = state.apply(Some(sample_raw("Bài C", 13_080, ft0 + 10_000_000, false)),
             51_000, ft0 + 10_000_000, 65, || None, counting_decode).flatten().unwrap();
         assert_eq!(short.position, 13_080);
-        assert_eq!(resolve_position(10_000, ft0 + 8_000_000, ft0, true, 60_000), 10_000);
+        assert_eq!(resolve_position(10_000, ft0 + 8_000_000, 1000, ft0, true, 60_000), 10_000);
 
         let jumped = state
             .apply(

@@ -59,7 +59,69 @@ pub enum Tab {
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
+pub struct ShortcutRecording {
+    modifiers: Vec<u16>,
+    main: Option<(u16, String)>,
+    invalid: bool,
+}
+
+impl ShortcutRecording {
+    fn modifier(vk: u16) -> Option<&'static str> {
+        match vk {
+            0x5B | 0x5C => Some("Win"),
+            0x11 | 0xA2 | 0xA3 => Some("Ctrl"),
+            0x12 | 0xA4 | 0xA5 => Some("Alt"),
+            0x10 | 0xA0 | 0xA1 => Some("Shift"),
+            _ => None,
+        }
+    }
+
+    pub fn label(&self) -> String {
+        if let Some((_, chord)) = &self.main { return chord.clone(); }
+        if self.invalid { return crate::t!("Thử tổ hợp phím khác", "Try another shortcut").into(); }
+        ["Win", "Ctrl", "Alt", "Shift"].into_iter()
+            .filter(|&name| self.modifiers.iter().any(|&vk| Self::modifier(vk) == Some(name)))
+            .collect::<Vec<_>>().join("+")
+    }
+
+    pub fn key(&mut self, vk: u16, down: bool) -> Option<String> {
+        // Freeze the chord until its main key comes up, even if a modifier comes up first.
+        if let Some((key, chord)) = &self.main {
+            return (!down && *key == vk).then(|| chord.clone());
+        }
+        if Self::modifier(vk).is_some() {
+            self.invalid = false;
+            self.modifiers.retain(|&held| held != vk);
+            if down { self.modifiers.push(vk); }
+        } else if down {
+            self.invalid = false;
+            let name = match vk {
+                0x30..=0x39 | 0x41..=0x5A => char::from(vk as u8).to_string(),
+                0x70..=0x87 => format!("F{}", vk - 0x6F),
+                0x2C => "PrintScreen".into(),
+                0x2D => "Insert".into(),
+                0x2E => "Delete".into(),
+                0x24 => "Home".into(),
+                0x23 => "End".into(),
+                0x20 => "Space".into(),
+                _ => { self.invalid = true; return None; }
+            };
+            let mut chord = self.label();
+            if !chord.is_empty() { chord.push('+'); }
+            chord.push_str(&name);
+            if crate::snap::parse_shortcut(&chord).is_some() {
+                self.main = Some((vk, chord));
+            } else {
+                self.invalid = true;
+            }
+        }
+        None
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Settings {
+    pub recording: Option<ShortcutRecording>,
     pub page_undo: Option<crate::config::page::PageReset>,
     pub advanced: bool,
     pub reset: Option<bool>,
@@ -334,6 +396,9 @@ pub enum Side {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Do {
+    RecordShortcut,
+    ShortcutKey { vk: u16, down: bool },
+    CancelShortcut,
     McpRetry,
     McpImport,
     McpAddOpen,
@@ -764,6 +829,10 @@ impl App {
     }
 
     pub(crate) fn settings_do(&mut self, mon: MonitorId, what: Do, fx: &mut Vec<Effect>) {
+        if !matches!(what, Do::ShortcutKey { .. }) && let Some(s) = &mut self.settings {
+            let recording = s.recording.take();
+            if recording.is_some() && matches!(what, Do::Escape) { return; }
+        }
         if matches!(what, Do::Open(_) | Do::Close | Do::Jump { .. } | Do::Find(_))
             && let Some(s) = &mut self.settings {
             if !matches!(what, Do::Find(_)) {
@@ -802,6 +871,23 @@ impl App {
                         self.sort_scan(fx);
                     }
                     self.sort_count(fx);
+                }
+            }
+            Do::RecordShortcut => {
+                if let Some(s) = &mut self.settings && s.tab == Tab::Capture {
+                    s.editing = None;
+                    s.recording = Some(ShortcutRecording::default());
+                }
+            }
+            Do::CancelShortcut => {}
+            Do::ShortcutKey { vk, down } => {
+                let Some(s) = &mut self.settings else { return };
+                let Some(keys) = &mut s.recording else { return };
+                if vk == 0x1B {
+                    s.recording = None;
+                } else if let Some(chord) = keys.key(vk, down) {
+                    s.recording = None;
+                    self.settings_do(mon, Do::Put("screenshot".into(), "shortcut".into(), Value::Text(chord)), fx);
                 }
             }
             Do::Close => self.settings = None,
@@ -2388,6 +2474,40 @@ mod tests {
     }
 
     #[test]
+    fn screenshot_recording_commits_once_on_main_release_and_cancels() {
+        let mut app = app();
+        run(&mut app, Do::Open(Tab::Capture));
+        let key = |vk, down| Do::ShortcutKey { vk, down };
+        for modifiers_first in [true, false] {
+            run(&mut app, Do::RecordShortcut);
+            for vk in [0x5B, 0xA0, 0x53, 0x53] {
+                assert!(run(&mut app, key(vk, true)).is_empty());
+            }
+            if modifiers_first { run(&mut app, key(0x5B, false)); }
+            assert_eq!(app.settings.as_ref().unwrap().recording.as_ref().unwrap().label(), "Win+Shift+S");
+            let fx = run(&mut app, key(0x53, false));
+            let [Effect::EditConfig(edit)] = fx.as_slice() else { panic!("{fx:?}") };
+            let saved = crate::config::edit("", edit).unwrap();
+            assert_eq!(crate::config::parse(&saved).unwrap().screenshot.shortcut, "Win+Shift+S");
+            assert!(run(&mut app, key(0xA0, false)).is_empty());
+        }
+        run(&mut app, Do::RecordShortcut);
+        for (vk, down) in [(0x53, true), (0x53, false), (0x5B, true), (0x20, true), (0x20, false), (0x5B, false)] {
+            assert!(run(&mut app, key(vk, down)).is_empty());
+        }
+        run(&mut app, key(0x71, true));
+        assert!(run(&mut app, key(0x1B, true)).is_empty());
+        assert!(run(&mut app, key(0x71, false)).is_empty());
+        assert!(app.settings.as_ref().unwrap().recording.is_none());
+        run(&mut app, Do::RecordShortcut);
+        let fx = run(&mut app, Do::Put("screenshot".into(), "shortcut".into(), Value::Text(String::new())));
+        let [Effect::EditConfig(edit)] = fx.as_slice() else { panic!("{fx:?}") };
+        let saved = crate::config::edit("[screenshot]\nshortcut='F2'", edit).unwrap();
+        assert!(crate::config::parse(&saved).unwrap().screenshot.shortcut.is_empty());
+        assert!(app.settings.unwrap().recording.is_none());
+    }
+
+    #[test]
     fn mcp_failed_save_keeps_selection() {
         let mut app = app();
         let fx = run(&mut app, Do::Open(Tab::Chat));
@@ -2893,7 +3013,7 @@ mod tests {
         run(&mut app, Do::Mail(M::Email("a@example.org".into())));
         run(&mut app, Do::Mail(M::Password(crate::data::Secret("  test  ".into()))));
         let fx = run(&mut app, Do::Mail(M::Submit));
-        assert!(matches!(&fx[..], [Effect::Settings(Ask::Mail(_, Job::Imap {password, host: None, ..}))] if password.0 == "  test  "));
+        assert!(matches!(&fx[..], [Effect::Settings(Ask::Mail(_, Job::Imap {password, server: None, ..}))] if password.0 == "  test  "));
     }
 
     #[test]

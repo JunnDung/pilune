@@ -259,6 +259,7 @@ mod tests {
         check(0, Left, &[WM_LBUTTONDOWN, WM_LBUTTONUP]);
         check(0, Right, &[WM_RBUTTONDOWN, WM_RBUTTONUP]);
         check(3, Right, &[WM_RBUTTONDOWN, WM_RBUTTONUP, WM_CONTEXTMENU]);
+        check(4, Right, &[WM_RBUTTONDOWN, WM_RBUTTONUP, WM_CONTEXTMENU]);
         check(4, Left, &[WM_LBUTTONDOWN, WM_LBUTTONUP, NIN_SELECT]);
         check(4, Middle, &[WM_MBUTTONDOWN, WM_MBUTTONUP]);
         check(4, Double, &[WM_LBUTTONDOWN, WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_LBUTTONUP]);

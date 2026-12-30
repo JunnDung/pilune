@@ -361,9 +361,15 @@ impl Store {
                 let Some(deleted) = &self.undo else { return Ok(false) };
                 let id = deleted.entry.clip.id;
                 let Some(pinned) = self.undo_remove() else { return Ok(false) };
-                if pinned && save(self).is_err() {
-                    self.remove(id);
-                    return Err(pin_error());
+                if pinned {
+                    if save(self).is_err() {
+                        self.remove(id);
+                        return Err(pin_error());
+                    }
+                    // Keep a newer copy until the restored pin is safely on disk.
+                    if let Some(pin) = self.pinned.iter().find(|e| e.clip.id == id) {
+                        self.recent.retain(|e| e.payload != pin.payload);
+                    }
                 }
                 Ok(true)
             }
@@ -433,6 +439,11 @@ impl Store {
     /// Khôi phục mục vừa xoá; trả về `Some(was_pinned)` nếu khôi phục được.
     fn undo_remove(&mut self) -> Option<bool> {
         let Deleted { entry, index } = self.undo.take()?;
+        if self.pinned.iter().any(|e| e.payload == entry.payload)
+            || (!entry.clip.pinned && self.recent.iter().any(|e| e.payload == entry.payload))
+        {
+            return None;
+        }
         if entry.clip.pinned {
             if self.pinned.len() >= MAX_PINNED || !matches!(entry.payload, Payload::Text(_)) {
                 return None;
@@ -1582,6 +1593,15 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
     use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, CreateWindowStationW, SetProcessWindowStation, SetThreadDesktop};
 
+    // An unnamed station is shared by logon session. Serialize both child
+    // processes until their handles close, including concurrent test binaries.
+    fn clipboard_child_lock() -> std::fs::File {
+        let file = std::fs::File::options().create(true).truncate(false).write(true)
+            .open(std::env::temp_dir().join("pilune-test-clipboard.lock")).unwrap();
+        file.lock().unwrap();
+        file
+    }
+
     static SEQ: AtomicU64 = AtomicU64::new(0);
 
     struct TempDir(PathBuf);
@@ -1605,6 +1625,7 @@ mod tests {
     fn a_written_clip_can_be_pasted_until_someone_else_copies() {
         const CHILD: &str = "PILUNE_TEST_CLIPBOARD";
         if std::env::var_os(CHILD).is_none() {
+            let _lock = clipboard_child_lock();
             let name = "clips::tests::a_written_clip_can_be_pasted_until_someone_else_copies";
             let out = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", name, "--test-threads=1", "--nocapture"])
@@ -1637,6 +1658,40 @@ mod tests {
         assert!(same_clip(17, 17));
         assert!(!same_clip(17, 18));
         assert!(!same_clip(0, 0));
+    }
+
+    #[test]
+    fn undo_after_recopy_does_not_duplicate_or_evict_history() {
+        let mut store = Store::default();
+        let text = Payload::Text("again".into());
+        store.push(text.clone(), None, 1);
+        let id = store.recent[0].clip.id;
+        store.remove(id);
+        for n in 1..MAX_UNPINNED {
+            store.push(Payload::Text(n.to_string()), None, 2);
+        }
+        store.push(text.clone(), None, 3);
+        store.undo_remove();
+        assert_eq!(store.recent.iter().filter(|e| e.payload == text).count(), 1);
+        assert_eq!(store.recent.len(), MAX_UNPINNED);
+        assert_eq!(store.recent[0].clip.at, 3);
+    }
+
+    #[test]
+    fn undo_after_recopy_restores_a_pin_only_once_even_after_save_failure() {
+        let mut store = Store::default();
+        let text = Payload::Text("again".into());
+        store.push(text.clone(), None, 1);
+        let id = store.recent[0].clip.id;
+        store.toggle_pin(id).unwrap();
+        store.remove(id);
+        store.push(text, None, 2);
+        assert!(store.edit_pin(Cmd::Undo, |_| Err(std::io::Error::other("failed"))).is_err());
+        assert_eq!(store.recent.len(), 1);
+        assert!(store.pinned.is_empty());
+        assert_eq!(store.edit_pin(Cmd::Undo, |_| Ok(())), Ok(true));
+        assert!(store.recent.is_empty());
+        assert_eq!(store.pinned.len(), 1);
     }
 
     #[test]
@@ -1917,6 +1972,7 @@ mod tests {
     fn failed_clipboard_write_preserves_existing_clipboard() {
         const CHILD: &str = "PILUNE_TEST_CLIPBOARD_KEEP";
         if std::env::var_os(CHILD).is_none() {
+            let _lock = clipboard_child_lock();
             let name = "clips::tests::failed_clipboard_write_preserves_existing_clipboard";
             let out = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", name, "--test-threads=1", "--nocapture"])

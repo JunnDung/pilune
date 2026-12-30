@@ -119,7 +119,7 @@ fn round_button(cx: &Cx, name: &str, image: &'static str, on: bool, action: Acti
 
 fn switch(cx: &Cx, name: &str, on: bool, action: Action) -> Node<Action> {
     // Vùng bấm cao 28 px, công tắc vẽ 25 px.
-    row([super::cards::switch(cx, name, on)]).center().size(42.0, 28.0).radius(14.0).button(name, action)
+    row([super::cards::switch(cx, name, on)]).center().size(42.0, 28.0).radius(14.0).button(name, action).control(pilune_ui::node::Control::Toggle(on))
 }
 
 struct Slider {
@@ -136,7 +136,14 @@ fn percent(v: f32) -> u8 {
 
 impl Slider {
     /// Thanh dày có icon. Các phần động là lớp màu trơn riêng, nên kéo không phải vẽ lại gì.
-    fn thick(self, image: Node<Action>) -> Node<Action> {
+    fn thick(mut self, cx: &Cx, image: Node<Action>) -> Node<Action> {
+        if cx.theme().surface.light {
+            // Reserve the icon's own space so the thumb never crosses it.
+            let width = self.w;
+            self.w -= 30.;
+            return row([row([image]).size(22., 22.).center(), self.thin()])
+                .gap(8.).size(width, 32.).align(Align::Center);
+        }
         let at = 16.0 + (self.w - 32.0) * f32::from(self.value.min(100)) / 100.0;
         let part = |name: &str, w: f32, h: f32, c: Color| {
             blank(w, h).bg(c).color(c).radius(h * 0.5).key(Key::at(name, format!("{}/{}", self.name, self.slot)), Motion::Jump)
@@ -152,6 +159,7 @@ impl Slider {
         .radius(16.0)
         .hover(HOVER)
         .drag(self.slot, 16.0, self.make)
+        .control(pilune_ui::node::Control::Slider { min: 0, max: 100, value: self.value })
         .tip_name(self.name)
     }
 
@@ -170,6 +178,7 @@ impl Slider {
         .radius(14.0)
         .hover(HOVER)
         .drag(self.slot, 10.0, self.make)
+        .control(pilune_ui::node::Control::Slider { min: 0, max: 100, value: self.value })
         .tip_name(self.name)
     }
 }
@@ -259,19 +268,34 @@ fn main(cx: &Cx) -> Vec<Node<Action>> {
     out
 }
 
-/// Nút tròn bên trái, hai dòng chữ bên phải. Chữ mở trang con khi có.
+fn subtitle(s: &str) -> Node<Action> {
+    let style = TextStyle { lines: 2, line: 1.1, ..TextStyle::new(12.0, 500) };
+    Node::new(Kind::Text(single_line(s), style)).color(MUTED)
+}
+
+/// Reserve a second line for device names without moving the toggle or the chevron.
 fn radio(cx: &Cx, name: &str, sub: &str, image: &'static str, on: bool, set: Action, page: Option<ControlPage>) -> Node<Action> {
-    let words = col([tight(name), ellipsis(sub, 12.0, 500).color(MUTED)]).grow();
+    let words = col([tight(name), subtitle(sub)]).grow();
     let mut kids = vec![words];
     if page.is_some() {
         kids.push(icon("f-chevron-right", 13.0).color(MUTED));
     }
-    let label = row(kids).h(Len::Px(34.0)).gap(10.0).radius(10.0).grow();
+    let label = row(kids).h(Len::Px(44.0)).gap(4.0).radius(10.0).grow();
     let label = match page {
-        Some(page) => label.hover(HOVER).button(tf!("Mở {name}", "Open {name}"), go(page)),
+        Some(page) => {
+            let action = tf!("Mở {name}", "Open {name}");
+            let label = label.hover(HOVER).button(&action, go(page));
+            // Exclude tile padding, the toggle, both gaps and the chevron.
+            let room = HALF - 24.0 - 34.0 - 10.0 - 4.0 - 13.0;
+            if layout(cx.ink, &subtitle(sub), f32::INFINITY, f32::INFINITY).rect.w > room {
+                label.tip(format!("{action} · {}", single_line(sub)))
+            } else {
+                label
+            }
+        }
         None => label,
     };
-    row([round_button(cx, name, image, on, set), label]).gap(10.0).h(Len::Px(34.0))
+    row([round_button(cx, name, image, on, set), label]).gap(10.0).h(Len::Px(44.0))
 }
 
 fn top(cx: &Cx) -> Node<Action> {
@@ -317,8 +341,8 @@ fn top(cx: &Cx) -> Node<Action> {
     }
     let nets = col(nets)
         .size(HALF, 158.0)
-        .pad(12.0, 12.0, 12.0, 12.0)
-        .gap(16.0)
+        .pad(12.0, 7.0, 12.0, 7.0)
+        .gap(6.0)
         .justify(Align::Center)
         .bg(TILE)
         .radius(18.0);
@@ -331,9 +355,9 @@ fn top(cx: &Cx) -> Node<Action> {
     } else {
         Awake::Always
     };
-    let label = col([tight(t!("Giữ máy thức", "Stay awake")), ellipsis(sub, 12.0, 500).color(MUTED)])
+    let label = col([tight(t!("Giữ máy thức", "Stay awake")), subtitle(&sub)])
         .justify(Align::Center)
-        .h(Len::Px(34.0))
+        .h(Len::Px(44.0))
         .radius(10.0)
         .hover(HOVER)
         .grow()
@@ -388,7 +412,7 @@ fn layout_name(l: Layout, laptop: bool) -> (&'static str, &'static str) {
     }
 }
 
-fn brightness(d: &Display, level: u8, w: f32) -> Node<Action> {
+fn brightness(cx: &Cx, d: &Display, level: u8, w: f32) -> Node<Action> {
     let sun = icon("f-weather-sunny", 18.0 * (0.78 + f32::from(level) / 360.0));
     Slider {
         name: tf!("Độ sáng {}", "{} brightness", screen_name(d.monitor)),
@@ -397,7 +421,7 @@ fn brightness(d: &Display, level: u8, w: f32) -> Node<Action> {
         slot: d.monitor as u64,
         make: |slot, v| Action::Set(Set::Brightness(slot as usize, percent(v))),
     }
-    .thick(sun)
+    .thick(cx, sun)
 }
 
 fn screens(cx: &Cx) -> Option<Node<Action>> {
@@ -407,9 +431,9 @@ fn screens(cx: &Cx) -> Option<Node<Action>> {
     let bright: Vec<_> = d.list.iter().filter_map(|s| Some((s, s.brightness?))).collect();
     for (i, (s, level)) in bright.iter().enumerate() {
         let line = if d.list.len() == 1 {
-            row([brightness(s, *level, FULL - 2.0 * INNER)])
+            row([brightness(cx, s, *level, FULL - 2.0 * INNER)])
         } else {
-            row([brightness(s, *level, 252.0), text(screen_name(s.monitor), 13.0, 500).color(MUTED)]).gap(12.0)
+            row([brightness(cx, s, *level, 252.0), text(screen_name(s.monitor), 13.0, 500).color(MUTED)]).gap(12.0)
         };
         kids.push(below(line, 9.0).key(Key::at("control-bright", i), Motion::Slide));
     }
@@ -425,7 +449,7 @@ fn main_volume(cx: &Cx, w: f32) -> Node<Action> {
         slot: 0,
         make: |_, v| Action::Set(Set::Volume(percent(v))),
     }
-    .thick(icon(speaker_icon(vol), 18.0))
+    .thick(cx, icon(speaker_icon(vol), 18.0))
     .wheel(Action::Scroll)
 }
 
@@ -1096,7 +1120,7 @@ fn screen(cx: &Cx, s: &Display) -> Node<Action> {
     let size = text(format!("{} × {}", s.w, s.h), 13.0, 600).color(MUTED);
     let mut kids = vec![row([text(screen_name(s.monitor), 14.0, 600), space(), size]).h(Len::Px(17.5))];
     if let Some(level) = s.brightness {
-        kids.push(below(brightness(s, level, inner), 9.0));
+        kids.push(below(brightness(cx, s, level, inner), 9.0));
     }
     if s.rates.len() > 1 {
         let picked = s.rates.iter().position(|r| *r == s.hz).unwrap_or(s.rates.len() - 1);

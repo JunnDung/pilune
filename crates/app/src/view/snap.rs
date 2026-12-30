@@ -4,14 +4,14 @@
 use pilune_core::{t, tf};
 use std::collections::HashMap;
 
-use pilune_core::color::{BLACK, Color, MUTED, WHITE};
+use pilune_core::color::{BLACK, Color, MUTED, WHITE, mix_color};
 use pilune_core::data::{Bitmap, Rect};
 use pilune_core::msg::Action;
 use pilune_core::snap::{
-    Editor, MonitorShot, PALETTE, Phase, SelectionState, StrokeSize, ToolKind, crop_virtual, rect_intersect,
-    render_annotated, sample_loupe,
+    Editor, MonitorShot, OcrLayout, PALETTE, Phase, SelectionState, StrokeSize, TextSelection, ToolKind,
+    crop_virtual, draw_polyline, qr_hidden_char, rect_intersect, render_annotated, safe_qr_url, sample_loupe,
 };
-use pilune_platform::picker;
+use pilune_platform::{picker, snap::QrHit};
 use pilune_ui::hit::{self, HitTree};
 use pilune_ui::node::{Align, Gesture, Key, Kind, Len, Motion, Node, TextStyle, col, icon, row, text};
 use pilune_ui::{Ink, layout, paint};
@@ -34,6 +34,13 @@ pub enum ToolbarCmd {
     Copy,
     Save,
     Ocr,
+    Qr,
+    CopySelection,
+    CopyAll,
+    SelectAll,
+    OpenLink,
+    NextQr,
+    ExitScan,
     Pin,
     Cancel,
 }
@@ -54,8 +61,8 @@ impl ToolbarHit {
         if !self.contains(vx, vy) {
             return None;
         }
-        let lx = (vx - self.rect.x) as f32 / self.scale.max(1.0);
-        let ly = (vy - self.rect.y) as f32 / self.scale.max(1.0);
+        let lx = (vx - self.rect.x) as f32 / self.scale;
+        let ly = (vy - self.rect.y) as f32 / self.scale;
         hit::at(&self.tree, lx, ly)?.gesture(Gesture::Click).copied()
     }
 }
@@ -102,8 +109,39 @@ fn divider() -> Node<ToolbarCmd> {
     Node::new(Kind::Space).size(1.0, 20.0).bg(WHITE.alpha(0.14))
 }
 
+// Thanh chụp luôn có nền tối, kể cả khi giao diện sáng dùng màu nhấn đậm.
+fn toolbar_accent(accent: Color) -> Color {
+    if pilune_core::look::contrast_ratio(accent, DARK) < 4.5 {
+        mix_color(accent, WHITE, 0.58)
+    } else {
+        accent
+    }
+}
+
+fn action_button(
+    ic: &'static str, label: &str, cmd: ToolbarCmd, primary: bool, accent: Color, hovered: Option<ToolbarCmd>,
+) -> Node<ToolbarCmd> {
+    let bg = if primary {
+        if hovered == Some(cmd) { accent.alpha(0.88) } else { accent }
+    } else if hovered == Some(cmd) {
+        ACTIVE_BG
+    } else {
+        SURFACE
+    };
+    let fg = if primary { BLACK } else { WHITE };
+    row([icon(ic, 14.0).color(fg), text(label, 12.5, 600).color(fg)])
+        .gap(5.0)
+        .h(Len::Px(30.0))
+        .pad(10.0, 0.0, 10.0, 0.0)
+        .center()
+        .bg(bg)
+        .radius(8.0)
+        .button(label, cmd)
+}
+
 /// Thanh công cụ nổi ngay dưới vùng chọn: bảy công cụ vẽ, hoàn tác/làm lại, nút xuất, sáu màu và ba nét.
 pub fn toolbar(editor: &Editor, accent: Color, hovered: Option<ToolbarCmd>) -> Node<ToolbarCmd> {
+    let accent = toolbar_accent(accent);
     let icon_btn = |name: &'static str, label: &str, cmd: ToolbarCmd, active: bool, enabled: bool| {
         let bg = if active {
             accent.alpha(0.28)
@@ -127,26 +165,9 @@ pub fn toolbar(editor: &Editor, accent: Color, hovered: Option<ToolbarCmd>) -> N
         if enabled { node.button(label, cmd) } else { node }
     };
 
-    let pill_btn = |ic: &'static str, label: &str, cmd: ToolbarCmd, primary: bool| {
-        let bg = if primary {
-            if hovered == Some(cmd) { accent.alpha(0.88) } else { accent }
-        } else if hovered == Some(cmd) {
-            ACTIVE_BG
-        } else {
-            SURFACE
-        };
-        let fg = if primary { BLACK } else { WHITE };
-        row([icon(ic, 14.0).color(fg), text(label, 12.5, 600).color(fg)])
-            .gap(5.0)
-            .h(Len::Px(30.0))
-            .pad(10.0, 0.0, 10.0, 0.0)
-            .center()
-            .bg(bg)
-            .radius(8.0)
-            .button(label, cmd)
-    };
+    let pill_btn = |ic, label: &str, cmd, primary| action_button(ic, label, cmd, primary, accent, hovered);
 
-    // Hàng trên: 7 công cụ vẽ | Hoàn tác / Làm lại | Chép, Lưu, Lấy chữ, Ghim, Thôi.
+    // Hàng trên: 7 công cụ vẽ | Hoàn tác / Làm lại | Chép, Lưu, Lấy chữ, Quét QR, Ghim, Thôi.
     let mut top: Vec<Node<ToolbarCmd>> = ToolKind::ALL
         .into_iter()
         .map(|t| icon_btn(tool_icon(t), t.name(), ToolbarCmd::Tool(t), editor.tool == t, true))
@@ -158,6 +179,7 @@ pub fn toolbar(editor: &Editor, accent: Color, hovered: Option<ToolbarCmd>) -> N
     top.push(pill_btn("f-copy", t!("Chép", "Copy"), ToolbarCmd::Copy, true));
     top.push(pill_btn("f-arrow-download", t!("Lưu", "Save"), ToolbarCmd::Save, false));
     top.push(pill_btn("f-document", t!("Lấy chữ", "Get text"), ToolbarCmd::Ocr, false));
+    top.push(pill_btn("f-grid", t!("Quét QR", "Scan QR"), ToolbarCmd::Qr, false));
     top.push(pill_btn("f-pin", t!("Ghim", "Pin"), ToolbarCmd::Pin, false));
     top.push(icon_btn("f-dismiss", t!("Thôi (Esc)", "Cancel (Esc)"), ToolbarCmd::Cancel, false, true));
 
@@ -218,6 +240,93 @@ pub fn toolbar(editor: &Editor, accent: Color, hovered: Option<ToolbarCmd>) -> N
     .bg(DARK.alpha(0.95))
     .radius(14.0)
     .key(Key::of("snap-toolbar"), Motion::Jump)
+}
+
+/// Chỉ dùng khi xem ảnh gốc. Không ghi lớp đánh dấu vào ảnh xuất.
+pub enum Scan {
+    Message(String),
+    Text { layout: OcrLayout, selection: Option<TextSelection>, full: String },
+    Qr { hits: Vec<QrHit>, active: usize },
+}
+
+fn scan_bar(scan: &Scan, notice: Option<&str>, accent: Color, hovered: Option<ToolbarCmd>, width: f32) -> Node<ToolbarCmd> {
+    let accent = toolbar_accent(accent);
+    let button = |ic, label: &str, cmd, primary| action_button(ic, label, cmd, primary, accent, hovered);
+    let mut actions = Vec::new();
+    let mut rows = Vec::new();
+    match scan {
+        Scan::Message(message) => actions.push(text(message, 13.0, 500).color(WHITE)),
+        Scan::Text { selection, .. } => {
+            let hint = t!("Kéo để chọn · Nhấp đúp chọn dòng", "Drag to select · Double-click for a line");
+            rows.push(text(notice.unwrap_or(hint), 12.5, 500).color(if notice.is_some() { accent } else { MUTED }));
+            if selection.is_some() {
+                actions.push(button("f-copy", t!("Chép phần chọn", "Copy selected"), ToolbarCmd::CopySelection, true));
+            }
+            actions.push(button("f-copy", t!("Chép tất cả", "Copy all"), ToolbarCmd::CopyAll, selection.is_none()));
+        }
+        Scan::Qr { hits, active } => {
+            if let Some(hit) = hits.get(*active) {
+                let label: String = hit.text.chars().map(|c| if qr_hidden_char(c) { '�' } else { c }).collect();
+                let style = TextStyle { lines: 2, ..TextStyle::new(13.0, 500) };
+                rows.push(Node::new(Kind::Text(label, style)).w(Len::Px((width - 24.0).clamp(150.0, 412.0))).color(WHITE));
+                if hits.len() > 1 {
+                    let index = format!("{}/{}", active + 1, hits.len());
+                    actions.push(button("f-next", &index, ToolbarCmd::NextQr, false));
+                }
+                actions.push(button("f-copy", t!("Chép", "Copy"), ToolbarCmd::CopySelection, true));
+                if safe_qr_url(&hit.text).is_some() {
+                    actions.push(button("f-open", t!("Mở liên kết", "Open link"), ToolbarCmd::OpenLink, false));
+                }
+                if let Some(status) = notice {
+                    rows.push(text(status, 12.5, 500).color(accent));
+                }
+            }
+        }
+    }
+    actions.push(button("f-dismiss", t!("Thoát (Esc)", "Exit (Esc)"), ToolbarCmd::ExitScan, false));
+    // Wrap the controls before shrinking the entire toolbar on narrow displays.
+    if width < 380.0 && actions.len() >= 3 {
+        let second = actions.split_off(2);
+        rows.push(row(actions).gap(5.0).align(Align::Center));
+        actions = second;
+    }
+    rows.push(row(actions).gap(5.0).align(Align::Center));
+    col(rows).gap(7.0).pad(12.0, 10.0, 12.0, 10.0).align(Align::Center)
+        .bg(DARK.alpha(0.97)).radius(14.0)
+}
+
+fn mark_scan(bmp: &mut Bitmap, region: Rect, view: Rect, scan: &Scan, accent: Color, scale: f32) {
+    let (ox, oy) = (region.x - view.x, region.y - view.y);
+    match scan {
+        Scan::Message(_) => {}
+        Scan::Text { layout, selection, .. } => {
+            for (index, word) in layout.words() {
+                let rect = Rect { x: region.x + word.rect.x, y: region.y + word.rect.y, ..word.rect };
+                let Some(r) = rect_intersect(view, rect) else { continue };
+                let selected = selection.is_some_and(|s| s.contains(index));
+                let alpha = if selected { 110_u16 } else { 32 };
+                for y in r.y - view.y..r.y - view.y + r.h {
+                    let i = (y as usize * bmp.w as usize + (r.x - view.x) as usize) * 4;
+                    for p in bmp.px[i..i + r.w as usize * 4].as_chunks_mut::<4>().0 {
+                        for (c, tint) in p.iter_mut().zip([accent.b, accent.g, accent.r]) {
+                            *c = ((u16::from(*c) * (256 - alpha) + u16::from(tint) * alpha) >> 8) as u8;
+                        }
+                    }
+                }
+                if selected {
+                    stroke_rect(bmp, view, rect, accent, 1);
+                }
+            }
+        }
+        Scan::Qr { hits, active } => {
+            for (i, hit) in hits.iter().enumerate() {
+                let [a, b, c, d] = hit.quad.map(|(x, y)| (x + ox as f32, y + oy as f32));
+                let path = [a, b, c, d, a];
+                draw_polyline(bmp, &path, BLACK, 4.0 * scale);
+                draw_polyline(bmp, &path, if i == *active { accent } else { WHITE }, 2.0 * scale);
+            }
+        }
+    }
 }
 
 /// Dựng chữ tiếng Việt bằng DirectWrite (`pilune-ui`) thành ảnh BGRA nhân sẵn alpha để ghép lên ảnh xuất.
@@ -450,6 +559,23 @@ pub fn compose_editing(
     scale: f32,
     place_toolbar: bool,
 ) -> (Bitmap, Option<ToolbarHit>) {
+    compose_frame(shots, region, annotated, editor, hovered, ink, accent, view, scale, place_toolbar, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn compose_frame(
+    shots: &[MonitorShot],
+    region: Rect,
+    annotated: &Bitmap,
+    editor: &Editor,
+    hovered: Option<ToolbarCmd>,
+    ink: &Ink,
+    accent: Color,
+    view: Rect,
+    scale: f32,
+    place_toolbar: bool,
+    inspection: Option<(&Scan, Option<&str>)>,
+) -> (Bitmap, Option<ToolbarHit>) {
     let mut bmp = crop_virtual(shots, view);
     dim_outside(&mut bmp, view, Some(region));
     copy_opaque(&mut bmp, annotated, region.x - view.x, region.y - view.y);
@@ -468,16 +594,24 @@ pub fn compose_editing(
     stroke_rect(&mut bmp, view, region, accent, border_px);
 
     let pad = (8.0 * scale).round() as i32;
-    let badge = render_node(ink, &size_badge(region.w, region.h), scale);
-    let bx = (region.x - view.x).clamp(pad, (view.w - badge.w as i32 - pad).max(pad));
-    let above = region.y - view.y - badge.h as i32 - pad;
-    let by = if above >= pad { above } else { (region.y - view.y + pad).max(pad) };
-    alpha_blit(&mut bmp, &badge, bx, by);
+    if let Some((scan, _)) = inspection {
+        mark_scan(&mut bmp, region, view, scan, accent, scale);
+    } else {
+        let badge = render_node(ink, &size_badge(region.w, region.h), scale);
+        let bx = (region.x - view.x).clamp(pad, (view.w - badge.w as i32 - pad).max(pad));
+        let above = region.y - view.y - badge.h as i32 - pad;
+        let by = if above >= pad { above } else { (region.y - view.y + pad).max(pad) };
+        alpha_blit(&mut bmp, &badge, bx, by);
+    }
 
     let mut hit_out = None;
     if place_toolbar {
-        let tb_node = toolbar(editor, accent, hovered);
+        let tb_node = match inspection {
+            Some((scan, notice)) => scan_bar(scan, notice, accent, hovered, (view.w - 2 * pad) as f32 / scale),
+            None => toolbar(editor, accent, hovered),
+        };
         let tb_laid = layout(ink, &tb_node, 1200.0, 200.0);
+        let scale = scale.min((view.w - 2 * pad).max(1) as f32 / tb_laid.rect.w.max(1.0));
         let tb_bmp = paint(ink, &tb_node, &tb_laid, scale);
         let tw = tb_bmp.w as i32;
         let th = tb_bmp.h as i32;

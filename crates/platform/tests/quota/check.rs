@@ -1,6 +1,149 @@
 use super::*;
 
 #[test]
+fn quota_017_skip_desktop_on_path() {
+    let root = empty_dir().unwrap();
+    let home = root.join("Users/Claude");
+    let local = home.join("AppData/Local");
+    let roaming = home.join("AppData/Roaming");
+    let desktop = [
+        local.join("AnthropicClaude/app-1"),
+        local.join("Programs/Claude"),
+        local.join("Microsoft/WindowsApps"),
+        local.join("Programs/ANTIGRAVITY/bin"),
+    ];
+    let process = root.join("process");
+    let user = root.join("user");
+    let machine = root.join("machine");
+    let mut path = desktop.to_vec();
+    path.push(process.clone());
+    let search = CliSearch::new(
+        [Some(env::join_paths(path).unwrap()), Some(user.clone().into()), Some(machine.clone().into())],
+        Some(home.clone()), Some(local.clone()), Some(roaming.clone()),
+    );
+    for dir in desktop {
+        fs::create_dir_all(&dir).unwrap();
+        for name in ["claude.exe", "agy.cmd"] {
+            fs::write(dir.join(name), b"not a CLI").unwrap();
+        }
+    }
+    assert!(search.candidates("claude").next().is_none());
+    assert!(search.candidates("agy").next().is_none());
+    let dirs = [process, user, machine, roaming.join("npm"), local.join("Microsoft/WinGet/Links"), home.join(".local/bin")];
+    for dir in &dirs {
+        fs::create_dir_all(dir).unwrap();
+        fs::write(dir.join("claude.cmd"), "@echo fake").unwrap();
+    }
+    assert_eq!(search.candidates("claude").collect::<Vec<_>>(), dirs.map(|d| d.join("claude.cmd")));
+    let agy = local.join("agy/bin/agy.cmd");
+    let t3 = home.join(".t3/bin/t3.cmd");
+    for path in [&agy, &t3] {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+    }
+    fs::write(&t3, "@echo connect ECONNREFUSED").unwrap();
+    fs::write(&agy, concat!("@echo off\r\necho private diagnostic 1>&2\r\necho ",
+        r#"{"status":"SUCCESS","command":{"data":{"groups":[{"name":"Gemini Models","buckets":[{"id":"gemini-weekly","window":"weekly","remaining_fraction":0.6}]}]}}}"#,
+        "\r\n")).unwrap();
+    assert_eq!(search.candidates("t3").next(), Some(t3));
+    let path = search.candidates("agy").next().unwrap();
+    assert_eq!(path, agy);
+    assert!(!invoke(&path, &["usage", "--json"], "").unwrap().contains("private diagnostic"));
+    let rows = native(Tool::Antigravity, Some(&path), &[], now());
+    assert_eq!(rows[0].windows[0].used, 40);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn quota_017_desktop_folders_do_not_include_the_claude_code_installer() {
+    for (path, desktop) in [
+        (r"C:\Users\Claude\.local\share\claude\versions\2.1.0", false),
+        (r"\\?\C:\Users\Claude\.local\bin\claude.exe", false),
+        (r"D:\tools\claude\claude.exe", false),
+        (r"C:\Users\Claude\AppData\Local\AnthropicClaude\claude.exe", true),
+        (r"\\?\C:\Program Files\Claude\claude.exe", true),
+        (r"C:\Users\a\AppData\Local\Programs\Antigravity\bin\agy.cmd", true),
+        (r"C:\Program Files\WindowsApps\Claude_1\claude.exe", true),
+    ] {
+        assert_eq!(desktop_path(Path::new(path)), desktop, "{path}");
+    }
+}
+
+#[test]
+fn quota_017_a_saved_answer_is_reused_for_five_minutes() {
+    let mut saved = quota::codex_session(r#"{"rate_limits":{"primary":{"used_percent":34}}}"#, now() - 200).unwrap().remove(0);
+    saved.source = QuotaSource::T3Code;
+    let quotas = Quotas::start(&Worker::start(), true, vec![], vec![saved], Arc::new(|_| {}));
+    let mut state = quotas.state.lock().unwrap();
+    state.refresh_tools_with(Why::Idle, || panic!("the saved answer is fresh"), |_, _, _| vec![]);
+    let (at, rows) = state.t3_last.as_ref().unwrap();
+    assert!(at.elapsed().as_secs() < 300 && rows.len() == 1);
+}
+
+#[test]
+fn quota_017_limits_t3_no_longer_reports_are_marked_old() {
+    let quotas = Quotas::start(&Worker::start(), true, vec![], vec![], Arc::new(|_| {}));
+    let mut state = quotas.state.lock().unwrap();
+    let full = r#"{"accounts":[{"driver":"agy","id":"agy:a","limits":{"windows":[{"kind":"weekly","usedPercent":34}]}}]}"#;
+    state.refresh_tools_with(Why::Idle, || Some(full.into()), |_, _, _| vec![]);
+    let agy = |s: &State| s.known.iter().find(|q| q.tool == Tool::Antigravity).unwrap().state;
+    assert_eq!(agy(&state), QuotaState::Ok);
+    let Some(long_ago) = Instant::now().checked_sub(Duration::from_secs(301)) else { return };
+    state.t3_last.as_mut().unwrap().0 = long_ago;
+    state.refresh_tools_with(Why::Idle, || Some(r#"{"accounts":[]}"#.into()), |tool, _, _| {
+        assert_ne!(tool, Tool::Antigravity, "agy runs only when its card opens");
+        vec![]
+    });
+    assert_eq!(agy(&state), QuotaState::Stale);
+}
+
+#[test]
+fn quota_017_t3_coverage_is_per_tool() {
+    let partial = r#"{"accounts":[{"driver":"codex","limits":{"windows":[{"kind":"weekly","usedPercent":12}]}},{"driver":"claudeAgent","error":"not signed in"}]}"#;
+    for (output, expected) in [
+        (partial, vec![Tool::Claude, Tool::Antigravity]),
+        ("invalid response", TOOLS.to_vec()),
+        ("connect ECONNREFUSED", TOOLS.to_vec()),
+    ] {
+        let quotas = Quotas::start(&Worker::start(), true, vec![], vec![], Arc::new(|_| {}));
+        let mut state = quotas.state.lock().unwrap();
+        let mut calls = vec![];
+        let mut native = |tool, _: &str, _: &[Quota]| {
+            calls.push(tool);
+            let mut rows = quota::codex_session(r#"{"rate_limits":{"primary":{"used_percent":34}}}"#, now()).unwrap();
+            rows[0].tool = tool;
+            rows
+        };
+        state.refresh_tools_with(Why::Idle, || Some(output.into()), &mut native);
+        assert!(!state.known.iter().any(|q| q.tool == Tool::Antigravity));
+        for _ in 0..2 {
+            state.refresh_tools_with(Why::CardOpened, || panic!("T3 cooldown"), &mut native);
+        }
+        assert_eq!(calls, expected);
+        assert_eq!(state.known.len(), 3);
+        assert!(state.known.iter().all(|q| q.state == QuotaState::Ok && !q.windows.is_empty()));
+    }
+}
+
+#[test]
+fn native_antigravity_after_t3_is_unavailable() {
+    for output in [None, Some(""), Some("connect ECONNREFUSED")] {
+        for first in [Why::Idle, Why::CardOpened] {
+            let quotas = Quotas::start(&Worker::start(), true, vec![], vec![], Arc::new(|_| {}));
+            let mut state = quotas.state.lock().unwrap();
+            let mut reads = Vec::new();
+            let mut record = |tool, _: &str, _: &[Quota]| {
+                reads.push(tool);
+                vec![]
+            };
+            state.refresh_tools_with(first, || output.map(String::from), &mut record);
+            state.refresh_tools_with(Why::CardOpened, || panic!("T3 cooldown"), &mut record);
+            assert_eq!(reads, TOOLS);
+        }
+    }
+}
+
+
+#[test]
 fn t3_accounts_and_cooldown() {
     assert!(t3_offline("connect ECONNREFUSED"));
     assert!(!t3_offline("invalid response"));
@@ -27,18 +170,12 @@ fn t3_accounts_and_cooldown() {
         Arc::new(move |ev| tx.send(ev).unwrap()),
     );
     let mut state = quotas.state.lock().unwrap();
-    state.t3_last = Some(Instant::now());
-    state.refresh_tools(Why::CardOpened);
-    assert!(rx.try_recv().is_err());
-    state.distribute(Ok(vec![
-        Quota {
-            windows: vec![],
-            read_at: 3,
-            state: QuotaState::NotSignedIn,
-            ..b.clone()
-        },
-        a,
-    ]));
+    let response = r#"{"accounts":[
+        {"driver":"agy","id":"agy:b","error":"not signed in"},
+        {"driver":"agy","id":"agy:a","limits":{"windows":[{"kind":"weekly","usedPercent":34}]}}
+    ]}"#;
+    state.refresh_tools_with(Why::CardOpened, || Some(response.into()), |_, _, _| vec![]);
+    state.refresh_tools_with(Why::CardOpened, || panic!("T3 cooldown"), |_, _, _| panic!("CLI cooldown"));
     let events: Vec<_> = rx.try_iter().collect();
     assert_eq!(events.len(), 3);
     let Event::Quota(Tool::Antigravity, rows) = &events[2] else {

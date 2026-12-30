@@ -24,8 +24,33 @@ pub const GOOGLE: &str = "@google";
 pub const MICROSOFT: &str = "@microsoft";
 pub const MAX_PREVIEW: usize = 8;
 pub const MAX_SESSION_BYTES: usize = 2 * 1024 * 1024;
+pub const MAX_STARTTLS_BYTES: usize = 16 * 1024;
+// `SEARCH UNSEEN` lists every unread message on one line, so a full mailbox needs far more than a header does.
+pub const MAX_LINE_BYTES: usize = 1024 * 1024;
+const MAX_STARTTLS_LINE_BYTES: usize = 4 * 1024;
+const MAX_LITERAL_BYTES: usize = 64 * 1024;
+const MAX_RESPONSE_BYTES: usize = 1024 * 1024;
+const MAX_RESPONSE_LITERALS: usize = 16;
 const MAX_TOKENS: usize = 65_536;
 const MAX_NESTING: usize = 16;
+
+/// Kiểu mã hoá kết nối IMAP (mặc định TLS cổng 993).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Security {
+    #[default]
+    Tls,
+    StartTls,
+    Plain,
+}
+
+impl Security {
+    pub fn default_port(self) -> u16 {
+        match self {
+            Self::Tls => 993,
+            Self::StartTls | Self::Plain => 143,
+        }
+    }
+}
 
 /// Thông tin một hòm thư đã phân tích từ cấu hình `[mail].accounts`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,6 +59,27 @@ pub struct BoxSpec {
     pub host: String,
     pub provider: String,
     pub webmail: Option<String>,
+    pub security: Security,
+    pub login: Option<String>,
+}
+
+impl BoxSpec {
+    pub fn login_name(&self) -> &str {
+        self.login.as_deref().unwrap_or(&self.email)
+    }
+
+    /// Tên máy chủ và cổng: ghi rõ trong `host` hoặc cổng mặc định của [`Security`].
+    pub fn endpoint(&self) -> Option<(&str, u16)> {
+        let (name, explicit) = match self.host.split_once(':') {
+            Some((name, port)) => (name, Some(port.parse().ok()?)),
+            None => (self.host.as_str(), None),
+        };
+        if !is_valid_imap_host(name) {
+            return None;
+        }
+        let port = explicit.unwrap_or_else(|| self.security.default_port());
+        (port != 0).then_some((name, port))
+    }
 }
 
 /// Kết quả phân tích một dòng trong `[mail].accounts`.
@@ -148,9 +194,95 @@ pub fn email_of_entry(entry: &str) -> String {
 
 pub fn entry_key(entry: &str) -> String {
     match parse_box(entry) {
-        ParseBox::Ok(spec) => format!("{} {}", spec.email.to_lowercase(), spec.host),
+        ParseBox::Ok(spec) => {
+            let mut key = format!("{} {}", spec.email.to_lowercase(), spec.host);
+            if spec.security != Security::Tls {
+                key.push_str(match spec.security {
+                    Security::StartTls => " starttls",
+                    Security::Plain => " plain",
+                    Security::Tls => "",
+                });
+            }
+            if let Some(login) = &spec.login {
+                key.push_str(" user=");
+                key.push_str(login);
+            }
+            key
+        }
         _ => entry.trim().to_lowercase(),
     }
+}
+
+/// Phần sau địa chỉ thư trong dòng cấu hình (dạng chuẩn để lưu).
+pub fn server_tail(host: &str, port: Option<u16>, security: Security, login: Option<&str>) -> String {
+    let host = host.trim().to_ascii_lowercase();
+    let mut out = host.clone();
+    if let Some(p) = port.filter(|p| *p != security.default_port()) {
+        out.push(':');
+        out.push_str(&p.to_string());
+    }
+    if security != Security::Tls {
+        out.push(' ');
+        out.push_str(match security {
+            Security::StartTls => "starttls",
+            Security::Plain => "plain",
+            Security::Tls => "tls",
+        });
+    }
+    if let Some(name) = login.filter(|n| !n.is_empty()) {
+        out.push_str(" user=");
+        out.push_str(name);
+    }
+    out
+}
+
+fn bad_entry() -> &'static str {
+    crate::t!("Chỉ ghi địa chỉ thư, tên máy chủ IMAP, cổng và tuỳ chọn starttls, plain hoặc user=tên đăng nhập", "Enter only the email, IMAP host, optional port, security (STARTTLS or None) and sign-in name (user=name)")
+}
+
+fn security_word(word: &str) -> Option<Security> {
+    [("tls", Security::Tls), ("starttls", Security::StartTls), ("plain", Security::Plain)]
+        .into_iter()
+        .find_map(|(name, kind)| word.eq_ignore_ascii_case(name).then_some(kind))
+}
+
+fn parse_entry_options<'a>(
+    words: impl Iterator<Item = &'a str>,
+) -> Result<(Security, Option<String>), &'static str> {
+    let mut security = None;
+    let mut login = None;
+    for word in words {
+        if let Some(kind) = security_word(word) {
+            if security.replace(kind).is_some() {
+                return Err(bad_entry());
+            }
+        } else if let Some(rest) = word.get(5..).filter(|_| word.len() > 5 && word[..5].eq_ignore_ascii_case("user=")) {
+            if rest.is_empty()
+                || rest.len() > 254
+                || rest.chars().any(|c| c.is_whitespace() || c.is_control())
+                || login.is_some()
+            {
+                return Err(bad_entry());
+            }
+            login = Some(rest.to_string());
+        } else {
+            return Err(bad_entry());
+        }
+    }
+    Ok((security.unwrap_or_default(), login))
+}
+
+fn manual_host_field(host_token: &str, security: Security) -> Option<String> {
+    let (name, port) = match host_token.split_once(':') {
+        Some((name, port)) => (name, port.parse().ok()?),
+        None => (host_token, security.default_port()),
+    };
+    // Thiếu tên máy chủ thì từ khoá không được hiểu nhầm thành tên máy.
+    if !is_valid_imap_host(name) || security_word(name).is_some() || port == 0 {
+        return None;
+    }
+    // Keep the port as written: the saved password is found by this text.
+    Some(host_token.to_ascii_lowercase())
 }
 
 /// Phân tích một dòng trong `[mail].accounts`: `"ten@gmail.com"` hoặc `"ten@congty.vn imap.congty.vn"`.
@@ -159,19 +291,17 @@ pub fn parse_box(entry: &str) -> ParseBox {
     let Some(email) = parts.next() else {
         return ParseBox::Invalid(crate::t!("Cần nhập địa chỉ thư", "Enter an email address"));
     };
-    let explicit_host = parts.next();
-    if parts.next().is_some() {
-        return ParseBox::Invalid(crate::t!("Chỉ ghi địa chỉ thư và tên máy chủ IMAP cách nhau bằng dấu cách", "Enter email and IMAP host separated by a space"));
-    }
     if !is_valid_email(email) {
         return ParseBox::Invalid(crate::t!("Địa chỉ thư không hợp lệ", "Invalid email address"));
     }
     let domain = email.split_once('@').map_or("", |x| x.1).to_ascii_lowercase();
-    if is_microsoft_domain(&domain) && explicit_host.is_none() {
-        return ParseBox::Unsupported { email: email.into(), reason: crate::t!(MICROSOFT_UNSUPPORTED, "Microsoft no longer accepts app passwords") };
-    }
+    let explicit_host = parts.next();
+    let rest: Vec<_> = parts.collect();
     if let Some(host) = explicit_host {
         if matches!(host, GOOGLE | MICROSOFT) {
+            if !rest.is_empty() {
+                return ParseBox::Invalid(bad_entry());
+            }
             let (provider, web) = if host == GOOGLE {
                 ("Gmail", "https://mail.google.com/")
             } else if is_microsoft_domain(&domain) {
@@ -180,22 +310,43 @@ pub fn parse_box(entry: &str) -> ParseBox {
                 ("Microsoft 365", "https://outlook.office.com/mail/")
             };
             return ParseBox::Ok(BoxSpec {
-                email: email.into(), host: host.into(), provider: provider.into(), webmail: Some(web.into()),
+                email: email.into(),
+                host: host.into(),
+                provider: provider.into(),
+                webmail: Some(web.into()),
+                security: Security::Tls,
+                login: None,
             });
         }
-        if imap_endpoint(host).is_none() {
+        let (security, login) = match parse_entry_options(rest.into_iter()) {
+            Ok(v) => v,
+            Err(msg) => return ParseBox::Invalid(msg),
+        };
+        let Some(host_field) = manual_host_field(host, security) else {
             return ParseBox::Invalid(crate::t!("Tên máy chủ IMAP không hợp lệ", "Invalid IMAP host"));
-        }
-        let host_low = host.to_ascii_lowercase();
-        let (provider, webmail) = match host_low.as_str() {
+        };
+        let (provider, webmail) = match host_field.split_once(':').map_or(host_field.as_str(), |(h, _)| h) {
             "imap.gmail.com" => infer_provider("gmail.com"),
             "imap.mail.me.com" => infer_provider("icloud.com"),
             "imap.mail.yahoo.com" => infer_provider("yahoo.com"),
             _ => infer_provider(&domain),
         }
-            .map(|(_, p, w)| (p.to_string(), Some(w.to_string())))
-            .unwrap_or_else(|| (domain.clone(), Some(format!("https://{domain}"))));
-        return ParseBox::Ok(BoxSpec { email: email.into(), host: host_low, provider, webmail });
+        .map(|(_, p, w)| (p.to_string(), Some(w.to_string())))
+        .unwrap_or_else(|| (domain.clone(), Some(format!("https://{domain}"))));
+        return ParseBox::Ok(BoxSpec {
+            email: email.into(),
+            host: host_field,
+            provider,
+            webmail,
+            security,
+            login,
+        });
+    }
+    if !rest.is_empty() {
+        return ParseBox::Invalid(bad_entry());
+    }
+    if is_microsoft_domain(&domain) {
+        return ParseBox::Unsupported { email: email.into(), reason: crate::t!(MICROSOFT_UNSUPPORTED, "Microsoft no longer accepts app passwords") };
     }
     if let Some((host, provider, webmail)) = infer_provider(&domain) {
         ParseBox::Ok(BoxSpec {
@@ -203,6 +354,8 @@ pub fn parse_box(entry: &str) -> ParseBox {
             host: host.into(),
             provider: provider.into(),
             webmail: Some(webmail.into()),
+            security: Security::Tls,
+            login: None,
         })
     } else {
         ParseBox::NeedsHost { email: email.into() }
@@ -214,7 +367,24 @@ pub fn imap_endpoint(host: &str) -> Option<(&str, u16)> {
         Some((name, port)) => (name, port.parse().ok()?),
         None => (host, 993),
     };
-    (is_valid_host(name) && port != 0).then_some((name, port))
+    (is_valid_imap_host(name) && port != 0).then_some((name, port))
+}
+
+/// Hòm thư tự nhập (không phải Gmail/iCloud/Yahoo mặc định hay @google/@microsoft).
+pub fn is_manual_server(spec: &BoxSpec) -> bool {
+    if matches!(spec.host.as_str(), GOOGLE | MICROSOFT) {
+        return false;
+    }
+    if spec.security != Security::Tls || spec.login.is_some() {
+        return true;
+    }
+    let Some((_, port)) = spec.endpoint() else {
+        return true;
+    };
+    if port != Security::Tls.default_port() {
+        return true;
+    }
+    !matches!(spec.host.as_str(), "imap.gmail.com" | "imap.mail.me.com" | "imap.mail.yahoo.com")
 }
 
 pub fn is_valid_email(s: &str) -> bool {
@@ -227,16 +397,45 @@ pub fn is_valid_email(s: &str) -> bool {
     !local.is_empty() && !domain.contains('@') && is_valid_host(domain)
 }
 
+fn is_valid_dns_label(label: &str) -> bool {
+    (1..=63).contains(&label.len())
+        && !label.starts_with('-')
+        && !label.ends_with('-')
+        && label.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+}
+
 fn is_valid_host(host: &str) -> bool {
-    if host.is_empty() || host.len() > 253 || !host.contains('.') {
+    is_valid_imap_host(host) && host.contains('.')
+}
+
+fn is_valid_imap_host(host: &str) -> bool {
+    if host.is_empty() || host.len() > 253 {
         return false;
     }
-    host.split('.').all(|label| {
-        !label.is_empty()
-            && !label.starts_with('-')
-            && !label.ends_with('-')
-            && label.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-    })
+    if host.rsplit('.').next().unwrap_or("").bytes().all(|b| b.is_ascii_digit()) {
+        return host
+            .parse::<std::net::Ipv4Addr>()
+            .is_ok_and(|ip| !ip.is_unspecified() && !ip.is_broadcast() && !ip.is_multicast());
+    }
+    host.split('.').all(is_valid_dns_label)
+}
+
+pub fn is_private_imap_host(raw: &str) -> bool {
+    let name = raw.trim();
+    let name = name.split_once(':').map_or(name, |(h, _)| h).trim().trim_end_matches('.');
+    if !is_valid_imap_host(name) {
+        return false;
+    }
+    if let Ok(ip) = name.parse::<std::net::Ipv4Addr>() {
+        let [a, b, ..] = ip.octets();
+        return ip.is_loopback() || ip.is_private() || ip.is_link_local() || (a == 100 && (b & 0xc0) == 64);
+    }
+    let low = name.to_ascii_lowercase();
+    !low.contains('.')
+        || low == "localhost"
+        || [".localhost", ".local", ".internal", ".home.arpa", ".lan", ".localdomain", ".intranet", ".home", ".corp"]
+            .iter()
+            .any(|s| low.ends_with(s))
 }
 
 fn is_microsoft_domain(domain: &str) -> bool {
@@ -752,15 +951,19 @@ enum WirePiece {
 
 /// Đọc một dòng/phản hồi IMAP hoàn chỉnh từ lát byte (dùng cho test và bộ đọc thuần).
 pub fn parse_imap_line(raw: &[u8]) -> Option<ImapResponse> {
-    if raw.len() > MAX_SESSION_BYTES {
+    if raw.len() > MAX_RESPONSE_BYTES {
         return None;
     }
     let mut cur = raw;
     let mut pieces = Vec::new();
     let mut is_untagged = None;
+    let mut literals = 0usize;
     while !cur.is_empty() {
         let line_end = cur.iter().position(|&b| b == b'\n').map_or(cur.len(), |p| p + 1);
         let line_with_nl = &cur[..line_end];
+        if line_with_nl.len() > MAX_LINE_BYTES {
+            return None;
+        }
         cur = &cur[line_end..];
         let line = strip_crlf(line_with_nl);
         if is_untagged.is_none() {
@@ -773,10 +976,14 @@ pub fn parse_imap_line(raw: &[u8]) -> Option<ImapResponse> {
             && let Some((prefix, lit_len)) = trailing_literal_len(line)
             && cur.len() >= lit_len
         {
-            pieces.push(WirePiece::Text(prefix.to_vec()));
-            if pieces.len() > MAX_TOKENS * 2 {
+            if lit_len > MAX_LITERAL_BYTES {
                 return None;
             }
+            literals += 1;
+            if literals > MAX_RESPONSE_LITERALS {
+                return None;
+            }
+            pieces.push(WirePiece::Text(prefix.to_vec()));
             pieces.push(WirePiece::Literal(cur[..lit_len].to_vec()));
             cur = &cur[lit_len..];
             continue;
@@ -1002,11 +1209,34 @@ struct ImapConn<'a, S> {
     pos: usize,
     total_read: usize,
     max_bytes: usize,
+    max_line: usize,
+    allow_literals: bool,
 }
 
 impl<'a, S: Read + Write> ImapConn<'a, S> {
     fn new(stream: &'a mut S, max_bytes: usize) -> Self {
-        Self { stream, buf: Vec::new(), pos: 0, total_read: 0, max_bytes }
+        Self {
+            stream,
+            buf: Vec::new(),
+            pos: 0,
+            total_read: 0,
+            max_bytes,
+            max_line: MAX_LINE_BYTES.min(max_bytes),
+            allow_literals: true,
+        }
+    }
+
+    fn pre_tls(stream: &'a mut S, max_bytes: usize) -> Self {
+        let cap = max_bytes.min(MAX_STARTTLS_BYTES);
+        Self {
+            stream,
+            buf: Vec::new(),
+            pos: 0,
+            total_read: 0,
+            max_bytes: cap,
+            max_line: MAX_STARTTLS_LINE_BYTES.min(cap),
+            allow_literals: false,
+        }
     }
 
     fn fill(&mut self) -> Result<usize, MailError> {
@@ -1038,27 +1268,30 @@ impl<'a, S: Read + Write> ImapConn<'a, S> {
             if let Some(nl) = avail.iter().position(|&b| b == b'\n') {
                 line.extend_from_slice(&avail[..=nl]);
                 self.pos += nl + 1;
-                if line.len() > self.max_bytes {
+                if line.len() > self.max_line {
                     return Err(MailError::TooLarge);
                 }
                 return Ok(line);
             }
             line.extend_from_slice(avail);
             self.pos = self.buf.len();
-            if line.len() > self.max_bytes {
+            if line.len() > self.max_line {
                 return Err(MailError::TooLarge);
             }
         }
     }
 
     fn read_exact_bytes(&mut self, len: usize) -> Result<Vec<u8>, MailError> {
+        if !self.allow_literals || len > MAX_LITERAL_BYTES.min(self.max_bytes) {
+            return Err(MailError::TooLarge);
+        }
         // Kiểm tra trước để không cấp phát bộ nhớ lớn khi máy chủ gửi `{n}` giả.
         let buffered = self.buf.len().saturating_sub(self.pos);
         let need_from_net = len.saturating_sub(buffered);
         if self.total_read.saturating_add(need_from_net) > self.max_bytes {
             return Err(MailError::TooLarge);
         }
-        let mut out = Vec::with_capacity(len);
+        let mut out = Vec::with_capacity(len.min(4096));
         while out.len() < len {
             if self.pos >= self.buf.len() && self.fill()? == 0 {
                 return Err(MailError::Io(crate::t!("máy chủ ngắt kết nối giữa dữ liệu", "server disconnected during transfer").into()));
@@ -1073,8 +1306,15 @@ impl<'a, S: Read + Write> ImapConn<'a, S> {
     fn read_response(&mut self) -> Result<ImapResponse, MailError> {
         let mut pieces = Vec::new();
         let mut is_untagged = None;
+        let mut resp_bytes = 0usize;
+        let mut literals = 0usize;
+        let max_resp = MAX_RESPONSE_BYTES.min(self.max_bytes);
         loop {
             let raw_line = self.read_line_bytes()?;
+            resp_bytes = resp_bytes.saturating_add(raw_line.len());
+            if resp_bytes > max_resp {
+                return Err(MailError::TooLarge);
+            }
             let line = strip_crlf(&raw_line);
             if is_untagged.is_none() {
                 if line.is_empty() {
@@ -1085,10 +1325,17 @@ impl<'a, S: Read + Write> ImapConn<'a, S> {
             if is_untagged == Some(true)
                 && let Some((prefix, lit_len)) = trailing_literal_len(line)
             {
-                pieces.push(WirePiece::Text(prefix.to_vec()));
-                if pieces.len() > MAX_TOKENS * 2 {
+                if !self.allow_literals {
+                    return Err(MailError::Protocol(
+                        crate::t!("phản hồi IMAP không hợp lệ", "invalid IMAP response").into(),
+                    ));
+                }
+                literals += 1;
+                resp_bytes = resp_bytes.saturating_add(lit_len);
+                if literals > MAX_RESPONSE_LITERALS || resp_bytes > max_resp {
                     return Err(MailError::TooLarge);
                 }
+                pieces.push(WirePiece::Text(prefix.to_vec()));
                 let data = self.read_exact_bytes(lit_len)?;
                 pieces.push(WirePiece::Literal(data));
                 continue;
@@ -1130,29 +1377,110 @@ impl<'a, S: Read + Write> ImapConn<'a, S> {
         }
         Err(MailError::TooLarge)
     }
+
+    fn has_buffered(&self) -> bool {
+        self.pos < self.buf.len()
+    }
+}
+
+/// Nâng cấp kết nối IMAP sang TLS bằng lệnh STARTTLS (đọc lời chào rồi gửi `STARTTLS`).
+pub fn start_tls<S: Read + Write>(stream: &mut S, max_bytes: usize) -> Result<(), MailError> {
+    let mut conn = ImapConn::pre_tls(stream, max_bytes);
+    let greeting = conn.read_response()?;
+    let ImapResponse::Untagged(toks) = greeting else {
+        return Err(MailError::Protocol(crate::t!("máy chủ thư không gửi lời chào hợp lệ", "invalid server greeting").into()));
+    };
+    match toks.first() {
+        Some(ImapToken::Atom(a)) if a.eq_ignore_ascii_case("OK") => {}
+        Some(ImapToken::Atom(a)) if a.eq_ignore_ascii_case("BYE") => {
+            return Err(MailError::Protocol(crate::t!("máy chủ thư từ chối kết nối", "mail server refused connection").into()));
+        }
+        Some(ImapToken::Atom(a)) if a.eq_ignore_ascii_case("PREAUTH") => {
+            return Err(MailError::Protocol(
+                crate::t!("máy chủ đã đăng nhập sẵn, không dùng được STARTTLS", "server is already authenticated, STARTTLS is not available").into(),
+            ));
+        }
+        _ => {
+            return Err(MailError::Protocol(crate::t!("máy chủ thư không gửi lời chào hợp lệ", "invalid server greeting").into()));
+        }
+    }
+    if conn.has_buffered() {
+        return Err(MailError::Protocol(
+            crate::t!("dữ liệu thừa trước khi mã hoá TLS", "unexpected data before TLS encryption").into(),
+        ));
+    }
+    conn.write_all(b"S001 STARTTLS\r\n")?;
+    for _ in 0..16 {
+        match conn.read_response()? {
+            ImapResponse::Untagged(toks) => {
+                if matches!(toks.first(), Some(ImapToken::Atom(a))
+                    if a.eq_ignore_ascii_case("BYE")
+                        || a.eq_ignore_ascii_case("PREAUTH")
+                        || a.eq_ignore_ascii_case("BAD")
+                        || a.eq_ignore_ascii_case("NO"))
+                {
+                    return Err(MailError::Protocol(
+                        crate::t!("phản hồi IMAP không hợp lệ", "invalid IMAP response").into(),
+                    ));
+                }
+            }
+            ImapResponse::Tagged { tag, status, .. } if tag == "S001" => {
+                return match status {
+                    TagStatus::Ok => {
+                        if conn.has_buffered() {
+                            Err(MailError::Protocol(
+                                crate::t!("dữ liệu thừa trước khi mã hoá TLS", "unexpected data before TLS encryption").into(),
+                            ))
+                        } else {
+                            Ok(())
+                        }
+                    }
+                    TagStatus::No | TagStatus::Bad => Err(MailError::Io(
+                        crate::t!("máy chủ không hỗ trợ STARTTLS", "the server does not support STARTTLS").into(),
+                    )),
+                };
+            }
+            ImapResponse::Tagged { .. } | ImapResponse::Continuation(_) => {
+                return Err(MailError::Protocol(
+                    crate::t!("phản hồi IMAP không hợp lệ", "invalid IMAP response").into(),
+                ));
+            }
+        }
+    }
+    Err(MailError::TooLarge)
 }
 
 /// Thực hiện một lượt đọc IMAP chỉ đọc (`LOGIN`, `EXAMINE INBOX`, `UID SEARCH UNSEEN`, `UID FETCH`, `LOGOUT`).
 pub fn fetch_mailbox<S: Read + Write>(
     stream: &mut S,
-    email: &str,
+    box_email: &str,
+    login: &str,
     password: &str,
     max_bytes: usize,
+    greeted: bool,
 ) -> Result<MailboxSnapshot, MailError> {
     let mut conn = ImapConn::new(stream, max_bytes);
 
-    // 1. Đọc lời chào từ máy chủ.
-    let greeting = conn.read_response()?;
-    let ImapResponse::Untagged(toks) = greeting else {
-        return Err(MailError::Protocol(crate::t!("máy chủ thư không gửi lời chào hợp lệ", "invalid server greeting").into()));
-    };
-    if matches!(toks.first(), Some(ImapToken::Atom(a)) if a.eq_ignore_ascii_case("BYE")) {
-        return Err(MailError::Protocol(crate::t!("máy chủ thư từ chối kết nối", "mail server refused connection").into()));
+    if !greeted {
+        // 1. Đọc lời chào từ máy chủ.
+        let greeting = conn.read_response()?;
+        let ImapResponse::Untagged(toks) = greeting else {
+            return Err(MailError::Protocol(crate::t!("máy chủ thư không gửi lời chào hợp lệ", "invalid server greeting").into()));
+        };
+        match toks.first() {
+            Some(ImapToken::Atom(a)) if a.eq_ignore_ascii_case("OK") => {}
+            Some(ImapToken::Atom(a)) if a.eq_ignore_ascii_case("BYE") => {
+                return Err(MailError::Protocol(crate::t!("máy chủ thư từ chối kết nối", "mail server refused connection").into()));
+            }
+            _ => {
+                return Err(MailError::Protocol(crate::t!("máy chủ thư không gửi lời chào hợp lệ", "invalid server greeting").into()));
+            }
+        }
     }
 
     // 2. Đăng nhập bằng LOGIN (mật khẩu có ký tự đặc biệt gửi bằng chuỗi thoát hoặc literal).
     conn.write_all(b"A001 LOGIN ")?;
-    conn.send_arg(email)?;
+    conn.send_arg(login)?;
     conn.write_all(b" ")?;
     conn.send_arg(password)?;
     conn.write_all(b"\r\n")?;
@@ -1224,7 +1552,7 @@ pub fn fetch_mailbox<S: Read + Write>(
             return Err(MailError::Protocol(crate::t!("không đọc được tiêu đề thư", "could not read mail headers").into()));
         }
         for toks in &fetch_lines {
-            if let Some(item) = parse_fetch_item(toks, email) {
+            if let Some(item) = parse_fetch_item(toks, box_email) {
                 messages.push(item);
             }
         }
@@ -1684,7 +2012,7 @@ mod tests {
         });
 
         let mut client = TcpStream::connect(addr).unwrap();
-        let snap = fetch_mailbox(&mut client, "me@gmail.com", r#""p\w""#, MAX_SESSION_BYTES).unwrap();
+        let snap = fetch_mailbox(&mut client, "me@gmail.com", "me@gmail.com", r#""p\w""#, MAX_SESSION_BYTES, false).unwrap();
         server.join().unwrap();
 
         assert_eq!(snap.unread, 10);
@@ -1717,7 +2045,7 @@ mod tests {
             s.write_all(b"A001 NO [AUTHENTICATIONFAILED] Invalid credentials\r\n").unwrap();
         });
         let mut client = TcpStream::connect(addr).unwrap();
-        let err = fetch_mailbox(&mut client, "a@gmail.com", secret, MAX_SESSION_BYTES).unwrap_err();
+        let err = fetch_mailbox(&mut client, "a@gmail.com", "a@gmail.com", secret, MAX_SESSION_BYTES, false).unwrap_err();
         srv.join().unwrap();
         assert_eq!(err, MailError::AuthFailed);
         assert!(!format!("{err:?}").contains(secret));
@@ -1731,7 +2059,7 @@ mod tests {
             // Đóng ngay không trả lời LOGIN.
         });
         let mut client = TcpStream::connect(addr).unwrap();
-        let err = fetch_mailbox(&mut client, "a@gmail.com", "pass", MAX_SESSION_BYTES).unwrap_err();
+        let err = fetch_mailbox(&mut client, "a@gmail.com", "a@gmail.com", "pass", MAX_SESSION_BYTES, false).unwrap_err();
         srv.join().unwrap();
         assert!(matches!(err, MailError::Io(_) | MailError::Protocol(_)));
 
@@ -1744,7 +2072,7 @@ mod tests {
             let _ = s.write_all(huge.as_bytes());
         });
         let mut client = TcpStream::connect(addr).unwrap();
-        let err = fetch_mailbox(&mut client, "a@gmail.com", "pass", 512).unwrap_err();
+        let err = fetch_mailbox(&mut client, "a@gmail.com", "a@gmail.com", "pass", 512, false).unwrap_err();
         srv.join().unwrap();
         assert_eq!(err, MailError::TooLarge);
     }
@@ -1930,7 +2258,7 @@ mod tests {
             ("invalid credentials", MailError::AuthFailed),
         ] {
             let mut wire = std::io::Cursor::new(format!("* OK Ready\r\nA001 NO {text}\r\n").into_bytes());
-            assert_eq!(fetch_mailbox(&mut wire, "a@example.org", "pass", MAX_SESSION_BYTES), Err(expected));
+            assert_eq!(fetch_mailbox(&mut wire, "a@example.org", "a@example.org", "pass", MAX_SESSION_BYTES, false), Err(expected));
         }
     }
 
@@ -1972,6 +2300,207 @@ mod tests {
     fn privacy_lists_preview_fields() {
         for field in ["người gửi", "tiêu đề", "ngày", "8 thư", "mỗi hòm", "không đánh dấu"] {
             assert!(READ_ONLY_NOTE.contains(field));
+        }
+    }
+
+    #[test]
+    fn entry_parse_key_and_server_tail_round_trip() {
+        let old = ["an@gmail.com", "ten@congty.vn imap.congty.vn", "b@org.test imap.org.test"];
+        for entry in old {
+            let ParseBox::Ok(spec) = parse_box(entry) else { panic!("{entry}") };
+            let key = entry_key(entry);
+            assert_eq!(key, entry_key(&format!("{} {}", spec.email.to_lowercase(), spec.host)));
+        }
+        let cases = [
+            ("u@x.test localhost plain", Security::Plain, None, "localhost plain"),
+            ("u@x.test nas:1143 starttls user=bob", Security::StartTls, Some("bob"), "nas:1143 starttls user=bob"),
+            ("u@x.test mail.x.test", Security::Tls, None, "mail.x.test"),
+        ];
+        for (entry, sec, login, tail) in cases {
+            let ParseBox::Ok(spec) = parse_box(entry) else { panic!("{entry}") };
+            assert_eq!(spec.security, sec);
+            assert_eq!(spec.login.as_deref(), login);
+            assert_eq!(entry_key(entry), format!("u@x.test {tail}"));
+            let host = tail.split_whitespace().next().unwrap();
+            let host_only = host.split(':').next().unwrap();
+            let port = host.split_once(':').and_then(|(_, p)| p.parse().ok());
+            assert_eq!(server_tail(host_only, port, sec, login), tail);
+        }
+        assert!(matches!(parse_box("a@gmail.com @google starttls"), ParseBox::Invalid(_)));
+        for bad in ["starttls", "h.test plain starttls", "h.test tls tls", "h.test user=", "h.test user=a user=b", "h.test:0 plain", "h.test x"] {
+            assert!(matches!(parse_box(&format!("u@x.test {bad}")), ParseBox::Invalid(_)), "{bad}");
+        }
+    }
+
+    #[test]
+    fn imap_endpoint_allows_localhost_and_rejects_invalid() {
+        assert_eq!(imap_endpoint("localhost"), Some(("localhost", 993)));
+        assert_eq!(imap_endpoint("nas:143"), Some(("nas", 143)));
+        assert!(!is_valid_email("u@localhost"));
+    }
+
+    #[test]
+    fn start_tls_handshake_and_rejects_preauth_injection_and_refusal() {
+        fn run(greeting: &'static [u8], after: &'static [u8]) -> Result<(), MailError> {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let addr = listener.local_addr().unwrap();
+            let srv = thread::spawn(move || {
+                let (mut s, _) = listener.accept().unwrap();
+                s.write_all(greeting).unwrap();
+                if !after.is_empty() {
+                    let mut r = BufReader::new(s.try_clone().unwrap());
+                    let mut line = String::new();
+                    let _ = r.read_line(&mut line);
+                    s.write_all(after).unwrap();
+                }
+            });
+            let mut client = TcpStream::connect(addr).unwrap();
+            let res = start_tls(&mut client, MAX_SESSION_BYTES);
+            srv.join().unwrap();
+            res
+        }
+        assert!(run(b"* OK IMAP ready\r\n", b"S001 OK Begin TLS\r\n").is_ok());
+        assert!(matches!(
+            run(b"* OK\r\n", b"S001 NO TLS not available\r\n"),
+            Err(MailError::Io(s)) if s.contains("STARTTLS")
+        ));
+        assert!(matches!(
+            run(b"* PREAUTH logged in\r\n", b""),
+            Err(MailError::Protocol(_))
+        ));
+        assert!(matches!(
+            run(b"* OK\r\n", b"S001 OK go\r\nX"),
+            Err(MailError::Protocol(_))
+        ));
+    }
+
+    #[test]
+    fn fetch_mailbox_skips_greeting_when_already_greeted() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            let mut r = BufReader::new(s.try_clone().unwrap());
+            let mut line = String::new();
+            r.read_line(&mut line).unwrap();
+            assert!(line.starts_with("A001 LOGIN "), "{line}");
+            s.write_all(b"A001 OK in\r\n* 0 EXISTS\r\nA002 OK open\r\n* SEARCH\r\nA003 OK done\r\nA005 OK bye\r\n").unwrap();
+            // Giữ kết nối tới khi phía đọc đóng, tránh mất dữ liệu đang chờ.
+            while r.read_line(&mut line).is_ok_and(|n| n > 0) {}
+        });
+        let mut client = TcpStream::connect(addr).unwrap();
+        let snap = fetch_mailbox(&mut client, "a@x.test", "a@x.test", "pw", MAX_SESSION_BYTES, true).unwrap();
+        drop(client);
+        server.join().unwrap();
+        assert_eq!(snap.unread, 0);
+    }
+
+    #[test]
+    fn a_port_written_with_zeros_keeps_its_saved_password() {
+        let entry = "a@example.com IMAP.example.com:0993";
+        assert_eq!(entry_key(entry), "a@example.com imap.example.com:0993");
+        let ParseBox::Ok(spec) = parse_box(entry) else { panic!() };
+        assert_eq!(spec.endpoint(), Some(("imap.example.com", 993)));
+    }
+
+    #[test]
+    fn a_mailbox_with_many_unread_messages_is_still_counted() {
+        let ids: String = (1..=20_000).map(|n| format!(" {}", 100_000 + n)).collect();
+        let head = "From: A <a@x.test>\r\nSubject: Hi\r\n\r\n";
+        let mut wire = MemDuplex::new(
+            format!(
+                "A001 OK in\r\n* 20000 EXISTS\r\nA002 OK open\r\n* SEARCH{ids}\r\nA003 OK done\r\n\
+                 * 20000 FETCH (UID 120000 INTERNALDATE \"25-Dec-2026 07:00:00 +0000\" BODY[HEADER.FIELDS (FROM SUBJECT DATE)] {{{}}}\r\n{head})\r\n\
+                 A004 OK done\r\nA005 OK bye\r\n",
+                head.len()
+            )
+            .as_bytes(),
+        );
+        let snap = fetch_mailbox(&mut wire, "a@x.test", "a@x.test", "pw", MAX_SESSION_BYTES, true).unwrap();
+        assert_eq!(snap.unread, 20_000);
+    }
+
+    struct MemDuplex {
+        rx: std::io::Cursor<Vec<u8>>,
+        tx: Vec<u8>,
+    }
+
+    impl MemDuplex {
+        fn new(input: &[u8]) -> Self {
+            Self { rx: std::io::Cursor::new(input.to_vec()), tx: Vec::new() }
+        }
+    }
+
+    impl Read for MemDuplex {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            self.rx.read(buf)
+        }
+    }
+
+    impl Write for MemDuplex {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.tx.extend_from_slice(buf);
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn rejects_pipelined_starttls_non_ok_greeting_oversized_lines_and_ambiguous_hosts() {
+        // Pipelined S001 OK sent together with greeting before STARTTLS is issued.
+        let mut s = MemDuplex::new(b"* OK Ready\r\nS001 OK Fake\r\n");
+        assert!(start_tls(&mut s, MAX_SESSION_BYTES).is_err());
+
+        // Untagged BYE or unexpected continuation after STARTTLS must abort.
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let srv = thread::spawn(move || {
+            let (mut sock, _) = listener.accept().unwrap();
+            sock.write_all(b"* OK Ready\r\n").unwrap();
+            let mut r = BufReader::new(sock.try_clone().unwrap());
+            let mut line = String::new();
+            let _ = r.read_line(&mut line);
+            sock.write_all(b"* BYE closing\r\nS001 OK Begin\r\n").unwrap();
+        });
+        let mut client = TcpStream::connect(addr).unwrap();
+        assert!(start_tls(&mut client, MAX_SESSION_BYTES).is_err());
+        srv.join().unwrap();
+
+        // Non-OK greeting (e.g. PREAUTH or BAD) must never send password.
+        for bad_greeting in [&b"* PREAUTH already\r\n"[..], &b"* BAD nope\r\n"[..], &b"* NO down\r\n"[..]] {
+            let mut s = MemDuplex::new(bad_greeting);
+            assert!(fetch_mailbox(&mut s, "u@x.test", "u@x.test", "TopSecretPw!", MAX_SESSION_BYTES, false).is_err());
+            assert!(s.tx.is_empty(), "must not send LOGIN on non-OK greeting: {:?}", String::from_utf8_lossy(&s.tx));
+        }
+
+        // Per-line limit (even when total session cap is 2 MiB) and pre-TLS limit.
+        let huge_line = format!("* OK {}\r\n", "A".repeat(MAX_LINE_BYTES));
+        assert!(parse_imap_line(huge_line.as_bytes()).is_none());
+        let mut s = MemDuplex::new(huge_line.as_bytes());
+        assert_eq!(
+            fetch_mailbox(&mut s, "u@x.test", "u@x.test", "TopSecretPw!", MAX_SESSION_BYTES, false),
+            Err(MailError::TooLarge)
+        );
+        assert!(s.tx.is_empty());
+
+        // Numeric/octal/unspecified/broadcast hosts rejected; valid private/public IPv4 allowed for manual IMAP only.
+        for bad_host in ["0", "12345", "2130706433", "0177.0.0.1", "999.999.999.999", "0.0.0.0", "255.255.255.255", "224.0.0.1", "foo.123"] {
+            assert_eq!(imap_endpoint(bad_host), None, "{bad_host}");
+            assert!(matches!(parse_box(&format!("u@x.test {bad_host}")), ParseBox::Invalid(_)), "{bad_host}");
+        }
+        assert_eq!(imap_endpoint("192.168.1.10:143"), Some(("192.168.1.10", 143)));
+        assert_eq!(imap_endpoint("127.0.0.1"), Some(("127.0.0.1", 993)));
+        assert!(matches!(parse_box("u@x.test 192.168.1.10:143 plain"), ParseBox::Ok(spec) if spec.endpoint() == Some(("192.168.1.10", 143))));
+        assert!(matches!(parse_box("u@x.test 127.0.0.1 starttls"), ParseBox::Ok(spec) if spec.endpoint() == Some(("127.0.0.1", 143))));
+        assert!(matches!(parse_box("u@192.168.1.10 192.168.1.10 plain"), ParseBox::Ok(_)));
+
+        for local in ["localhost", "nas", "nas:1143", "nas.local", "mail.home.arpa", "mail.internal", "127.0.0.1", "10.0.0.5", "172.16.0.1", "192.168.1.20:143", "100.64.1.2"] {
+            assert!(is_private_imap_host(local), "{local}");
+        }
+        for public in ["imap.gmail.com", "imap.example.com:143", "mail.congty.vn", "203.0.113.10", "8.8.8.8", "172.32.0.1", ""] {
+            assert!(!is_private_imap_host(public), "{public}");
         }
     }
 }

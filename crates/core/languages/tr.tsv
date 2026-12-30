@@ -1,10 +1,14 @@
 Türkçe
+Both	Her ikisi
+Lyrics script	Şarkı sözü yazısı
+Romanized	Latin harfleriyle
 Ctrl/Shift to select and drag multiple files. Press Space to preview.	Birden çok dosyayı seçip birlikte sürüklemek için Ctrl/Shift kullanın. Önizlemek için boşluk tuşuna basın.
 Lock widgets in place	Araçları yerinde kilitle
 New message	Yeni mesaj
 Preview (F3)	Önizle (F3)
 Preview unavailable	Önizleme yok
 Switch Windows keyboard (Win + Space)	Windows klavyesini değiştir (Win + Space)
+Uses romanization when available	Varsa Latin harfli okunuşu kullanır
 Widgets on the bar can no longer be dragged by accident	Çubuktaki araçlar artık yanlışlıkla sürüklenemez
 \n… ({} more lines)	\n… ({} satır daha)
  AM	 ÖÖ
@@ -265,6 +269,7 @@ Below size limit	Boyut sınırının altında
 Light blur with a softly lit glass edge.	Hafif bulanıklık ve yumuşak ışıklı cam kenarı.
 Binary (2)	İkili (2)
 Blank for off	Kapatmak için boş bırak
+Blank if same as email	E-posta ile aynıysa boş bırak
 Block Win alone in fullscreen apps	Tam ekran uygulamalarda tek başına Win tuşunu engelle
 Block distracting websites and apps during focus and track PC time	Odak sırasında dikkat dağıtan site ve uygulamaları engelle, PC süresini izle
 Block during focus	Odak sırasında engelle
@@ -355,10 +360,11 @@ Cannot open scripts	Metinler açılamıyor
 Cannot open startup key (code {})	Başlangıç anahtarı açılamıyor (kod {})
 Cannot open target: {e}	Hedef açılamıyor: {e}
 Cannot open the inbox. Check that IMAP is enabled.	Gelen kutusu açılamıyor. IMAP'in etkin olduğunu kontrol et.
+Can't connect. Check the server, port and security.	Bağlanılamıyor. Sunucuyu, bağlantı noktasını ve güvenlik türünü kontrol et.
 Cannot pack JSON key	JSON anahtarı paketlenemiyor
 Cannot process image. Limit 24 MP, 48 MB	Görsel işlenemiyor. Sınır 24 MP, 48 MB
 Cannot reach Google sign-in	Google oturum açma sunucusuna ulaşılamıyor
-Cannot reach LRCLIB	LRCLIB'e ulaşılamıyor
+Could not load lyrics	Şarkı sözleri yüklenemedi
 Cannot reach ipwho.is	ipwho.is adresine ulaşılamıyor
 Cannot reach pilune-clean	pilune-clean'e ulaşılamıyor
 Cannot read JSON key	JSON anahtarı okunamıyor
@@ -456,6 +462,7 @@ Check shell, Win key, font, size (8–40), height (0.15–0.9) and terminal comm
 Check the email address.	E-posta adresini kontrol et.
 Check the name and account permissions	Adı ve hesap izinlerini kontrol et
 Check the server name.	Sunucu adını kontrol et.
+Check the sign-in name.	Oturum açma adını kontrol et.
 Check your connection or choose a local picture.	Bağlantını kontrol et veya bilgisayardan bir görsel seç.
 Check your email address and password.	E-posta adresini ve parolanı kontrol et.
 Check your email and use an app password, not the usual password.	E-postanı kontrol et ve normal parola değil, uygulama parolası kullan.
@@ -618,7 +625,6 @@ Copied code: {code}	Kod kopyalandı: {code}
 Copied {hex}	{hex} kopyalandı
 Copied {value}	{value} kopyalandı
 Copied {what}	{what} kopyalandı
-Copied {words} words	{words} kelime kopyalandı
 Copied. Press Ctrl+V to paste	Kopyalandı. Yapıştırmak için Ctrl+V'ye bas
 Copy	Kopyala
 Copy IP	IP kopyala
@@ -696,6 +702,7 @@ Could not read selected image	seçili görsel okunamadı
 Could not read settings for backup: {e}	Yedekleme için ayarlar okunamadı: {e}
 Could not read settings: {e}	Ayarlar okunamadı: {e}
 Could not read {stem}, saved to {}	{stem} okunamadı, {} konumuna kaydedildi
+Could not record shortcut	Kısayol kaydedilemedi
 Could not register uninstaller: {e}	Kaldırıcı kaydedilemedi: {e}
 Could not remove data: {e}	Veriler kaldırılamadı: {e}
 Could not remove old Windows credentials.	Eski Windows kimlik bilgileri kaldırılamadı.
@@ -880,7 +887,6 @@ E · Efficiency	E · Verimlilik
 E.g. #1a202c (blank for theme color)	Örn. #1a202c (tema rengi için boş bırak)
 E.g. #ff8800	Örn. #ff8800
 E.g. *.bak	Örn. *.bak
-E.g. Ctrl+Shift+S, blank for off	Örn. Ctrl+Shift+S, kapatmak için boş bırak
 Each `not` item must be a condition table	Her `not` öğesi bir koşul tablosu olmalıdır
 Each `not` item needs one condition	Her `not` öğesi tek bir koşul içermelidir
 Each `when` item must be a table	Her `when` öğesi bir tablo olmalıdır
@@ -944,7 +950,8 @@ Enter an organization on sentry.io	sentry.io üzerinde bir kuruluş adı gir
 Enter code	Kodu gir
 Enter days in advance.	Kaç gün önce hatırlatılacağını gir.
 Enter e.g. 5 km, 1.5 GB, 72 F	Örn. 5 km, 1,5 GB, 72 F gir
-Enter email and IMAP host separated by a space	E-posta ve IMAP sunucusunu boşlukla ayırarak gir
+Enter only the email, IMAP host, optional port, security (STARTTLS or None) and sign-in name (user=name)	Yalnızca e-posta, IMAP sunucusu, isteğe bağlı bağlantı noktası, güvenlik (STARTTLS veya Yok) ve oturum açma adını (user=ad) gir
+Enter the port in one place only.	Bağlantı noktasını yalnızca bir yerde gir.
 Enter key	Anahtar gir
 Enter months, 0 for weekly.	Ay sayısını gir, haftalık için 0 yaz.
 Enter name	Ad gir
@@ -1171,6 +1178,7 @@ Hide it	Gizle
 Hide labels if space is tight	Yer darsa etiketleri gizle
 Hide only when music stops	Yalnızca müzik durduğunda gizle
 Hide password	Parolayı gizle
+Hide pill temporarily	Pill'i geçici olarak gizle
 Hide projects and recent files on Start home	Başlat ana sayfasında proje ve son dosyaları gizle
 Hides the Windows corner banner and keeps the sound	Windows köşe bildirimini gizler, sesi korur
 High	Yüksek
@@ -1222,6 +1230,7 @@ In use: {} ({})	Kullanımda: {} ({})
 In {left} days	{left} gün içinde
 Inactive	Etkin değil
 Inactive projects	Etkin olmayan projeler
+Include Pilune settings in screenshots	Ekran görüntülerine Pilune ayarlarını dahil et
 Includes API keys and calendar URLs. This cannot be undone.	API anahtarlarını ve takvim URL'lerini içerir. Bu işlem geri alınamaz.
 Includes local private repos and other branches.	Yerel özel depoları ve diğer dalları içerir.
 Incomplete PNG data	eksik PNG verisi
@@ -1642,7 +1651,7 @@ Next new moon	Sonraki yeni ay
 Night light	Gece ışığı
 Nitrogen dioxide (NO₂)	Azot dioksit (NO₂)
 No 7-day forecast	7 günlük tahmin yok
-No AI tools found	AI aracı bulunamadı
+No AI tools found. Install Claude Code, Codex or agy (Antigravity's command-line tool), then sign in.	AI aracı bulunamadı. Claude Code, Codex veya agy (Antigravity'nin komut satırı aracı) kurup oturum açın.
 No GPU found	GPU bulunamadı
 No Git projects found	Git projesi bulunamadı
 No IP in response	Yanıtta IP yok
@@ -1993,6 +2002,7 @@ Plugins folder	Eklenti klasörü
 Pointer display	İmleç ekranı
 Poland	Polonya
 Portugal	Portekiz
+Port	Bağlantı noktası
 Position	Konum
 Position and hiding	Konum ve gizleme
 Position and size	Konum ve boyut
@@ -2006,6 +2016,7 @@ PowerShell not found	PowerShell bulunamadı
 Preset themes	Hazır temalar
 Presets	Hazır kurallar
 Press Delete again or confirm to end this process?	Bu işlem sonlandırılsın mı? Tekrar Delete'e bas veya onayla.
+Press a shortcut	Bir kısayola basın
 Press again	Tekrar bas
 Press again to delete	Silmek için tekrar bas
 Press again to empty	Boşaltmak için tekrar bas
@@ -2095,6 +2106,7 @@ Receiving	Alınıyor
 Recent	Son
 Recent ({})	Son ({})
 Recently changed	Son değişiklikler
+Record	Kaydet
 Record task history	Görev geçmişini kaydet
 Recovery	Kurtarma
 Recycle bin	Geri Dönüşüm Kutusu
@@ -2324,6 +2336,7 @@ Set a local picture or pick from the wallpaper gallery per display	Her ekran iç
 Set a timer	Zamanlayıcı kur
 Set default	Varsayılan yap
 Set location	Konum belirle
+Set up the server manually	Sunucuyu elle ayarla
 Set to 0% for a transparent bar	Saydam bir çubuk için %0 yap
 SetWinEventHook failed	SetWinEventHook başarısız
 Settings	Ayarlar
@@ -2376,7 +2389,7 @@ Show on bar	Çubukta göster
 Show on other displays	Diğer ekranlarda göster
 Show password	Parolayı göster
 Show pill	Pill'i göster
-Show synced lyrics on the pill using LRCLIB.	LRCLIB ile eşzamanlı şarkı sözlerini Pill'de göster.
+Show synced lyrics on the pill using Better Lyrics and LRCLIB.	Better Lyrics ve LRCLIB ile eşzamanlı şarkı sözlerini Pill'de göster.
 Showers	Sağanak
 Showing current time. Enter Unix time or a date and time.	Şu anki saat gösteriliyor. Unix zamanı veya tarih-saat gir.
 Showing the first 200 KB. Too long to transform.	İlk 200 KB gösteriliyor. Dönüştürmek için çok uzun.
@@ -2399,6 +2412,7 @@ Sign in with a one-time code	Tek kullanımlık kodla oturum aç
 Sign in with gh first	Önce gh ile oturum aç
 Sign out	Oturumu kapat
 Sign out before changing the key	Anahtarı değiştirmeden önce oturumu kapat
+Sign-in name	Oturum açma adı
 Sign-in cancelled	Oturum açma iptal edildi
 Sign-in denied	Oturum açma reddedildi
 Sign-in is unavailable in this build.	Bu derlemede oturum açma kullanılamıyor.
@@ -2566,6 +2580,8 @@ Text size	Metin boyutu
 Text weight	Yazı kalınlığı
 Thailand	Tayland
 Thanks, I got the patch and will review it today	Teşekkürler, yamayı aldım ve bugün inceleyeceğim
+The port must be from 1 to 65535.	Bağlantı noktası 1 ile 65535 arasında olmalıdır.
+The sign-in name cannot contain spaces.	Oturum açma adında boşluk olamaz.
 The Large Plane Trees	Büyük Çınar Ağaçları
 The PC shut down or restarted during this time.	Bilgisayar bu sürede kapandı veya yeniden başlatıldı.
 The administrator helper needs an update	Yönetici yardımcısının güncellenmesi gerekiyor
@@ -2588,6 +2604,7 @@ This build has no embedded Pilune binaries	Bu derlemede gömülü Pilune dosyala
 This copy is not installed. Use Pilune-Setup.exe to get updates	Bu kopya kurulu değil. Güncelleme almak için Pilune-Setup.exe kullan
 This game runs as administrator, so Windows keeps Alt+Tab	Bu oyun yönetici olarak çalışıyor, bu yüzden Windows Alt+Tab'ı devralıyor
 This key can spend credits. Pilune only checks the balance.	Bu anahtar kredi harcayabilir. Pilune yalnızca bakiyeyi kontrol eder.
+This server is outside a private network. Without encryption, your password and mail are sent in plain text over the Internet. Choose SSL/TLS or STARTTLS.	Bu sunucu özel bir ağın dışında. Şifreleme olmadan parolan ve postaların İnternet üzerinden düz metin olarak gönderilir. SSL/TLS veya STARTTLS seç.
 Threads	İş parçacıkları
 Three columns	Üç sütun
 Thu	Per
@@ -2658,6 +2675,7 @@ Try 1798095900 or 2026-12-24 14:05	1798095900 veya 2026-12-24 14:05 dene
 Try 255, 0xff, 0b1010, 0o377	255, 0xff, 0b1010, 0o377 dene
 Try a shorter term like “color”, “music” or “hide bar”.	“renk”, “müzik” veya “çubuk” gibi daha kısa bir kelime dene.
 Try again	Tekrar dene
+Try another shortcut	Başka bir kısayol deneyin
 Tue	Sal
 Tuesday	Salı
 Turkey	Türkiye
@@ -2923,6 +2941,7 @@ Yellow	Sarı
 Yesterday	Dün
 You have the latest version	En güncel sürümü kullanıyorsun
 You moved this file	Bu dosyayı sen taşıdın
+Your password and mail are sent unencrypted. Use only on a private network.	Parolan ve postaların şifrelenmeden gönderilir. Yalnızca özel ağda kullan.
 Your PRs	Senin PR'lerin
 Your PRs, reviews and CI	PR'lerin, incelemelerin ve CI
 Your URLs every minute	URL'lerin her dakika
@@ -3074,7 +3093,7 @@ login.tsx, web-app
 longer	uzun
 lost connection to mail server	posta sunucusuyla bağlantı kesildi
 low	düşük
-lrclib.net receives title, artist and length	lrclib.net başlık, sanatçı ve süreyi alır
+Better Lyrics receives title, artist, length and album. LRCLIB receives the first three on fallback.	Better Lyrics başlık, sanatçı, süre ve albümü alır. Yedek hizmet LRCLIB ilk üçünü alır.
 lunar {1}/{0}	ay takvimi {0}/{1}
 lunar {1}/{0} (leap)	ay takvimi {0}/{1} (artık)
 mail server busy	posta sunucusu meşgul
@@ -3433,3 +3452,19 @@ Turn off Run commands to use servers with keys.	Anahtarlı sunucuları kullanmak
 Turn off MCP	MCP’yi kapat
 MCP server profile	MCP sunucu profili
 Use a public URL. Enter keys only as header values.	Herkese açık bir adres kullanın. Anahtarları yalnızca başlık değeri olarak girin.
+Jalali date	Celali tarihi
+Show Persian dates on the clock and instead of lunar dates in the calendar	Saatte ve takvimde ay tarihleri yerine İran tarihlerini göster
+{} {}	{} {}
+{} {} {}	{} {} {}
+Farvardin	Ferverdin
+Ordibehesht	Ordibeheşt
+Khordad	Hordad
+Tir	Tir
+Mordad	Mordad
+Shahrivar	Şehriver
+Mehr	Mehr
+Aban	Aban
+Azar	Azer
+Dey	Dey
+Bahman	Behmen
+Esfand	İsfend

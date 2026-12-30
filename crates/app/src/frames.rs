@@ -171,9 +171,15 @@ fn dark_template(pic: &mut pilune_core::data::Pic) {
 /// Resolve semantic colors once, before the tree is shared by the painter and compositor.
 /// Keep picture pixels, terminal cells, and opaque swatches in their original color space.
 pub(crate) fn light_content<A>(node: &mut Node<A>) {
+    dark_ink(node, true, BLACK);
+}
+
+// Transparent bars can also request dark ink in the dark theme.
+// Preserve their existing wallpaper-dependent palette.
+fn dark_ink<A>(node: &mut Node<A>, light_theme: bool, accent: Color) {
     use pilune_core::color::{BAD, INFO, LIGHT_INK, OK, WARN};
 
-    fn ink(c: Color) -> Color {
+    fn ink(c: Color, light_theme: bool) -> Color {
         let base = c.alpha(1.);
         let color = if base == WHITE { LIGHT_INK }
             else if base == BLACK || base == crate::view::control::ON_WHITE { WHITE }
@@ -181,23 +187,36 @@ pub(crate) fn light_content<A>(node: &mut Node<A>) {
             else if base == WARN { Color::rgb(0x854200) }
             else if base == BAD { Color::rgb(0xb22530) }
             else if base == INFO { Color::rgb(0x005b9e) }
-            else { return c };
-        color.alpha(if (0.4..0.8).contains(&c.a) { c.a.max(0.72) } else { c.a })
+            else if light_theme && pilune_core::look::luminance(base) > 0.38 {
+                pilune_core::color::mix_color(base, BLACK, 0.48)
+            } else { return c };
+        let alpha = if light_theme && c.a > 0. { c.a.max(if color == WHITE { 0.82 } else { 0.74 }) }
+            else if (0.4..0.8).contains(&c.a) { c.a.max(0.72) }
+            else { c.a };
+        color.alpha(alpha)
     }
 
-    fn fill(c: Color) -> Color {
+    fn fill(c: Color, light_theme: bool) -> Color {
         if c.alpha(1.) == WHITE && c.a < 0.9 {
             if c == pilune_core::color::TILE { WHITE.alpha(0.64) }
             else if c == pilune_core::color::TILE2 { LIGHT_INK.alpha(0.052) }
-            else { LIGHT_INK.alpha(c.a * 0.68) }
-        } else if c.alpha(1.) == BLACK && c.a < 0.5 {
+            else { LIGHT_INK.alpha((c.a * 0.68).min(if light_theme { 0.22 } else { 1. })) }
+        } else if c.alpha(1.) == BLACK && c.a < if light_theme { 0.65 } else { 0.5 } {
             LIGHT_INK.alpha(c.a * 0.32)
         } else {
             c
         }
     }
 
-    fn resolve<A>(n: &mut Node<A>, inherited: Color) {
+    fn resolve<A>(n: &mut Node<A>, inherited: Color, in_control: bool, light_theme: bool, accent: Color) {
+        let ink = |c| ink(c, light_theme);
+        let fill = |c| fill(c, light_theme);
+        let in_control = light_theme && (in_control || n.drag.is_some()
+            || matches!(n.control, pilune_ui::node::Control::Toggle(_)));
+        // Muted buttons still need legible captions against paper.
+        if light_theme && !n.on.is_empty() && (0.3..0.9).contains(&n.opacity) {
+            n.opacity = 0.9;
+        }
         let mut fg = n.color.map_or(inherited, |c| {
             if inherited == WHITE && c.alpha(1.) == WHITE { c } else { ink(c) }
         });
@@ -206,7 +225,27 @@ pub(crate) fn light_content<A>(node: &mut Node<A>) {
             if c.a >= 0.65 && !matches!(n.kind, Kind::Space) {
                 fg = if pilune_core::look::luminance(*c) < 0.16 { WHITE } else { LIGHT_INK };
             }
-            *c = if matches!(n.kind, Kind::Space) && n.color == Some(*c) {
+            // Sliders and switches share a pale rail and a white thumb.
+            // An inset rim separates the thumb from both the rail and paper.
+            if in_control && matches!(n.kind, Kind::Space) {
+                if n.w == n.h && *c == WHITE {
+                    n.kind = Kind::Shape(UiShape::Edge { width: 1.5, value: 1., color: accent });
+                    n.color = None;
+                    return;
+                }
+                if c.alpha(1.) == WHITE && (0.15..=0.2).contains(&c.a) {
+                    *c = LIGHT_INK.alpha(0.16);
+                    if matches!(n.h, Len::Px(h) if h > 20.) {
+                        n.kind = Kind::Shape(UiShape::Edge { width: 1.25, value: 1., color: Color::rgb(0x646c78) });
+                    }
+                    return;
+                }
+            }
+            *c = if in_control && matches!(n.kind, Kind::Space) && c.a == 1.
+                && matches!(n.h, Len::Px(h) if h <= 6.)
+            {
+                accent
+            } else if matches!(n.kind, Kind::Space) && n.color == Some(*c) {
                 ink(*c)
             } else {
                 fill(*c)
@@ -220,22 +259,26 @@ pub(crate) fn light_content<A>(node: &mut Node<A>) {
         } else { c });
         match &mut n.kind {
             Kind::Row(kids) | Kind::Col(kids) | Kind::Stack(kids) => {
-                for child in kids { resolve(child, fg); }
+                for child in kids { resolve(child, fg, in_control, light_theme, accent); }
             }
             Kind::Shape(UiShape::Ring { color, track, .. } | UiShape::Bar { color, track, .. }) => {
-                *color = ink(*color);
+                *color = if light_theme && *color == WHITE { accent } else { ink(*color) };
                 *track = fill(*track);
             }
             Kind::Shape(UiShape::Line { color, area, .. }) => {
                 *color = ink(*color);
                 *area = area.map(fill);
             }
-            Kind::Shape(UiShape::Edge { color, .. }) => *color = ink(*color),
+            // Decorative outlines should remain subtler than glyphs.
+            Kind::Shape(UiShape::Edge { color, .. }) => {
+                let mapped = ink(*color);
+                *color = if light_theme { mapped.alpha(color.a) } else { mapped };
+            }
             _ => {}
         }
     }
     node.color.get_or_insert(WHITE);
-    resolve(node, LIGHT_INK);
+    resolve(node, LIGHT_INK, false, light_theme, accent);
 }
 
 /// Áp hệ số bo góc chung và viền mảnh 1 px tại một điểm duy nhất khi dựng khung.
@@ -261,11 +304,23 @@ fn decorate_frame(cx: &Cx, mut f: Frame<Action>, allow_border: bool, light: bool
         .radius(edge_r);
         f.content = stack([f.content, border]).size(f.rect.w, f.rect.h);
     }
-    if light && !(f.id == Key::of("pill") && match open_place(cx) {
+    let album = light && f.id == Key::of("pill") && match open_place(cx) {
         Some(Place::Start | Place::Chat | Place::Panel(_)) => false,
         _ => view::pill::album_colors(cx).is_some(),
-    }) {
-        light_content(&mut f.content);
+    };
+    if album {
+        // Album art keeps its dark palette. Lift the light theme's dark accent.
+        fn on_album(n: &mut Node<Action>, accent: Color) {
+            if let Some(Fill::Color(c)) = &mut n.fill && *c == accent {
+                *c = pilune_core::color::mix_color(accent, WHITE, 0.65);
+            }
+            if let Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) = &mut n.kind {
+                for child in k { on_album(child, accent); }
+            }
+        }
+        on_album(&mut f.content, cx.theme().accent_light);
+    } else if light {
+        dark_ink(&mut f.content, s.light, cx.theme().accent);
     }
     f
 }
@@ -333,7 +388,11 @@ fn beyond(cx: &Cx, r: RectF) -> RectF {
 
 /// Nền và góc bo của nút gốc chuyển sang cho khung, để khung tự co giãn mà không phải vẽ lại.
 fn lift(content: &mut Node<Action>) -> (Fill, f32) {
-    let radius = std::mem::take(&mut content.radius);
+    // A clickable root still paints its own hover after the background moves to the frame.
+    let radius = content.radius;
+    if content.hover.is_none() {
+        content.radius = 0.;
+    }
     (content.fill.take().unwrap_or(CLEAR), radius)
 }
 
@@ -356,16 +415,21 @@ pub fn tucked_strip(cx: &Cx, screen_w: f32) -> Frame<Action> {
     strip
 }
 
-/// Các khung của cửa sổ thanh, và chỗ của từng cụm.
-pub fn bar(cx: &Cx, screen_w: f32) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>) {
-    // Pill bung ra tới đâu thì các cụm hai bên dạt ra tới đó.
-    let pill_w = match open_place(cx) {
+pub(crate) fn bar_pill_width(cx: &Cx, screen_w: f32) -> f32 {
+    match open_place(cx) {
         _ if cx.apart() => 0.0,
         Some(Place::Panel(_)) => view::PANEL_W,
         Some(Place::Chat) => view::ask::width(cx),
         Some(Place::Start) => view::start_width(cx),
         _ => layout(cx.ink, &view::pill(cx), screen_w, 100.0).rect.w,
-    };
+    }
+}
+
+/// Các khung của cửa sổ thanh, và chỗ của từng cụm.
+pub fn bar(cx: &Cx, screen_w: f32) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>) {
+    // Pill bung ra tới đâu thì các cụm hai bên dạt ra tới đó.
+    let pill_w = bar_pill_width(cx, screen_w);
+    let cx = &view::bar::make_room(cx, screen_w, pill_w);
     if cx.edge.vertical() { return side_bar(cx); }
     let cap = view::apps_limit(cx, screen_w, pill_w);
     let sized = Cx { apps_cap: Some(cap), ..*cx };
@@ -406,26 +470,32 @@ pub fn bar(cx: &Cx, screen_w: f32) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>
     }
     let places: Vec<_> = places.into_iter().map(|(c, r)| (c, at_edge(cx, r))).collect();
     // Thanh đang ẩn vẫn cho biết chỗ của từng cụm, để thẻ mở bằng phím biết chảy ra từ đâu.
+    let spread = cx.pointer.and_then(|_| {
+        places.iter().find(|p| p.0 == view::main_cluster(cx))?;
+        Some(((cx.app.dock?.x?, cx.app.dock_progress().to_bits()), view::bar::beside_apps(cx)))
+    });
     for &(c, rect) in places.iter().filter(|_| !tucked) {
+        let pointer_x = spread.as_ref().filter(|(_, moves)| moves(&(c, rect))).map(|(x, _)| *x);
         let mut content = view::cluster(cx, c);
         let (fill, radius) = lift(&mut content);
         if cx.app.background_opacity() < 100 { bar_contrast(&mut content); }
         // Icon phóng to thò ra ngoài cụm, nên hàng icon có khung riêng nằm trên nền của cụm.
         let dock = (c == view::main_cluster(cx)).then(|| {
             let mut icons = std::mem::replace(&mut content, view::movable(cx, row([]), c.id()));
-            if bar_dark_ink(cx, rect) { light_content(&mut icons); }
-
+            if bar_dark_ink(cx, rect) { dark_ink(&mut icons, cx.theme().surface.light, cx.theme().accent); }
             let h = view::dock_height(cx);
             let y = if cx.below() { rect.y + rect.h - h } else { rect.y };
             let rect = RectF { y, h, ..rect };
             let follow = |x: Option<f32>| Action::Dock(x.map(|x| x as i32));
             let icons = icons.h(Len::Px(rect.h));
             // Workspaces do not grow under the pointer.
-            let icons = if view::boxed(cx).is_some() { icons } else { icons.follow(follow) };
+            let mut icons = if view::boxed(cx).is_some() { icons } else { icons.follow(follow) };
+            icons.pointer_x = pointer_x;
             frame(Key::of("dock"), rect, icons)
         });
         let away = carried.is_some_and(|s| s.away && s.id == c.id());
         let mut f = cluster_frame(cx, c, rect, content, fill, radius);
+        f.content.pointer_x = pointer_x;
         if away { f.opacity = 0.5; }
         frames.push(f);
         frames.extend(dock.map(|d| Frame { opacity: if away { 0.5 } else { 1.0 }, from: off_edge(cx, d.rect), into: off_edge(cx, d.rect), ..d }));
@@ -538,10 +608,11 @@ fn side_bar(cx: &Cx) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>) {
         let mut content = view::cluster(cx, c);
         let (fill, radius) = lift(&mut content);
         if cx.app.background_opacity() < 100 { bar_contrast(&mut content); }
-        if c == view::main_cluster(cx) && view::boxed(cx).is_none() {
-            content = content.follow(|y| Action::Dock(y.map(|v| v as i32)));
-        }
         let mut f = cluster_frame(cx, c, rect, content, fill, radius);
+        if c == view::main_cluster(cx) && view::boxed(cx).is_none() {
+            // Pointer tracking is read from the frame root, including any border wrapper.
+            f.content = f.content.follow(|y| Action::Dock(y.map(|v| v as i32)));
+        }
         if cx.app.sorting.as_ref().is_some_and(|s| s.bar == Some(cx.monitor) && s.away && s.id == c.id()) {
             f.opacity = 0.5;
         }
@@ -647,7 +718,11 @@ fn bar_dark_ink(cx: &Cx, rect: RectF) -> bool {
     pilune_core::look::luminance(ground) > 0.19
 }
 
-fn cluster_frame(cx: &Cx, c: Cluster, rect: RectF, content: Node<Action>, fill: Fill, radius: f32) -> Frame<Action> {
+fn cluster_frame(cx: &Cx, c: Cluster, rect: RectF, mut content: Node<Action>, fill: Fill, radius: f32) -> Frame<Action> {
+    if radius == 0.0 && content.hover.is_some() {
+        // The notch band has no islands, so the hover light brings its own corners.
+        content.radius = 9.0;
+    }
     let slide = off_edge(cx, rect);
     let f = bar_background(cx, Frame {
         fill,
@@ -668,6 +743,15 @@ pub(crate) fn update_machine(cx: &Cx, screen_w: f32, bar: &pilune_ui::Win<Action
     if !cx.app.cluster_enabled(cx.monitor, c.id()) || cx.app.bar_tucked(cx.monitor) {
         return true;
     }
+    update_cluster(cx, screen_w, bar, cache, c)
+}
+
+pub(crate) fn update_clock(cx: &Cx, screen_w: f32, bar: &pilune_ui::Win<Action>, cache: &mut [Frame<Action>]) -> bool {
+    if cx.app.bar_tucked(cx.monitor) { return true; }
+    !cx.edge.vertical() && update_cluster(cx, screen_w, bar, cache, Cluster::Status)
+}
+
+fn update_cluster(cx: &Cx, screen_w: f32, bar: &pilune_ui::Win<Action>, cache: &mut [Frame<Action>], c: Cluster) -> bool {
     let Some(old) = cache.iter_mut().find(|f| f.id == cluster_key(c)) else { return false };
     let mut content = view::cluster(cx, c);
     if layout(cx.ink, &content, screen_w, old.rect.h).rect.w != old.rect.w {

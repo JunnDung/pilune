@@ -32,6 +32,69 @@
 - An old reminder no longer pops up again each time Pilune starts.
 - The battery percentage follows every change. It could stay on an old number until the charger was plugged in or out.
 
+## 0.1.7 (2026-12-30)
+
+- AI usage finds newly installed command-line tools and skips desktop app shortcuts.
+- AI usage now checks each missing tool directly when T3 Code returns partial or unusable limits.
+- Mail accounts can now set the IMAP server, port, sign-in name and security (SSL/TLS, STARTTLS or no encryption) manually.
+- Invalid settings no longer expose rejected values in the log.
+- Status icons on compact bars no longer share overlapping hover areas.
+- Orbit joins the built-in themes: a midnight blue background with mint accents.
+- Lyrics keep their place across delayed seek updates and avoid counting playback twice on stale timestamps.
+- Before returning to 0.1.6, restore your previous settings or remove `music.lyrics_script`, `calendar.jalali` and `screenshot.include_settings` from the TOML file.
+- Lyrics stay in sync when you seek or change playback speed.
+- Launch Pilune again to open Settings on the current page. If the interface is stuck, Windows can show its taskbar again.
+- Pressing Alt+Tab rapidly keeps the Pilune switcher open even if Windows blocks a simulated keypress.
+- Wheel scrolling on the home panel and calendar now settles with a spring.
+- Keyboard layouts sharing a language now have distinct badges such as EN and EN2.
+- Status icons light up separately and tooltips stay on screen as the Dock moves.
+- Long device names wrap in Control Center and appear on hover.
+- The hover light on bar items follows their round shape instead of showing a rectangle.
+- Screenshots now let you select words or lines of recognized text and scan QR codes.
+- Older Claude Code versions now launch the hook relay even when they ignore command arguments.
+- Codex hooks now work in both PowerShell and cmd.exe, including installation paths with spaces or Unicode.
+- Idle bars stop polling hidden machine and GPU stats, ignore minor RAM fluctuations, and update minute ticks and pinned tray icons without rebuilding the whole bar.
+- Reloading settings with invalid UTF-8 now reports the encoding error and keeps the last working settings.
+- Undoing a clipboard deletion after copying the same item again no longer duplicates it or evicts older history.
+- Win+B keeps the selected tray icon when neighboring icons change.
+- Win+number and Win+Shift+number follow the visible app order on the screen under the pointer.
+- Restoring minimized or maximized windows into a grid keeps the intended size and position.
+- Win+T and arrow keys continue from the app focused by assistive technology.
+- Dock icons track fast sweeps and the Alt+Tab highlight follows keyboard selection immediately.
+- Screenshot shortcuts can be recorded, cancelled or cleared in Settings.
+- Right-click the pill to hide it temporarily and move to the edge to reveal it.
+- Pilune caches lyrics locally to avoid looking up the same song again.
+- Synced lyrics use Better Lyrics with LRCLIB fallback and offer original, romanized or both scripts.
+- Windows Graphics Capture tone maps HDR screenshots using the display-specific SDR white level.
+- Screenshots can include the visible Pilune Settings window when enabled.
+- Alt+Tab keeps the close button above live window previews.
+- Start action buttons show tooltips, including pending power confirmations.
+- Showing seconds on an idle horizontal bar now refreshes the status area without rebuilding the whole bar.
+- Light and liquid glass themes improve the contrast of calendar dates, widget labels and Alt+Tab previews.
+- Light sliders and switches use accent fills, white thumbs with a thin rim and pale empty tracks.
+- The media waveform stands out against dark album art in light mode.
+- Pressing Win over a fullscreen game shows the bar together with Start, and hides it again when Start closes.
+- Clicking empty space ends Win+T navigation, and a keyboard-focused bar stays active over fullscreen apps.
+- Win+Ctrl+1 through 9 switches to the last active window of the corresponding visible app or group.
+- Drop files on an app icon to open them when its Windows Shell drop target accepts them.
+- Dragging files across displays releases the files if the destination bar closes.
+- Win+T focuses app icons. Cycle with Win+T or the arrow keys, press Enter to open, Shift+F10 or Menu for options, and Esc to return.
+- The keyboard badge follows layout shortcuts within the same window and distinguishes Persian (FA) from Persian Standard (FAS).
+- Screen readers can inspect Pilune controls, follow keyboard focus and activate buttons through Windows UI Automation.
+- Win+Alt+1 through 9 opens the menu for the corresponding visible app or group on the current screen.
+- Ctrl+Shift-click a supported app icon to run as administrator through Windows. Cancelling UAC ends the request.
+- Ctrl-click an app icon to cycle through its windows without minimizing the active one. With per-screen filtering, this stays on the current display.
+- Shift-click an app icon to open another window, even when middle-click closes windows.
+- Turn on Jalali dates in Calendar settings to see Solar Hijri dates on the clock and alongside Gregorian calendar days.
+- Opening Quota falls back to the Antigravity CLI when T3 Code is missing or offline.
+- Store apps such as Scrble Ink stay on the bar and in Alt+Tab when Windows suspends them.
+- Start keeps its height while you move between search results.
+- Horizontal bars use less CPU to lay out app icons when labels are off.
+- Dragging widgets to an empty side bar list works when apps are aligned to the opposite end.
+- Dock icons on floating side bars magnify under the pointer even with thin borders enabled.
+- Side bars now show seconds and AM or PM when enabled in clock settings.
+- Dragging something on the bar while its card is open no longer stops as soon as it starts.
+
 ## 0.1.6 (2026-12-30)
 
 - Choose light or dark colors, or follow Windows. Liquid glass adds a softly lit rim and a lighter blur. Transparent bars adjust text and status marks to the wallpaper.

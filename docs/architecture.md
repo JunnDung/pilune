@@ -37,6 +37,22 @@ flowchart LR
 - Give nodes stable keys, otherwise a refresh animates or flickers.
 - Drop surfaces and caches when a panel closes.
 
+## App attention, overlays and progress
+
+Pilune tracks window attention through shell flash and activation events in
+`platform/src/apps.rs`. The bar renders that flag. A redraw refreshes window
+metadata. These events carry neither an overlay icon nor a progress value.
+
+Windows gives the calling app [ITaskbarList3](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-itaskbarlist3)
+to [set an overlay](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-itaskbarlist3-setoverlayicon)
+or [update progress](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-itaskbarlist3-setprogressvalue).
+The taskbar copies the overlay. `TaskbarButtonCreated` tells the owner when it
+can set these values again. Neither this message nor `TaskbarCreated` provides
+another app's values. The documented interface exposes no getter or change
+subscription for those calls. Pilune therefore leaves these indicators out.
+Inspecting hidden Explorer controls would depend on their implementation and
+would not guarantee the original per-window data.
+
 ## Names and comments
 
 Files, code, configuration keys and commit messages use English. Many comments are still in Vietnamese; write new ones in English.

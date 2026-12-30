@@ -259,6 +259,52 @@ impl Hooks {
     }
 }
 
+// Claude Code introduced command hook args in 2.1.139. Older native builds
+// silently discard them and can launch the full Pilune UI instead of the relay.
+// Read the Windows version resource without running anything from PATH.
+fn legacy_claude() -> bool {
+    needs_claude_shell(
+        find_in_path("claude", &["exe", "cmd", "bat", "ps1"])
+            .and_then(|path| claude_version(&path)),
+    )
+}
+
+fn needs_claude_shell(version: Option<(u32, u32, u32)>) -> bool {
+    version.is_none_or(|version| version < (2, 1, 139))
+}
+
+fn claude_version(path: &Path) -> Option<(u32, u32, u32)> {
+    use windows::Win32::Storage::FileSystem::{
+        GetFileVersionInfoSizeW, GetFileVersionInfoW, VS_FIXEDFILEINFO, VerQueryValueW,
+    };
+    use windows::core::{HSTRING, w};
+    if !path.extension()?.eq_ignore_ascii_case("exe") {
+        return None;
+    }
+    let file = HSTRING::from(path.as_os_str());
+    // SAFETY: The buffer stays alive through the unaligned copy of the
+    // fixed-size root record returned by the version API.
+    unsafe {
+        let size = GetFileVersionInfoSizeW(&file, None);
+        if size == 0 || size > 4 * 1024 * 1024 {
+            return None;
+        }
+        let mut buf = vec![0u8; size as usize];
+        GetFileVersionInfoW(&file, None, size, buf.as_mut_ptr().cast()).ok()?;
+        let mut ptr = std::ptr::null_mut();
+        let mut len = 0;
+        if !VerQueryValueW(buf.as_ptr().cast(), w!(r"\"), &mut ptr, &mut len).as_bool()
+            || ptr.is_null() || (len as usize) < size_of::<VS_FIXEDFILEINFO>()
+        {
+            return None;
+        }
+        let info = ptr.cast::<VS_FIXEDFILEINFO>().read_unaligned();
+        let ms = info.dwFileVersionMS;
+        (info.dwSignature == 0xfeef04bd && ms != 0)
+            .then_some((ms >> 16, ms & 0xffff, info.dwFileVersionLS >> 16))
+    }
+}
+
 fn location(tool: Tool) -> Option<PathBuf> {
     let (var, dir, file) = match tool {
         Tool::Claude => ("CLAUDE_CONFIG_DIR", ".claude", "settings.json"),
