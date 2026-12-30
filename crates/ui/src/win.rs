@@ -1519,12 +1519,11 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
         let tw = (next.rect.w * scale).round().max(1.0);
         let th = (next.rect.h * scale).round().max(1.0);
 
-        let size_changed = (next.rect.w - old_rect.w).abs() > 0.5
-            || (next.rect.h - old_rect.h).abs() > 0.5;
+        // The layout is updated even for subpixel moves. Compare the snapped
+        // destination to the last compositor target so small steps accumulate.
         let geom_changed = revived
-            || size_changed
-            || (next.rect.x - old_rect.x).abs() > 0.5
-            || (next.rect.y - old_rect.y).abs() > 0.5
+            || self.pos_track.target != (Vector2 { x: tx, y: ty })
+            || self.size_track.target != (Vector2 { x: tw, y: th })
             || old_rad != next.radius
             || scale_changed;
 
@@ -2510,6 +2509,8 @@ fn find_node_by_rect_rec<'a, A>(
 /// fades in, instead of one that leaps.
 struct HoverOverlay {
     root: ContainerVisual,
+    // Source visual, snapped destination and width of the centered content.
+    follow: Option<(ContainerVisual, Vector2, f32)>,
     plates: [HoverPlate; 2],
     fade_in: windows::UI::Composition::ScalarKeyFrameAnimation,
     fade_out: windows::UI::Composition::ScalarKeyFrameAnimation,
@@ -2605,7 +2606,33 @@ impl HoverOverlay {
         fade_out.SetDuration(windows::Foundation::TimeSpan { duration: HOVER_OUT_MS * 10_000 })?;
         fade_out.InsertKeyFrame(1.0, 0.0)?;
         parent.Children()?.InsertBelow(&root, &ring.visual)?;
-        Ok(Self { root, plates, fade_in, fade_out, at: 0, visible: false, trailing: false, instant: false, pressed: false, drawn: None })
+        Ok(Self { root, follow: None, plates, fade_in, fade_out, at: 0, visible: false, trailing: false, instant: false, pressed: false, drawn: None })
+    }
+
+    // The overlay lives above all frames. Follow the same compositor spring
+    // and horizontal centering as the content, including between layout passes.
+    fn follow_frame<A>(&mut self, comp: &Compositor, frame: &FrameVisual<A>) -> windows::core::Result<()> {
+        let outer = &frame.shell_outer;
+        let pos = frame.pos_track.target;
+        let width = frame.view.width_px;
+        if let Some((source, dest, w)) = &self.follow {
+            if source == outer && *dest == pos && *w == width {
+                return Ok(());
+            }
+            if source != outer {
+                self.hide(comp, true);
+            }
+        }
+        let expr = comp.CreateExpressionAnimationWithExpression(h!(
+            "Vector3(shell.Offset.X - tx + (shell.Size.X - vw) * 0.5, shell.Offset.Y - ty, 0.0)"
+        ))?;
+        expr.SetReferenceParameter(h!("shell"), outer)?;
+        expr.SetScalarParameter(h!("tx"), pos.x)?;
+        expr.SetScalarParameter(h!("ty"), pos.y)?;
+        expr.SetScalarParameter(h!("vw"), width)?;
+        self.root.StartAnimation(h!("Offset"), &expr)?;
+        self.follow = Some((outer.clone(), pos, width));
+        Ok(())
     }
 
     fn light(&self, comp: &Compositor, index: usize, on: bool, immediate: bool) {
@@ -2685,6 +2712,10 @@ impl HoverOverlay {
         self.press(1.0);
         if immediate {
             self.clear_trail(comp);
+            if self.follow.take().is_some() {
+                let _ = self.root.StopAnimation(h!("Offset"));
+                let _ = self.root.SetOffset(Vector3::zero());
+            }
             if self.drawn.take().is_some() {
                 self.light(comp, self.at, false, true);
             }
@@ -4219,12 +4250,12 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
     /// Nội dung vừa đổi dưới con chuột đứng yên: vệt sáng phải theo nút đang nằm ở đó, không giữ cỡ của nút cũ.
     fn refresh_hover(&self, st: &mut WinState<A>) {
         let (x, y) = st.pointer;
-        let lit = st.hovered_target.and_then(|_| self.find_target_at(st, x, y))
-            .and_then(|(_, t)| Some((t.hover_rect(), t.clip, t.radius, t.hover?, t.instant_tip)));
+        let current = st.hovered_target.and_then(|_| self.find_target_at(st, x, y));
+        let lit = current.and_then(|(id, t)| Some((id, t.hover_rect(), t.clip, t.radius, t.hover?, t.instant_tip)));
         let comp = self.ui.compositor();
-        if let Some((rect, clip, radius, color, instant)) = lit {
+        if let Some((id, rect, clip, radius, color, instant)) = lit {
             let scale = st.scale;
-            if let Some(ho) = self.hover_overlay(st) {
+            if let Some(ho) = self.hover_overlay(st, id) {
                 ho.show(comp, rect, clip, radius, color, scale, self.ui.is_reduced_motion() || instant, false);
             }
         } else if let Some(ho) = &mut st.hover_overlay {
@@ -4232,11 +4263,16 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         }
     }
 
-    fn hover_overlay<'a>(&self, st: &'a mut WinState<A>) -> Option<&'a mut HoverOverlay> {
+    fn hover_overlay<'a>(&self, st: &'a mut WinState<A>, id: Key) -> Option<&'a mut HoverOverlay> {
         if st.hover_overlay.is_none() {
             st.hover_overlay = HoverOverlay::new(self.ui.compositor(), &self.host_root, st.focus_ring.as_ref()?).ok();
         }
-        st.hover_overlay.as_mut()
+        let hover = st.hover_overlay.as_mut()?;
+        let frame = st.frames.iter().find(|f| f.id == id)?;
+        if hover.follow_frame(self.ui.compositor(), frame).is_err() {
+            hover.hide(self.ui.compositor(), true);
+        }
+        Some(hover)
     }
 
     /// Cuộn tới con mà nút cuộn muốn cho thấy, và quên vị trí cuộn của những nút không còn nữa.
@@ -5236,7 +5272,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     out.push(Input::Do(a.clone()));
                 }
                 if let Some(hc) = t.hover {
-                    if let Some(ho) = self.hover_overlay(&mut st) {
+                    if let Some(ho) = self.hover_overlay(&mut st, tr.frame_id) {
                         ho.show(
                             self.ui.compositor(),
                             t.hover_rect(),
@@ -9320,6 +9356,41 @@ mod tests {
         }
         win.visible(false);
         assert!(win.inner.state.borrow().hover_overlay.is_none());
+    }
+
+    #[test]
+    fn small_dock_movements_keep_the_hover_and_frame_together() {
+        let ui = Ui::new().unwrap();
+        let win: Win<()> = Win::new(&ui, true, |_| {}).unwrap();
+        let scale = 1.25;
+        win.origin(-32000, -32000, scale);
+        let move_frame = |x: f32| {
+            let item = Node::new(Kind::Space).size(28., 28.).hover(WHITE).button("Wi-Fi", ());
+            let mut frame = at_origin(item, 28., 28.);
+            frame.rect.x = x;
+            win.inner.apply_frames(vec![frame], false);
+        };
+        move_frame(26.);
+        let (x, y) = {
+            let mut st = win.inner.state.borrow_mut();
+            st.tracking_mouse = true;
+            (st.origin.0 + 46 - st.hwnd_rect.left, st.origin.1 + 17 - st.hwnd_rect.top)
+        };
+        let _ = win.inner.handle_mouse_move(x, y);
+        // Accumulated movement exceeds seven physical pixels even though
+        // every individual update is smaller than half a logical pixel.
+        for i in 1..=16 {
+            move_frame(26. - i as f32 * 0.375);
+        }
+        let st = win.inner.state.borrow();
+        let frame = &st.frames[0];
+        let hover = st.hover_overlay.as_ref().unwrap();
+        assert!(hover.visible);
+        assert_eq!(frame.pos_track.target.x, (frame.frame.rect.x * scale).round());
+        assert_eq!(frame.pos_track.target.x, (hover.drawn.unwrap().0.x * scale).round());
+        let (source, dest, _) = hover.follow.as_ref().expect("compositor follow binding");
+        assert_eq!(*source, frame.shell_outer);
+        assert_eq!(*dest, frame.pos_track.target);
     }
 
     #[test]
