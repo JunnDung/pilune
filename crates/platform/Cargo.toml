@@ -9,6 +9,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+base64 = "0.22"
 roxmltree = "0.21"
 pilune-core.workspace = true
 rusqlite.workspace = true

@@ -189,6 +189,116 @@ fn codex_preserves_edits() {
 }
 
 #[test]
+fn codex_shells() {
+    use std::io::Write;
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+
+    let root = temp("shells");
+    let probe = root.join("probe.rs");
+    fs::write(
+        &probe,
+        r#"
+        #![windows_subsystem = "windows"]
+        fn main() {
+            assert!(std::env::args().skip(1).eq(["--hook", "codex"]));
+            let event = std::io::read_to_string(std::io::stdin()).unwrap();
+            assert!(matches!(event.as_str(), "ok" | "fail"));
+            println!("received");
+            std::process::exit(i32::from(event == "fail"));
+        }
+    "#,
+    )
+    .unwrap();
+    let exe = root.join("pilune.exe");
+    assert!(
+        Command::new("rustc")
+            .arg(&probe)
+            .arg("-o")
+            .arg(&exe)
+            .status()
+            .unwrap()
+            .success()
+    );
+    let cfg = root.join("hooks.json");
+    for dir in ["plain", "O'Brien & $test (1) %TEMP% ’ Việt"] {
+        let folder = root.join(dir);
+        fs::create_dir(&folder).unwrap();
+        let target = folder.join("pilune.exe");
+        fs::copy(&exe, &target).unwrap();
+        config::update(&cfg, "codex", target.to_str().unwrap(), Some(true)).unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&fs::read(&cfg).unwrap()).unwrap();
+        let line = v["hooks"]["Stop"][0]["hooks"][0]["command"]
+            .as_str()
+            .unwrap();
+        let mut ps = Command::new("powershell.exe");
+        ps.args(["-NoProfile", "-NonInteractive", "-Command", line]);
+        let mut cmd = Command::new("cmd.exe");
+        cmd.args(["/d", "/c"]).raw_arg(format!(r#""{line}""#));
+        for (event, code) in [("ok", 0), ("fail", 1)] {
+            for shell in [&mut ps, &mut cmd] {
+                let mut child = shell
+                    .stdin(Stdio::piped())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::piped())
+                    .spawn()
+                    .unwrap();
+                child
+                    .stdin
+                    .take()
+                    .unwrap()
+                    .write_all(event.as_bytes())
+                    .unwrap();
+                let out = child.wait_with_output().unwrap();
+                assert_eq!(out.status.code(), Some(code), "{shell:?}");
+                assert!(
+                    out.stderr.is_empty(),
+                    "{}",
+                    String::from_utf8_lossy(&out.stderr)
+                );
+                assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "received");
+            }
+        }
+        assert!(config::update(&cfg, "codex", target.to_str().unwrap(), None).unwrap());
+        config::update(&cfg, "codex", "", Some(false)).unwrap();
+        assert!(!cfg.exists());
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn codex_migrates_without_enabling_missing_events() {
+    let root = temp("migration");
+    let cfg = root.join("hooks.json");
+    let legacy =
+        r#"{"hooks":[{"type":"command","command":"\"C:\\old\\pilune.exe\" --hook codex"}]}"#;
+    let other = legacy.replace("pilune.exe", "another.exe");
+    let original = format!(r#"{{"hooks":{{"Stop":[{other},{legacy}]}}}}"#);
+    fs::write(&cfg, &original).unwrap();
+    let exe = r"C:\old\pilune.exe";
+    assert!(config::update(&cfg, "codex", exe, None).unwrap());
+    let updated = fs::read_to_string(&cfg).unwrap();
+    assert_ne!(updated, original);
+    assert!(updated.contains(&other));
+    assert!(!updated.contains("PostToolUse"));
+    config::update(&cfg, "codex", exe, None).unwrap();
+    assert_eq!(fs::read_to_string(&cfg).unwrap(), updated);
+    for _ in 0..2 {
+        config::update(&cfg, "codex", exe, Some(true)).unwrap();
+    }
+    assert_eq!(
+        fs::read_to_string(&cfg).unwrap().matches("--hook").count(),
+        EVENTS.len() + 1
+    );
+    config::update(&cfg, "codex", "", Some(false)).unwrap();
+    assert_eq!(
+        fs::read_to_string(&cfg).unwrap(),
+        original.replace(&format!(",{legacy}"), "")
+    );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn disabled_only_clears_hooks() {
     let (tx, rx) = mpsc::channel();
     let hooks = Hooks::start(

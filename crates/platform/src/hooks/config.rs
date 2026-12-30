@@ -1,5 +1,6 @@
 //! Chỉ sửa các đoạn thuộc Pilune. Vị trí RawValue tính trên bản che ghi chú cùng số byte.
 use super::EVENTS;
+use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json, value::RawValue};
 use std::{
     collections::BTreeMap,
@@ -49,13 +50,75 @@ fn masked(s: &str) -> io::Result<String> {
     String::from_utf8(b).map_err(|_| BAD.into())
 }
 
-fn handler(tool: &str, exe: &str) -> String {
+// Codex may pass the same command to cmd /C or to PowerShell -Command.
+// Only simple absolute paths are safe as bare words in both shells.
+const CODEX_ARGS: &str = " --hook codex";
+const PS_ARGS: &str = " -NoProfile -NonInteractive -EncodedCommand ";
+const SCRIPT_START: &str = "$ProgressPreference='SilentlyContinue'; & ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('";
+const SCRIPT_END: &str = "'))) --hook codex | Out-String -Stream; exit $LASTEXITCODE";
+
+fn bare_path(exe: &str) -> bool {
+    Path::new(exe).is_absolute()
+        && exe
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b":\\/._-".contains(&b))
+}
+
+fn system_dir() -> io::Result<String> {
+    let mut buf = [0u16; 260];
+    // SAFETY: Windows receives the length of the writable UTF-16 buffer.
+    let n =
+        unsafe { windows::Win32::System::SystemInformation::GetSystemDirectoryW(Some(&mut buf)) }
+            as usize;
+    if n == 0 || n >= buf.len() {
+        return Err(io::Error::last_os_error());
+    }
+    let dir = String::from_utf16(&buf[..n]).map_err(|_| BAD)?;
+    if !bare_path(&dir) {
+        return Err(BAD.into());
+    }
+    Ok(dir)
+}
+
+fn codex_command(exe: &str) -> io::Result<String> {
+    let system = system_dir()?;
+    // A console launcher waits for Pilune (a GUI executable) in PowerShell.
+    if bare_path(exe) {
+        return Ok(format!(r"{system}\cmd.exe /d /c {exe}{CODEX_ARGS}"));
+    }
+    // Keep path data (including PowerShell smart quotes) out of script syntax.
+    let script = format!("{SCRIPT_START}{}{SCRIPT_END}", STANDARD.encode(exe));
+    let bytes: Vec<_> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    Ok(format!(
+        r"{system}\WindowsPowerShell\v1.0\powershell.exe{PS_ARGS}{}",
+        STANDARD.encode(bytes)
+    ))
+}
+
+fn codex_exe(cmd: &str) -> Option<String> {
+    if let Some(path) = cmd.strip_suffix(CODEX_ARGS) {
+        return Some(path.split_once(" /d /c ")?.1.to_owned());
+    }
+    let (_, encoded) = cmd.split_once(PS_ARGS)?;
+    let bytes = STANDARD.decode(encoded).ok()?;
+    let (pairs, []) = bytes.as_chunks::<2>() else {
+        return None;
+    };
+    let units: Vec<_> = pairs.iter().copied().map(u16::from_le_bytes).collect();
+    let script = String::from_utf16(&units).ok()?;
+    let path = script
+        .strip_prefix(SCRIPT_START)?
+        .strip_suffix(SCRIPT_END)?;
+    String::from_utf8(STANDARD.decode(path).ok()?).ok()
+}
+
+fn handler(tool: &str, exe: &str) -> io::Result<String> {
     let command = if tool == "claude" {
         json!({"type":"command","command":exe,"args":["--hook",tool]})
     } else {
-        json!({"type":"command","command":format!("\"{exe}\" --hook {tool}")})
+        json!({"type":"command","command":codex_command(exe)?})
     };
-    json!({"hooks":[command]}).to_string()
+    Ok(json!({"hooks":[command]}).to_string())
 }
 
 fn ours(raw: &str, tool: &str) -> bool {
@@ -65,24 +128,31 @@ fn ours(raw: &str, tool: &str) -> bool {
     let Some(cmd) = v["hooks"][0]["command"].as_str() else {
         return false;
     };
-    let exe = if tool == "claude" {
-        cmd
+    let (exe, legacy) = if tool == "claude" {
+        (cmd.to_owned(), false)
+    } else if let Some(path) = cmd
+        .strip_prefix('"')
+        .and_then(|s| s.strip_suffix("\" --hook codex"))
+    {
+        (path.to_owned(), true)
+    } else if let Some(path) = codex_exe(cmd) {
+        (path, false)
     } else {
-        let Some(path) = cmd
-            .strip_prefix('"')
-            .and_then(|s| s.strip_suffix(&format!("\" --hook {tool}")))
-        else {
-            return false;
-        };
-        path
+        return false;
     };
-    if !Path::new(exe)
-        .file_name()
-        .is_some_and(|name| name.eq_ignore_ascii_case("pilune.exe"))
+    if exe.contains('"')
+        || !Path::new(&exe)
+            .file_name()
+            .is_some_and(|name| name.eq_ignore_ascii_case("pilune.exe"))
     {
         return false;
     }
-    let expected = handler(tool, exe);
+    if legacy {
+        return v == json!({"hooks":[{"type":"command","command":cmd}]});
+    }
+    let Ok(expected) = handler(tool, &exe) else {
+        return false;
+    };
     v == serde_json::from_str::<Value>(&expected).unwrap()
 }
 
@@ -197,7 +267,7 @@ pub(super) fn update(path: &Path, tool: &str, exe: &str, on: Option<bool>) -> io
         }
         s.push_str("{}");
     }
-    let command = handler(tool, exe);
+    let command = handler(tool, exe)?;
     let (mut all, mut any) = (true, false);
     for key in EVENTS {
         let has = edit(&mut s, key, tool, &command, on)?;
