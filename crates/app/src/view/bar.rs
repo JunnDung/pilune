@@ -1126,7 +1126,7 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
     }
 
     if bar.shows("input") && let Some(kb) = &cx.app.keyboard {
-        let badge = row([typing_badge(kb, kb == "VI")]).size(28., 28.).center()
+        let badge = row([typing_badge(cx, kb)]).size(28., 28.).center()
             .button(t!("Đổi bàn phím", "Switch keyboard"), Action::NextKeyboard).tip(t!("Đổi bàn phím Windows (Win + Space)", "Switch Windows keyboard (Win + Space)"));
         info_kids.push(part(badge, "input"));
     }
@@ -1239,11 +1239,19 @@ fn tray_arrow(cx: &Cx, h: f32) -> Node<Action> {
 }
 
 /// Ngôn ngữ đang gõ, như ô bộ gõ trên thanh menu của macOS. Nền trắng là đang gõ tiếng Việt.
-fn typing_badge(code: &str, vietnamese: bool) -> Node<Action> {
+fn typing_badge(cx: &Cx, code: &str) -> Node<Action> {
+    let vietnamese = code.trim_end_matches(|c: char| c.is_ascii_digit()) == "VI";
     let (back, ink) = if vietnamese { (WHITE.alpha(0.94), BLACK) } else { (WHITE.alpha(0.20), WHITE) };
-    // Keep the 28 px button stable when switching between two and three letters.
+    // Fit numbered variants without moving neighboring icons or shrinking the hit target.
     let width = if code.len() > 2 { 28.0 } else { 24.0 };
-    row([text(code, 11.5, 700).color(ink)]).size(width, 17.0).center().radius(5.0).bg(back)
+    let mut label = text(code, 11.5, 700);
+    if code.len() > 2 {
+        let measured = layout(cx.ink, &label, 128., 28.).rect.w;
+        if measured > width - 2. {
+            label = text(code, 11.5 * (width - 2.) / measured, 700);
+        }
+    }
+    row([label.color(ink)]).size(width, 17.0).center().radius(5.0).bg(back)
 }
 
 fn tray_pin_cell(t: &TrayIcon) -> Node<Action> {

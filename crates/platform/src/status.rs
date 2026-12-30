@@ -93,7 +93,7 @@ use windows::Win32::System::Threading::{
 use windows::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    GetKeyboardLayout, GetKeyboardLayoutList, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS,
+    GetKeyboardLayout, GetKeyboardLayoutList, HKL, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBD_EVENT_FLAGS,
     KEYBDINPUT, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, SendInput, VIRTUAL_KEY, VK_LWIN, VK_SPACE,
 };
 use windows::Win32::UI::Shell::SHLoadIndirectString;
@@ -370,7 +370,7 @@ unsafe extern "system" fn fg_win_event_proc(
     _event_time: u32,
 ) {
     // An asynchronous foreground event may refer to an old window or a UWP frame.
-    reread_keyboard(keyboard_layout_count() >= 2);
+    check_keyboard();
 }
 
 fn is_wallpaper_setting_change(wparam: usize, lparam: isize) -> bool {
@@ -590,7 +590,7 @@ unsafe extern "system" fn host_wnd_proc(
                         let _ = KillTimer(Some(hwnd), TIMER_KEYBOARD);
                     }
                 }
-                reread_keyboard(keyboard_layout_count() >= 2);
+                check_keyboard();
                 return LRESULT(0);
             }
             if wparam.0 == TIMER_WALLPAPER {
@@ -736,9 +736,9 @@ unsafe extern "system" fn host_wnd_proc(
             if is_wallpaper_setting_change(wparam.0, lparam.0) {
                 wallpaper_touched(hwnd);
             }
-            let multiple = keyboard_layout_count() >= 2;
-            sync_fg_hook_on_ui_thread(multiple);
-            let keyboard = read_keyboard(multiple);
+            let count = keyboard_layout_count();
+            sync_fg_hook_on_ui_thread(count >= 2);
+            let keyboard = read_keyboard(count);
             let slots = HOST.with(|c| {
                 c.borrow()
                     .as_ref()
@@ -2857,8 +2857,8 @@ fn keyboard_layout_count() -> i32 {
     unsafe { GetKeyboardLayoutList(None) }
 }
 
-fn read_keyboard(multiple: bool) -> Option<String> {
-    if !multiple {
+fn read_keyboard(count: i32) -> Option<String> {
+    if count < 2 {
         return None;
     }
     let tid = {
@@ -2881,8 +2881,53 @@ fn read_keyboard(multiple: bool) -> Option<String> {
         // SAFETY: Dự phòng bố cục mặc định của luồng hiện tại.
         hkl = unsafe { GetKeyboardLayout(0) };
     }
-    // HKLs can be sign-extended on x64. Keep both the device and language words.
-    keyboard_label(hkl.0.addr() as u32)
+    if hkl.0.is_null() {
+        return None;
+    }
+    thread_local! {
+        static BADGES: RefCell<KeyboardBadges> = RefCell::default();
+    }
+    BADGES.with_borrow_mut(|badges| {
+        badges.handles.resize(count as usize, HKL::default());
+        // SAFETY: The binding passes the length of this initialized, writable slice.
+        let copied = unsafe { GetKeyboardLayoutList(Some(&mut badges.handles)) };
+        badges.handles.truncate(copied.max(0) as usize);
+        Some(badges.label(hkl))
+    })
+}
+
+#[derive(Default)]
+struct KeyboardBadges {
+    handles: Vec<HKL>,
+    labels: Vec<(u32, String)>,
+}
+
+impl KeyboardBadges {
+    fn label(&mut self, active: HKL) -> String {
+        // HKLs can be sign-extended on x64. Both words identify a layout.
+        let id = |h: &HKL| h.0.addr() as u32;
+        // The layout can change between reading the focused thread and enumerating.
+        self.handles.push(active);
+        self.handles.sort_unstable_by_key(id);
+        self.handles.dedup_by_key(|h| id(h));
+        // Windows can reorder the list on a switch. Rebuild only when the set
+        // changes, including replacements that leave the count unchanged.
+        if self.handles.iter().map(id).ne(self.labels.iter().map(|&(key, _)| key)) {
+            self.labels.clear();
+            let mut counts = std::collections::HashMap::new();
+            for key in self.handles.iter().map(id) {
+                let mut code = keyboard_label(key).unwrap_or_else(|| "KB".into());
+                let n = counts.entry(code.clone()).or_insert(0);
+                *n += 1;
+                if *n > 1 {
+                    code.push_str(&n.to_string());
+                }
+                self.labels.push((key, code));
+            }
+        }
+        let index = self.handles.partition_point(|h| id(h) < id(&active));
+        self.labels[index].1.clone()
+    }
 }
 
 fn keyboard_label(layout: u32) -> Option<String> {
@@ -2930,8 +2975,8 @@ impl Status {
         let (clock, sec, ms) = read_clock();
         let battery = read_battery();
         let reduced = read_reduced_motion();
-        let multiple = keyboard_layout_count() >= 2;
-        let keyboard = read_keyboard(multiple);
+        let count = keyboard_layout_count();
+        let keyboard = read_keyboard(count);
 
         let mut initial_vol = None;
         if let Some(h) = hwnd {
@@ -2983,7 +3028,7 @@ impl Status {
                     inner.status_slots.push(ui);
                 }
             });
-            sync_fg_hook_on_ui_thread(multiple);
+            sync_fg_hook_on_ui_thread(count >= 2);
         }
 
         // Gửi giá trị ban đầu ngay khi khởi động.
@@ -3212,24 +3257,24 @@ fn key_input(vk: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS) -> INPUT {
 
 /// Windows báo vừa đổi ngôn ngữ trước khi app đang gõ đổi xong, nên đọc lại thêm vài lần sau đó.
 pub(crate) fn keyboard_changed() {
-    refresh_keyboard(keyboard_layout_count() >= 2);
+    refresh_keyboard(keyboard_layout_count());
 }
 
-fn refresh_keyboard(multiple: bool) {
-    if let Some(hwnd) = sync_fg_hook_on_ui_thread(multiple) {
+fn refresh_keyboard(count: i32) {
+    if let Some(hwnd) = sync_fg_hook_on_ui_thread(count >= 2) {
         // SAFETY: Reset the timer on this thread's hidden window.
         let id = unsafe { SetTimer(Some(hwnd), TIMER_KEYBOARD, KEYBOARD_REREAD_MS, None) };
         KEYBOARD_READS.set(if id == 0 { 0 } else { KEYBOARD_REREADS });
     }
-    reread_keyboard(multiple);
+    reread_keyboard(count);
 }
 
 /// Sample once without extending the burst of retries used by native notifications.
 pub fn check_keyboard() {
-    reread_keyboard(keyboard_layout_count() >= 2);
+    reread_keyboard(keyboard_layout_count());
 }
 
-fn reread_keyboard(multiple: bool) {
+fn reread_keyboard(count: i32) {
     let slots = HOST.with(|c| {
         c.borrow()
             .as_ref()
@@ -3239,7 +3284,7 @@ fn reread_keyboard(multiple: bool) {
     if slots.is_empty() {
         return;
     }
-    let keyboard = read_keyboard(multiple);
+    let keyboard = read_keyboard(count);
     for slot in slots {
         let ev = slot.borrow_mut().poll_keyboard(&keyboard);
         if let Some((emit, kb)) = ev {
@@ -3647,14 +3692,14 @@ mod tests {
         eprintln!("Windows layouts={count}, retries={}", KEYBOARD_READS.get());
         assert_eq!(KEYBOARD_READS.get(), if count >= 2 { KEYBOARD_REREADS } else { 0 });
         // Simulate layout availability without installing layouts or injecting keys.
-        refresh_keyboard(true);
+        refresh_keyboard(2);
         assert_eq!(KEYBOARD_READS.get(), KEYBOARD_REREADS);
         for left in (0..KEYBOARD_REREADS).rev() {
             tick();
             assert_eq!(KEYBOARD_READS.get(), left);
         }
-        refresh_keyboard(true);
-        refresh_keyboard(false);
+        refresh_keyboard(2);
+        refresh_keyboard(1);
         assert_eq!(KEYBOARD_READS.get(), 0);
         HOST.with(|c| {
             let host = c.borrow();
@@ -3668,7 +3713,7 @@ mod tests {
         HOST.with(|c| {
             assert!(c.borrow().as_ref().unwrap().status_slots[0].borrow().last_keyboard.is_none());
         });
-        refresh_keyboard(true);
+        refresh_keyboard(2);
         drop(status);
         assert_eq!(KEYBOARD_READS.get(), 0);
     }
@@ -3685,6 +3730,40 @@ mod tests {
         assert_ne!(current.as_deref(), Some("stale"));
         assert!(slot.borrow_mut().poll_keyboard(&current).is_none());
         assert_eq!(KEYBOARD_READS.get(), 0);
+    }
+
+    #[test]
+    fn keyboard_variants_are_unique_per_language_and_stable_across_switches() {
+        let layouts = [
+            (0x0409_0409u32, "EN"), (0x0809_0809, "EN2"), (0xf001_0409, "EN3"),
+            (0x0407_0407, "DE"), (0xf012_0407, "DE2"),
+            (0x0401_0401, "AR"), (0xf028_0401, "AR2"),
+            (0x040c_040c, "FR"), (0x0c0c_0c0c, "FR2"),
+            (0x0419_0419, "RU"), (0xf008_0419, "RU2"),
+            (0x0429_0429, "FA"), (0xf03a_0429, "FAS"),
+            (0x0411_0411, "JA"), (0x0404_0404, "ZH"), (0x0804_0804, "ZH2"),
+        ];
+        let mut badges = KeyboardBadges::default();
+        for (index, (id, expected)) in layouts.iter().copied().enumerate() {
+            badges.handles = layouts.iter().map(|&(key, _)| HKL(key as usize as _)).collect();
+            badges.handles.rotate_left(index);
+            assert_eq!(badges.label(HKL(id as i32 as isize as _)), expected);
+        }
+    }
+
+    #[test]
+    fn keyboard_rebuilds_on_same_size_replacement_and_handles_missing_entries() {
+        let us = HKL(0x0409_0409usize as _);
+        let uk = HKL(0x0809_0809usize as _);
+        let de = HKL(0x0407_0407usize as _);
+        let mut badges = KeyboardBadges { handles: vec![us, uk], ..Default::default() };
+        assert_eq!(badges.label(uk), "EN2");
+        badges.handles = vec![de, uk];
+        assert_eq!(badges.label(uk), "EN");
+        badges.handles = vec![us, us];
+        assert_eq!(badges.label(uk), "EN2");
+        badges.handles.clear();
+        assert_eq!(badges.label(de), "DE");
     }
 
     #[test]

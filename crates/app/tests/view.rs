@@ -1451,21 +1451,26 @@ fn typing_app_keeps_its_own_icon_and_tip() {
         assert_eq!((icon, badge, label, clicks), (true, false, true, true), "{tip}");
     }
     // Máy có nhiều bàn phím của Windows: bấm mã ngôn ngữ là đổi.
-    for layout in ["VI", "EN", "JA", "ZH", "KO", "FA", "FAS"] {
-        app.keyboard = Some(layout.into());
+    for code in ["VI", "VI2", "EN", "EN2", "JA", "ZH", "KO", "FA", "FAS", "EN10", "FIL12"] {
+        app.keyboard = Some(code.into());
         let mut switches = 0;
         walk_nodes(&view::cluster(&Cx::new(&app, 0, &ink), Cluster::Status), &mut |n| {
             if n.on.iter().any(|(_, a)| *a == Action::NextKeyboard) {
                 switches += 1;
                 assert!(n.label.as_deref().is_some_and(|s| s.contains("Win + Space")));
+                let button = layout(&ink, n, 100., 40.);
+                assert_eq!((button.rect.w, button.rect.h), (28., 28.));
                 let mut label = false;
                 walk_nodes(n, &mut |child| {
-                    label |= matches!(&child.kind, Kind::Text(s, _) if s == layout);
+                    if matches!(&child.kind, Kind::Text(s, _) if s == code) {
+                        assert!(layout(&ink, child, 128., 40.).rect.w <= 28., "{code}");
+                        label = true;
+                    }
                 });
-                assert!(label, "missing keyboard badge for {layout}");
+                assert!(label, "missing keyboard badge for {code}");
             }
         });
-        assert_eq!(switches, 1, "{layout}");
+        assert_eq!(switches, 1, "{code}");
     }
 }
 
