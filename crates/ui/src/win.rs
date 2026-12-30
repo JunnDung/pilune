@@ -3187,6 +3187,19 @@ enum CursorKind {
     IBeam,
 }
 
+/// Corners of the hover light. A button that fills its frame takes the frame's corners, which the bar and the pill
+/// move there from the button itself. Any other button without corners of its own gets small ones.
+fn hover_radius<A>(st: &WinState<A>, frame: Key, t: &hit::Target<A>) -> f32 {
+    if t.radius > 0.0 {
+        return t.radius;
+    }
+    let Some(f) = st.frames.iter().find(|f| f.id == frame) else { return HOVER_RADIUS };
+    let r = f.frame.rect;
+    if t.rect.w >= r.w - 1.0 && t.rect.h >= r.h - 1.0 { f.frame.radius.into_iter().fold(0.0, f32::max) } else { HOVER_RADIUS }
+}
+
+const HOVER_RADIUS: f32 = 8.0;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct TargetRef {
     frame_id: Key,
@@ -4191,7 +4204,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
     fn refresh_hover(&self, st: &mut WinState<A>) {
         let (x, y) = st.pointer;
         let lit = st.hovered_target.and_then(|_| self.find_target_at(st, x, y))
-            .and_then(|(_, t)| Some((t.hover_rect(), t.clip, t.radius, t.hover?, t.instant_tip)));
+            .and_then(|(id, t)| Some((t.hover_rect(), t.clip, hover_radius(st, id, t), t.hover?, t.instant_tip)));
         let comp = self.ui.compositor();
         if let Some((rect, clip, radius, color, instant)) = lit {
             let scale = st.scale;
@@ -5190,12 +5203,13 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     out.push(Input::Do(a.clone()));
                 }
                 if let Some(hc) = t.hover {
+                    let radius = hover_radius(&st, tr.frame_id, &t);
                     if let Some(ho) = self.hover_overlay(&mut st) {
                         ho.show(
                             self.ui.compositor(),
                             t.hover_rect(),
                             t.clip,
-                            t.radius,
+                            radius,
                             hc,
                             scale,
                             reduced || t.instant_tip,
@@ -9385,6 +9399,26 @@ mod tests {
         win.inner.handle_wheel(50, 50, -120);
         assert_eq!(win.inner.state.borrow().frames[0].view.painted(), 15);
         assert_eq!(show(99, 3, "hàng"), 10);
+    }
+
+    #[test]
+    fn the_hover_light_takes_the_corners_of_what_it_covers() {
+        use pilune_core::color::WHITE;
+        let ui = Ui::new().unwrap();
+        let win: Win<()> = Win::new(&ui, false, |_| {}).unwrap();
+        win.origin(0, 0, 1.0);
+        let button = |w: f32, r: f32| Node::new(Kind::Space).size(w, 30.0).radius(r).hover(WHITE.alpha(0.1)).on(Gesture::Click, ());
+        let corner = |frame: [f32; 4], content: Node<()>| {
+            win.set(vec![]);
+            win.set(vec![Frame { radius: frame, ..at_origin(content, 100.0, 30.0) }]);
+            win.inner.handle_mouse_move(50, 15);
+            win.inner.handle_mouse_move(20, 15);
+            win.inner.state.borrow().hover_overlay.as_ref().and_then(|o| o.drawn).unwrap().2
+        };
+        assert_eq!(corner([15.0; 4], button(100.0, 0.0)), 15.0, "a bar item, whose corners moved to its frame");
+        assert_eq!(corner([15.0; 4], row([button(60.0, 0.0)])), HOVER_RADIUS);
+        assert_eq!(corner([15.0; 4], row([button(60.0, 5.0)])), 5.0);
+        assert_eq!(corner([0.0; 4], button(100.0, 0.0)), 0.0, "a strip along the screen edge");
     }
 
     #[test]

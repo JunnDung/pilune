@@ -1135,3 +1135,26 @@ fn side_bar_short_displays_keep_start_and_overflow_at_all_scales() {
         }
     }
 }
+
+/// A bar item is one button as large as its frame: the hover light needs round corners from one of the two.
+#[test]
+fn hovering_a_bar_item_lights_a_round_shape() {
+    let ink = Ink::new().unwrap();
+    for edge in [Edge::Top, Edge::Bottom, Edge::Left] {
+        for shape in [Shape::Floating, Shape::Notch] {
+            let mut app = app(&ink);
+            app.config.bar.position = edge;
+            app.config.pill.shape = shape;
+            app.config.bar.left = ["wallpaper", "project", "quota", "github", "weather"].map(String::from).into();
+            let cx = Cx::new(&app, 0, &ink);
+            let (all, places) = frames::bar(&cx, W);
+            let items = all.iter().filter(|f| places.iter().any(|p| p.1 == f.rect) && f.content.hover.is_some());
+            let mut seen = 0;
+            for f in items {
+                seen += 1;
+                assert!(f.radius[0].max(f.content.radius) >= 8.0, "{edge:?} {shape:?} {:?}", f.content.label);
+            }
+            assert!(seen > 0 || edge == Edge::Left, "{edge:?} {shape:?}");
+        }
+    }
+}

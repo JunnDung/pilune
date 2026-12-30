@@ -627,7 +627,11 @@ fn bar_dark_ink(cx: &Cx, rect: RectF) -> bool {
     pilune_core::look::luminance(ground) > 0.19
 }
 
-fn cluster_frame(cx: &Cx, c: Cluster, rect: RectF, content: Node<Action>, fill: Fill, radius: f32) -> Frame<Action> {
+fn cluster_frame(cx: &Cx, c: Cluster, rect: RectF, mut content: Node<Action>, fill: Fill, radius: f32) -> Frame<Action> {
+    if radius == 0.0 && content.hover.is_some() {
+        // The notch band has no islands, so the hover light brings its own corners.
+        content.radius = 9.0;
+    }
     let slide = off_edge(cx, rect);
     let f = bar_background(cx, Frame {
         fill,

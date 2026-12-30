@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The hover light on bar items follows their round shape instead of showing a rectangle.
+
 ## 0.1.6 (2026-12-30)
 
 - Choose light or dark colors, or follow Windows. Liquid glass adds a softly lit rim and a lighter blur. Transparent bars adjust text and status marks to the wallpaper.
