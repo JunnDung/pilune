@@ -259,19 +259,34 @@ fn main(cx: &Cx) -> Vec<Node<Action>> {
     out
 }
 
-/// Nút tròn bên trái, hai dòng chữ bên phải. Chữ mở trang con khi có.
+fn subtitle(s: &str) -> Node<Action> {
+    let style = TextStyle { lines: 2, line: 1.1, ..TextStyle::new(12.0, 500) };
+    Node::new(Kind::Text(single_line(s), style)).color(MUTED)
+}
+
+/// Reserve a second line for device names without moving the toggle or the chevron.
 fn radio(cx: &Cx, name: &str, sub: &str, image: &'static str, on: bool, set: Action, page: Option<ControlPage>) -> Node<Action> {
-    let words = col([tight(name), ellipsis(sub, 12.0, 500).color(MUTED)]).grow();
+    let words = col([tight(name), subtitle(sub)]).grow();
     let mut kids = vec![words];
     if page.is_some() {
         kids.push(icon("f-chevron-right", 13.0).color(MUTED));
     }
-    let label = row(kids).h(Len::Px(34.0)).gap(10.0).radius(10.0).grow();
+    let label = row(kids).h(Len::Px(44.0)).gap(4.0).radius(10.0).grow();
     let label = match page {
-        Some(page) => label.hover(HOVER).button(tf!("Mở {name}", "Open {name}"), go(page)),
+        Some(page) => {
+            let action = tf!("Mở {name}", "Open {name}");
+            let label = label.hover(HOVER).button(&action, go(page));
+            // Exclude tile padding, the toggle, both gaps and the chevron.
+            let room = HALF - 24.0 - 34.0 - 10.0 - 4.0 - 13.0;
+            if layout(cx.ink, &subtitle(sub), f32::INFINITY, f32::INFINITY).rect.w > room {
+                label.tip(format!("{action} · {}", single_line(sub)))
+            } else {
+                label
+            }
+        }
         None => label,
     };
-    row([round_button(cx, name, image, on, set), label]).gap(10.0).h(Len::Px(34.0))
+    row([round_button(cx, name, image, on, set), label]).gap(10.0).h(Len::Px(44.0))
 }
 
 fn top(cx: &Cx) -> Node<Action> {
@@ -317,8 +332,8 @@ fn top(cx: &Cx) -> Node<Action> {
     }
     let nets = col(nets)
         .size(HALF, 158.0)
-        .pad(12.0, 12.0, 12.0, 12.0)
-        .gap(16.0)
+        .pad(12.0, 7.0, 12.0, 7.0)
+        .gap(6.0)
         .justify(Align::Center)
         .bg(TILE)
         .radius(18.0);
@@ -331,9 +346,9 @@ fn top(cx: &Cx) -> Node<Action> {
     } else {
         Awake::Always
     };
-    let label = col([tight(t!("Giữ máy thức", "Stay awake")), ellipsis(sub, 12.0, 500).color(MUTED)])
+    let label = col([tight(t!("Giữ máy thức", "Stay awake")), subtitle(&sub)])
         .justify(Align::Center)
-        .h(Len::Px(34.0))
+        .h(Len::Px(44.0))
         .radius(10.0)
         .hover(HOVER)
         .grow()
