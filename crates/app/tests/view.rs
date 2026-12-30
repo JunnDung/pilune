@@ -1825,6 +1825,43 @@ fn dock_custom_background_all_materials_keep_hits() {
 }
 
 #[test]
+fn window_corner_switch_preserves_mode_and_radius_across_reload() {
+    use pilune_core::config::{Edit, Value, edit, page::PageReset, parse};
+    use pilune_core::msg::Effect;
+    use pilune_core::settings::{Do, Settings, Tab};
+    let ink = Ink::new().unwrap();
+    let mut app = sample_app(&ink);
+    let mut file = String::from("[bar]\nbottom_corner_radius = 14\nround_all_corners = true\n");
+    app.config = parse(&file).unwrap();
+    app.settings = Some(Settings { tab: Tab::Bar, ..Default::default() });
+    for enabled in [true, false, true] {
+        assert_eq!(app.config.bar.round_window_corners, enabled);
+        assert!(app.config.bar.round_all_corners);
+        assert_eq!(app.config.bar.bottom_corner_radius, 14);
+        let cx = Cx::new(&app, 0, &ink);
+        let node = view::settings::settings(&cx, app.settings.as_ref().unwrap());
+        let mut button = None;
+        let mut slider = false;
+        walk_nodes(&node, &mut |n| {
+            slider |= n.key == Some(Key::of("bottom_corner_radius"));
+            for (_, action) in &n.on {
+                if let Action::Settings(Do::Put(section, key, Value::Bool(v))) = action
+                    && section == "bar" && key == "round_window_corners" && *v != enabled
+                { button = Some(action.clone()); }
+            }
+        });
+        assert_eq!(slider, enabled);
+        for effect in app.on(0, Msg::Do(0, button.expect("rounding switch"))) {
+            if let Effect::EditConfig(change) = effect { file = edit(&file, &change).unwrap(); }
+        }
+        app.config = parse(&file).unwrap();
+    }
+    assert!(!app.config.bar.round_window_corners);
+    let reset = edit(&file, &Edit::Page(Tab::Bar, PageReset::default(), false)).unwrap();
+    assert!(parse(&reset).unwrap().bar.round_window_corners);
+}
+
+#[test]
 fn window_corner_modes_save_and_reset_without_changing_radius() {
     use pilune_core::config::{Edit, Value, edit, page::PageReset, parse};
     use pilune_core::msg::Effect;

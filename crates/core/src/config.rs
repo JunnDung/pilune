@@ -68,6 +68,7 @@ pub struct BarConfig {
     pub locked: bool,
     pub gap: u8,
     pub shadow: u8,
+    pub round_window_corners: bool,
     pub bottom_corner_radius: u8,
     pub round_all_corners: bool,
     pub hidden_screens: Vec<String>,
@@ -210,6 +211,7 @@ impl Default for BarConfig {
             locked: false,
             gap: 10,
             shadow: 18,
+            round_window_corners: true,
             bottom_corner_radius: 12,
             round_all_corners: false,
             hidden_screens: vec![],
@@ -1525,6 +1527,8 @@ locked = false
 # Gap around the floating bar in px, and shadow strength in percent.
 gap = 10
 shadow = 18
+# Disable both window rounding and screen corner masks without changing the radius or mode.
+round_window_corners = true
 # Window corner radius in px (0-32, 0 disables).
 bottom_corner_radius = 12
 # Round all app corners and mask the two screen corners opposite the bar in black.

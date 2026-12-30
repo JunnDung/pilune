@@ -2346,10 +2346,14 @@ fn bar_style(cx: &Cx, s: &Settings) -> Vec<N> {
                 let mut rows = vec![bar_position(cx)];
                 let has_axis = |vertical| bar.position.vertical() == vertical
                     || (0..cx.app.monitors.len()).any(|i| cx.app.has_bar(i) && cx.app.bar_edge(i).vertical() == vertical);
-                if has_axis(false) { rows.push(size_slider(cx, BarSize::Height)); }
+                let horizontal = has_axis(false);
+                if horizontal { rows.push(size_slider(cx, BarSize::Height)); }
                 if has_axis(true) { rows.push(size_slider(cx, BarSize::Width)); }
                 rows.extend([app_alignment(cx), opacity_slider(cx)]);
-                if has_axis(false) {
+                if horizontal {
+                    rows.push(toggle(cx, (spec(213).title)(), "", bar.round_window_corners, "bar", "round_window_corners"));
+                }
+                if horizontal && bar.round_window_corners {
                     rows.push(setting(
                         (spec(212).title)(),
                         t!("Chỉ hai góc màn hình đối diện thanh có nền đen.", "Only the screen corners opposite the bar are black."),
@@ -5283,7 +5287,7 @@ fn navigation_and_search_targets_exist() {
     let ink = pilune_ui::Ink::new().unwrap();
     let app = pilune_core::sample::app(&|s| pilune_ui::sample_pic(&ink, s));
     let cx = Cx::new(&app, 0, &ink);
-    assert_eq!(ROWS.len(), 212);
+    assert_eq!(ROWS.len(), 213);
     const QUERIES: &[(&str, usize)] = &[
         ("doi ngon ngu", 175),
         ("tu an thanh", 4),
@@ -5326,6 +5330,7 @@ fn navigation_and_search_targets_exist() {
         ("bottom corner radius", 211),
         ("top corner radius", 211),
         ("all four corners", 212),
+        ("disable rounded corners", 213),
     ];
     for &(query, id) in QUERIES {
         let target = spec(id);

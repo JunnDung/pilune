@@ -219,6 +219,7 @@ pub static ROWS: &[Row] = &[
     Row { tab: Tab::Music, title: || crate::t!("Chữ hiển thị lời bài hát", "Lyrics script"), terms: &["Chữ hiển thị lời bài hát", "Lyrics script", "Phiên âm", "Romanized", "Romanization", "Original", "Both"], advanced: false }, // 210
     Row { tab: Tab::Bar, title: || crate::t!("Bo góc cửa sổ", "Window corner radius"), terms: &["Bo góc cửa sổ", "Window corner radius", "Top corner radius", "Bottom corner radius", "rounded corners", "maximized windows"], advanced: false }, // 211
     Row { tab: Tab::Bar, title: || crate::t!("Góc cửa sổ", "Window corners"), terms: &["Góc cửa sổ", "Window corners", "Bar side", "All four corners", "black corners", "Cả bốn góc"], advanced: false }, // 212
+    Row { tab: Tab::Bar, title: || crate::t!("Bật bo góc cửa sổ", "Round window corners"), terms: &["Bật bo góc cửa sổ", "Round window corners", "Disable rounded corners", "Turn off window rounding", "Tắt bo góc"], advanced: false }, // 213
 ];
 pub fn row(id: usize) -> &'static Row { &ROWS[id-1] }
 

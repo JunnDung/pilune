@@ -2227,6 +2227,7 @@ RmRegisterResources error {}	RmRegisterResources hatası {}
 RmStartSession error {}	RmStartSession hatası {}
 Round	Yuvarlak
 Round the cards in the main panel	Ana paneldeki kartların köşelerini yuvarlat
+Round window corners	Pencere köşelerini yuvarlat
 Router MAC	Yönlendirici MAC
 Row {} · {}	Satır {} · {}
 Rule \"{}\"	\"{}\" kuralı

@@ -1860,7 +1860,7 @@ impl Shell {
 
     fn corners_enabled(&self, i: usize) -> bool {
         let c = &self.app.config;
-        self.app.bottom_corner_radius() > 0 && self.src.hidden.is_some() && !self.app.away
+        c.bar.round_window_corners && self.app.bottom_corner_radius() > 0 && self.src.hidden.is_some() && !self.app.away
             && !c.bar.auto_hide.enabled() && c.pill.shape != pilune_core::config::Shape::Notch
             && self.bar_visible(i) && !self.app.bar_tucked(i)
             && self.app.fullscreen.get(i) != Some(&true)
