@@ -29,7 +29,7 @@ fn round_trip() {
             r"C:\a b\pilune.exe",
             r"C:\new\pilune.exe",
         ] {
-            assert!(config::update(&path, "claude", exe, Some(true)).unwrap());
+            assert!(config::update_with(&path, "claude", exe, Some(true), false).unwrap());
             let s = fs::read_to_string(&path).unwrap();
             assert_eq!(s.matches("--hook").count(), EVENTS.len());
             assert!(s.contains(if exe.contains("new") { "new" } else { "a b" }));
@@ -295,6 +295,66 @@ fn codex_migrates_without_enabling_missing_events() {
         fs::read_to_string(&cfg).unwrap(),
         original.replace(&format!(",{legacy}"), "")
     );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn claude_exec_form_requires_a_verified_supported_version() {
+    assert!(needs_claude_shell(None));
+    assert!(needs_claude_shell(Some((2, 1, 138))));
+    assert!(!needs_claude_shell(Some((2, 1, 139))));
+    assert!(!needs_claude_shell(Some((3, 0, 0))));
+}
+
+#[test]
+fn claude_switches_between_shell_and_exec_forms() {
+    let root = temp("claude-compat");
+    let cfg = root.join("settings.json");
+    for exe in [r"C:\Apps\pilune.exe", r"C:\O'Brien & $test\pilune.exe"] {
+        for legacy in [false, true, true, false] {
+            assert!(config::update_with(&cfg, "claude", exe, Some(true), legacy).unwrap());
+            let v: serde_json::Value = serde_json::from_slice(&fs::read(&cfg).unwrap()).unwrap();
+            for key in EVENTS {
+                let entries = v["hooks"][key].as_array().unwrap();
+                assert_eq!(entries.len(), 1);
+                let h = &entries[0]["hooks"][0];
+                if !legacy {
+                    assert_eq!(h["args"], serde_json::json!(["--hook", "claude"]));
+                    assert_eq!(h["command"], exe);
+                } else if exe.contains(' ') {
+                    assert!(h["command"].as_str().unwrap().contains(" -EncodedCommand "));
+                } else {
+                    assert_eq!(h["command"], "C:/Apps/pilune.exe --hook claude");
+                }
+            }
+        }
+    }
+    config::update(&cfg, "claude", "", Some(false)).unwrap();
+    assert!(!cfg.exists());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn duplicate_registrations_are_removed_without_touching_neighbors() {
+    let root = temp("duplicates");
+    for (tool, command) in [
+        ("claude", r#"{"hooks":[{"command":"C:\\old\\pilune.exe","args":["--hook","claude"],"type":"command"}]}"#),
+        ("codex", r#"{"hooks":[{"command":"\"C:\\old\\pilune.exe\" --hook codex","type":"command"}]}"#),
+    ] {
+        let cfg = root.join(tool);
+        let other = command.replace("pilune.exe", "other.exe");
+        let original = format!(r#"{{"hooks":{{"Stop":[{command},{other},{command},{command}]}}}}"#);
+        for refresh in [false, true] {
+            fs::write(&cfg, &original).unwrap();
+            if refresh {
+                config::update(&cfg, tool, r"C:\new\pilune.exe", None).unwrap();
+                let result: serde_json::Value = serde_json::from_slice(&fs::read(&cfg).unwrap()).unwrap();
+                assert_eq!(result["hooks"]["Stop"].as_array().unwrap().len(), 2);
+            }
+            config::update(&cfg, tool, "", Some(false)).unwrap();
+            assert_eq!(fs::read_to_string(&cfg).unwrap(), format!(r#"{{"hooks":{{"Stop":[{other}]}}}}"#));
+        }
+    }
     fs::remove_dir_all(root).unwrap();
 }
 

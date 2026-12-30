@@ -55,7 +55,7 @@ fn masked(s: &str) -> io::Result<String> {
 const CODEX_ARGS: &str = " --hook codex";
 const PS_ARGS: &str = " -NoProfile -NonInteractive -EncodedCommand ";
 const SCRIPT_START: &str = "$ProgressPreference='SilentlyContinue'; & ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('";
-const SCRIPT_END: &str = "'))) --hook codex | Out-String -Stream; exit $LASTEXITCODE";
+const SCRIPT_END: &str = " | Out-String -Stream; exit $LASTEXITCODE";
 
 fn bare_path(exe: &str) -> bool {
     Path::new(exe).is_absolute()
@@ -80,22 +80,38 @@ fn system_dir() -> io::Result<String> {
     Ok(dir)
 }
 
-fn codex_command(exe: &str) -> io::Result<String> {
+fn shell_command(tool: &str, exe: &str) -> io::Result<String> {
+    if tool == "claude" && bare_path(exe) {
+        return Ok(format!("{} --hook claude", exe.replace('\\', "/")));
+    }
     let system = system_dir()?;
     // A console launcher waits for Pilune (a GUI executable) in PowerShell.
     if bare_path(exe) {
         return Ok(format!(r"{system}\cmd.exe /d /c {exe}{CODEX_ARGS}"));
     }
     // Keep path data (including PowerShell smart quotes) out of script syntax.
-    let script = format!("{SCRIPT_START}{}{SCRIPT_END}", STANDARD.encode(exe));
+    let script = format!(
+        "{SCRIPT_START}{}'))) --hook {tool}{SCRIPT_END}",
+        STANDARD.encode(exe)
+    );
     let bytes: Vec<_> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
-    Ok(format!(
+    let line = format!(
         r"{system}\WindowsPowerShell\v1.0\powershell.exe{PS_ARGS}{}",
         STANDARD.encode(bytes)
-    ))
+    );
+    Ok(if tool == "claude" {
+        line.replace('\\', "/")
+    } else {
+        line
+    })
 }
 
-fn codex_exe(cmd: &str) -> Option<String> {
+fn shell_exe(cmd: &str, tool: &str) -> Option<String> {
+    if tool == "claude"
+        && let Some(path) = cmd.strip_suffix(" --hook claude")
+    {
+        return Some(path.to_owned());
+    }
     if let Some(path) = cmd.strip_suffix(CODEX_ARGS) {
         return Some(path.split_once(" /d /c ")?.1.to_owned());
     }
@@ -108,15 +124,16 @@ fn codex_exe(cmd: &str) -> Option<String> {
     let script = String::from_utf16(&units).ok()?;
     let path = script
         .strip_prefix(SCRIPT_START)?
-        .strip_suffix(SCRIPT_END)?;
+        .strip_suffix(SCRIPT_END)?
+        .strip_suffix(&format!("'))) --hook {tool}"))?;
     String::from_utf8(STANDARD.decode(path).ok()?).ok()
 }
 
-fn handler(tool: &str, exe: &str) -> io::Result<String> {
-    let command = if tool == "claude" {
+fn handler(tool: &str, exe: &str, legacy_claude: bool) -> io::Result<String> {
+    let command = if tool == "claude" && !legacy_claude {
         json!({"type":"command","command":exe,"args":["--hook",tool]})
     } else {
-        json!({"type":"command","command":codex_command(exe)?})
+        json!({"type":"command","command":shell_command(tool, exe)?})
     };
     Ok(json!({"hooks":[command]}).to_string())
 }
@@ -128,14 +145,16 @@ fn ours(raw: &str, tool: &str) -> bool {
     let Some(cmd) = v["hooks"][0]["command"].as_str() else {
         return false;
     };
-    let (exe, legacy) = if tool == "claude" {
+    let exec_form = tool == "claude" && v["hooks"][0].get("args").is_some();
+    let (exe, legacy) = if exec_form {
         (cmd.to_owned(), false)
-    } else if let Some(path) = cmd
-        .strip_prefix('"')
-        .and_then(|s| s.strip_suffix("\" --hook codex"))
+    } else if tool == "codex"
+        && let Some(path) = cmd
+            .strip_prefix('"')
+            .and_then(|s| s.strip_suffix("\" --hook codex"))
     {
         (path.to_owned(), true)
-    } else if let Some(path) = codex_exe(cmd) {
+    } else if let Some(path) = shell_exe(cmd, tool) {
         (path, false)
     } else {
         return false;
@@ -150,7 +169,7 @@ fn ours(raw: &str, tool: &str) -> bool {
     if legacy {
         return v == json!({"hooks":[{"type":"command","command":cmd}]});
     }
-    let Ok(expected) = handler(tool, &exe) else {
+    let Ok(expected) = handler(tool, &exe, !exec_form) else {
         return false;
     };
     v == serde_json::from_str::<Value>(&expected).unwrap()
@@ -190,7 +209,21 @@ fn edit(
     let mut remove = None;
     if let Some(array) = fields.get(key) {
         let list: Vec<&RawValue> = serde_json::from_str(array.get())?;
-        let found = list.iter().find(|v| ours(v.get(), tool));
+        let mut matches = list.iter().filter(|v| ours(v.get(), tool));
+        let found = matches.next();
+        // Remove later duplicates with their preceding comma, from right to left.
+        // Reparse once so the first entry's removal uses current offsets.
+        let mut changed = false;
+        for duplicate in matches.rev() {
+            let start = offset(duplicate);
+            let comma = clean[..start].trim_end().len() - 1;
+            s.replace_range(start..start + duplicate.get().len(), "");
+            s.remove(comma);
+            changed = true;
+        }
+        if changed {
+            return edit(s, key, tool, command, on);
+        }
         if let Some(v) = found {
             let pos = offset(v);
             if on != Some(false) {
@@ -258,6 +291,17 @@ fn read(path: &Path) -> io::Result<Option<String>> {
 }
 
 pub(super) fn update(path: &Path, tool: &str, exe: &str, on: Option<bool>) -> io::Result<bool> {
+    let legacy = tool == "claude" && on != Some(false) && super::legacy_claude();
+    update_with(path, tool, exe, on, legacy)
+}
+
+pub(super) fn update_with(
+    path: &Path,
+    tool: &str,
+    exe: &str,
+    on: Option<bool>,
+    legacy: bool,
+) -> io::Result<bool> {
     let old = read(path)?;
     let backup = path.with_extension("json.pilune-old");
     let mut s = old.clone().unwrap_or_default();
@@ -267,7 +311,11 @@ pub(super) fn update(path: &Path, tool: &str, exe: &str, on: Option<bool>) -> io
         }
         s.push_str("{}");
     }
-    let command = handler(tool, exe)?;
+    let command = if on == Some(false) {
+        String::new()
+    } else {
+        handler(tool, exe, legacy)?
+    };
     let (mut all, mut any) = (true, false);
     for key in EVENTS {
         let has = edit(&mut s, key, tool, &command, on)?;
