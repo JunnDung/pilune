@@ -1058,16 +1058,18 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
     // Ghim hết icon vẫn còn mũi tên: thẻ của nó là nơi kéo icon về để ẩn lại.
     let bar = &cx.app.config.bar;
     let has_arrow = bar.shows("tray") && (has_pins || !cx.app.tray_hidden.is_empty());
+    let compact = !cx.edge.vertical() && h < 40.;
     let part = |node: Node<Action>, id| {
-        // Mở rộng vùng bấm vào khoảng trống hai bên, giữ nguyên vị trí nét vẽ.
-        let inset = match id {
-            "wifi" | "sound" => 5.5,
-            "input" => 2.,
-            "battery_percent" => ((28. - layout(cx.ink, &node, 100., h).rect.w) / 2.).clamp(0., 6.),
-            _ => 0.,
-        };
+        // A hover plate uses the hit rectangle. Negative margins here make
+        // neighboring buttons overlap, even though their icons still fit.
         let node = match id {
-            "wifi" | "sound" | "battery_percent" | "battery" => stack([row([]).size(28., 28.), node]).center(),
+            "wifi" | "sound" | "battery_percent" => {
+                stack([row([]).size(28., 28.), node]).center()
+            }
+            "battery" => {
+                let w = if cx.edge.vertical() { 30. } else if compact { 33. } else { 37. };
+                row([node]).size(w, 28.).center()
+            }
             "time" | "date" if !cx.edge.vertical() && !cx.app.config.clock.two_lines => row([node]).h(Len::Px(28.)).center(),
             _ => node,
         };
@@ -1078,15 +1080,19 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
             node.press = 0.96;
             node
         };
-        let node = node.on(Gesture::Right, Action::Open(Place::Menu(Menu::StatusIcon(id))));
-        if cx.edge.vertical() { return node; }
-        if inset > 0. { row([node]).pad(-inset, 0., -inset, 0.) } else { node }
+        let mut node = node.on(Gesture::Right, Action::Open(Place::Menu(Menu::StatusIcon(id))));
+        node.radius = if id == "battery" { 9. } else { 11. };
+        if !cx.edge.vertical() && matches!(id, "time" | "date") {
+            let gap = if compact && id == "time" { 8. } else if compact { 6. } else { 4. };
+            row([node]).pad(gap, 0., 0., 0.)
+        } else {
+            node
+        }
     };
 
     let mut outer_kids = Vec::new();
 
     // Phần khay: mũi tên (28 px) và các icon ghim (28×28, gap 2).
-    // Khi cả hai cùng hiện, `pins` chồng 2 px mép phải `trb` để khớp `margin-right:-7 + gap:8 + margin-left:-3`.
     if cx.edge.vertical() {
         if has_arrow { outer_kids.push(part(tray_arrow(cx, 28.), "tray")); }
         outer_kids.extend(cx.app.tray_pinned.iter().map(tray_pin_cell));
@@ -1095,7 +1101,7 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
             let arrow = part(tray_arrow(cx, h), "tray");
             let pins = row(cx.app.tray_pinned.iter().map(tray_pin_cell).collect::<Vec<_>>())
                 .gap(2.0)
-                .pad(26.0, 0.0, 0.0, 0.0);
+                .pad(28.0, 0.0, 0.0, 0.0);
             outer_kids.push(
                 stack([arrow, pins])
                     .h(Len::Px(h))
@@ -1118,11 +1124,11 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
 
     if !cx.app.privacy.mic.is_empty() {
         let tip = tf!("{} đang dùng micro", "{} is using the mic", cx.app.privacy.mic.join(", "));
-        info_kids.push(icon("f-mic", 16.0).color(WARN).tip(tip));
+        info_kids.push(row([icon("f-mic", 16.0).color(WARN)]).size(if compact { 16. } else { 24. }, 24.).center().tip(tip));
     }
     if !cx.app.privacy.camera.is_empty() {
         let tip = tf!("{} đang dùng camera", "{} is using the camera", cx.app.privacy.camera.join(", "));
-        info_kids.push(icon("k-camera", 16.0).tip(tip));
+        info_kids.push(row([icon("k-camera", 16.0)]).size(if compact { 16. } else { 24. }, 24.).center().tip(tip));
     }
 
     if bar.shows("input") && let Some(kb) = &cx.app.keyboard {
@@ -1157,7 +1163,7 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
     };
     if cx.edge.vertical() {
         outer_kids.extend(info_kids);
-        let columns = if cx.thickness() >= 56. { 2 } else { 1 };
+        let columns = if cx.thickness() >= 58. { 2 } else { 1 };
         let mut cells = outer_kids.into_iter();
         let mut rows = Vec::new();
         while let Some(first) = cells.next() {
@@ -1193,14 +1199,15 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
 
     // Khoảng cách từ phần khay sang phần trạng thái theo CSS `.trb` (`-7`) và `.pins` (`-3`).
     let info_pad_l = match (has_arrow, has_pins) {
-        (_, true) => 5.0,
+        (_, true) => if compact { 4. } else { 5. },
         (true, false) => 1.0,
         (false, false) => 0.0,
     };
     let info_pad_r = if notch { 7.0 } else { 13.0 };
     let status_btn = row(info_kids)
         .h(Len::Px(h))
-        .gap(8.0)
+        .radius(h * 0.5)
+        .gap(if compact { 0. } else { 2. })
         .pad(info_pad_l, 0.0, info_pad_r, 0.0)
         .button(t!("Trạng thái", "Status"), Action::StatusClick);
     outer_kids.push(status_btn);
@@ -1281,9 +1288,8 @@ fn battery_widget(bat: Battery) -> Node<Action> {
         .key(Key::of("bat-fill"), Motion::Value);
     let fill_layer = row([bar]).pad(2.7, 3.0, 0.0, 0.0);
 
-    // Chiều cao chẵn 14 px để canh vào lưới pixel nguyên trên thanh 34/32 px, tránh mờ viền 1 px.
-    // Rộng 31 px (thân 26 + đầu cực + 5 px chừa khoảng cách) để cộng gap 8 = 13 px khớp mockup.
-    stack([pic(battery_shell_pic(), 29.0, 14.0).color(WHITE), fill_layer]).size(31.0, 14.0)
+    // Keep the 29 px drawing centered. The parent supplies hit padding.
+    stack([pic(battery_shell_pic(), 29.0, 14.0).color(WHITE), fill_layer]).size(29.0, 14.0)
 }
 
 fn battery_shell_pic() -> &'static Pic {
@@ -1292,7 +1298,7 @@ fn battery_shell_pic() -> &'static Pic {
 }
 
 fn build_battery_shell() -> Pic {
-    // Khớp `.bat` (26×13, bo 4,5 px, viền trắng 50%) đặt tại y = 1..14 trong khung 29×14 để viền khớp hàng pixel.
+    // Center shell, charge and terminal on the same y = 7 axis.
     const SCALE: u32 = 4;
     const W: u32 = 29 * SCALE;
     const H: u32 = 14 * SCALE;
@@ -1310,8 +1316,8 @@ fn build_battery_shell() -> Pic {
         let ly = (y as f32 + 0.5) / SCALE as f32;
         for x in 0..W {
             let lx = (x as f32 + 0.5) / SCALE as f32;
-            let outer = sd_rrect(lx, ly, 0.0, 1.0, 26.0, 13.0, 4.5);
-            let inner = sd_rrect(lx, ly, 1.0, 2.0, 24.0, 11.0, 3.5);
+            let outer = sd_rrect(lx, ly, 0.0, 0.5, 26.0, 13.0, 4.5);
+            let inner = sd_rrect(lx, ly, 1.0, 1.5, 24.0, 11.0, 3.5);
             let border_cov = ((0.5 - outer).clamp(0.0, 1.0) - (0.5 - inner).clamp(0.0, 1.0)).clamp(0.0, 1.0);
 
             // Đầu cực bên phải: x = 27.0..28.7, y = 5.0..9.0, bo góc phải 1.7.

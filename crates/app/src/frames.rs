@@ -333,7 +333,11 @@ fn beyond(cx: &Cx, r: RectF) -> RectF {
 
 /// Nền và góc bo của nút gốc chuyển sang cho khung, để khung tự co giãn mà không phải vẽ lại.
 fn lift(content: &mut Node<Action>) -> (Fill, f32) {
-    let radius = std::mem::take(&mut content.radius);
+    // A clickable root still paints its own hover after the background moves to the frame.
+    let radius = content.radius;
+    if content.hover.is_none() {
+        content.radius = 0.;
+    }
     (content.fill.take().unwrap_or(CLEAR), radius)
 }
 
