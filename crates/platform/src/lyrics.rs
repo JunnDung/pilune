@@ -18,6 +18,7 @@ use crate::worker;
 const TIMEOUT: Duration = Duration::from_secs(3);
 const MAX_BODY: usize = 512 * 1024;
 const MAX_DURATION_DIFF_SECS: f64 = 3.0;
+const LRCLIB_GET_MAX_DURATION_SECS: u32 = 3600;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -241,7 +242,8 @@ fn lookup(base: &str, key: &TrackKey, cancelled: impl Fn() -> bool) -> io::Resul
         // /get có thể trả bản thu khác. Chỉ dừng sớm khi khớp tới giây làm tròn.
         !rank.0 && rank.2 <= 0.5
     };
-    if key.duration_s > 0 {
+    // /api/get rejects durations outside this range. Search still matches the real duration.
+    if (1..=LRCLIB_GET_MAX_DURATION_SECS).contains(&key.duration_s) {
         let reply = http_get(&format!("{base}/api/get?{query}&duration={}", key.duration_s))?;
         match reply.status {
             200 => {
@@ -494,6 +496,25 @@ mod tests {
             assert_eq!(lyr.line_at(1000), timed.then_some("Đúng"));
             assert!(rx.recv().unwrap().contains("artist_name=Band&track_name=Song&"));
         }
+    }
+
+    #[test]
+    fn exact_lookup_is_skipped_above_lrclib_duration_limit() {
+        let mut key = TrackKey { album: String::new(), artist: "Band".into(), title: "Long recording".into(), duration_s: 3600 };
+        let (base, requests) = start_mock(vec![(404, "{}".into()), (200, "[]".into())]);
+        assert_eq!(lookup(&base, &key, || false).unwrap(), None);
+        assert!(requests.recv_timeout(Duration::from_secs(2)).unwrap().contains("duration=3600"));
+        assert!(requests.recv_timeout(Duration::from_secs(2)).unwrap().starts_with("GET /api/search?"));
+
+        for duration_s in [3601, 9094] {
+            key.duration_s = duration_s;
+            let (base, requests) = start_mock(vec![(200, "[]".into())]);
+            assert_eq!(lookup(&base, &key, || false).unwrap(), None);
+            assert!(requests.recv_timeout(Duration::from_secs(2)).unwrap().starts_with("GET /api/search?"));
+        }
+
+        let (base, _) = start_mock(vec![(503, "{}".into())]);
+        assert!(lookup(&base, &key, || false).is_err());
     }
 
     #[test]
