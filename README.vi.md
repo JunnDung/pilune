@@ -151,7 +151,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 - Dùng Print Screen, phím tắt riêng hoặc nút bấm. Kéo một vùng, bấm một cửa sổ hoặc chụp cả màn hình.
 - Mũi tên, khung, bút, chữ, số thứ tự, làm mờ ô vuông và bút dạ quang, có hoàn tác và làm lại.
-- Lấy chữ trong ảnh bằng OCR của Windows. Có thể bật đặt tên file theo nội dung.
+- Lấy chữ trong ảnh bằng OCR của Windows, hoặc chọn từng từ/dòng ngay trên ảnh chụp. Quét mã QR để chép nội dung hoặc mở liên kết `http`/`https` đã kiểm tra. Có thể bật đặt tên file theo nội dung.
 - Lịch sử 20 ảnh gần nhất. Thu nhỏ hoặc đổi sang JPEG, PNG, không kèm dữ liệu GPS.
 
 #### File và tải xuống

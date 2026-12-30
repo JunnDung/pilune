@@ -151,7 +151,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 - Print Screen, a shortcut of your own, or a button. Drag an area, click a window or take the full screen.
 - Arrow, rectangle, pen, text, numbers, mosaic and highlighter, with undo and redo.
-- Get text from the image with Windows OCR. Name the file from its content, if you turn that on.
+- Get text from the image with Windows OCR, or select individual words and lines right on the capture. Scan QR codes to copy their contents or open validated `http`/`https` links. Name the file from its content, if you turn that on.
 - History of the last 20. Resize or convert to JPEG or PNG, without GPS metadata.
 
 #### Files and downloads

@@ -3,7 +3,8 @@
 use pilune_core::t;
 use std::cell::Cell;
 
-use pilune_core::data::Bitmap;
+use pilune_core::data::{Bitmap, Rect};
+pub use pilune_core::snap::{OcrLineBox as OcrLine, OcrWordBox as OcrWord};
 use windows::Graphics::Imaging::{BitmapAlphaMode, BitmapBufferAccessMode, BitmapPixelFormat, SoftwareBitmap};
 use windows::Media::Ocr::OcrEngine;
 use windows::Win32::System::WinRT::{IMemoryBufferByteAccess, RO_INIT_MULTITHREADED, RoInitialize};
@@ -34,6 +35,7 @@ pub struct OcrOut {
     pub text: String,
     pub words: usize,
     pub language: String,
+    pub lines: Vec<OcrLine>,
 }
 
 fn ensure_winrt() {
@@ -73,7 +75,26 @@ pub fn available_languages() -> Vec<String> {
     out
 }
 
-fn to_software_bitmap(bmp: &Bitmap) -> Result<SoftwareBitmap, OcrError> {
+/// Tỉ lệ từng trục có thể lệch nhau vì chiều ảnh thu nhỏ được làm tròn xuống.
+#[derive(Clone, Copy)]
+struct ImageScale {
+    x: f32,
+    y: f32,
+}
+
+impl ImageScale {
+    fn original(self, r: windows::Foundation::Rect) -> Rect {
+        let x = (r.X * self.x).floor() as i32;
+        let y = (r.Y * self.y).floor() as i32;
+        Rect {
+            x, y,
+            w: (((r.X + r.Width) * self.x).ceil() as i32 - x).max(1),
+            h: (((r.Y + r.Height) * self.y).ceil() as i32 - y).max(1),
+        }
+    }
+}
+
+fn to_software_bitmap(bmp: &Bitmap) -> Result<(SoftwareBitmap, ImageScale), OcrError> {
     let max_dim = OcrEngine::MaxImageDimension().unwrap_or(2600).max(256);
     let shrunk;
     let src = if bmp.w > max_dim || bmp.h > max_dim {
@@ -126,15 +147,38 @@ fn to_software_bitmap(bmp: &Bitmap) -> Result<SoftwareBitmap, OcrError> {
         let _ = buf.Close();
     }
 
-    Ok(sb)
+    Ok((sb, ImageScale { x: bmp.w as f32 / w as f32, y: bmp.h as f32 / h as f32 }))
 }
 
-fn run_engine(engine: &OcrEngine, sb: &SoftwareBitmap) -> Result<OcrOut, OcrError> {
+fn read_line(line: &windows::Media::Ocr::OcrLine, scale: ImageScale) -> Option<(OcrLine, f32)> {
+    let source = line.Words().ok()?;
+    // Chọn dòng nổi bật theo chiều cao gốc của từ đầu, trước khi làm tròn về pixel ảnh chụp.
+    let mut first_height = 0.0;
+    let words: Vec<_> = (0..source.Size().ok()?).filter_map(|i| {
+        let word = source.GetAt(i).ok()?;
+        let bounds = word.BoundingRect().ok()?;
+        if i == 0 {
+            first_height = bounds.Height;
+        }
+        let text = word.Text().ok()?.to_string_lossy();
+        let rect = scale.original(bounds);
+        (!text.is_empty()).then_some(OcrWord { text, rect })
+    }).collect();
+    let rect = words.iter().map(|word| word.rect).reduce(|a, b| {
+        let x = a.x.min(b.x);
+        let y = a.y.min(b.y);
+        Rect { x, y, w: (a.x + a.w).max(b.x + b.w) - x, h: (a.y + a.h).max(b.y + b.h) - y }
+    })?;
+    Some((OcrLine { rect, words }, first_height))
+}
+
+fn run_engine(engine: &OcrEngine, sb: &SoftwareBitmap, scale: ImageScale) -> Result<OcrOut, OcrError> {
     let op = engine.RecognizeAsync(sb).map_err(|e| OcrError::Failed(e.to_string()))?;
     let res = op.join().map_err(|e| OcrError::Failed(e.to_string()))?;
     let mut lines_out = Vec::new();
-    let mut prominent=None;
-    let mut tallest=0.0;
+    let mut boxes = Vec::new();
+    let mut prominent = None;
+    let mut tallest = 0.0;
     if let Ok(lines) = res.Lines() {
         let n = lines.Size().unwrap_or(0);
         for i in 0..n {
@@ -144,13 +188,12 @@ fn run_engine(engine: &OcrEngine, sb: &SoftwareBitmap) -> Result<OcrOut, OcrErro
                 let s = t.to_string_lossy();
                 let trimmed = s.trim();
                 if !trimmed.is_empty() {
-                    if trimmed.chars().filter(|c|c.is_alphanumeric()).count()>=3
-                        && let Ok(words)=line.Words()
-                        && let Ok(first)=words.GetAt(0)
-                        && let Ok(rect)=first.BoundingRect()
-                        && rect.Height>tallest {
-                        tallest=rect.Height;
-                        prominent=Some(lines_out.len());
+                    if let Some((boxes_line, height)) = read_line(&line, scale) {
+                        if height > tallest && trimmed.chars().filter(|c| c.is_alphanumeric()).count() >= 3 {
+                            tallest = height;
+                            prominent = Some(lines_out.len());
+                        }
+                        boxes.push(boxes_line);
                     }
                     lines_out.push(trimmed.to_string());
                 }
@@ -168,7 +211,7 @@ fn run_engine(engine: &OcrEngine, sb: &SoftwareBitmap) -> Result<OcrOut, OcrErro
         .map(|s| s.to_string_lossy())
         .unwrap_or_default();
     let words = count_words(&text);
-    Ok(OcrOut { text, words, language, prominent })
+    Ok(OcrOut { text, words, language, prominent, lines: boxes })
 }
 
 /// Nhận chữ từ ảnh BGRA bằng `Windows.Media.Ocr`.
@@ -181,13 +224,13 @@ pub fn recognize(bmp: &Bitmap) -> Result<OcrOut, OcrError> {
         return Err(OcrError::NoLanguagePack);
     }
 
-    let sb = to_software_bitmap(bmp)?;
+    let (sb, scale) = to_software_bitmap(bmp)?;
     let result = (|| {
         let mut best: Option<OcrOut> = None;
         let mut tried_tag = String::new();
 
         if let Ok(engine) = OcrEngine::TryCreateFromUserProfileLanguages() {
-            let out = run_engine(&engine, &sb)?;
+            let out = run_engine(&engine, &sb, scale)?;
             tried_tag.clone_from(&out.language);
             if out.words > 0 {
                 return Ok(out);
@@ -202,7 +245,7 @@ pub fn recognize(bmp: &Bitmap) -> Result<OcrOut, OcrError> {
                 continue;
             }
             let Ok(engine) = OcrEngine::TryCreateFromLanguage(&lang) else { continue };
-            if let Ok(out) = run_engine(&engine, &sb) {
+            if let Ok(out) = run_engine(&engine, &sb, scale) {
                 if out.words > 0 {
                     return Ok(out);
                 }
@@ -292,6 +335,13 @@ mod tests {
     }
 
     #[test]
+    fn rescales_word_edges_outwards_on_each_axis() {
+        let scale = ImageScale { x: 2.0, y: 2.5 };
+        let rect = windows::Foundation::Rect { X: 5.25, Y: 3.0, Width: 10.0, Height: 4.0 };
+        assert_eq!(scale.original(rect), Rect { x: 10, y: 7, w: 21, h: 11 });
+    }
+
+    #[test]
     fn counts_words_and_formats_missing_pack_message() {
         assert_eq!(count_words(""), 0);
         assert_eq!(count_words("   \n\t "), 0);
@@ -313,6 +363,9 @@ mod tests {
                     out.text
                 );
                 assert!(out.words >= 1);
+                let first = &out.lines[0].words[0];
+                assert!(!first.text.is_empty() && first.rect.w > 0 && first.rect.h > 0);
+                assert!(out.lines[0].rect.w >= first.rect.w);
             }
             Err(OcrError::NoLanguagePack) => {
                 assert!(langs.is_empty(), "chỉ được báo thiếu gói khi máy thật sự không có ngôn ngữ OCR nào");

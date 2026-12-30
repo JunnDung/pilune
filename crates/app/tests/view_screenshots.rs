@@ -10,7 +10,7 @@ use std::time::Duration;
 static SERIAL: Mutex<()> = Mutex::new(());
 
 use pilune::snap::SnapOverlay;
-use pilune::view::snap::{ToolbarCmd, compose_editing, compose_selection, render_export, toolbar};
+use pilune::view::snap::{Scan, ToolbarCmd, ToolbarHit, compose_editing, compose_frame, compose_selection, render_export, toolbar};
 use pilune::view::{self, Cx};
 use pilune_core::app::Pill;
 use pilune_core::color::Color;
@@ -18,7 +18,8 @@ use pilune_core::data::{Bitmap, MonitorInfo, Rect};
 use pilune_core::msg::{Action, Card};
 use pilune_core::sample;
 use pilune_core::snap::{
-    Annotation, Editor, HistoryItem, MonitorShot, PALETTE, SelectionState, StrokeSize, ToolKind, crop_virtual,
+    Annotation, Editor, HistoryItem, MonitorShot, OcrLayout, OcrLineBox, OcrWordBox, PALETTE, SelectionState,
+    StrokeSize, ToolKind, crop_virtual,
 };
 use pilune_core::widget::intern;
 use pilune_ui::{Ink, layout, paint, sample_pic, save_png};
@@ -100,6 +101,144 @@ fn maybe_save(name: &str, bmp: &Bitmap) {
     if let Ok(dir) = std::env::var("PILUNE_OUT") {
         let out = Path::new(&dir).join(format!("{name}.png"));
         save_png(bmp, &out).unwrap();
+    }
+}
+
+fn command_point(hit: &ToolbarHit, cmd: ToolbarCmd) -> Option<(i32, i32)> {
+    let r = hit.rect;
+    (r.y..r.y + r.h).step_by(5).find_map(|y| {
+        (r.x..r.x + r.w).step_by(5).find(|&x| hit.hit_at(x, y) == Some(cmd)).map(|x| (x, y))
+    })
+}
+
+fn has_command(hit: &ToolbarHit, cmd: ToolbarCmd) -> bool {
+    command_point(hit, cmd).is_some()
+}
+
+#[test]
+fn hidden_overlay_scans_on_request_then_esc_returns_to_editing() {
+    use std::{cell::Cell, rc::Rc, time::Instant};
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_POSTMESSAGE,
+        SendMessageW, WM_APP, WM_KEYDOWN, WM_LBUTTONDOWN, WM_PAINT,
+    };
+
+    let _guard = SERIAL.lock().unwrap();
+    let ink = Ink::new().unwrap();
+    let accent = Color::rgb(0x8ab4ff);
+    let rect = Rect { x: 0, y: 0, w: 900, h: 400 };
+    let shots = vec![MonitorShot {
+        info: MonitorInfo { rect, scale: 1.0, hz: 60 },
+        bitmap: Bitmap { w: 900, h: 400, px: vec![255; 900 * 400 * 4] },
+    }];
+    let (_, hit) = compose_editing(
+        &shots, rect, &shots[0].bitmap, &Editor::default(), None, &ink, accent, rect, 1.0, true,
+    );
+    let hit = hit.unwrap();
+    let closed = Rc::new(Cell::new(false));
+    let done = closed.clone();
+    let overlay = SnapOverlay::start_hidden(shots, vec![], ink, accent, move |_| done.set(true)).unwrap();
+    let hwnd = overlay.hwnd();
+    // SAFETY: Chỉ gửi sự kiện tới cửa sổ ẩn của test trên chính luồng này, không giả lập chuột/phím toàn hệ thống.
+    let send = |msg, key, pos| unsafe { SendMessageW(hwnd, msg, Some(WPARAM(key)), Some(LPARAM(pos))) };
+    send(WM_KEYDOWN, b'F' as usize, 0);
+    for cmd in [ToolbarCmd::Qr, ToolbarCmd::Ocr] {
+        send(WM_PAINT, 0, 0);
+        let (x, y) = command_point(&hit, cmd).unwrap();
+        send(WM_LBUTTONDOWN, 0, ((y << 16) | x) as isize);
+        assert!(!closed.get());
+        if cmd == ToolbarCmd::Qr {
+            let start = Instant::now();
+            let mut msg = MSG::default();
+            // SAFETY: Chỉ lấy thông báo hoàn tất gửi đến HWND còn sống của test, MSG hợp lệ khi phân phát.
+            unsafe {
+                while !PeekMessageW(&mut msg, Some(hwnd), WM_APP, WM_APP + 255, PM_REMOVE).as_bool() {
+                    assert!(start.elapsed() < Duration::from_secs(5), "không nhận được kết quả QR");
+                    MsgWaitForMultipleObjects(None, false, 100, QS_POSTMESSAGE);
+                }
+                DispatchMessageW(&msg);
+            }
+        }
+        // Lượt OCR thoát ngay cả khi kết quả chưa tới.
+        send(WM_KEYDOWN, 0x1B, 0);
+        assert!(!closed.get());
+    }
+    send(WM_KEYDOWN, 0x1B, 0);
+    assert!(closed.get());
+}
+
+#[test]
+fn scan_controls_fit_a_narrow_screen_and_respond_to_hover_with_a_light_theme_accent() {
+    let _guard = SERIAL.lock().unwrap();
+    let ink = Ink::new().unwrap();
+    let view = Rect { x: -520, y: 0, w: 520, h: 400 };
+    let shots = [MonitorShot {
+        info: MonitorInfo { rect: view, scale: 2.0, hz: 60 },
+        bitmap: Bitmap { w: 520, h: 400, px: vec![255; 520 * 400 * 4] },
+    }];
+    let (_, _, accent) = pilune_core::color::light_palette(
+        Color::rgb(0xffffff), Color::rgb(0xffffff), Color::rgb(0x8ab4ff),
+    );
+    let render = |hovered| compose_editing(
+        &shots, view, &shots[0].bitmap, &Editor::default(), hovered, &ink, accent, view, 2.0, true,
+    );
+    let (normal, hit) = render(None);
+    let hit = hit.unwrap();
+    assert!(hit.scale < 1.0 && hit.rect.x >= view.x && hit.rect.x + hit.rect.w <= 0);
+    for cmd in [ToolbarCmd::Ocr, ToolbarCmd::Qr] {
+        let (x, y) = command_point(&hit, cmd).unwrap();
+        let (hover, updated) = render(Some(cmd));
+        assert_eq!(updated.unwrap().hit_at(x, y), Some(cmd));
+        assert!(normal.px != hover.px);
+    }
+    maybe_save("screenshot-toolbar-light-accent", &normal);
+}
+
+#[test]
+fn scan_highlights_and_actions_use_crop_pixels_and_only_offer_web_links() {
+    let _guard = SERIAL.lock().unwrap();
+    let ink = Ink::new().unwrap();
+    let view = Rect { x: -1280, y: -100, w: 1280, h: 720 };
+    let region = Rect { x: -1060, y: 20, w: 680, h: 380 };
+    let shots = [MonitorShot {
+        info: MonitorInfo { rect: view, scale: 1.5, hz: 60 },
+        bitmap: synthetic_desktop(1280, 720),
+    }];
+    let base = crop_virtual(&shots, region);
+    let render = |scan: &Scan| {
+        let (frame, hit) = compose_frame(
+            &shots, region, &base, &Editor::default(), None, &ink, Color::rgb(0x8ab4ff),
+            view, 1.5, true, Some((scan, None)),
+        );
+        let hit = hit.unwrap();
+        assert!(has_command(&hit, ToolbarCmd::ExitScan));
+        assert!(has_command(&hit, ToolbarCmd::CopySelection));
+        (frame, hit)
+    };
+    let rect = Rect { x: 175, y: 28, w: 140, h: 18 };
+    let layout = OcrLayout { lines: vec![OcrLineBox {
+        rect, words: vec![OcrWordBox { text: "Pilune".into(), rect }],
+    }] };
+    let (frame, hit) = render(&Scan::Text {
+        selection: layout.select_all(), layout, full: "Pilune".into(),
+    });
+    assert!(has_command(&hit, ToolbarCmd::CopyAll));
+    let pixel = |x, y| ((y * 1280 + x) * 4) as usize;
+    let i = pixel(400, 155);
+    assert_ne!(frame.px[i..i + 3], shots[0].bitmap.px[i..i + 3]);
+    maybe_save("screenshot-ocr", &frame);
+    for (url, allowed) in [("https://pilune.io", true), ("file:///foo", false), ("https://a/\u{202e}txt", false)] {
+        let qr = pilune_platform::snap::QrHit {
+            text: url.into(),
+            rect: Rect { x: 200, y: 140, w: 120, h: 120 },
+            quad: [(200.0, 140.0), (320.0, 140.0), (320.0, 260.0), (200.0, 260.0)],
+        };
+        let (frame, hit) = render(&Scan::Qr { hits: vec![qr], active: 0 });
+        assert_eq!(has_command(&hit, ToolbarCmd::OpenLink), allowed);
+        let i = pixel(420, 300);
+        assert_ne!(frame.px[i..i + 3], shots[0].bitmap.px[i..i + 3]);
+        if allowed { maybe_save("screenshot-qr", &frame); }
     }
 }
 
@@ -193,6 +332,8 @@ fn renders_selection_toolbar_and_all_seven_annotations_on_synthetic_scene() {
     assert!(hit.rect.y >= region.y + region.h, "thanh công cụ phải nằm ngay dưới vùng chọn");
     assert!(hit.rect.x >= 0 && hit.rect.x + hit.rect.w <= view.w);
     assert!(hit.rect.y + hit.rect.h <= view.h);
+    assert!(has_command(&hit, ToolbarCmd::Ocr));
+    assert!(has_command(&hit, ToolbarCmd::Qr));
     // Kiểm tra cây nút của thanh công cụ đạt kích thước vùng bấm chuẩn.
     let tb_node = toolbar(&editor, accent, None);
     let tb_laid = layout(&ink, &tb_node, 1200.0, 200.0);

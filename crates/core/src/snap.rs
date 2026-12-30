@@ -91,6 +91,128 @@ fn parse_key_token(tok: &str) -> Option<(u16, bool)> {
     }
 }
 
+/// Hộp chữ theo pixel của ảnh gốc. Giữ thứ tự đọc do OCR trả về, kể cả chữ từ phải sang trái.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OcrWordBox {
+    pub text: String,
+    pub rect: Rect,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OcrLineBox {
+    pub rect: Rect,
+    pub words: Vec<OcrWordBox>,
+}
+
+pub type WordIndex = (usize, usize);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TextSelection {
+    pub anchor: WordIndex,
+    pub active: WordIndex,
+}
+
+impl TextSelection {
+    pub fn word(index: WordIndex) -> Self {
+        Self { anchor: index, active: index }
+    }
+
+    pub fn contains(self, index: WordIndex) -> bool {
+        (self.anchor.min(self.active)..=self.anchor.max(self.active)).contains(&index)
+    }
+}
+
+#[derive(Default, Debug)]
+pub struct OcrLayout {
+    pub lines: Vec<OcrLineBox>,
+}
+
+impl OcrLayout {
+    pub fn words(&self) -> impl DoubleEndedIterator<Item = (WordIndex, &OcrWordBox)> {
+        self.lines.iter().enumerate().flat_map(|(i, line)| {
+            line.words.iter().enumerate().map(move |(j, word)| ((i, j), word))
+        })
+    }
+
+    fn closest(&self, x: i32, y: i32) -> Option<(WordIndex, i64)> {
+        self.words().filter(|(_, word)| word.rect.w > 0 && word.rect.h > 0).map(|(idx, word)| {
+            let r = word.rect;
+            let dx = i64::from(x) - i64::from(x.clamp(r.x, r.x + r.w - 1));
+            let dy = i64::from(y) - i64::from(y.clamp(r.y, r.y + r.h - 1));
+            (idx, dx * dx + dy * dy)
+        }).min_by_key(|&(_, d)| d)
+    }
+
+    pub fn hit(&self, x: i32, y: i32) -> Option<WordIndex> {
+        // Ưu tiên điểm nằm trong chữ, cho phép lệch tối đa ba pixel.
+        self.closest(x, y).filter(|&(_, d)| d <= 9).map(|(idx, _)| idx)
+    }
+
+    pub fn nearest(&self, x: i32, y: i32) -> Option<WordIndex> {
+        self.closest(x, y).map(|(idx, _)| idx)
+    }
+
+    pub fn select_line(&self, i: usize) -> Option<TextSelection> {
+        let last = self.lines.get(i)?.words.len().checked_sub(1)?;
+        Some(TextSelection { anchor: (i, 0), active: (i, last) })
+    }
+
+    pub fn select_all(&self) -> Option<TextSelection> {
+        Some(TextSelection { anchor: self.words().next()?.0, active: self.words().next_back()?.0 })
+    }
+
+    pub fn extract(&self, selection: TextSelection) -> String {
+        let mut text = String::new();
+        let mut previous = None;
+        for (idx, word) in self.words().filter(|(idx, _)| selection.contains(*idx)) {
+            if let Some(line) = previous {
+                text.push_str(if line == idx.0 { " " } else { "\r\n" });
+            }
+            text.push_str(&word.text);
+            previous = Some(idx.0);
+        }
+        text
+    }
+}
+
+/// Không cho dữ liệu QR điều khiển hướng chữ hay ngắt dòng trong nhãn.
+pub fn qr_hidden_char(c: char) -> bool {
+    c.is_control() || matches!(c, '\u{061c}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}'
+        | '\u{2060}'..='\u{206f}' | '\u{feff}')
+}
+
+/// Chỉ trao cho Shell URL web tường minh, không có thông tin đăng nhập hay ký tự đánh lừa.
+pub fn safe_qr_url(text: &str) -> Option<&str> {
+    let (scheme, rest) = text.split_once("://")?;
+    if !(scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https"))
+        || text.chars().any(|c| qr_hidden_char(c) || c.is_whitespace() || matches!(c, '\\' | '"' | '<' | '>'))
+    {
+        return None;
+    }
+    let authority = rest.split(['/', '?', '#']).next()?;
+    let port = if let Some(addr) = authority.strip_prefix('[') {
+        let (ip, tail) = addr.split_once(']')?;
+        ip.parse::<std::net::Ipv6Addr>().ok()?;
+        tail
+    } else {
+        let (host, tail) = authority.split_at(authority.find(':').unwrap_or(authority.len()));
+        if host.strip_suffix('.').unwrap_or(host).split('.').any(|label| {
+            label.is_empty() || !label.chars().all(|c| c.is_alphanumeric() || c == '-' || c == '_')
+        }) {
+            return None;
+        }
+        tail
+    };
+    if !port.is_empty() {
+        let digits = port.strip_prefix(':')?;
+        if !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        digits.parse::<u16>().ok()?;
+    }
+    Some(text)
+}
+
 /// Ảnh đã đóng băng của một màn hình theo toạ độ pixel thật.
 pub struct MonitorShot {
     pub info: MonitorInfo,
@@ -664,7 +786,7 @@ fn draw_capsule(dst: &mut Bitmap, a: (f32, f32), b: (f32, f32), radius: f32, col
     }
 }
 
-fn draw_polyline(dst: &mut Bitmap, points: &[(f32, f32)], color: Color, width: f32) {
+pub fn draw_polyline(dst: &mut Bitmap, points: &[(f32, f32)], color: Color, width: f32) {
     let r = (width * 0.5).max(0.75);
     match points {
         [] => {}
@@ -1273,6 +1395,42 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ocr_selects_in_reading_order_in_both_directions() {
+        let line = |y, labels: [&str; 2]| OcrLineBox {
+            rect: Rect { x: 0, y, w: 23, h: 10 },
+            words: labels.into_iter().enumerate().map(|(i, label)| OcrWordBox {
+                text: label.into(), rect: Rect { x: i as i32 * 13, y, w: 10, h: 10 },
+            }).collect(),
+        };
+        let layout = OcrLayout { lines: vec![line(0, ["Xin", "chào"]), line(30, ["thế", "giới"])] };
+        assert_eq!(layout.hit(13, 4), Some((0, 1)));
+        assert_eq!(layout.hit(11, 5), Some((0, 0)));
+        assert_eq!(layout.hit(3, 20), None);
+        let mut selection = TextSelection::word(layout.hit(14, 2).unwrap());
+        assert_eq!(layout.extract(selection), "chào");
+        selection.active = layout.nearest(-50, 80).unwrap();
+        assert_eq!(layout.extract(selection), "chào\r\nthế");
+        std::mem::swap(&mut selection.anchor, &mut selection.active);
+        assert_eq!(layout.extract(selection), "chào\r\nthế");
+        assert_eq!(layout.extract(layout.select_line(1).unwrap()), "thế giới");
+        assert_eq!(layout.extract(layout.select_all().unwrap()), "Xin chào\r\nthế giới");
+        assert_eq!(OcrLayout::default().select_all(), None);
+    }
+
+    #[test]
+    fn qr_links_require_an_unambiguous_web_host() {
+        for url in ["https://pilune.io/a?x=1", "http://localhost:8080", "HTTPS://[::1]:443/#abc"] {
+            assert_eq!(safe_qr_url(url), Some(url));
+        }
+        for bad in ["javascript:alert(1)", "file:///c:/", "cmd://x", "ms-settings://x", "/path", "//host",
+            "https://", "https:///path", "https://:443", "http://?q=x", "http://#x", "http://[bad]",
+            "https://a@b", "https://a b", "https://a\nb", "https://a/\0", "https://a/\u{202e}txt",
+            "http://\\evil", "https://a:bad", "https://."] {
+            assert_eq!(safe_qr_url(bad), None, "{bad:?}");
+        }
+    }
 
     fn mon(x: i32, y: i32, w: i32, h: i32, scale: f32) -> MonitorInfo {
         MonitorInfo { rect: Rect { x, y, w, h }, scale, hz: 60 }
