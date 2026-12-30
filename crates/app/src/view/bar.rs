@@ -639,7 +639,10 @@ fn cluster_machine(cx: &Cx) -> Node<Action> {
             return col([icon(image, 16.), text(format!("{value}%"), 11., 600).color(WHITE)])
                 .align(Align::Center).button(name, Action::Toggle(Place::Card(card)));
         }
-        row([icon(image, 17.0), percent(cx, &format!("bar-{name}"), value)])
+        let symbol = if cx.orbit() {
+            super::orbit::gauge(cx, name, image, value)
+        } else { icon(image, 17.0) };
+        row([symbol, percent(cx, &format!("bar-{name}"), value)])
             .h(Len::Px(bar_h(cx)))
             .gap(6.0)
             .button(name, Action::Toggle(Place::Card(card)))
@@ -955,9 +958,9 @@ fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWin
         let (iw, col) = if attention {
             (15.0, WARN)
         } else if active {
-            (15.0, WHITE)
+            if cx.orbit() { (17., cx.theme().accent) } else { (15.0, WHITE) }
         } else {
-            (5.0, WHITE.alpha(0.55))
+            if cx.orbit() { (4., super::orbit::LILAC.alpha(0.88)) } else { (5.0, WHITE.alpha(0.55)) }
         };
         let mut ind = Node::new(Kind::Space)
             .size(iw, 2.5)
@@ -1027,9 +1030,9 @@ fn group_slot(cx: &Cx, index: usize, name: &str, apps: &[&AppEntry], h: f32, siz
         let (iw, col) = if attention {
             (15.0, WARN)
         } else if active {
-            (15.0, WHITE)
+            if cx.orbit() { (17., cx.theme().accent) } else { (15.0, WHITE) }
         } else {
-            (5.0, WHITE.alpha(0.55))
+            if cx.orbit() { (4., super::orbit::LILAC.alpha(0.88)) } else { (5.0, WHITE.alpha(0.55)) }
         };
         let mut ind = Node::new(Kind::Space)
             .size(iw, 2.5)
@@ -1126,11 +1129,20 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
     }
 
     if bar.shows("input") && let Some(kb) = &cx.app.keyboard {
-        let badge = row([typing_badge(kb, kb == "VI")]).size(28., 28.).center()
+        let keycap = if cx.orbit() && kb != "VI" {
+            let shade = if kb.eq_ignore_ascii_case("FA") { super::orbit::LILAC } else { cx.theme().accent };
+            row([text(kb, 11.5, 700).color(shade)]).size(25., 18.).center().radius(6.).bg(shade.alpha(0.16))
+        } else { typing_badge(kb, kb == "VI") };
+        let badge = row([keycap]).size(28., 28.).center()
             .button(t!("Đổi bàn phím", "Switch keyboard"), Action::NextKeyboard).tip(t!("Đổi bàn phím Windows (Win + Space)", "Switch Windows keyboard (Win + Space)"));
         info_kids.push(part(badge, "input"));
     }
-    if bar.shows("wifi") { info_kids.push(part(icon(wifi_icon(cx.app.net), 17.).color(WHITE), "wifi")); }
+    if bar.shows("wifi") {
+        let wifi_ink = if cx.orbit() && matches!(cx.app.net, pilune_core::data::Net::Wifi(_)) {
+            cx.theme().accent
+        } else { WHITE };
+        info_kids.push(part(icon(wifi_icon(cx.app.net), 17.).color(wifi_ink), "wifi"));
+    }
     if bar.shows("sound") { info_kids.push(part(icon(speaker_icon(cx.app.volume), 17.).color(WHITE), "sound")); }
     if let Some(bat) = cx.app.battery {
         if bar.shows("battery_percent") {
@@ -1148,11 +1160,12 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
     let color = if notch { WHITE.alpha(0.82) } else { MUTED };
     let date = |size| super::ellipsis(cx.app.bar_date(), size, 500).color(color).max_w(160.);
     let time = |size| {
+        let clock_ink = if cx.orbit() { cx.theme().accent } else { WHITE };
         let label = cx.app.bar_time();
         if let Some((value, period)) = label.split_once(' ') {
-            row([digits("bar-time", value, size, 600, WHITE), text(format!(" {period}"), size, 600).color(WHITE)]).gap(2.)
+            row([digits("bar-time", value, size, 600, clock_ink), text(format!(" {period}"), size, 600).color(WHITE)]).gap(2.)
         } else {
-            digits("bar-time", &label, size, 600, WHITE)
+            digits("bar-time", &label, size, 600, clock_ink)
         }
     };
     if cx.edge.vertical() {

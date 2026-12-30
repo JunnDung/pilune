@@ -57,7 +57,10 @@ pub(super) fn cluster(cx: &Cx, id: WidgetId) -> Option<Node<Action>> {
     let name = cx.app.cluster_name(id).to_string();
     let plugin = cx.app.widgets.plugins.iter().find(|p| p.id == id);
     let mut kids = Vec::with_capacity(face.chip.len() + 1);
-    if id == "subscriptions"
+    if cx.orbit() && id == "network" {
+        // Keep the transfer rate aligned even as its units change.
+        kids.push(icon("f-arrow-download", 16.).color(cx.theme().accent));
+    } else if id == "subscriptions"
         && let Some(mark) = super::billing::next_logo(cx, 18.0)
     {
         kids.push(mark);
@@ -146,7 +149,12 @@ fn bit(cx: &Cx, id: WidgetId, i: usize, b: &Bit) -> Node<Action> {
         Bit::New(g) => super::with_new_mark(glyph(cx, g, 17.0), 17.0),
         Bit::Text(s, t) => {
             let weight = if *t == Tone::Muted { 500 } else { 600 };
-            ellipsis(s, 14.5, weight).color(tone(cx, *t)).max_w(170.0)
+            if cx.orbit() && id == "network" {
+                let rate = s.strip_prefix("↓ ").unwrap_or(s);
+                ellipsis(rate, 13.5, weight).color(tone(cx,*t)).w(Len::Px(87.)).justify(Align::Center)
+            } else {
+                ellipsis(s, 14.5, weight).color(tone(cx, *t)).max_w(170.0)
+            }
         }
         Bit::Number(s) => digits(&format!("chip-{id}-{i}"), s, 14.5, 600, WHITE),
         Bit::Meter(v) => shape(
@@ -163,7 +171,12 @@ fn bit(cx: &Cx, id: WidgetId, i: usize, b: &Bit) -> Node<Action> {
         .key(key("chip-ring"), Motion::Value),
         Bit::Line(points, t) => {
             let color = if *t == Tone::Plain { theme.accent_light } else { tone(cx, *t) };
-            shape(Shape::Line { points: points.clone(), width: 1.8, color, area: None }, Len::Px(34.0), Len::Px(14.0))
+            if cx.orbit() && id == "network" {
+                shape(Shape::Line { points: points.clone(), width: 1.6, color: theme.accent,
+                    area: Some(theme.accent.alpha(0.14)) }, Len::Px(38.), Len::Px(16.))
+            } else {
+                shape(Shape::Line { points: points.clone(), width: 1.8, color, area: None }, Len::Px(34.0), Len::Px(14.0))
+            }
         }
         Bit::Bars(v) => row(v.iter().map(|v| bar(theme.accent_light, 4.0, 14.0, *v)).collect::<Vec<_>>()).gap(2.0),
         Bit::Dots(list) => {

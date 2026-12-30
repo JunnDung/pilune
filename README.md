@@ -210,7 +210,8 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 <img src="docs/media/themes.webp" width="100%" alt="Colors following the wallpaper, then five themes">
 
-- Colors from your wallpaper, 16 built-in themes, or 1,276 more in the gallery, including Catppuccin, Nord, Dracula and Tokyo Night.
+- Colors from your wallpaper, 17 built-in themes, or 1,276 more in the gallery, including Catppuccin, Nord, Dracula and Tokyo Night.
+- Choose **Orbit** in dark mode for a midnight gradient, mint controls and compact usage rings. Select Solid for an opaque background.
 - When Wallpaper Engine is your desktop, Pilune takes colors and the wallpaper preview from its active wallpaper on each screen.
 - Choose dark, light or follow Windows. Pair it with wallpaper, vivid wallpaper, frosted glass, liquid glass or a solid background. Your own accent and background colors, with contrast fixed for you.
 - Adjust corners, outline, shadow, edge gap, bar height, icon size, text size and weight, and animation style and speed.

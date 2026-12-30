@@ -188,7 +188,7 @@ pub fn settings(cx: &Cx, s: &Settings) -> N {
         model.into_iter().chain([body]).collect()
     };
     let page: Vec<N> = std::iter::once(head(cx, s, !changes.is_empty())).chain(main).collect();
-    let mut window = row([side(s, win_h), col(page).w(Len::Px(win_w - SIDE_W)).h(Len::Px(win_h))])
+    let mut window = row([side(cx, s, win_h), col(page).w(Len::Px(win_w - SIDE_W)).h(Len::Px(win_h))])
         .align(Align::Start)
         .size(win_w, win_h)
         .fill(Fill::Down(vec![(0.0, theme.top), (300.0, theme.surface.window_bottom)]));
@@ -207,7 +207,7 @@ fn related(tab: Tab) -> Vec<N> {
     }).collect()
 }
 
-fn side(s: &Settings, win_h: f32) -> N {
+fn side(cx: &Cx, s: &Settings, win_h: f32) -> N {
     use settings::nav::Category;
     const TITLE_H: f32 = 48.;
     const FIND_H: f32 = 44.;
@@ -226,7 +226,14 @@ fn side(s: &Settings, win_h: f32) -> N {
             .gap(8.).pad(if nested { 19. } else { 5. }, 0., 4., 0.)
             .size(SIDE_W - 24., ROW_H).radius(9.).hover(HOVER)
             .button(label, act(Do::Open(tab)));
-        tabs.push(if active && !searching { item.bg(WHITE.alpha(0.13)).key(Key::of("active-page"), Motion::Jump) } else { item });
+        tabs.push(if active && !searching {
+            let item = if cx.orbit() {
+                item.color(cx.theme().accent).fill(Fill::Fade(vec![
+                    (0., cx.theme().accent.alpha(0.16)), (1., cx.theme().accent.alpha(0.095))
+                ]))
+            } else { item.bg(WHITE.alpha(0.13)) };
+            item.key(Key::of("active-page"), Motion::Jump)
+        } else { item });
     };
     for category in Category::ALL {
         let first = category.first();
@@ -269,7 +276,7 @@ fn side(s: &Settings, win_h: f32) -> N {
         col(tabs)
     };
     col([
-        row([text(t!("Cài đặt", "Settings"), 16.0, 600)]).h(Len::Px(TITLE_H)).pad(11.0, 0.0, 0.0, 0.0),
+        row([text(t!("Cài đặt", "Settings"), 16.0, 600).color(if cx.orbit() { cx.theme().accent } else { WHITE })]).h(Len::Px(TITLE_H)).pad(11.0, 0.0, 0.0, 0.0),
         row([find_box]).h(Len::Px(FIND_H)).align(Align::Start),
         nav,
     ])

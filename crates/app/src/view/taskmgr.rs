@@ -305,7 +305,7 @@ fn sidebar(cx: &Cx, tm: &TaskMgrState, win_h: f32) -> N {
     let inner_w = SIDE_W - 24.0;
 
     let mark = blank(Len::Px(inner_w), ITEM_H)
-        .bg(WHITE.alpha(0.13))
+        .bg(if cx.orbit() { cx.theme().accent.alpha(0.14) } else { WHITE.alpha(0.13) })
         .radius(10.0)
         .key(Key::of("tm-tab-mark"), Motion::Stretch);
 
@@ -321,6 +321,7 @@ fn sidebar(cx: &Cx, tm: &TaskMgrState, win_h: f32) -> N {
                 Page::Startup => "k-plug",
             };
             row([icon(ic, 19.0), text(p.name(), 14.0, if active { 600 } else { 500 })])
+                .color(if active && cx.orbit() { cx.theme().accent } else { WHITE })
                 .gap(10.0)
                 .pad(11.0, 0.0, 11.0, 0.0)
                 .h(Len::Px(ITEM_H))

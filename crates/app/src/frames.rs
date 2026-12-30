@@ -245,6 +245,9 @@ fn decorate(cx: &Cx, f: Frame<Action>, allow_border: bool) -> Frame<Action> {
 
 fn decorate_frame(cx: &Cx, mut f: Frame<Action>, allow_border: bool, light: bool) -> Frame<Action> {
     let s = cx.theme().surface;
+    if cx.orbit() && !light {
+        view::orbit::frame(cx, &mut f);
+    }
     let factor = s.corners.factor();
     if (factor - 1.0).abs() >= 0.001 {
         f.radius = scale_frame_radius(f.rect, f.radius, factor);
@@ -629,6 +632,12 @@ fn bar_dark_ink(cx: &Cx, rect: RectF) -> bool {
 
 fn cluster_frame(cx: &Cx, c: Cluster, rect: RectF, content: Node<Action>, fill: Fill, radius: f32) -> Frame<Action> {
     let slide = off_edge(cx, rect);
+    // lift() moved the cluster radius to the background, but hover uses
+    // the hit target's radius. Keep both silhouettes identical.
+    let mut content = content;
+    if cx.orbit() && !cx.notch() {
+        view::orbit::round_targets(&mut content, radius);
+    }
     let f = bar_background(cx, Frame {
         fill,
         radius: [radius; 4],
@@ -690,12 +699,17 @@ pub fn pill(cx: &Cx, screen_w: f32) -> Vec<Frame<Action>> {
     if cx.app.pill_tucked(cx.monitor) && cx.app.terminal_alert.is_none() {
         // Thu lại còn một vạch sát mép: chạm vào là pill hiện ra, mà gần như không chắn gì của app bên dưới.
         let rect = at_edge(cx, centered(screen_w, 0.0, view::TUCKED));
-        let handle = row([])
-            .size(rect.w, rect.h)
+        // Preserve the full edge target without a black block over the title bar.
+        let handle = if cx.orbit() {
+            let mark = |w, c| row([]).size(w, 2.5).bg(c).radius(1.25);
+            row([mark(5., view::orbit::LILAC), mark(33., cx.theme().accent), mark(5., view::orbit::LILAC)])
+                .gap(3.).center()
+        } else { row([]) };
+        let handle = handle.size(rect.w, rect.h)
             .button(t!("Hiện pill", "Show pill"), Action::PillClick)
             .on(Gesture::Right, Action::Open(Place::Menu(Menu::Pill)));
         return vec![Frame {
-            fill: Fill::Color(BLACK.alpha(0.6)),
+            fill: if cx.orbit() { CLEAR } else { Fill::Color(BLACK.alpha(0.6)) },
             radius: against_edge(cx, rect.h * 0.7),
             enter: Some(Action::PillEnter),
             leave: Some(Action::PillLeave),

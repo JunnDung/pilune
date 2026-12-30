@@ -433,7 +433,7 @@ fn page_home(cx: &Cx, max_h: f32) -> Node<Action> {
     if count > 1 {
         let dots = (0..count).map(|i| {
             let active = page == i;
-            let color = WHITE.alpha(if active { 0.94 } else { 0.38 });
+            let color = if active && cx.orbit() { cx.theme().accent } else { WHITE.alpha(if active { 0.94 } else { 0.38 }) };
             let dot = space().size(if active { 18.0 } else { 6.0 }, 6.0).radius(3.0).bg(color).color(color);
             let name = page_title(cx, i);
             let n = i + 1;

@@ -210,7 +210,8 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 <img src="docs/media/themes.webp" width="100%" alt="Màu đổi theo hình nền, rồi tới năm chủ đề">
 
-- Màu theo hình nền, 16 chủ đề có sẵn, hoặc 1.276 chủ đề trong kho, có Catppuccin, Nord, Dracula và Tokyo Night.
+- Màu theo hình nền, 17 chủ đề có sẵn, hoặc 1.276 chủ đề trong kho, có Catppuccin, Nord, Dracula và Tokyo Night.
+- Chọn **Orbit** ở chế độ tối để dùng nền chuyển sắc xanh đêm, nút màu bạc hà và vòng đo mức sử dụng. Chọn nền đặc nếu không muốn nhìn xuyên qua thanh.
 - Khi Wallpaper Engine là màn hình nền, Pilune lấy màu và ảnh xem trước hình nền theo wallpaper đang chạy trên từng màn hình.
 - Chọn giao diện tối, sáng hoặc theo Windows. Nền theo hình nền, đậm màu, kính mờ, kính lỏng hoặc màu đơn. Tự chọn màu nhấn và màu nền, Pilune giữ độ tương phản cho dễ đọc.
 - Chỉnh độ bo góc, viền, bóng, khoảng cách mép, chiều cao thanh, cỡ icon, cỡ và độ đậm của chữ, kiểu và tốc độ chuyển động.

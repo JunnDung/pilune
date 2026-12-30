@@ -9,6 +9,7 @@ pub mod control;
 mod library;
 mod lyrics;
 mod notice_pick;
+pub(crate) mod orbit;
 pub use lyrics::lyrics;
 mod math;
 pub mod panel;
@@ -124,6 +125,10 @@ impl<'a> Cx<'a> {
 
     pub fn theme(&self) -> &Theme {
         self.app.themes.get(self.monitor).unwrap_or(&FALLBACK_THEME)
+    }
+
+    pub fn orbit(&self) -> bool {
+        self.app.config.appearance.theme.trim() == "orbit" && !self.theme().surface.light
     }
 
     pub fn glass(&self) -> bool {

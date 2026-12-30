@@ -96,7 +96,9 @@ fn search_box(cx: &Cx) -> Node<Action> {
     .grow()
     .h(Len::Px(44.0))
     .align(Align::Center);
-    row([icon("f-search", 17.0).color(MUTED), field, kbd("esc")]).h(Len::Px(54.0)).gap(11.0).pad(PAD, 0.0, PAD, 0.0)
+    let search = row([icon("f-search", 17.0).color(if cx.orbit() { cx.theme().accent } else { MUTED }), field, kbd("esc")])
+        .h(Len::Px(54.0)).gap(11.0).pad(PAD, 0.0, PAD, 0.0);
+    if cx.orbit() { search.bg(cx.theme().accent.alpha(0.052)).radius(20.) } else { search }
 }
 
 fn kbd(s: &str) -> Node<Action> {
@@ -113,6 +115,9 @@ fn kbd_enter(prefix: Option<&str>) -> Node<Action> {
 }
 
 fn app_icon(cx: &Cx, id: &str, size: f32) -> Node<Action> {
+    if cx.orbit() && let Some(custom) = cx.app.custom_icons.get(id) {
+        return picture(Some(custom), size);
+    }
     if let Some((_, icon)) = cx.app.browser_profiles.get(id) {
         return picture(Some(cx.app.custom_icons.get(id).unwrap_or(icon)), size);
     }
@@ -197,7 +202,7 @@ fn pinned(cx: &Cx, i: usize, id: &str, hot: bool) -> Node<Action> {
         .gap(7.0)
         .pad(4.0, 11.0, 4.0, 0.0)
         .radius(15.0)
-        .bg(if hot { HOT } else { WHITE.alpha(0.0) })
+        .bg(if hot && cx.orbit() { cx.theme().accent.alpha(0.15) } else if hot { HOT } else { WHITE.alpha(0.0) })
         .hover(HOT)
         .key(Key::at("start-app", id), Motion::Slide)
         .button(name, Action::AppOpen(id.into()))
