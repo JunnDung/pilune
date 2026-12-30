@@ -30,7 +30,7 @@ use pilune_core::config::{Edge, Shape};
 use pilune_core::data::{MonitorId, Net, Tool, TrayIcon, Volume};
 use pilune_core::msg::Action;
 use pilune_ui::Ink;
-use pilune_ui::node::{Align, Key, Kind, Len, Motion, Node, col, icon, pic, row, stack, text};
+use pilune_ui::node::{Align, Key, Kind, Len, Motion, Node, icon, pic, row, stack, text};
 
 pub(crate) use bar::{bar_wheel, dock_height};
 pub use bar::{ARROW, Cluster, DOCK_H, apps_limit, bar, cluster, dock_pointer, lyric_room, movable, notch_bar, tray_key};
@@ -243,20 +243,39 @@ pub fn tool_badge(tool: Tool, large: bool) -> Node<Action> {
     row([inner]).size(box_sz, box_sz).bg(bg).radius(rad).center()
 }
 
-/// An icon with a red "!" in its upper right corner: something new is in there. Takes [`NEW_MARK_ROOM`] more each way.
-pub(crate) fn with_new_mark(image: Node<Action>, size: f32) -> Node<Action> {
+/// The red bubble with the number of new messages, and its width.
+fn count_bubble(count: usize) -> (Node<Action>, f32) {
+    let (label, w) = match count {
+        0..=9 => (count.to_string(), 14.0),
+        10..=99 => (count.to_string(), 19.0),
+        _ => ("99+".into(), 25.0),
+    };
+    (row([text(label, 10.0, 700).color(WHITE)]).size(w, 14.0).radius(7.0).bg(NEW_MARK).center(), w)
+}
+
+/// An icon with the number of new messages in its upper right corner. Takes [`NEW_MARK_ROOM`] more each way.
+pub(crate) fn with_count(image: Node<Action>, size: f32, count: usize) -> Node<Action> {
     let side = size + NEW_MARK_ROOM;
-    let part = |h: f32| Node::new(Kind::Space).size(2.0, h).radius(1.0).bg(WHITE);
-    let mark = col([part(5.0), part(2.0)]).gap(1.0).size(12.0, 12.0).radius(6.0).bg(NEW_MARK).center();
     stack([
         row([image]).size(side, side).justify(Align::Center).align(Align::Center),
-        row([mark]).size(side, side).justify(Align::End).align(Align::Start),
+        row([count_bubble(count).0]).size(side, side).justify(Align::End).align(Align::Start),
     ])
     .size(side, side)
 }
 
+/// The same in a row of the bar: the bubble sticks out to the right, so that a long number leaves the icon visible.
+pub(crate) fn with_count_beside(image: Node<Action>, size: f32, count: usize) -> Node<Action> {
+    let (bubble, wide) = count_bubble(count);
+    let (w, h) = (size + wide - 7.0, size + NEW_MARK_ROOM);
+    stack([
+        row([image]).size(w, h).justify(Align::Start).align(Align::Center),
+        row([bubble]).size(w, h).justify(Align::End).align(Align::Start),
+    ])
+    .size(w, h)
+}
+
 pub(crate) const NEW_MARK_ROOM: f32 = 8.0;
-/// Deeper than `BAD`, so that the white sign on it is easy to see.
+/// Deeper than `BAD`, so that the white number on it is easy to see.
 pub(crate) const NEW_MARK: Color = Color::rgb(0xe5322d);
 
 /// Icon khay thật của app. Ảnh nhỏ hơn ô thì giữ cỡ gốc, không phóng mờ. Không có ảnh thì để trống ô.

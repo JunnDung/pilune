@@ -418,6 +418,14 @@ fn chat_widget_draws_empty_and_grouped_messages() {
     look("bar-chat-group", &ink, &marked_label(&app, 10, "Chat"));
     look("bar-chat-overflow", &ink, &marked_label(&app, 0, "Ứng dụng khác"));
     app.config.apps.groups.clear();
+    let (few, model) = (app.notices.clone(), app.notices[0].clone());
+    app.notices.extend((0..11).map(|i| Notice { id: 100 + i, ..model.clone() }));
+    look("chip-chat-many", &ink, &view::cluster(&Cx::new(&app, 0, &ink), Cluster::Widget(intern("messages"))));
+    look("bar-apps-many-messages", &ink, &view::cluster(&Cx::new(&app, 0, &ink), Cluster::Apps));
+    app.notices.extend((0..99).map(|i| Notice { id: 200 + i, ..model.clone() }));
+    look("chip-chat-hundred", &ink, &view::cluster(&Cx::new(&app, 0, &ink), Cluster::Widget(intern("messages"))));
+    look("bar-apps-hundred-messages", &ink, &view::cluster(&Cx::new(&app, 0, &ink), Cluster::Apps));
+    app.notices = few;
     app.apps = apps(true);
     assert_eq!(marks(&app), 1);
     app.notices.clear();

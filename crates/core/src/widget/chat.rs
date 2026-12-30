@@ -183,8 +183,15 @@ fn dock_identity(name: &str, id: &str) -> Option<ChatApp> {
 /// Classify unread notices once for the entire dock, including groups and overflow.
 #[derive(Default)]
 pub struct Marks<'a> {
-    sources: Vec<(&'a str, Option<&'a str>)>,
-    native: Vec<ChatApp>,
+    sources: Vec<Source<'a>>,
+}
+
+struct Source<'a> {
+    id: &'a str,
+    /// The name of the browser that showed it. `None` for a desktop app.
+    browser: Option<&'a str>,
+    chat: ChatApp,
+    count: usize,
 }
 
 impl<'a> Marks<'a> {
@@ -192,25 +199,29 @@ impl<'a> Marks<'a> {
         let mut marks = Self::default();
         for n in app.notices.iter().filter(|n| app.is_unread(n)) {
             let Some((chat, web)) = source(n) else { continue };
-            if !web && !marks.native.contains(&chat) {
-                marks.native.push(chat);
-            }
-            let source = (n.app_id.as_str(), web.then_some(n.app.as_str()));
-            if !marks.sources.contains(&source) {
-                marks.sources.push(source);
+            let (id, browser) = (n.app_id.as_str(), web.then_some(n.app.as_str()));
+            match marks.sources.iter_mut().find(|s| s.id == id && s.browser == browser && s.chat == chat) {
+                Some(s) => s.count += 1,
+                None => marks.sources.push(Source { id, browser, chat, count: 1 }),
             }
         }
         marks
     }
 
-    pub fn has_new(&self, entry: &AppEntry) -> bool {
-        if self.sources.is_empty() || entry.windows.iter().any(|w| w.active) {
-            return false;
+    /// Unread messages of these apps together, each message once. An app in front has none.
+    pub fn count<'e>(&self, entries: impl IntoIterator<Item = &'e AppEntry>) -> usize {
+        if self.sources.is_empty() {
+            return 0;
         }
-        self.sources.iter().any(|(id, browser)| {
-            (!id.is_empty() && id.eq_ignore_ascii_case(&entry.id))
-                || browser.is_some_and(|name| !name.is_empty() && name.eq_ignore_ascii_case(&entry.name))
-        }) || (!self.native.is_empty() && dock_identity(&entry.name, &entry.id).is_some_and(|c| self.native.contains(&c)))
+        let mut hit = vec![false; self.sources.len()];
+        for entry in entries.into_iter().filter(|e| !e.windows.iter().any(|w| w.active)) {
+            let own = dock_identity(&entry.name, &entry.id);
+            for (s, hit) in self.sources.iter().zip(&mut hit) {
+                *hit |= (!s.id.is_empty() && s.id.eq_ignore_ascii_case(&entry.id))
+                    || s.browser.map_or(own == Some(s.chat), |name| !name.is_empty() && name.eq_ignore_ascii_case(&entry.name));
+            }
+        }
+        self.sources.iter().zip(hit).filter(|(_, hit)| *hit).map(|(s, _)| s.count).sum()
     }
 }
 
@@ -240,7 +251,7 @@ fn chat_face(app: &App) -> Face {
         .collect();
     if matched.is_empty() {
         return Face {
-            chip: vec![Bit::Text(crate::t!("Chưa có tin", "No messages").into(), Tone::Muted)],
+            chip: vec![],
             card: vec![Block::Note(crate::t!("Chưa có tin nào", "No messages yet").into())],
         };
     }
@@ -266,9 +277,6 @@ fn chat_face(app: &App) -> Face {
     }
 
     let mut chip = Vec::new();
-    if unread.is_empty() {
-        chip.push(Bit::Text(crate::t!("Không có tin mới", "No new messages").into(), Tone::Muted));
-    }
     let mut icons = Vec::with_capacity(groups.len());
     let mut card = Vec::with_capacity(groups.len() * 2);
     for (chat, items) in groups {
@@ -297,8 +305,7 @@ fn chat_face(app: &App) -> Face {
 
     for (chat, count) in unread.iter().take(CHIP_APPS) {
         let (_, icon) = icons.iter().find(|(c, _)| c == chat).unwrap();
-        chip.push(Bit::New(icon.clone()));
-        chip.push(Bit::Number(count.to_string()));
+        chip.push(Bit::New(icon.clone(), *count));
     }
     let more: usize = unread.iter().skip(CHIP_APPS).map(|n| n.1).sum();
     if more > 0 {
@@ -322,13 +329,13 @@ mod tests {
         app.notices = vec![notice(1, "Telegram", "TelegramDesktop", "Hi", "", 42, None)];
         let entry = |path: &str| AppEntry { id: path.into(), name: "Viewer".into(), windows: vec![], icon: None };
         let marks = Marks::new(&app);
-        assert!(!marks.has_new(&entry(r"C:\Telegram Downloads\viewer.exe")));
+        assert!(marks.count([&entry(r"C:\Telegram Downloads\viewer.exe")]) == 0);
         let beta = AppEntry { name: "Telegram Beta".into(), ..entry("OtherTelegramBeta") };
-        assert!(!marks.has_new(&beta));
-        assert!(marks.has_new(&entry(r"C:\Apps\Telegram.EXE")));
+        assert!(marks.count([&beta]) == 0);
+        assert!(marks.count([&entry(r"C:\Apps\Telegram.EXE")]) == 1);
         assert_eq!(classify(&notice(2, "Viewer", r"C:\Telegram Downloads\viewer.exe", "", "", 42, None)), None);
         app.saved.notices_read_ids.push(1);
-        assert!(!Marks::new(&app).has_new(&entry(r"C:\Apps\Telegram.EXE")));
+        assert!(Marks::new(&app).count([&entry(r"C:\Apps\Telegram.EXE")]) == 0);
     }
 
     #[test]
@@ -351,7 +358,7 @@ mod tests {
                 std::hint::black_box(app.face("messages").unwrap());
                 let marks = Marks::new(&app);
                 for a in &app.apps {
-                    std::hint::black_box(marks.has_new(a));
+                    std::hint::black_box(marks.count([a]));
                 }
             }
             println!("us per pass {}", start.elapsed().as_micros()/50);
@@ -431,15 +438,12 @@ mod tests {
 
         let f1 = app.face("messages").unwrap();
         // Trên thanh mỗi app một icon thật kèm số tin chưa đọc của app đó, app có tin mới nhất đứng trước.
-        let new = |p: &Pic, n: &str| [Bit::New(Glyph::Pic(p.clone())), Bit::Number(n.into())];
-        assert_eq!(f1.chip, [new(&zalo_icon, "2"), new(&tg_icon, "1")].concat());
+        let new = |p: &Pic, n| Bit::New(Glyph::Pic(p.clone()), n);
+        assert_eq!(f1.chip, [new(&zalo_icon, 2), new(&tg_icon, 1)]);
 
         app.saved.notices_read_ids = vec![2, 3, 4];
         let f_read = app.face("messages").unwrap();
-        assert!(
-            f_read.chip.iter().any(|b| matches!(b, Bit::Text(s, Tone::Muted) if s == "Không có tin mới")),
-            "all chat messages read -> muted chip"
-        );
+        assert!(f_read.chip.is_empty(), "nothing new: only the icon of the widget");
 
         // Gom theo app: Zalo (2 tin) đứng trước Telegram (1 tin).
         let sections: Vec<&str> = f1
@@ -480,16 +484,30 @@ mod tests {
         let mut app = App::new(Config::default(), Saved::default());
         app.notices = vec![notice(1, "Brave", "Brave", "chat.zalo.me", "Hi", 50, Some(browser.clone()))];
         let first = |app: &App| app.face("messages").unwrap().chip[0].clone();
-        assert_eq!(first(&app), Bit::New(Glyph::Pic(browser.clone())), "nothing better is known");
+        assert_eq!(first(&app), Bit::New(Glyph::Pic(browser.clone()), 1), "nothing better is known");
         app.apps = vec![entry("Brave", "Brave", &browser, false), entry(r"c:\zalo\zalo.exe", "Zalo", &zalo, false)];
-        assert_eq!(first(&app), Bit::New(Glyph::Pic(zalo)));
-        assert!(Marks::new(&app).has_new(&app.apps[0]) && !Marks::new(&app).has_new(&app.apps[1]), "only the app that showed it");
+        assert_eq!(first(&app), Bit::New(Glyph::Pic(zalo), 1));
+        assert!(Marks::new(&app).count([&app.apps[0]]) == 1 && Marks::new(&app).count([&app.apps[1]]) == 0, "only the app that showed it");
         app.apps[0].name = "Brave (Work)".into();
         app.apps.push(entry("Brave.Other", "Brave (Other)", &browser, false));
-        assert!(Marks::new(&app).has_new(&app.apps[0]));
-        assert!(!Marks::new(&app).has_new(&app.apps[2]));
+        assert!(Marks::new(&app).count([&app.apps[0]]) == 1);
+        assert!(Marks::new(&app).count([&app.apps[2]]) == 0);
         app.apps[0].windows[0].active = true;
-        assert!(!Marks::new(&app).has_new(&app.apps[0]));
+        assert!(Marks::new(&app).count([&app.apps[0]]) == 0);
+    }
+
+    #[test]
+    fn a_dock_entry_counts_each_message_once() {
+        let mut app = App::new(Config::default(), Saved::default());
+        app.notices = (1..=3).map(|i| notice(i, "Zalo", "VNG.Zalo", "A", "b", 50, None))
+            .chain([notice(4, "Telegram", "Telegram", "A", "b", 50, None)])
+            .collect();
+        let entry = |id: &str| AppEntry { id: id.into(), name: id.into(), windows: vec![], icon: None };
+        let (zalo, exe, telegram) = (entry("VNG.Zalo"), entry(r"c:\zalo\zalo.exe"), entry("Telegram"));
+        let marks = Marks::new(&app);
+        assert_eq!([marks.count([&zalo]), marks.count([&exe]), marks.count([&telegram])], [3, 3, 1]);
+        assert_eq!(marks.count([&zalo, &zalo, &exe, &telegram]), 4);
+        assert_eq!(marks.count([&entry("Editor")]), 0);
     }
 
     #[test]
@@ -501,7 +519,7 @@ mod tests {
             .map(|(i, name)| notice(i as u32, name, name, "A", "b", 100 - i as i64, Some(pic())))
             .collect();
         let chip = app.face("messages").unwrap().chip;
-        assert_eq!(chip.iter().filter(|b| matches!(b, Bit::New(_))).count(), 4);
+        assert_eq!(chip.iter().filter(|b| matches!(b, Bit::New(_, 1))).count(), 4);
         assert_eq!(chip.last(), Some(&Bit::Text("+2".into(), Tone::Muted)));
     }
 

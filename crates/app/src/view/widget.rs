@@ -61,7 +61,7 @@ pub(super) fn cluster(cx: &Cx, id: WidgetId) -> Option<Node<Action>> {
         && let Some(mark) = super::billing::next_logo(cx, 18.0)
     {
         kids.push(mark);
-    } else if !matches!(face.chip.first(), Some(Bit::Glyph(_) | Bit::New(_))) {
+    } else if !matches!(face.chip.first(), Some(Bit::Glyph(_) | Bit::New(..))) {
         match (find(id), plugin.and_then(|p| p.icon.as_ref())) {
             (Some(i), _) => kids.push(glyph(cx, &Glyph::Icon(i.icon), 17.0)),
             (_, Some(g)) => kids.push(glyph(cx, g, 17.0)),
@@ -93,6 +93,8 @@ pub(super) fn cluster(cx: &Cx, id: WidgetId) -> Option<Node<Action>> {
             }
             let (symbol, label) = if media.playing { ("f-pause", t!("Tạm dừng", "Pause")) } else { ("f-play", t!("Phát", "Play")) };
             parts.push(row([icon(symbol, 15.)]).size(28., 24.).center().button(label, Action::Media(pilune_core::data::MediaKey::Toggle)));
+        } else if face.chip.iter().any(|b| matches!(b, Bit::New(..))) {
+            parts[0] = super::with_count(badge(cx, id, 18.), 18., chat::chat_unread_count(cx.app));
         } else if let Some(value) = face.chip.iter().find_map(|bit| match bit {
             Bit::Number(s) | Bit::Text(s, _) if !s.is_empty() => Some(s),
             _ => None,
@@ -143,7 +145,7 @@ fn bit(cx: &Cx, id: WidgetId, i: usize, b: &Bit) -> Node<Action> {
     let key = |what: &str| Key::at(what, format!("{id}/{i}"));
     match b {
         Bit::Glyph(g) => glyph(cx, g, 17.0),
-        Bit::New(g) => super::with_new_mark(glyph(cx, g, 17.0), 17.0),
+        Bit::New(g, n) => super::with_count_beside(glyph(cx, g, 17.0), 17.0, *n),
         Bit::Text(s, t) => {
             let weight = if *t == Tone::Muted { 500 } else { 600 };
             ellipsis(s, 14.5, weight).color(tone(cx, *t)).max_w(170.0)

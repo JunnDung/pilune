@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Messages widget and the app icons on the bar show the number of new messages in a red bubble, as on a phone. With nothing new, the widget is only its icon.
+
 ## 0.1.7 (2026-12-30)
 
 - AI usage finds newly installed command-line tools and skips desktop app shortcuts.

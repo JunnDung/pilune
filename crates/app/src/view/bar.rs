@@ -15,7 +15,7 @@ use pilune_ui::node::{Align, Fill, Gesture, Key, Kind, Len, Motion, Node, Shape,
 use pilune_ui::{RectF, layout};
 
 use super::pill::{LYRIC_ALONE_W, LYRIC_MAX_W, LYRIC_W};
-use super::{Cx, digits, key_const, library, speaker_icon, tool_logo, widget, wifi_icon, with_new_mark};
+use super::{Cx, digits, key_const, library, speaker_icon, tool_logo, widget, wifi_icon, with_count};
 
 const FLOAT_H: f32 = 34.0;
 
@@ -817,15 +817,15 @@ fn merge_ring(cx: &Cx, key: Key, h: f32) -> Node<Action> {
     row([ring]).size(slot_width(cx), h).justify(Align::Center).align(Align::Start).pad(0.0, 2.5, 0.0, 0.0)
 }
 
-fn message_label(label: &str, new: bool) -> String {
-    if new { tf!("{}, có tin mới", "{}, new messages", label) } else { label.to_owned() }
+fn message_label(label: &str, new: usize) -> String {
+    if new > 0 { tf!("{}, có tin mới", "{}, new messages", label) } else { label.to_owned() }
 }
 
 fn cluster_apps(cx: &Cx) -> Node<Action> {
     let marks = chat::Marks::new(cx.app);
-    let has_new = |item: &BarItem<'_>| match item {
-        BarItem::App(a) | BarItem::Window(a, _) => marks.has_new(a),
-        BarItem::Group { apps, .. } => apps.iter().any(|a| marks.has_new(a)),
+    let new = |item: &BarItem<'_>| match item {
+        BarItem::App(a) | BarItem::Window(a, _) => marks.count([*a]),
+        BarItem::Group { apps, .. } => marks.count(apps.iter().copied()),
     };
     let h = bar_h(cx);
     let (visible, trimmed) = split_items(cx);
@@ -871,16 +871,19 @@ fn cluster_apps(cx: &Cx) -> Node<Action> {
     for item in &visible {
         let slot_sz = size(kids.len());
         match item {
-            BarItem::App(entry) => kids.push(app_slot(cx, entry, None, h, slot_sz, label, has_new(item))),
-            BarItem::Window(entry, win) => kids.push(app_slot(cx, entry, Some(win), h, slot_sz, label, has_new(item))),
-            BarItem::Group { index, name, apps } => kids.push(group_slot(cx, *index, name, apps, h, slot_sz, has_new(item))),
+            BarItem::App(entry) => kids.push(app_slot(cx, entry, None, h, slot_sz, label, new(item))),
+            BarItem::Window(entry, win) => kids.push(app_slot(cx, entry, Some(win), h, slot_sz, label, new(item))),
+            BarItem::Group { index, name, apps } => kids.push(group_slot(cx, *index, name, apps, h, slot_sz, new(item))),
         }
     }
     if !trimmed.is_empty() {
         let more_attn = trimmed.iter().any(BarItem::attention);
         let dots = icon("f-more-horizontal", 18.0).color(if more_attn { WARN } else { MUTED });
-        let more_new = trimmed.iter().any(has_new);
-        let dots = row([if more_new { with_new_mark(dots, 18.0) } else { dots }]);
+        let more_new = marks.count(trimmed.iter().flat_map(|item| match item {
+            BarItem::App(a) | BarItem::Window(a, _) => std::slice::from_ref(a),
+            BarItem::Group { apps, .. } => apps.as_slice(),
+        }).copied());
+        let dots = row([if more_new > 0 { with_count(dots, 18.0, more_new) } else { dots }]);
         let more_bg = more_attn.then(|| amber_tile(cx, Key::of("app-more-attn"), h));
         let mut more_under = vec![];
         if more_attn {
@@ -956,7 +959,7 @@ fn dock_slot(
     slot
 }
 
-fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWindow>, h: f32, size: (f32, Option<f32>), label: f32, new: bool) -> Node<Action> {
+fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWindow>, h: f32, size: (f32, Option<f32>), label: f32, new: usize) -> Node<Action> {
     let slot_id = match window {
         Some(w) if entry.windows.first() != Some(w) => format!("{}:{}", entry.id, w.id),
         _ => entry.id.clone(),
@@ -973,7 +976,7 @@ fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWin
 
     let icon_size = cx.app.bar_icon();
     let pic_node = cx.app_pic(entry, icon_size).unwrap_or_else(|| Node::new(Kind::Space).size(icon_size, icon_size));
-    let pic_node = if new { with_new_mark(pic_node, icon_size) } else { pic_node };
+    let pic_node = if new > 0 { with_count(pic_node, icon_size, new) } else { pic_node };
     let mut image = row([pic_node]).size(slot_width(cx), h).center();
     if carried {
         image = image.opacity(0.3);
@@ -1032,7 +1035,7 @@ fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWin
     slot
 }
 
-fn group_slot(cx: &Cx, index: usize, name: &str, apps: &[&AppEntry], h: f32, size: (f32, Option<f32>), new: bool) -> Node<Action> {
+fn group_slot(cx: &Cx, index: usize, name: &str, apps: &[&AppEntry], h: f32, size: (f32, Option<f32>), new: usize) -> Node<Action> {
     let gkey = group_key(index);
     let running = apps.iter().any(|a| !a.windows.is_empty());
     let active = apps.iter().any(|a| a.windows.iter().any(|w| w.active));
@@ -1045,7 +1048,7 @@ fn group_slot(cx: &Cx, index: usize, name: &str, apps: &[&AppEntry], h: f32, siz
         .is_some_and(|s| s.monitor == cx.monitor && s.merge_target.as_deref() == Some(gkey.as_str()));
 
     let image = group_icon(apps, cx.app.bar_icon());
-    let image = if new { with_new_mark(image, cx.app.bar_icon()) } else { image };
+    let image = if new > 0 { with_count(image, cx.app.bar_icon(), new) } else { image };
     let mut image = row([image]).size(slot_width(cx), h).center();
     if carried {
         image = image.opacity(0.3);
