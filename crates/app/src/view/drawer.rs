@@ -247,7 +247,7 @@ pub fn panel_drop_overlay(cx: &Cx) -> Option<Node<Action>> {
         .unwrap_or(&drag.app_id);
     Some(
         stack([drop_overlay(cx, name)])
-            .fill(Fill::Color(pilune_core::color::BLACK.alpha(0.35)))
+            .fill(Fill::Color(pilune_core::color::BLACK.alpha(0.86)))
             .w(Len::Fill(1.0))
             .h(Len::Fill(1.0))
             .over(),

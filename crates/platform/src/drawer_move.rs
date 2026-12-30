@@ -3,10 +3,12 @@
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use pilune_core::data::{MonitorId, Rect, WindowId};
 use pilune_core::msg::{Emit, Event};
 use windows::Win32::Foundation::{HWND, POINT, RECT};
+use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
 use windows::Win32::UI::WindowsAndMessaging::{
     EVENT_SYSTEM_MOVESIZEEND, EVENT_SYSTEM_MOVESIZESTART, GetCursorPos, GetWindowRect,
@@ -27,25 +29,78 @@ pub struct DragSample {
     pub over_panel: bool,
 }
 
-/// True when the window changed size by dragging a border (one edge stays fixed).
-pub fn is_border_resize(before: Rect, after: Rect) -> bool {
-    if before == after {
-        return false;
-    }
-    let w_changed = before.w != after.w;
-    let h_changed = before.h != after.h;
-    if !w_changed && !h_changed {
-        return false;
-    }
-    let left = before.x == after.x;
-    let top = before.y == after.y;
-    let right = before.x + before.w == after.x + after.w;
-    let bottom = before.y + before.h == after.y + after.h;
-    (w_changed && (left || right)) || (h_changed && (top || bottom))
+/// How close to an edge a drag of that edge starts, in physical pixels. Covers the invisible frame at 300 %.
+const EDGE_GRAB: i32 = 24;
+
+/// True when the pointer took hold of an edge and that edge moved while the opposite one stayed.
+/// A maximized or snapped window also changes size when its title bar is dragged, often with the top left corner
+/// in place, so the size alone does not tell.
+pub fn is_border_resize(before: Rect, after: Rect, grabbed: (i32, i32)) -> bool {
+    let pulled = |near: i32, far: i32, near_now: i32, far_now: i32, at: i32| {
+        (near != near_now && far == far_now && (at - near).abs() <= EDGE_GRAB)
+            || (far != far_now && near == near_now && (at - far).abs() <= EDGE_GRAB)
+    };
+    pulled(before.x, before.x + before.w, after.x, after.x + after.w, grabbed.0)
+        || pulled(before.y, before.y + before.h, after.y, after.y + after.h, grabbed.1)
 }
 
 fn rect_contains(r: Rect, p: (i32, i32)) -> bool {
     p.0 >= r.x && p.0 < r.x + r.w && p.1 >= r.y && p.1 < r.y + r.h
+}
+
+/// How long the pointer rests on the pill before the panel opens. Throwing a window at the screen edge to maximize
+/// it passes the same place, only faster.
+const REST: Duration = Duration::from_millis(250);
+
+/// Rows of the work area that count as the pill when the pill itself is out of reach.
+const REACH: i32 = 6;
+
+/// While a window is dragged, Windows keeps the pointer inside the work area. A pill in space reserved by the bar
+/// can then never be touched, so its zone goes on to the first rows the pointer can reach.
+fn reachable(pill: Rect, work: Rect) -> Rect {
+    let (top, bottom) = (pill.y, pill.y + pill.h);
+    if pill.w <= 0 || pill.h <= 0 || work.h <= REACH {
+        pill
+    } else if bottom <= work.y {
+        Rect { h: work.y + REACH - top, ..pill }
+    } else if top >= work.y + work.h {
+        let y = work.y + work.h - REACH;
+        Rect { y, h: bottom - y, ..pill }
+    } else {
+        pill
+    }
+}
+
+fn work_area_at(r: Rect) -> Option<Rect> {
+    let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+    // SAFETY: Reads monitor geometry into a sized local.
+    unsafe {
+        let monitor = MonitorFromPoint(POINT { x: r.x + r.w / 2, y: r.y + r.h / 2 }, MONITOR_DEFAULTTONEAREST);
+        GetMonitorInfoW(monitor, &mut info).as_bool().then(|| rect_from_win(&info.rcWork))
+    }
+}
+
+/// Where the pointer is now, with the pill's zone it can really reach.
+fn sample_now(monitors: &[MonitorRects]) -> DragSample {
+    let zones: Vec<_> = monitors
+        .iter()
+        .map(|m| MonitorRects { pill: work_area_at(m.pill).map_or(m.pill, |work| reachable(m.pill, work)), ..m.clone() })
+        .collect();
+    sample_drag(cursor_at(), &zones)
+}
+
+/// Holds the pill back until the pointer has rested on it. An open panel answers at once.
+fn rested(sample: DragSample, reported: Option<MonitorId>, since: &mut Option<Instant>, now: Instant) -> DragSample {
+    if sample.over_pill.is_none() {
+        *since = None;
+        return sample;
+    }
+    let start = *since.get_or_insert(now);
+    if reported.is_some() || sample.over_panel || now.duration_since(start) >= REST {
+        sample
+    } else {
+        DragSample { over_pill: None, ..sample }
+    }
 }
 
 /// Sample cursor against pill and open panel rects on each monitor.
@@ -73,12 +128,15 @@ enum Phase {
     Pending {
         window: WindowId,
         start: Rect,
+        grabbed: (i32, i32),
     },
     Active {
         window: WindowId,
         app_id: String,
         last_pill: Option<MonitorId>,
         last_panel: bool,
+        /// Since when the pointer is on the pill.
+        since: Option<Instant>,
     },
 }
 
@@ -132,15 +190,17 @@ fn win_pid(hwnd: HWND) -> u32 {
     pid
 }
 
-fn emit_edges(emit: &Emit, phase: &mut Phase, sample: &DragSample) {
+fn emit_edges(emit: &Emit, phase: &mut Phase, sample: DragSample) {
     let Phase::Active {
         last_pill,
         last_panel,
+        since,
         ..
     } = phase
     else {
         return;
     };
+    let sample = rested(sample, *last_pill, since, Instant::now());
     match (sample.over_pill, *last_pill) {
         (Some(m), None) => emit(Event::DrawerOverPill(m)),
         (Some(m), Some(prev)) if prev != m => emit(Event::DrawerOverPill(m)),
@@ -157,7 +217,7 @@ fn emit_edges(emit: &Emit, phase: &mut Phase, sample: &DragSample) {
 }
 
 fn promote_pending(st: &mut Shared) {
-    let Phase::Pending { window, start } = st.phase.clone() else {
+    let Phase::Pending { window, start, grabbed } = st.phase.clone() else {
         return;
     };
     let hwnd = HWND(window as *mut c_void);
@@ -165,7 +225,7 @@ fn promote_pending(st: &mut Shared) {
         st.phase = Phase::Idle;
         return;
     };
-    if is_border_resize(start, now) {
+    if is_border_resize(start, now, grabbed) {
         st.phase = Phase::Idle;
         return;
     }
@@ -180,23 +240,24 @@ fn promote_pending(st: &mut Shared) {
         window,
         app_id: app_id.clone(),
     });
-    let sample = sample_drag(cursor_at(), &st.rects);
+    let sample = sample_now(&st.rects);
     let emit = st.emit.clone();
     let mut phase = Phase::Active {
         window,
         app_id,
         last_pill: None,
         last_panel: false,
+        since: None,
     };
-    emit_edges(&emit, &mut phase, &sample);
+    emit_edges(&emit, &mut phase, sample);
     st.phase = phase;
 }
 
 fn finish_move(st: &mut Shared, window: WindowId) {
-    if let Phase::Active { window: w, .. } = &st.phase
+    if let Phase::Active { window: w, last_pill, since, .. } = &mut st.phase
         && *w == window
     {
-        let sample = sample_drag(cursor_at(), &st.rects);
+        let sample = rested(sample_now(&st.rects), *last_pill, since, Instant::now());
         (st.emit)(Event::DrawerDropped {
             window,
             in_panel: drop_in_panel(&sample),
@@ -216,9 +277,9 @@ pub fn poll_active_move() {
         promote_pending(&mut st);
     }
     if matches!(st.phase, Phase::Active { .. }) {
-        let sample = sample_drag(cursor_at(), &st.rects);
+        let sample = sample_now(&st.rects);
         let emit = st.emit.clone();
-        emit_edges(&emit, &mut st.phase, &sample);
+        emit_edges(&emit, &mut st.phase, sample);
     }
 }
 
@@ -246,7 +307,7 @@ unsafe extern "system" fn move_event_proc(
         x if x == EVENT_SYSTEM_MOVESIZESTART => {
             let Some(start) = win_rect(hwnd) else { return };
             (st.emit)(Event::DrawerMoveBegin { window });
-            st.phase = Phase::Pending { window, start };
+            st.phase = Phase::Pending { window, start, grabbed: cursor_at() };
         }
         x if x == EVENT_SYSTEM_MOVESIZEEND => {
             finish_move(&mut st, window);
@@ -435,11 +496,58 @@ mod tests {
     fn border_resize_ignored() {
         let a = Rect { x: 10, y: 20, w: 300, h: 200 };
         let moved = Rect { x: 40, y: 60, w: 300, h: 200 };
-        assert!(!is_border_resize(a, moved));
+        assert!(!is_border_resize(a, moved, (60, 30)));
         let resized = Rect { x: 10, y: 20, w: 400, h: 200 };
-        assert!(is_border_resize(a, resized));
+        assert!(is_border_resize(a, resized, (308, 100)));
         let resized_h = Rect { x: 10, y: 20, w: 300, h: 280 };
-        assert!(is_border_resize(a, resized_h));
+        assert!(is_border_resize(a, resized_h, (100, 218)));
+    }
+
+    #[test]
+    fn dragging_a_maximized_or_snapped_window_by_its_title_is_a_move() {
+        let title = (500, 14);
+        let maximized = Rect { x: -8, y: -8, w: 1936, h: 1056 };
+        // Same top as before: only the height tells them apart from a pulled bottom edge.
+        assert!(!is_border_resize(maximized, Rect { x: 100, y: -8, w: 900, h: 700 }, title));
+        let snapped = Rect { x: -7, y: 0, w: 974, h: 1047 };
+        assert!(!is_border_resize(snapped, Rect { x: -7, y: 0, w: 800, h: 600 }, title));
+        // The right edge of a snapped window can still be pulled.
+        assert!(is_border_resize(snapped, Rect { x: -7, y: 0, w: 1100, h: 1047 }, (965, 500)));
+    }
+
+    #[test]
+    fn a_pill_in_the_reserved_strip_is_reached_from_the_work_area() {
+        // Measured on a real drag: with 48 px reserved at the top, Windows stops the pointer at y = 48.
+        let work = Rect { x: 0, y: 48, w: 1920, h: 1032 };
+        let pill = Rect { x: 826, y: 10, w: 268, h: 34 };
+        assert!(!rect_contains(pill, (960, 48)));
+        let zone = reachable(pill, work);
+        assert!(rect_contains(zone, (960, 48)) && rect_contains(zone, (960, 20)));
+        assert!(!rect_contains(zone, (960, 60)) && !rect_contains(zone, (500, 48)));
+        // Bar at the bottom: the last row of the work area is 1031.
+        let work = Rect { x: 0, y: 0, w: 1920, h: 1032 };
+        let zone = reachable(Rect { x: 826, y: 1036, w: 268, h: 34 }, work);
+        assert!(rect_contains(zone, (960, 1031)) && !rect_contains(zone, (960, 1020)));
+        // A pill over the work area, an open panel, or no pill yet stay as they are.
+        for r in [Rect { x: 826, y: 10, w: 268, h: 34 }, Rect { x: 741, y: 10, w: 438, h: 500 }, Rect { x: 0, y: 0, w: 0, h: 0 }] {
+            assert_eq!(reachable(r, work), r);
+        }
+    }
+
+    #[test]
+    fn passing_over_the_pill_does_nothing_until_the_pointer_rests() {
+        let over = || DragSample { over_pill: Some(0), over_panel: false };
+        let t = Instant::now();
+        let mut since = None;
+        assert_eq!(rested(over(), None, &mut since, t).over_pill, None);
+        assert_eq!(rested(over(), None, &mut since, t + REST / 2).over_pill, None);
+        assert_eq!(rested(over(), None, &mut since, t + REST).over_pill, Some(0));
+        // Leaving starts the wait again.
+        rested(DragSample { over_pill: None, over_panel: false }, None, &mut since, t + REST);
+        assert_eq!(rested(over(), None, &mut since, t + REST * 2).over_pill, None);
+        // Already open: no wait.
+        let open = DragSample { over_pill: Some(0), over_panel: true };
+        assert_eq!(rested(open, None, &mut None, t).over_pill, Some(0));
     }
 
     #[test]
@@ -497,6 +605,8 @@ mod tests {
         }
         set_test_cursor(Some((150, 130)));
         poll_active_move();
+        std::thread::sleep(REST);
+        poll_active_move();
         fire_move(hwnd, false);
         let mut events = Vec::new();
         while let Ok(ev) = rx.try_recv() {
@@ -534,6 +644,7 @@ mod tests {
         // SAFETY: Test window for resize simulation.
         let hwnd = unsafe { test_top_level("drawer-resize", 50, 50, 400, 300) };
         let wid = hwnd.0 as isize;
+        set_test_cursor(Some((448, 200)));
         fire_move(hwnd, true);
         // Widen the window while still in Pending — border resize.
         // SAFETY: Resizes the test window during an active move-size.
