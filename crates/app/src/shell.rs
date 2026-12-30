@@ -167,6 +167,7 @@ fn admin_hint() -> &'static str {
 }
 
 enum Item {
+    WindowCorners(Vec<pilune_core::data::WindowCorner>),
     PreparePage(MonitorId, usize),
     AdminSetup(bool, bool),
     AdminStatus(bool),
@@ -311,6 +312,8 @@ const JUMP_MS: Ms = 620;
 mod video;
 
 struct Shell {
+    corners: apps::corners::Masks,
+    corner_edges: pilune_ui::CornerEdges,
     taskbar_attempt: u8,
     taskbar_starting: bool,
     next_ram: Ms,
@@ -673,6 +676,8 @@ fn start(opt: Options) -> windows::core::Result<()> {
     #[cfg(feature = "measure")]
     pilune_ui::measure::startup("App");
     let mut shell = Shell {
+        corners: Default::default(),
+        corner_edges: Default::default(),
         taskbar_attempt: 0,
         taskbar_starting: false,
         focus_read: None,
@@ -1099,6 +1104,19 @@ impl Shell {
             if items.is_empty() {
                 break;
             }
+            // Corner changes do not require laying out or redrawing the bar.
+            items.retain(|item| {
+                if let Item::WindowCorners(edges) = item {
+                    if let Some(m) = self.monitors.first() {
+                        self.corner_edges.update(m.bar.hwnd(), edges);
+                    } else {
+                        self.corner_edges = Default::default();
+                    }
+                    return false;
+                }
+                true
+            });
+            if items.is_empty() { continue; }
             let _cost = crate::ram::cost(kind(&items[0]));
             let only_table_hover = coalesce_table_hover(&mut items);
             let alert = self.app.terminal_alert;
@@ -1271,6 +1289,7 @@ impl Shell {
                         }
                     }
                     Item::GlassCheck => self.app.set_windows_light(pilune_ui::win::windows_light()),
+                    Item::WindowCorners(_) => {}
                     Item::OverlayReady | Item::ArtReady => {}
                     Item::VideoSource(id, source) => {
                         let queue = self.queue.clone();
@@ -1839,6 +1858,37 @@ impl Shell {
         show_bar_on_screen(&self.app, i, self.monitors.get(i).is_some_and(|m| m.fs_peek.shown))
     }
 
+    fn corners_enabled(&self, i: usize) -> bool {
+        let c = &self.app.config;
+        self.app.bottom_corner_radius() > 0 && self.src.hidden.is_some() && !self.app.away
+            && !c.bar.auto_hide.enabled() && c.pill.shape != pilune_core::config::Shape::Notch
+            && self.bar_visible(i) && !self.app.bar_tucked(i)
+            && self.app.fullscreen.get(i) != Some(&true)
+    }
+
+    fn watch_window_corners(&mut self) {
+        let mut targets = Vec::new();
+        for i in 0..self.monitors.len() {
+            if !self.corners_enabled(i) { continue; }
+            let info = &self.monitors[i].screen.info;
+            let edge = match self.app.bar_edge(i) {
+                Edge::Top => pilune_core::data::CornerEdge::Top,
+                Edge::Bottom => pilune_core::data::CornerEdge::Bottom,
+                Edge::Left | Edge::Right => continue,
+            };
+            let reserved = (self.app.config.bar_height_reserved() * info.scale).round() as i32;
+            let radius = (f32::from(self.app.bottom_corner_radius()) * info.scale).round().max(1.) as i32;
+            for w in self.app.apps.iter().flat_map(|a| &a.windows).filter(|w| !w.minimized && w.monitor == i) {
+                targets.push(apps::corners::Target {
+                    id: w.id, screen: info.rect, reserved, radius, edge,
+                    all_corners: self.app.config.bar.round_all_corners,
+                });
+            }
+        }
+        let queue = self.queue.clone();
+        self.corners.update(targets, move |edges| queue.push(Item::WindowCorners(edges)));
+    }
+
     fn set_fs_edge(&mut self) {
         // Task Manager và Cài đặt là cửa sổ riêng, vẫn cần số liệu khi mọi thanh bị che.
         let open = self.app.open.is_some() || self.app.settings.is_some() || self.app.taskmgr.is_some();
@@ -1986,6 +2036,7 @@ impl Shell {
     fn render_once(&mut self) {
         self.set_fs_edge();
         self.watch_bar_edge();
+        self.watch_window_corners();
         // Trả tiêu điểm trước khi ẩn cửa sổ, lúc Windows vẫn biết bảng nào đang ở trước.
         if self.app.bar_focus.is_some_and(|i| i >= self.monitors.len() || !self.app.has_bar(i)) {
             self.app.bar_focus = None;

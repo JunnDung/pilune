@@ -68,6 +68,8 @@ pub struct BarConfig {
     pub locked: bool,
     pub gap: u8,
     pub shadow: u8,
+    pub bottom_corner_radius: u8,
+    pub round_all_corners: bool,
     pub hidden_screens: Vec<String>,
     pub hidden_clusters: Vec<String>,
     pub apps_per_screen: bool,
@@ -148,6 +150,7 @@ pub enum NoticeScreen { All, Main, Active }
 
 pub const MIN_ICON_SPACING: u8 = 6;
 pub const MAX_ICON_SPACING: u8 = 18;
+pub const MAX_BOTTOM_CORNER_RADIUS: u8 = 32;
 
 impl BarConfig {
     pub fn override_for(&self, i: usize, key: &str) -> Option<&str> {
@@ -207,6 +210,8 @@ impl Default for BarConfig {
             locked: false,
             gap: 10,
             shadow: 18,
+            bottom_corner_radius: 12,
+            round_all_corners: false,
             hidden_screens: vec![],
             hidden_clusters: vec![],
             apps_per_screen: false,
@@ -1520,6 +1525,10 @@ locked = false
 # Gap around the floating bar in px, and shadow strength in percent.
 gap = 10
 shadow = 18
+# Window corner radius in px (0-32, 0 disables).
+bottom_corner_radius = 12
+# Also round the opposite pair with an opaque black background.
+round_all_corners = false
 # Hashed screen ids. Numbers counted from 1 work too.
 hidden_screens = []
 # Hide single clusters, for example [\"2:machine\"].
@@ -1916,6 +1925,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
     cfg.bar.width = cfg.bar.width.clamp(40, 64);
     cfg.bar.height = cfg.bar.height.clamp(30, 50);
     cfg.bar.background_opacity = cfg.bar.background_opacity.min(100);
+    cfg.bar.bottom_corner_radius = cfg.bar.bottom_corner_radius.min(MAX_BOTTOM_CORNER_RADIUS);
     cfg.bar.icon_spacing = cfg.bar.icon_spacing.clamp(MIN_ICON_SPACING, MAX_ICON_SPACING);
     cfg.bar.icon_size = cfg.bar.icon_size.clamp(16, 32);
     cfg.bar.reveal_delay = cfg.bar.reveal_delay.min(5000);

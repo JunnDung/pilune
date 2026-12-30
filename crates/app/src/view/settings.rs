@@ -462,6 +462,7 @@ fn changed(n: &N, changes: &[pilune_core::config::page::Field]) -> bool {
         Action::Settings(Do::ToggleBlankMenu(middle)) => changes.contains(&("bar", if *middle { "middle_click" } else { "double_click" })),
         _ => false,
     }) || (n.key == Some(Key::of("background_opacity")) && changes.contains(&("bar", "background_opacity")))
+        || (n.key == Some(Key::of("bottom_corner_radius")) && changes.contains(&("bar", "bottom_corner_radius")))
         || (n.key == Some(Key::of("icon_spacing")) && changes.contains(&("bar", "icon_spacing")))
         || (n.key == Some(Key::at("switch-slider", true)) && changes.contains(&("start", "alt_tab_dim")))
         || (n.key == Some(Key::at("switch-slider", false)) && changes.contains(&("start", "alt_tab_size")))
@@ -1524,6 +1525,22 @@ fn opacity_slider(cx: &Cx) -> N {
     setting(name, t!("0% để nền trong suốt", "Set to 0% for a transparent bar"), row([bar, num]).gap(6.).align(Align::Center))
 }
 
+fn bottom_corner_slider(cx: &Cx) -> N {
+    use pilune_core::config::MAX_BOTTOM_CORNER_RADIUS;
+    let value = cx.app.bottom_corner_radius();
+    let name = (spec(211).title)();
+    let bar = track(name, value, 0, MAX_BOTTOM_CORNER_RADIUS, cx.theme().accent)
+        .drag(0, 10., |_, f| act(Do::BottomCornerRadius((f * f32::from(MAX_BOTTOM_CORNER_RADIUS)).round() as u8)))
+        .on(Gesture::DragEnd, act(Do::FinishSize))
+        .key(Key::of("bottom_corner_radius"), Motion::Slide);
+    let num = row([text(format!("{value} px"), 12.5, 600).color(MUTED)]).w(Len::Px(46.)).justify(Align::End);
+    setting(
+        name,
+        t!("Đặt về 0 px để tắt.", "Set to 0 px to turn off."),
+        row([bar, num]).gap(6.).align(Align::Center),
+    )
+}
+
 fn style_slider(cx: &Cx, gap: bool) -> N {
     let value = cx.app.bar_style(gap);
     let (name, max, unit) =
@@ -2332,6 +2349,17 @@ fn bar_style(cx: &Cx, s: &Settings) -> Vec<N> {
                 if has_axis(false) { rows.push(size_slider(cx, BarSize::Height)); }
                 if has_axis(true) { rows.push(size_slider(cx, BarSize::Width)); }
                 rows.extend([app_alignment(cx), opacity_slider(cx)]);
+                if has_axis(false) {
+                    rows.push(setting(
+                        (spec(212).title)(),
+                        t!("Hai góc đối diện thanh có nền đen.", "Opposite corners have a black background."),
+                        segments(cx, (spec(212).title)(), &[
+                            (t!("Gần thanh", "Bar side"), !bar.round_all_corners, put("bar", "round_all_corners", Value::Bool(false))),
+                            (t!("Cả bốn góc", "All four"), bar.round_all_corners, put("bar", "round_all_corners", Value::Bool(true))),
+                        ]),
+                    ));
+                    rows.push(bottom_corner_slider(cx));
+                }
                 rows
             },
         ),
@@ -5255,7 +5283,7 @@ fn navigation_and_search_targets_exist() {
     let ink = pilune_ui::Ink::new().unwrap();
     let app = pilune_core::sample::app(&|s| pilune_ui::sample_pic(&ink, s));
     let cx = Cx::new(&app, 0, &ink);
-    assert_eq!(ROWS.len(), 210);
+    assert_eq!(ROWS.len(), 212);
     const QUERIES: &[(&str, usize)] = &[
         ("doi ngon ngu", 175),
         ("tu an thanh", 4),
@@ -5295,6 +5323,9 @@ fn navigation_and_search_targets_exist() {
         ("mcp", 206),
         ("giao dien sang", 207),
         ("light theme", 207),
+        ("bottom corner radius", 211),
+        ("top corner radius", 211),
+        ("all four corners", 212),
     ];
     for &(query, id) in QUERIES {
         let target = spec(id);

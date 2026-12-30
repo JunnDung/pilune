@@ -1825,6 +1825,79 @@ fn dock_custom_background_all_materials_keep_hits() {
 }
 
 #[test]
+fn window_corner_modes_save_and_reset_without_changing_radius() {
+    use pilune_core::config::{Edit, Value, edit, page::PageReset, parse};
+    use pilune_core::msg::Effect;
+    use pilune_core::settings::{Do, Settings, Tab};
+    let ink = Ink::new().unwrap();
+    let mut app = sample_app(&ink);
+    let mut file = String::from("[bar]\nbottom_corner_radius = 14\n");
+    app.config = parse(&file).unwrap();
+    assert!(!app.config.bar.round_all_corners);
+    app.settings = Some(Settings { tab: Tab::Bar, ..Default::default() });
+    for all in [true, false, true] {
+        let cx = Cx::new(&app, 0, &ink);
+        let node = view::settings::settings(&cx, app.settings.as_ref().unwrap());
+        let mut button = None;
+        walk_nodes(&node, &mut |n| {
+            for (_, action) in &n.on {
+                if let Action::Settings(Do::Put(section, key, Value::Bool(v))) = action
+                    && section == "bar" && key == "round_all_corners" && *v == all
+                { button = Some(action.clone()); }
+            }
+        });
+        for effect in app.on(0, Msg::Do(0, button.expect("corner mode button"))) {
+            if let Effect::EditConfig(change) = effect { file = edit(&file, &change).unwrap(); }
+        }
+        app.config = parse(&file).unwrap();
+        assert_eq!(app.config.bar.round_all_corners, all);
+        assert_eq!(app.config.bar.bottom_corner_radius, 14);
+    }
+    let reset = edit(&file, &Edit::Page(Tab::Bar, PageReset::default(), false)).unwrap();
+    assert!(!parse(&reset).unwrap().bar.round_all_corners);
+}
+
+#[test]
+fn bottom_corner_radius_previews_saves_and_resets() {
+    use pilune_core::config::{Edit, edit, page::PageReset, parse};
+    use pilune_core::msg::Effect;
+    use pilune_core::settings::{Settings, Tab};
+    use pilune_ui::node::Gesture;
+    let ink = Ink::new().unwrap();
+    let mut app = sample_app(&ink);
+    let mut file = String::from("[bar]\nposition = \"bottom\"\n");
+    app.config = parse(&file).unwrap();
+    assert_eq!(app.bottom_corner_radius(), 12);
+    app.settings = Some(Settings { tab: Tab::Bar, ..Default::default() });
+    let cx = Cx::new(&app, 0, &ink);
+    let node = view::settings::settings(&cx, app.settings.as_ref().unwrap());
+    let mut slider = None;
+    walk_nodes(&node, &mut |n| {
+        if n.key == Some(Key::of("bottom_corner_radius")) {
+            let end = n.on.iter().find(|(g, _)| *g == Gesture::DragEnd).unwrap();
+            slider = Some((n.drag.clone().unwrap(), end.1.clone()));
+        }
+    });
+    let (drag, end) = slider.expect("bottom corner slider on the Bar page");
+    for (fraction, expected) in [(0., 0), (0.25, 8), (1., 32)] {
+        let saved = app.config.bar.bottom_corner_radius;
+        let effects = app.on(0, Msg::Do(0, (drag.make)(drag.slot, fraction)));
+        assert_eq!(app.bottom_corner_radius(), expected);
+        assert_eq!(app.config.bar.bottom_corner_radius, saved);
+        assert!(!effects.iter().any(|e| matches!(e, Effect::EditConfig(_))));
+        let effects = app.on(0, Msg::Do(0, end.clone()));
+        for effect in effects {
+            if let Effect::EditConfig(change) = effect { file = edit(&file, &change).unwrap(); }
+        }
+        app.config = parse(&file).unwrap();
+        assert_eq!(app.config.bar.bottom_corner_radius, expected);
+    }
+    let reset = edit(&file, &Edit::Page(Tab::Bar, PageReset::default(), false)).unwrap();
+    assert_eq!(parse(&reset).unwrap().bar.bottom_corner_radius, 12);
+    assert_eq!(parse("[bar]\nbottom_corner_radius = 255").unwrap().bar.bottom_corner_radius, 32);
+}
+
+#[test]
 fn dock_icon_spacing_changes_live_across_the_whole_slider() {
     use pilune_core::settings::Settings;
     let ink = Ink::new().unwrap();

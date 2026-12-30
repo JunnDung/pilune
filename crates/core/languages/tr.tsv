@@ -146,6 +146,7 @@ All apps	Tüm uygulamalar
 All but the first area need administrator rights	İlk alan dışındakiler yönetici izni gerektirir
 All day	Tüm gün
 All displays	Tüm ekranlar
+All four	Dördü de
 All other files	Diğer tüm dosyalar
 All settings live here. You can edit them manually	Tüm ayarlar burada saklanır. Elle düzenleyebilirsin
 All sound devices	Tüm ses aygıtları
@@ -255,6 +256,7 @@ Bar mouse actions	Çubuk fare eylemleri
 Bar on display {}	{}. ekrandaki çubuk
 Bar position	Çubuk konumu
 Bar settings	Çubuk ayarları
+Bar side	Çubuk tarafı
 Bar widgets	Çubuk bileşenleri
 Base clock	Temel hız
 Base64 length must be divisible by 4	Base64 uzunluğu 4'e bölünebilmelidir
@@ -1858,6 +1860,7 @@ Open, encrypted	Açık, şifreli
 Opened {}, got {}	{} açıldı, {} geldi
 Opening Pilune	Pilune açılıyor
 Opens as soon as you sign in	Oturum açar açılmaz başlar
+Opposite corners have a black background.	Karşı köşelerin arka planı siyahtır.
 Optional features	İsteğe bağlı özellikler
 Options for multiple displays appear when you connect another screen.	Çoklu ekran seçenekleri başka bir ekran bağladığında görünür.
 Orange	Turuncu
@@ -2342,6 +2345,7 @@ Set a local picture or pick from the wallpaper gallery per display	Her ekran iç
 Set a timer	Zamanlayıcı kur
 Set default	Varsayılan yap
 Set location	Konum belirle
+Set to 0 px to turn off.	Kapatmak için 0 px seçin.
 Set up the server manually	Sunucuyu elle ayarla
 Set to 0% for a transparent bar	Saydam bir çubuk için %0 yap
 SetWinEventHook failed	SetWinEventHook başarısız
@@ -2896,6 +2900,8 @@ Win and a letter	Win ve bir harf
 Win key opens Pilune Start	Win tuşu Pilune Başlat'ı açsın
 Wind {}	Rüzgar {}
 Windmill landscape	Yel değirmenli manzara
+Window corner radius	Pencere köşe yarıçapı
+Window corners	Pencere köşeleri
 Window layouts	Pencere düzenleri
 Window previews	Pencere önizlemeleri
 Window switcher (Alt+Tab)	Pencere seçici (Alt+Tab)

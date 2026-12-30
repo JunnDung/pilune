@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::ffi::c_void;
 
 use pilune_core::color::{BLACK, Color};
-use pilune_core::data::WindowId;
+use pilune_core::data::{CornerCoverage, WindowCorner, WindowId};
 use windows::Win32::Foundation::{HWND, POINT, RECT, SIZE};
 use windows::Win32::Graphics::Dwm::{
     DWM_THUMBNAIL_PROPERTIES, DWM_TNP_OPACITY, DWM_TNP_RECTDESTINATION, DWM_TNP_RECTSOURCE, DWM_TNP_VISIBLE,
@@ -252,6 +252,7 @@ impl Thumbs {
                     clip: to(s.clip, origin),
                     radius: s.radius * scale,
                     colors: s.corners,
+                    edge_only: false,
                 });
             }
         }
@@ -308,6 +309,70 @@ struct Patch {
     clip: RECT,
     radius: f32,
     colors: [Color; 4],
+    edge_only: bool,
+}
+
+/// Keep each click-through surface the size of one corner, even across monitors.
+#[derive(Default)]
+pub struct CornerEdges(Vec<Corners>);
+
+impl CornerEdges {
+    pub fn update(&mut self, host: HWND, edges: &[WindowCorner]) {
+        self.0.truncate(edges.len());
+        for (i, edge) in edges.iter().enumerate() {
+            let f = edge.frame;
+            let rect = RECT { left: f.x, top: f.y, right: f.x + f.w, bottom: f.y + f.h };
+            let left = if edge.right { rect.right - edge.radius } else { rect.left };
+            let top = match edge.edge {
+                pilune_core::data::CornerEdge::Top => rect.top,
+                pilune_core::data::CornerEdge::Bottom => rect.bottom - edge.radius,
+            };
+            let clip = RECT { left, top, right: left + edge.radius, bottom: top + edge.radius };
+            let patches = corner_patches(edge, rect, clip);
+            if self.0.len() == i {
+                let Some(layer) = Corners::new(host) else { break };
+                self.0.push(layer);
+            }
+            if self.0[i].patches != patches {
+                self.0[i].draw(patches);
+            }
+        }
+    }
+}
+
+fn corner_patches(edge: &WindowCorner, rect: RECT, clip: RECT) -> Vec<Patch> {
+    if let CornerCoverage::Strip { vertical, colors } = &edge.coverage {
+        return colors.iter().enumerate().map(|(i, color)| {
+            let mut line = clip;
+            if *vertical {
+                line.top += i as i32;
+                line.bottom = line.top + 1;
+            } else {
+                line.left += i as i32;
+                line.right = line.left + 1;
+            }
+            Patch { rect, clip: line, radius: edge.radius as f32, colors: [*color; 4], edge_only: false }
+        }).collect();
+    }
+    let patch = Patch {
+        rect, clip, radius: edge.radius as f32, colors: [edge.background; 4],
+        edge_only: edge.coverage != CornerCoverage::Opaque,
+    };
+    let mut patches = vec![patch.clone()];
+    if matches!(edge.coverage, CornerCoverage::EdgeAndRow | CornerCoverage::ClientOverdraw) {
+        // DWM may keep drawing the original 1px frame outside the region.
+        let y = if edge.edge == pilune_core::data::CornerEdge::Top { clip.top } else { clip.bottom - 1 };
+        let line = RECT { top: y, bottom: y + 1, ..clip };
+        patches.push(Patch { clip: line, edge_only: false, ..patch.clone() });
+    }
+    if edge.coverage == CornerCoverage::ClientOverdraw {
+        // The outermost column is actually transparent. Keep it live: it is
+        // also the source for the antialias color on the next sample.
+        let mut client = clip;
+        if edge.right { client.right -= 1; } else { client.left += 1; }
+        patches.push(Patch { clip: client, edge_only: false, ..patch });
+    }
+    patches
 }
 
 /// Cửa sổ trong suốt chỉ có các miếng góc, luôn nằm trên cửa sổ chứa ảnh vì được nó sở hữu.
@@ -403,12 +468,31 @@ fn paint_patch(px: &mut [[u8; 4]], (left, top, w): (i32, i32, i32), p: &Patch) {
         (p.rect.left, p.rect.bottom - n, p.rect.left as f32 + p.radius, p.rect.bottom as f32 - p.radius),
     ];
     for ((x0, y0, cx, cy), color) in centers.into_iter().zip(p.colors) {
-        for (x, y) in (y0..y0 + n).flat_map(|y| (x0..x0 + n).map(move |x| (x, y))) {
-            if x < p.clip.left || x >= p.clip.right || y < p.clip.top || y >= p.clip.bottom {
-                continue;
-            }
+        let rows = y0.max(p.clip.top)..(y0 + n).min(p.clip.bottom);
+        let cols = x0.max(p.clip.left)..(x0 + n).min(p.clip.right);
+        for (x, y) in rows.flat_map(|y| cols.clone().map(move |x| (x, y))) {
             let far = (x as f32 + 0.5 - cx).hypot(y as f32 + 0.5 - cy);
-            let a = (far - p.radius + 0.5).clamp(0.0, 1.0);
+            // Only boundary pixels need subpixel sampling. Leave the actual
+            // desktop visible everywhere already cut away by the native region.
+            if far < p.radius - 0.71 { continue; }
+            let a = if far >= p.radius + 0.71 {
+                1.0
+            } else {
+                let mut outside = 0;
+                for sy in 0..8 {
+                    for sx in 0..8 {
+                        let dx = x as f32 - cx + (sx as f32 + 0.5) / 8.0;
+                        let dy = y as f32 - cy + (sy as f32 + 0.5) / 8.0;
+                        outside += i32::from(dx * dx + dy * dy >= p.radius * p.radius);
+                    }
+                }
+                outside as f32 / 64.0
+            };
+            if p.edge_only && a == 1.0 {
+                let nx = (x as f32 + 0.5 - cx).abs() - 0.5;
+                let ny = (y as f32 + 0.5 - cy).abs() - 0.5;
+                if nx * nx + ny * ny >= p.radius * p.radius { continue; }
+            }
             let c = |v: u8| (f32::from(v) * a).round() as u8;
             if let Some(out) = px.get_mut(((y - top) * w + x - left) as usize) {
                 *out = [c(color.b), c(color.g), c(color.r), (a * 255.0).round() as u8];
@@ -462,7 +546,7 @@ mod tests {
     #[test]
     fn corner_pixels_are_covered_and_the_middle_is_clear() {
         let area = rect(100, 50, 40, 30);
-        let p = Patch { rect: area, clip: area, radius: 12.0, colors: [Color::rgb(0xff0000); 4] };
+        let p = Patch { rect: area, clip: area, radius: 12.0, colors: [Color::rgb(0xff0000); 4], edge_only: false };
         let mut px = vec![[0u8; 4]; 40 * 30];
         paint_patch(&mut px, (100, 50, 40), &p);
         for (x, y) in [(0, 0), (39, 0), (39, 29), (0, 29)] {
@@ -472,5 +556,109 @@ mod tests {
         assert_eq!(px[20], [0; 4]);
         // Mép cung có pixel phủ một phần.
         assert!(px.iter().any(|p| p[3] > 0 && p[3] < 255));
+    }
+
+    #[test]
+    fn black_corner_fill_is_opaque_on_the_selected_pair_only() {
+        let area = rect(0, 0, 40, 40);
+        for top in [0, 26] {
+            let clip = rect(0, top, 40, 14);
+            let p = Patch { rect: area, clip, radius: 14.0, colors: [BLACK; 4], edge_only: false };
+            let mut px = vec![[0; 4]; 40 * 40];
+            paint_patch(&mut px, (0, 0, 40), &p);
+            let y = if top == 0 { 0 } else { 39 };
+            for x in [0, 39] {
+                assert_eq!(px[y * 40 + x], [0, 0, 0, 255]);
+                assert_eq!(px[(39 - y) * 40 + x], [0; 4]);
+            }
+            assert_eq!(px[y * 40 + 20], [0; 4]);
+            assert!(px.iter().any(|v| v[3] > 0 && v[3] < 255));
+        }
+    }
+
+    #[test]
+    fn reset_region_continues_each_adjacent_row_or_column_separately() {
+        let frame = rect(0, 0, 100, 100);
+        for vertical in [true, false] {
+            let colors = (0..14).map(|i| Color::rgb(i + 10)).collect();
+            let edge = WindowCorner {
+                window: 2, frame: pilune_core::data::Rect { x: 0, y: 0, w: 100, h: 100 },
+                edge: pilune_core::data::CornerEdge::Top, right: false, radius: 14, background: BLACK,
+                coverage: CornerCoverage::Strip { vertical, colors },
+            };
+            let mut px = [[0; 4]; 14 * 14];
+            for patch in corner_patches(&edge, frame, rect(0, 0, 14, 14)) {
+                paint_patch(&mut px, (0, 0, 14), &patch);
+            }
+            assert_eq!(px[0], [10, 0, 0, 255]);
+            assert_eq!(px[if vertical { 28 } else { 2 }], [12, 0, 0, 255]);
+            assert_eq!(px[195], [0; 4]);
+        }
+    }
+
+    #[test]
+    fn frame_repairs_keep_the_live_sample_column_clear() {
+        let rect = rect(0, 0, 344, 1380);
+        for right in [false, true] {
+            let x = if right { 330 } else { 0 };
+            let clip = RECT { left: x, right: x + 14, top: 0, bottom: 14 };
+            for coverage in [CornerCoverage::Edge, CornerCoverage::EdgeAndRow, CornerCoverage::ClientOverdraw] {
+                let edge = WindowCorner {
+                    window: 1, frame: pilune_core::data::Rect { x: 0, y: 0, w: 344, h: 1380 },
+                    edge: pilune_core::data::CornerEdge::Top, right, radius: 14, background: Color::rgb(0xd5d5d5), coverage: coverage.clone(),
+                };
+                let mut px = [[0; 4]; 14 * 14];
+                for patch in corner_patches(&edge, rect, clip) {
+                    paint_patch(&mut px, (x, 0, 14), &patch);
+                }
+                let i = if right { 13 } else { 0 };
+                assert_eq!(px[i + 14], [0; 4]);
+                assert_eq!(px[i][3] == 255, coverage != CornerCoverage::Edge);
+                assert_eq!(px[14 + if right { 12 } else { 1 }][3] == 255, coverage == CornerCoverage::ClientOverdraw);
+            }
+        }
+    }
+
+    #[test]
+    fn snapped_top_cutout_stays_clear_over_light_and_dark_windows() {
+        let area = rect(2216, 60, 344, 1380);
+        for left in [2216, 2546] {
+            for color in [Color::rgb(0x020a17), Color::rgb(0xd0d0d0)] {
+                let clip = rect(left, 60, 14, 14);
+                let patch = Patch { rect: area, clip, radius: 14.0, colors: [color; 4], edge_only: true };
+                let mut px = [[0; 4]; 14 * 14];
+                paint_patch(&mut px, (left, 60, 14), &patch);
+                for y in 0..14 {
+                    for x in 0..14 {
+                        if (13-x)*(13-x) + (13-y)*(13-y) >= 14*14 {
+                            let col = if left == 2216 { x } else { 13-x };
+                            assert_eq!(px[y*14 + col], [0; 4]);
+                        }
+                    }
+                }
+                assert!(px.iter().any(|v| v[3] > 0 && v[3] < 255));
+            }
+        }
+    }
+
+    #[test]
+    fn native_edges_only_blend_partial_pixels_and_mirror_both_sides() {
+        let rect = rect(-40, -30, 40, 30);
+        let p = Patch { rect, clip: RECT { top: -14, ..rect }, radius: 14.0, colors: [BLACK; 4], edge_only: true };
+        let mut px = vec![[0; 4]; 40 * 30];
+        paint_patch(&mut px, (-40, -30, 40), &p);
+        assert!(px[..16 * 40].iter().all(|v| v[3] == 0));
+        // A sliver of the circle may miss all 64 samples. Verify against the
+        // geometric clip, not just alpha, so no already-cut pixel is repainted.
+        for y in 0..14 {
+            for x in 0..14 {
+                let a = px[(16 + y) * 40 + 13 - x][3];
+                if x*x + y*y >= 14*14 || (x+1)*(x+1) + (y+1)*(y+1) <= 14*14 {
+                    assert_eq!(a, 0, "x={x} y={y}");
+                }
+            }
+        }
+        assert!(px.iter().filter(|v| v[3] > 0 && v[3] < 255).count() >= 40);
+        for row in px.chunks(40) { assert!(row.iter().eq(row.iter().rev())); }
     }
 }

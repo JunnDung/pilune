@@ -2184,6 +2184,8 @@ fn guard_inner(bar_args: &[&str]) -> Result<u8, String> {
             (w, s)
         };
         let status = child.wait().map_err(|e| format!("wait: {e}"))?;
+        // The global stop path can exit before the bar's destructors run.
+        crate::apps::corners::recover(child.id());
         if wait == WAIT_FAILED {
             let _ = restore_with_stats(&path, false);
             return Err(t!("WaitForMultipleObjects thất bại", "WaitForMultipleObjects failed").into());

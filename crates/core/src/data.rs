@@ -99,6 +99,30 @@ pub struct Rect {
     pub h: i32,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CornerEdge { Top, Bottom }
+
+/// One visible window corner in physical screen pixels.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WindowCorner {
+    pub window: WindowId,
+    pub frame: Rect,
+    pub edge: CornerEdge,
+    pub right: bool,
+    pub radius: i32,
+    pub background: crate::color::Color,
+    pub coverage: CornerCoverage,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum CornerCoverage {
+    Edge,
+    EdgeAndRow,
+    ClientOverdraw,
+    Opaque,
+    Strip { vertical: bool, colors: Vec<crate::color::Color> },
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct MonitorInfo {
     /// Pixel thật.

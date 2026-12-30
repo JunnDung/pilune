@@ -1,6 +1,7 @@
 //! Theo dõi ứng dụng đang mở, cửa sổ, toàn màn hình theo từng màn hình và thao tác cửa sổ.
 
 pub mod jump;
+pub mod corners;
 mod profiles;
 
 use pilune_core::t;
