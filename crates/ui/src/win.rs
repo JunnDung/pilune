@@ -2551,17 +2551,18 @@ impl HoverPlate {
     }
 
     fn place(&self, comp: &Compositor, rect: RectF, clip: Option<RectF>, radius: f32, color: Color, scale: f32) {
+        // Shared boundaries must land on the same pixel at fractional DPI.
         let x = (rect.x * scale).round();
         let y = (rect.y * scale).round();
-        let w = (rect.w * scale).round().max(1.0);
-        let h = (rect.h * scale).round().max(1.0);
+        let w = (((rect.x + rect.w) * scale).round() - x).max(1.0);
+        let h = (((rect.y + rect.h) * scale).round() - y).max(1.0);
         let r = (radius * scale).min(w * 0.5).min(h * 0.5).max(0.0);
 
         if let Some(c) = clip {
             let cx = (c.x * scale).round();
             let cy = (c.y * scale).round();
-            let cw = (c.w * scale).round().max(1.0);
-            let ch = (c.h * scale).round().max(1.0);
+            let cw = (((c.x + c.w) * scale).round() - cx).max(1.0);
+            let ch = (((c.y + c.h) * scale).round() - cy).max(1.0);
             let _ = self.root.SetOffset(Vector3 { x: cx, y: cy, z: 0.0 });
             let _ = self.root.SetSize(Vector2 { x: cw, y: ch });
             if let Ok(ic) = comp.CreateInsetClip() {
@@ -2770,15 +2771,48 @@ impl FocusRingOverlay {
 
 /// Dùng chung cho lớp chú giải thật và ảnh kiểm tra ngoại tuyến.
 pub fn tip_layout(label: &str, anchor: RectF, bounds: RectF) -> (RectF, TextStyle) {
-    let style = TextStyle { lines: if label.contains('\n') { 3 } else { 1 }, ..TextStyle::new(13., 500) };
-    let max = (bounds.w - 32.).clamp(4., if style.lines == 1 { 240. } else { 320. });
+    tip_layout_at_edge(label, anchor, bounds, Edge::Top)
+}
+
+/// Keep tips inside the viewport in the same logical coordinates as the target.
+/// Prefer opening toward the screen interior; flip if there is more space.
+pub fn tip_layout_at_edge(label: &str, anchor: RectF, bounds: RectF, edge: Edge) -> (RectF, TextStyle) {
+    let mx = 6_f32.min((bounds.w / 4.).max(0.));
+    let my = 6_f32.min((bounds.h / 4.).max(0.));
+    let left = bounds.x + mx;
+    let top = bounds.y + my;
+    let right = bounds.x + bounds.w - mx;
+    let bottom = bounds.y + bounds.h - my;
+    let available = (right - left).max(1.);
+    let height = (bottom - top).max(1.);
+    let mut style = TextStyle::new(13., 500);
+    let natural = crate::text::measure(label, style, 4096.).unwrap_or((60., 16.)).0;
+    let max = (available - 20.).clamp(1., 320.);
+    if label.contains('\n') || natural > max {
+        style.lines = 3;
+    }
     let (tw, th) = crate::text::measure(label, style, max).unwrap_or((60., 16.));
-    let w = tw.ceil().clamp(4., max) + 20.;
-    let h = th + 12.;
-    let x = (anchor.x + (anchor.w - w) * 0.5).min(bounds.x + bounds.w - w - 6.).max(bounds.x + 6.);
-    let under = anchor.y + anchor.h + 8.;
-    let y = if under + h > bounds.y + bounds.h { anchor.y - h - 8. } else { under };
-    (RectF { x, y: y.max(bounds.y), w, h }, style)
+    let w = (tw.ceil().min(max) + 20.).min(available);
+    let h = (th.ceil() + 12.).min(height);
+    let mut x = anchor.x + (anchor.w - w) * 0.5;
+    let mut y = anchor.y + (anchor.h - h) * 0.5;
+    let beside = |start: f32, span: f32, size: f32, lo: f32, hi: f32, forward: bool| {
+        let after = start + span + 8.;
+        let before = start - 8. - size;
+        if (forward && after + size <= hi) || (before < lo && hi - after >= start - 8. - lo) {
+            after
+        } else {
+            before
+        }
+    };
+    if edge.vertical() {
+        x = beside(anchor.x, anchor.w, w, left, right, edge == Edge::Left);
+    } else {
+        y = beside(anchor.y, anchor.h, h, top, bottom, edge == Edge::Top);
+    }
+    x = x.clamp(left, (right - w).max(left));
+    y = y.clamp(top, (bottom - h).max(top));
+    (RectF { x, y, w, h }, style)
 }
 
 struct TipOverlay {
@@ -2799,12 +2833,7 @@ impl TipOverlay {
         bounds: RectF,
         edge: Edge,
     ) -> windows::core::Result<Self> {
-        let (mut rect, style) = tip_layout(label, anchor, bounds);
-        if edge.vertical() {
-            let x = if edge == Edge::Left { anchor.x + anchor.w + 8. } else { anchor.x - rect.w - 8. };
-            rect.x = x.clamp(6., (bounds.w - rect.w - 6.).max(6.));
-            rect.y = (anchor.y + (anchor.h - rect.h) * 0.5).clamp(6., (bounds.h - rect.h - 6.).max(6.));
-        }
+        let (rect, style) = tip_layout_at_edge(label, anchor, bounds, edge);
         let RectF { x: tx, y: ty, w, h } = rect;
         let pad_x = 10.0;
         let pad_y = 6.0;
@@ -4960,6 +4989,23 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         }
     }
 
+    fn show_tip(&self, st: &mut WinState<A>, label: &str, anchor: RectF) {
+        if let Some(old) = st.tip_overlay.take() {
+            old.close(&self.host_root);
+        }
+        let (w, h) = self.room(st);
+        let bounds = RectF { x: 0., y: 0., w, h };
+        if let Ok(tip) = TipOverlay::show(&self.ui, &self.host_root, label, anchor, st.scale, bounds, st.bar_edge) {
+            let padded = RectF {
+                x: tip.rect.x - 24., y: tip.rect.y - 16.,
+                w: tip.rect.w + 48., h: tip.rect.h + 44.,
+            };
+            st.tip_overlay = Some(tip);
+            self.expand_hwnd_to_include(st, padded);
+            self.sync_region(st);
+        }
+    }
+
     fn cancel_tip(&self, st: &mut WinState<A>) {
         st.tip_pending = None;
         // SAFETY: Hủy hẹn tooltip của cửa sổ hiện tại.
@@ -5214,12 +5260,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                 };
                 if t.tip && let Some(label) = t.label {
                     if t.instant_tip {
-                        if let Some(f) = st.frames.iter().find(|f| f.id == tr.frame_id) {
-                            st.tip_overlay = TipOverlay::show(
-                                &self.ui, &self.host_root, &label, t.rect, scale, f.frame.rect, st.bar_edge,
-                            ).ok();
-                            self.sync_region(&mut st);
-                        }
+                        self.show_tip(&mut st, &label, t.rect);
                     } else {
                         st.tip_pending = Some((tr, label, t.rect));
                         // SAFETY: Hẹn hiện tên nút sau 0,4 giây rê chuột.
@@ -6715,29 +6756,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                             && st.hovered_target == Some(tr)
                             && st.active_press.is_none()
                         {
-                            if let Some(old) = st.tip_overlay.take() {
-                                old.close(&self.host_root);
-                            }
-                            let scale = st.scale;
-                            if let Ok(tip) = TipOverlay::show(
-                                &self.ui,
-                                &self.host_root,
-                                &label,
-                                anchor,
-                                scale,
-                                { let (w, h) = self.room(&st); RectF { x: 0., y: 0., w, h } },
-                                st.bar_edge,
-                            ) {
-                                let tr_pad = RectF {
-                                    x: tip.rect.x - 24.0,
-                                    y: tip.rect.y - 16.0,
-                                    w: tip.rect.w + 48.0,
-                                    h: tip.rect.h + 44.0,
-                                };
-                                st.tip_overlay = Some(tip);
-                                self.expand_hwnd_to_include(&mut st, tr_pad);
-                                self.sync_region(&mut st);
-                            }
+                            self.show_tip(&mut st, &label, anchor);
                         }
                     }
                     TIMER_HIDDEN_DISCARD => {
