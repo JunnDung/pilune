@@ -898,6 +898,11 @@ fn dock_slot(
     if let Some(z) = zoom {
         image = image.zoom(z, if below { h - ZOOM_Y } else { ZOOM_Y });
     }
+    // Keep the full hit area. Only the part of the zoomed bitmap that
+    // protrudes past the island should push a tooltip away from the bar.
+    let inset = (h - cx.app.bar_icon()) * 0.5;
+    let growth = (h - inset - ZOOM_Y) * (zoom.unwrap_or(1.) - 1.);
+    let visible_h = h + (growth - inset).max(0.);
     if below {
         // Thanh ở dưới thì icon nở lên trên, nền ô và vạch báo đứng yên ở đáy.
         let mut layers = Vec::with_capacity(under.len() + 2);
@@ -906,17 +911,20 @@ fn dock_slot(
         }
         layers.push(row([image]).size(w, dock_height(cx)).justify(Align::Center).align(Align::End));
         layers.extend(under.into_iter().map(|n| n.size(w, dock_height(cx))));
-        return stack(layers).size(w, dock_height(cx));
+        let mut slot = stack(layers).size(w, dock_height(cx));
+        slot.feedback_inset[0] = (dock_height(cx) - visible_h).max(0.);
+        return slot;
     }
-    let bottom = (h - cx.app.bar_icon()) * 0.5 + cx.app.bar_icon();
-    let slot_h = h + (bottom - ZOOM_Y) * (zoom.unwrap_or(1.0) - 1.0);
+    let slot_h = h + growth;
     let mut layers = Vec::with_capacity(under.len() + 2);
     if let Some(bg) = back {
         layers.push(row([bg]).size(w, slot_h).justify(Align::Center).align(Align::Start));
     }
     layers.push(row([image]).size(w, slot_h).justify(Align::Center).align(Align::Start));
     layers.extend(under.into_iter().map(|n| n.size(w, slot_h)));
-    stack(layers).size(w, slot_h)
+    let mut slot = stack(layers).size(w, slot_h);
+    slot.feedback_inset[1] = (slot_h - visible_h).max(0.);
+    slot
 }
 
 fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWindow>, h: f32, size: (f32, Option<f32>), label: f32, new: bool) -> Node<Action> {

@@ -181,3 +181,84 @@ fn tooltips_open_inward_with_margins_and_wrap_long_labels() {
         }
     }
 }
+
+#[test]
+fn bottom_dock_tip_anchors_to_the_visible_slot_at_rest_and_at_medium_zoom() {
+    use pilune_core::config::Magnify;
+    use pilune_core::dock::Dock;
+    use pilune_core::sample;
+    use pilune_ui::Laid;
+    use pilune_ui::node::{Key, Kind, Node};
+
+    fn bitmap_top(node: &Node<Action>, laid: &Laid, icon_key: Key) -> Option<(f32, f32)> {
+        let (Kind::Row(children) | Kind::Col(children) | Kind::Stack(children)) = &node.kind else {
+            return None;
+        };
+        let mut children = children.iter().zip(&laid.kids);
+        if node.key == Some(icon_key) {
+            let (_, bitmap) = children.find(|(child, _)| matches!(child.kind, Kind::Pic(_)))?;
+            let (zoom, pivot) = node.zoom.map_or((1.0, laid.rect.y), |zoom| {
+                (zoom.by, laid.rect.y + zoom.y)
+            });
+            return Some((pivot + (bitmap.rect.y - pivot) * zoom, zoom));
+        }
+        children.find_map(|(child, slot)| bitmap_top(child, slot, icon_key))
+    }
+
+    const APP_ID: &str = "vscode";
+    const SCALE: f32 = 1.25;
+    let ink = Ink::new().expect("offscreen WIC painter");
+    let mut app = sample::app(&|name| pilune_ui::sample_pic(&ink, name));
+    app.config.bar.position = Edge::Bottom;
+    app.config.bar.height = 42;
+    app.config.bar.icon_size = 26;
+    app.config.bar.icon_spacing = 14;
+    app.config.bar.left = vec!["apps".into()];
+    app.config.bar.right = vec!["status".into()];
+    app.config.pill.edge = PillEdge::Top;
+    app.config.dock.magnify = Magnify::Medium;
+    app.config.dock.labels = false;
+    app.config.apps.pinned = Some(vec![APP_ID.into()]);
+    app.monitors[0].scale = SCALE;
+    app.dock = None;
+    app.apps.iter_mut().find(|entry| entry.id == APP_ID)
+        .expect("sample pinned app").windows.clear();
+
+    let mut pointer = None;
+    for magnified in [false, true] {
+        app.dock = pointer.map(|x| Dock { monitor: 0, x: Some(x) });
+        let cx = Cx::new(&app, 0, &ink);
+        let bounds = RectF { x: 0.0, y: 0.0, w: cx.screen_w(), h: cx.screen_h() };
+        let (frames, clusters) = frames::bar(&cx, bounds.w);
+        let (_, island) = clusters.iter().find(|(cluster, _)| *cluster == Cluster::Apps)
+            .expect("visible dock island");
+        let dock = frames.iter().find(|frame| frame.id == Key::of("dock")).expect("dock frame");
+        let laid = layout(&ink, &dock.content, dock.rect.w, dock.rect.h);
+        let tree = hit::build(&dock.content, &laid, (dock.rect.x, dock.rect.y), &Default::default());
+        let target = tree.targets.iter().find(|target| {
+            matches!(target.gesture(Gesture::Click), Some(Action::AppClick(id)) if id == APP_ID)
+        }).expect("pinned app hit target");
+        assert!(target.tip, "a pinned app without open windows shows its name");
+        assert_eq!(target.rect.y, dock.rect.y, "the full dock hit area must remain available");
+        assert!(target.rect.y + 16.0 < island.y, "fixture needs unused expansion space");
+        let (x, y) = center(target.rect);
+        assert_eq!(hit::at(&tree, x, y).map(|target| target.id), Some(target.id));
+
+        let (top, zoom) = bitmap_top(&dock.content, &laid, Key::at("app", APP_ID))
+            .expect("app bitmap in the dock");
+        let icon_top = dock.rect.y + top;
+        assert_eq!(zoom > 1.0, magnified, "fixture must exercise both icon states");
+        assert_eq!(icon_top < island.y, magnified, "the magnified bitmap must protrude above the island");
+        let expected_anchor = island.y.min(icon_top);
+        let anchor = target.feedback_rect();
+        assert!((anchor.y - expected_anchor).abs() <= 0.25, "wrong visible anchor at zoom {zoom}: {anchor:?}");
+        assert!(contains(target.rect, anchor), "tooltip anchor is outside the dock hit box");
+        assert!(anchor.y > target.rect.y + 16.0, "anchor still includes the unused dock expansion");
+
+        let (tip, _) = tip_layout_at_edge(target.label.as_deref().unwrap(), anchor, bounds, Edge::Bottom);
+        let tip_bottom_px = ((tip.y + tip.h) * SCALE).round();
+        let icon_anchor_px = (expected_anchor * SCALE).round();
+        assert!((icon_anchor_px - tip_bottom_px - 8.0 * SCALE).abs() <= 1.0);
+        pointer = Some(x.round() as i32);
+    }
+}

@@ -42,6 +42,7 @@ pub struct Target<A> {
     pub radius: f32,
     pub hover: Option<Color>,
     pub hover_width: Option<f32>,
+    pub feedback_inset: [f32; 2],
     pub press: f32,
     pub on: Vec<(Gesture, A)>,
     pub hold: Option<A>,
@@ -81,9 +82,15 @@ impl<A> Target<A> {
         self.is_input || self.on.iter().any(|(g, _)| *g == Gesture::Click)
     }
 
+    /// The painted slot can be smaller than the hit area reserved for magnification.
+    pub fn feedback_rect(&self) -> RectF {
+        let [top, bottom] = self.feedback_inset;
+        RectF { y: self.rect.y + top, h: (self.rect.h - top - bottom).max(0.), ..self.rect }
+    }
+
     pub fn hover_rect(&self) -> RectF {
         let w = self.hover_width.unwrap_or(self.rect.w).min(self.rect.w);
-        RectF { x: self.rect.x + (self.rect.w - w) * 0.5, w, ..self.rect }
+        RectF { x: self.rect.x + (self.rect.w - w) * 0.5, w, ..self.feedback_rect() }
     }
 
     pub fn gesture(&self, g: Gesture) -> Option<&A> {
@@ -247,6 +254,7 @@ fn collect<A: Clone>(
             radius: n.radius,
             hover: n.hover,
             hover_width: n.hover_width,
+            feedback_inset: n.feedback_inset,
             press: n.press,
             on: n.on.clone(),
             hold: n.hold.clone(),

@@ -341,6 +341,8 @@ pub struct Node<A> {
     /// Nền khi rê chuột, phủ lên `fill`.
     pub hover: Option<Color>,
     pub hover_width: Option<f32>,
+    /// Top and bottom hit slop to exclude from hover paint and tooltip anchors.
+    pub feedback_inset: [f32; 2],
     pub radius: f32,
     /// Màu chữ và màu icon một màu. Con không đặt thì lấy của cha.
     pub color: Option<Color>,
@@ -481,6 +483,7 @@ impl<A> Node<A> {
             fill: None,
             hover: None,
             hover_width: None,
+            feedback_inset: [0.; 2],
             radius: 0.0,
             color: None,
             opacity: 1.0,
@@ -725,6 +728,7 @@ impl<A> Node<A> {
             fill,
             hover,
             hover_width,
+            feedback_inset,
             radius,
             color,
             opacity,
@@ -784,6 +788,7 @@ impl<A> Node<A> {
             fill: fill.map(|f| scale_fill(f, k)),
             hover,
             hover_width,
+            feedback_inset: feedback_inset.map(|v| v * k),
             radius: radius * k,
             color,
             opacity,
@@ -831,6 +836,7 @@ impl<A> Node<A> {
             fill,
             hover: _,
             hover_width: _,
+            feedback_inset: _,
             radius,
             color,
             opacity,
@@ -885,6 +891,7 @@ impl<A> Node<A> {
             fill,
             hover: None,
             hover_width: None,
+            feedback_inset: [0.; 2],
             radius,
             color,
             opacity,

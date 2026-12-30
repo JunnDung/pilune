@@ -2847,6 +2847,11 @@ pub fn tip_layout_at_edge(label: &str, anchor: RectF, bounds: RectF, edge: Edge)
 }
 
 struct TipOverlay {
+    bounds: RectF,
+    scale: f32,
+    edge: Edge,
+    anchor: RectF,
+    label: String,
     root: ContainerVisual,
     visual: SpriteVisual,
     surface: CompositionDrawingSurface,
@@ -2855,6 +2860,11 @@ struct TipOverlay {
 }
 
 impl TipOverlay {
+    fn padded_rect(&self) -> RectF {
+        let r = self.rect;
+        RectF { x: r.x - 24., y: r.y - 16., w: r.w + 48., h: r.h + 44. }
+    }
+
     fn show(
         ui: &Ui,
         parent: &ContainerVisual,
@@ -2958,6 +2968,11 @@ impl TipOverlay {
             surface,
             brush,
             rect,
+            anchor,
+            bounds,
+            edge,
+            scale,
+            label: label.to_owned(),
         })
     }
 
@@ -3354,7 +3369,7 @@ struct WinState<A> {
     hovered_target: Option<TargetRef>,
     /// Chỗ con chuột ở lần rê gần nhất.
     pointer: (f32, f32),
-    tip_pending: Option<(TargetRef, String, RectF)>,
+    tip_pending: Option<TargetRef>,
     tip_overlay: Option<TipOverlay>,
     hover_overlay: Option<HoverOverlay>,
     focus_ring: Option<FocusRingOverlay>,
@@ -4252,6 +4267,38 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         let (x, y) = st.pointer;
         let current = st.hovered_target.and_then(|_| self.find_target_at(st, x, y));
         let lit = current.and_then(|(id, t)| Some((id, t.hover_rect(), t.clip, t.radius, t.hover?, t.instant_tip)));
+        if let Some(tip) = &st.tip_overlay {
+            let current_tip = current.and_then(|(id, t)| {
+                let tr = TargetRef { frame_id: id, target_id: t.id };
+                (st.hovered_target == Some(tr) && t.tip).then_some((t.feedback_rect(), t.label.as_ref()?))
+            });
+            if let Some((anchor, label)) = current_tip {
+                let (w, h) = self.room(st);
+                let bounds = RectF { x: 0., y: 0., w, h };
+                if tip.label != *label || tip.scale != st.scale || tip.bounds != bounds || tip.edge != st.bar_edge {
+                    // A change in scale, available room or text can change wrapping.
+                    let label = label.clone();
+                    self.show_tip(st, &label, anchor);
+                } else if tip.anchor != anchor {
+                    // The same slot can move under the pointer. Reuse its surface.
+                    let (at, _) = tip_layout_at_edge(label, anchor, bounds, st.bar_edge);
+                    let offset = Vector3 {
+                        x: (at.x * st.scale).round(),
+                        y: (at.y * st.scale).round(),
+                        z: 0.,
+                    };
+                    if let Some(tip) = &mut st.tip_overlay {
+                        let _ = tip.root.SetOffset(offset);
+                        tip.rect = at;
+                        tip.anchor = anchor;
+                        let padded = tip.padded_rect();
+                        self.expand_hwnd_to_include(st, padded);
+                    }
+                }
+            } else {
+                self.cancel_tip(st);
+            }
+        }
         let comp = self.ui.compositor();
         if let Some((id, rect, clip, radius, color, instant)) = lit {
             let scale = st.scale;
@@ -4417,12 +4464,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             union = Some(union.map_or(r, |u| rect_union(u, r)));
         }
         if let Some(tip) = st.tip_overlay.as_ref().filter(|_| !self.framed) {
-            let tr = RectF {
-                x: tip.rect.x - 24.0,
-                y: tip.rect.y - 16.0,
-                w: tip.rect.w + 48.0,
-                h: tip.rect.h + 44.0,
-            };
+            let tr = tip.padded_rect();
             union = Some(union.map_or(tr, |u| rect_union(u, tr)));
         }
 
@@ -5032,10 +5074,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         let (w, h) = self.room(st);
         let bounds = RectF { x: 0., y: 0., w, h };
         if let Ok(tip) = TipOverlay::show(&self.ui, &self.host_root, label, anchor, st.scale, bounds, st.bar_edge) {
-            let padded = RectF {
-                x: tip.rect.x - 24., y: tip.rect.y - 16.,
-                w: tip.rect.w + 48., h: tip.rect.h + 44.,
-            };
+            let padded = tip.padded_rect();
             st.tip_overlay = Some(tip);
             self.expand_hwnd_to_include(st, padded);
             self.sync_region(st);
@@ -5294,11 +5333,12 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                 } else {
                     CursorKind::Arrow
                 };
+                let anchor = t.feedback_rect();
                 if t.tip && let Some(label) = t.label {
                     if t.instant_tip {
-                        self.show_tip(&mut st, &label, t.rect);
+                        self.show_tip(&mut st, &label, anchor);
                     } else {
-                        st.tip_pending = Some((tr, label, t.rect));
+                        st.tip_pending = Some(tr);
                         // SAFETY: Hẹn hiện tên nút sau 0,4 giây rê chuột.
                         unsafe {
                             let _ = SetTimer(Some(self.hwnd), TIMER_TIP, TIP_DELAY_MS, None);
@@ -6788,10 +6828,15 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                             let _ = KillTimer(Some(hwnd), TIMER_TIP);
                         }
                         let mut st = self.state.borrow_mut();
-                        if let Some((tr, label, anchor)) = st.tip_pending.take()
+                        if let Some(tr) = st.tip_pending.take()
                             && st.hovered_target == Some(tr)
                             && st.active_press.is_none()
+                            && let Some((fid, target)) = self.find_target_at(&st, st.pointer.0, st.pointer.1)
+                            && fid == tr.frame_id && target.id == tr.target_id
+                            && target.tip && let Some(label) = target.label.clone()
                         {
+                            // The dock can magnify between pointer entry and the timer.
+                            let anchor = target.feedback_rect();
                             self.show_tip(&mut st, &label, anchor);
                         }
                     }
@@ -9356,6 +9401,44 @@ mod tests {
         }
         win.visible(false);
         assert!(win.inner.state.borrow().hover_overlay.is_none());
+    }
+
+    #[test]
+    fn delayed_tip_tracks_the_visible_slot_before_and_after_the_timer() {
+        let ui = Ui::new().unwrap();
+        let win: Win<()> = Win::new(&ui, true, |_| {}).unwrap();
+        win.origin(-32000, -32000, 1.25);
+        win.bar_edge(Edge::Bottom);
+        let show = |inset: f32, name: &str| {
+            let mut item = Node::new(Kind::Space).size(40., 65.).button(name, ()).tip(name);
+            item.feedback_inset = [inset, 0.];
+            let mut frame = at_origin(item, 40., 65.);
+            frame.rect.x = 100.;
+            frame.rect.y = 200.;
+            win.inner.apply_frames(vec![frame], false);
+        };
+        show(23., "Pinned");
+        let (x, y) = {
+            let mut st = win.inner.state.borrow_mut();
+            st.tracking_mouse = true;
+            (st.origin.0 + 150 - st.hwnd_rect.left, st.origin.1 + 300 - st.hwnd_rect.top)
+        };
+        let _ = win.inner.handle_mouse_move(x, y);
+        assert!(win.inner.state.borrow().tip_pending.is_some());
+        show(20., "Pinned");
+        win.inner.on_msg(win.hwnd(), WM_TIMER, WPARAM(TIMER_TIP), LPARAM(0));
+        let bottom = || {
+            let st = win.inner.state.borrow();
+            let rect = st.tip_overlay.as_ref().unwrap().rect;
+            rect.y + rect.h
+        };
+        assert_eq!(bottom(), 212.);
+        show(16., "Pinned");
+        assert_eq!(bottom(), 208.);
+        show(16., "Different");
+        assert_eq!(win.inner.state.borrow().tip_overlay.as_ref().unwrap().label, "Different");
+        win.inner.handle_mouse_leave();
+        assert!(win.inner.state.borrow().tip_overlay.is_none());
     }
 
     #[test]
