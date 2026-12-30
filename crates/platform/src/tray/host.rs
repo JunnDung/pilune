@@ -11,7 +11,7 @@ use pilune_core::data::{Bitmap, Pic, Rect, TrayClick, TrayId};
 use pilune_core::msg::{Emit, Event};
 use windows::Win32::Foundation::{
     CloseHandle, ERROR_ACCESS_DENIED, ERROR_CLASS_ALREADY_EXISTS, ERROR_INVALID_WINDOW_HANDLE, ERROR_NO_MORE_ITEMS,
-    ERROR_NOT_FOUND, ERROR_SUCCESS, FILETIME, GetLastError, HWND, LPARAM, LRESULT, RECT,
+    ERROR_NOT_FOUND, ERROR_SUCCESS, FILETIME, GetLastError, HANDLE, HWND, LPARAM, LRESULT, RECT,
     STILL_ACTIVE, WPARAM,
 };
 use windows::Win32::Graphics::Gdi::{
@@ -55,6 +55,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, GUID, PCWSTR, PWSTR, w};
 
 use super::appbar::{self, Seen, seen, seen_message};
+use super::band::{self, Band};
 use super::click::{
     can_kill_process, focus_pid_window, kill_process_verified, launch_fallback_path,
     process_start_time, send_live_click, should_open_fallback, windows_dir,
@@ -659,7 +660,7 @@ fn read_notify_icon_settings(with_png: bool) -> Vec<RegIconEntry> {
     entries
 }
 
-fn pid_of(h: HWND) -> u32 {
+pub(super) fn pid_of(h: HWND) -> u32 {
     let mut id = 0u32;
     // SAFETY: Windows kiểm tra HWND, ghi PID vào biến cục bộ.
     unsafe {
@@ -668,7 +669,7 @@ fn pid_of(h: HWND) -> u32 {
     id
 }
 
-fn query_process_full_path(pid: u32) -> Option<String> {
+pub(super) fn query_process_full_path(pid: u32) -> Option<String> {
     if pid == 0 {
         return None;
     }
@@ -925,7 +926,7 @@ fn refresh_taskband(h: HWND, target: Option<HWND>) -> Result<(), u32> {
             let _ = RemovePropW(h, TASKBAND);
             return Err(ERROR_INVALID_WINDOW_HANDLE.0);
         }
-        SetPropW(h, TASKBAND, Some(band)).map_err(|e| e.code().0 as u32)
+        SetPropW(h, TASKBAND, Some(HANDLE(band::stand_in(HWND(band.0)).0))).map_err(|e| e.code().0 as u32)
     }
 }
 
@@ -945,7 +946,7 @@ fn bring_front(h: HWND) -> Result<(), String> {
 }
 
 /// `None` khi Explorer không trả lời kịp.
-fn forward_sync(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> Option<isize> {
+pub(super) fn forward_sync(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> Option<isize> {
     let mut result = 0usize;
     // SAFETY: Tham số số nguyên hoặc `WM_COPYDATA` còn sống suốt lời gọi đồng bộ, quá 1 giây thì bỏ.
     unsafe {
@@ -1295,7 +1296,7 @@ unsafe extern "system" fn wnd_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRE
                 }
                 let on_top = first_tray() == Some(h);
                 // SAFETY: Kiểm tra thuộc tính `TaskbandHWND` gắn trên chính cửa sổ của luồng này.
-                let taskband_ok = unsafe { IsWindow(Some(HWND(GetPropW(h, TASKBAND).0))).as_bool() };
+                let taskband_ok = band::alive(HWND(unsafe { GetPropW(h, TASKBAND) }.0));
                 let (fix, created_msg) = STATE.with_borrow_mut(|slot| {
                     let Some(st) = slot.as_mut() else {
                         return (ResumeFix::default(), 0);
@@ -1365,12 +1366,15 @@ unsafe extern "system" fn wnd_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRE
                         st.resume_slipped = true;
                     }
                     // SAFETY: Kiểm tra thuộc tính `TaskbandHWND` trên chính cửa sổ của luồng này.
-                    let band_ok = unsafe { IsWindow(Some(HWND(GetPropW(h, TASKBAND).0))).as_bool() };
+                    let band_ok = band::alive(HWND(unsafe { GetPropW(h, TASKBAND) }.0));
                     if st.target.is_none() || !band_ok {
                         retarget(h, st);
                     }
                     st.check_ticks = st.check_ticks.wrapping_add(1);
                     let check_procs = st.check_ticks.is_multiple_of(5);
+                    if check_procs {
+                        band::drop_dead();
+                    }
                     let dropped = st.store.drop_dead(
                         |v| {
                             // SAFETY: Chỉ kiểm tra cửa sổ còn tồn tại.
@@ -1605,6 +1609,7 @@ fn run_thread(
         let _ = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
 
+    let _band = Band::open(emit.clone());
     let mut ready = Some(ready);
     let setup = (|| -> Result<(HWND, windows::Win32::Foundation::HINSTANCE), String> {
         // SAFETY: Đăng ký tên tin tĩnh, tạo lớp và cửa sổ ẩn `Shell_TrayWnd` trên luồng riêng.

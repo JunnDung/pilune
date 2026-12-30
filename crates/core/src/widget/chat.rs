@@ -149,8 +149,49 @@ pub fn chat_notice_ids(app: &App) -> std::collections::HashSet<u32> {
     chat_notices(app).map(|n| n.id).collect()
 }
 
+/// Whether the notice came from the desktop app itself, not from a website in a browser.
+pub(crate) fn is_from_app(n: &Notice, chat: ChatApp) -> bool {
+    source(n) == Some((chat, false))
+}
+
+/// The unread number a chat app reported itself.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ChatCount {
+    pub chat: ChatApp,
+    pub count: usize,
+    pub dismissed: bool,
+}
+
+impl ChatCount {
+    fn shown(&self) -> usize {
+        if self.dismissed { 0 } else { self.count }
+    }
+}
+
+fn reports(app: &App, chat: ChatApp) -> bool {
+    app.chat_counts.iter().any(|c| c.chat == chat)
+}
+
+/// Unread messages by app, newest first. The number of the app itself goes before counting its notices.
+fn unread_by_chat(app: &App) -> Vec<(ChatApp, usize)> {
+    let mut new: Vec<(i64, ChatApp, usize)> = app.notices.iter()
+        .filter(|n| app.is_unread(n))
+        .filter_map(|n| source(n).map(|(chat, web)| (n.at, chat, usize::from(web || !reports(app, chat)))))
+        .collect();
+    new.sort_by_key(|n| std::cmp::Reverse(n.0));
+    let mut list: Vec<(ChatApp, usize)> = Vec::new();
+    for (chat, count) in new.into_iter().map(|n| (n.1, n.2)).chain(app.chat_counts.iter().map(|c| (c.chat, c.shown()))) {
+        match list.iter_mut().find(|(c, _)| *c == chat) {
+            Some((_, all)) => *all += count,
+            None => list.push((chat, count)),
+        }
+    }
+    list.retain(|(_, count)| *count > 0);
+    list
+}
+
 pub fn chat_unread_count(app: &App) -> usize {
-    chat_notices(app).filter(|n| app.is_unread(n)).count()
+    unread_by_chat(app).iter().map(|c| c.1).sum()
 }
 
 /// More apps than this on the bar are summed up in one number.
@@ -173,7 +214,7 @@ pub(crate) fn native_entry(name: &str, id: &str) -> Option<ChatApp> {
 
 // Prefer an exact source ID. Only bridge different IDs for known executable paths
 // or canonical names, never for variants such as a separate Telegram Beta install.
-fn dock_identity(name: &str, id: &str) -> Option<ChatApp> {
+pub(crate) fn dock_identity(name: &str, id: &str) -> Option<ChatApp> {
     let chat = native_entry(name, id)?;
     (id.contains(['/', '\\']) || name.eq_ignore_ascii_case(chat.name())
         || name.eq_ignore_ascii_case("Telegram Desktop") || name.eq_ignore_ascii_case("Microsoft Teams")
@@ -184,6 +225,7 @@ fn dock_identity(name: &str, id: &str) -> Option<ChatApp> {
 #[derive(Default)]
 pub struct Marks<'a> {
     sources: Vec<Source<'a>>,
+    reported: Vec<(ChatApp, usize)>,
 }
 
 struct Source<'a> {
@@ -196,9 +238,12 @@ struct Source<'a> {
 
 impl<'a> Marks<'a> {
     pub fn new(app: &'a App) -> Self {
-        let mut marks = Self::default();
+        let mut marks = Self { reported: app.chat_counts.iter().map(|c| (c.chat, c.shown())).filter(|c| c.1 > 0).collect(), ..Self::default() };
         for n in app.notices.iter().filter(|n| app.is_unread(n)) {
             let Some((chat, web)) = source(n) else { continue };
+            if !web && reports(app, chat) {
+                continue;
+            }
             let (id, browser) = (n.app_id.as_str(), web.then_some(n.app.as_str()));
             match marks.sources.iter_mut().find(|s| s.id == id && s.browser == browser && s.chat == chat) {
                 Some(s) => s.count += 1,
@@ -208,20 +253,28 @@ impl<'a> Marks<'a> {
         marks
     }
 
-    /// Unread messages of these apps together, each message once. An app in front has none.
+    /// Unread messages of these apps together, each message once. Notices of an app in front do not count, the number it reports does.
     pub fn count<'e>(&self, entries: impl IntoIterator<Item = &'e AppEntry>) -> usize {
-        if self.sources.is_empty() {
+        if self.sources.is_empty() && self.reported.is_empty() {
             return 0;
         }
         let mut hit = vec![false; self.sources.len()];
-        for entry in entries.into_iter().filter(|e| !e.windows.iter().any(|w| w.active)) {
+        let mut told = vec![false; self.reported.len()];
+        for entry in entries {
             let own = dock_identity(&entry.name, &entry.id);
+            for ((chat, _), hit) in self.reported.iter().zip(&mut told) {
+                *hit |= own == Some(*chat);
+            }
+            if entry.windows.iter().any(|w| w.active) {
+                continue;
+            }
             for (s, hit) in self.sources.iter().zip(&mut hit) {
                 *hit |= (!s.id.is_empty() && s.id.eq_ignore_ascii_case(&entry.id))
                     || s.browser.map_or(own == Some(s.chat), |name| !name.is_empty() && name.eq_ignore_ascii_case(&entry.name));
             }
         }
-        self.sources.iter().zip(hit).filter(|(_, hit)| *hit).map(|(s, _)| s.count).sum()
+        let notices = self.sources.iter().zip(hit).filter(|(_, hit)| *hit).map(|(s, _)| s.count);
+        notices.chain(self.reported.iter().zip(told).filter(|(_, hit)| *hit).map(|(c, _)| c.1)).sum()
     }
 }
 
@@ -249,9 +302,10 @@ fn chat_face(app: &App) -> Face {
         .iter()
         .filter_map(|n| classify(n).map(|chat| (chat, n)))
         .collect();
+    let unread = unread_by_chat(app);
     if matched.is_empty() {
         return Face {
-            chip: vec![],
+            chip: chip(app, &unread, &[]),
             card: vec![Block::Note(crate::t!("Chưa có tin nào", "No messages yet").into())],
         };
     }
@@ -259,16 +313,9 @@ fn chat_face(app: &App) -> Face {
     // Tin mới nhất đứng trước; giữ thứ tự ban đầu nếu cùng giây.
     matched.sort_by_key(|a| std::cmp::Reverse(a.1.at));
 
-    // Group once. The newest unread notice may belong to a different app than the newest notice.
-    let mut unread: Vec<(ChatApp, usize)> = Vec::new();
+    // Group once.
     let mut groups: Vec<(ChatApp, Vec<&Notice>)> = Vec::new();
     for (chat, notice) in matched {
-        if app.is_unread(notice) {
-            match unread.iter_mut().find(|(c, _)| *c == chat) {
-                Some((_, count)) => *count += 1,
-                None => unread.push((chat, 1)),
-            }
-        }
         if let Some((_, list)) = groups.iter_mut().find(|(c, _)| *c == chat) {
             list.push(notice);
         } else {
@@ -276,7 +323,6 @@ fn chat_face(app: &App) -> Face {
         }
     }
 
-    let mut chip = Vec::new();
     let mut icons = Vec::with_capacity(groups.len());
     let mut card = Vec::with_capacity(groups.len() * 2);
     for (chat, items) in groups {
@@ -303,15 +349,21 @@ fn chat_face(app: &App) -> Face {
         card.push(Block::Lines(lines));
     }
 
-    for (chat, count) in unread.iter().take(CHIP_APPS) {
-        let (_, icon) = icons.iter().find(|(c, _)| c == chat).unwrap();
-        chip.push(Bit::New(icon.clone(), *count));
-    }
+    Face { chip: chip(app, &unread, &icons), card }
+}
+
+fn chip(app: &App, unread: &[(ChatApp, usize)], icons: &[(ChatApp, Glyph)]) -> Vec<Bit> {
+    let mut chip: Vec<Bit> = unread.iter().take(CHIP_APPS)
+        .map(|(chat, count)| {
+            let icon = icons.iter().find(|(c, _)| c == chat).map_or_else(|| chat_icon(app, *chat, &[]), |(_, icon)| icon.clone());
+            Bit::New(icon, *count)
+        })
+        .collect();
     let more: usize = unread.iter().skip(CHIP_APPS).map(|n| n.1).sum();
     if more > 0 {
         chip.push(Bit::Text(format!("+{more}"), Tone::Muted));
     }
-    Face { chip, card }
+    chip
 }
 
 #[cfg(test)]
@@ -503,11 +555,18 @@ mod tests {
             .chain([notice(4, "Telegram", "Telegram", "A", "b", 50, None)])
             .collect();
         let entry = |id: &str| AppEntry { id: id.into(), name: id.into(), windows: vec![], icon: None };
-        let (zalo, exe, telegram) = (entry("VNG.Zalo"), entry(r"c:\zalo\zalo.exe"), entry("Telegram"));
+        let (zalo, exe, telegram) = (AppEntry { name: "Zalo".into(), ..entry("VNG.Zalo") }, entry(r"c:\zalo\zalo.exe"), entry("Telegram"));
         let marks = Marks::new(&app);
         assert_eq!([marks.count([&zalo]), marks.count([&exe]), marks.count([&telegram])], [3, 3, 1]);
         assert_eq!(marks.count([&zalo, &zalo, &exe, &telegram]), 4);
         assert_eq!(marks.count([&entry("Editor")]), 0);
+
+        // The number of the app itself replaces its notices.
+        app.chat_counts = vec![ChatCount { chat: ChatApp::Zalo, count: 7, dismissed: false }];
+        let marks = Marks::new(&app);
+        assert_eq!([marks.count([&zalo]), marks.count([&zalo, &exe, &telegram])], [7, 8]);
+        app.notices.clear();
+        assert_eq!(app.face("messages").unwrap().chip, [Bit::New(Glyph::Icon("f-chat"), 7)]);
     }
 
     #[test]

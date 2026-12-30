@@ -1,6 +1,7 @@
 //! Khay hệ thống thật của Windows trên luồng riêng.
 
 mod appbar;
+mod band;
 mod click;
 pub(crate) mod host;
 mod menu;

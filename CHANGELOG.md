@@ -3,6 +3,8 @@
 ## Unreleased
 
 - The Messages widget and the app icons on the bar show the number of new messages in a red bubble, as on a phone. With nothing new, the widget is only its icon.
+- Apps that tell the taskbar how many messages are unread, such as Zalo, show that number on the bar. Reading in the app clears it. For the others the bubble counts notifications until you mark them read.
+- Read messages no longer turn red again when older notices return to the list.
 
 ## 0.1.7 (2026-12-30)
 

@@ -425,6 +425,19 @@ fn chat_widget_draws_empty_and_grouped_messages() {
     app.notices.extend((0..99).map(|i| Notice { id: 200 + i, ..model.clone() }));
     look("chip-chat-hundred", &ink, &view::cluster(&Cx::new(&app, 0, &ink), Cluster::Widget(intern("messages"))));
     look("bar-apps-hundred-messages", &ink, &view::cluster(&Cx::new(&app, 0, &ink), Cluster::Apps));
+    app.config.bar.position = pilune_core::config::Edge::Left;
+    // On a side bar the bubble covers part of the icon and must not make the item wider than the bar.
+    for (name, notices) in [("hundred", app.notices.clone()), ("few", few.clone())] {
+        app.notices = notices;
+        let cx = Cx::new(&app, 0, &ink);
+        let chip = view::cluster(&cx, Cluster::Widget(intern("messages")));
+        let laid = layout(&ink, &chip, 1200.0, 3000.0);
+        assert!(laid.rect.w <= cx.thickness(), "{name}: {:?}", laid.rect);
+        if let Ok(dir) = std::env::var("PILUNE_OUT") {
+            save_png(&paint(&ink, &chip, &laid, 1.0), &std::path::Path::new(&dir).join(format!("chip-chat-side-{name}.png"))).unwrap();
+        }
+    }
+    app.config.bar.position = pilune_core::config::Edge::Top;
     app.notices = few;
     app.apps = apps(true);
     assert_eq!(marks(&app), 1);

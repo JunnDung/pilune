@@ -88,6 +88,8 @@ pub enum Event {
     /// Thông báo đang nằm trong trung tâm thông báo của Windows, mới nhất đứng trước.
     Notices(Vec<Notice>),
     NoticeResult(u32, bool),
+    /// The number an app shows on its taskbar icon, with the path of its program. `None` when it is not known.
+    AppBadge(String, Option<u32>),
     /// Không ẩn được taskbar, kèm lý do để hiện.
     TaskbarBusy(String),
     Autostart(bool),

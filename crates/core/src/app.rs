@@ -39,6 +39,8 @@ const HOVER_CLOSE_MS: Ms = 500;
 /// Kéo thanh tua thì chờ tay dừng chừng này rồi mới báo app nhạc, để nhạc không giật theo từng điểm ảnh.
 const SEEK_DELAY_MS: Ms = 150;
 const SEEK_HOLD_MS: Ms = 300;
+/// Read marks kept for notices that are not in the list right now.
+const READ_IDS: usize = 200;
 const IDLE_QUOTA_MS: Ms = 30 * 60 * 1000;
 const CLEAN_DONE_MS: Ms = 1_800;
 const TRAY_KILL_CONFIRM_MS: Ms = 3_000;
@@ -329,6 +331,8 @@ pub struct App {
     /// Biểu tượng khay đang chờ bấm lần hai trong 3 giây để tắt hẳn.
     pub tray_kill_confirm: Option<TrayId>,
     media_apps: Vec<(String, bool)>,
+    /// Unread numbers that chat apps reported themselves.
+    pub(crate) chat_counts: Vec<chat::ChatCount>,
     pub media: Option<Media>,
     pub contexts: Contexts,
     pub trees: Trees,
@@ -551,6 +555,7 @@ impl App {
             tray_over: None,
             tray_kill_confirm: None,
             media_apps: vec![],
+            chat_counts: vec![],
             media: None,
             contexts: Contexts::new(),
             trees: Trees::default(),
@@ -1448,6 +1453,48 @@ impl App {
         if cfg.weekday { crate::tf!("{day} {date}", "{day}, {date}") } else { date }
     }
 
+    fn on_badge(&mut self, exe: &str, count: Option<u32>, fx: &mut Vec<Effect>) {
+        let Some(chat) = chat::native_entry("", exe) else { return };
+        let old = self.chat_counts.iter().position(|c| c.chat == chat).map(|i| self.chat_counts.swap_remove(i));
+        let Some(count) = count else { return };
+        // Reading some of the messages in the app does not bring back a number the user put away here.
+        let dismissed = old.is_some_and(|o| o.dismissed && count as usize <= o.count);
+        self.chat_counts.push(chat::ChatCount { chat, count: count as usize, dismissed });
+        if count == 0 {
+            self.read_chat(chat, fx);
+        }
+    }
+
+    /// Marks the numbers of these chat apps as seen, until the app reports more.
+    fn dismiss_chat_counts(&mut self, which: impl Fn(chat::ChatApp) -> bool) {
+        self.chat_counts.iter_mut().filter(|c| which(c.chat)).for_each(|c| c.dismissed = true);
+    }
+
+    /// The same for the apps of picked notices, once nothing else of the app is unread.
+    fn dismiss_picked_chats(&mut self, picked: &std::collections::HashSet<u32>) {
+        let done: Vec<_> = self.chat_counts.iter().map(|c| c.chat)
+            .filter(|&c| {
+                let mut own = self.notices.iter().filter(|n| chat::is_from_app(n, c));
+                own.clone().any(|n| picked.contains(&n.id)) && own.all(|n| picked.contains(&n.id) || !self.is_unread(n))
+            })
+            .collect();
+        self.dismiss_chat_counts(|c| done.contains(&c));
+    }
+
+    fn read_chat(&mut self, chat: chat::ChatApp, fx: &mut Vec<Effect>) {
+        let read: Vec<u32> = self.notices.iter()
+            .filter(|n| self.is_unread(n) && chat::is_from_app(n, chat))
+            .map(|n| n.id)
+            .collect();
+        if read.is_empty() {
+            return;
+        }
+        self.state.pill_unseen.retain(|(id, _)| !read.contains(id));
+        self.saved.notices_read_ids.extend(read);
+        self.prune_notices_read_ids();
+        fx.push(Effect::Save(Box::new(self.saved.clone())));
+    }
+
     fn next_wake(&self, now: Ms) -> Option<Ms> {
         self.wake_deadlines(now).into_iter().flatten().min()
     }
@@ -2274,6 +2321,7 @@ impl App {
                 }
             }
             Event::MediaApps(ids) => self.media_apps = ids,
+            Event::AppBadge(exe, count) => self.on_badge(&exe, count, fx),
             Event::Media(_) => {}
             Event::Contexts(data) => self.contexts = data,
             Event::TreeCounts(paths, counts) => {
@@ -3302,12 +3350,14 @@ impl App {
             }
             Action::NoticesPickedClose => {
                 let Some(picked) = self.notices_picked.take() else { return };
+                self.dismiss_picked_chats(&picked);
                 for id in picked {
                     self.close_notice(id, fx);
                 }
             }
             Action::NoticesPickedRead => {
                 let Some(picked) = self.notices_picked.take() else { return };
+                self.dismiss_picked_chats(&picked);
                 self.state.pill_unseen.retain(|(id, _)| !picked.contains(id));
                 for id in picked {
                     if self.notices.iter().any(|n| n.id == id)
@@ -3323,6 +3373,7 @@ impl App {
                 self.end_notice_pick();
             }
             Action::NoticesRead => {
+                self.dismiss_chat_counts(|_| true);
                 let scope = self.notices_in_pick_scope();
                 if self.messages_pick_scope() {
                     self.state.pill_unseen.retain(|(id, _)| !scope.contains(id));
@@ -3335,7 +3386,7 @@ impl App {
                     }
                 } else {
                     self.state.pill_unseen.clear();
-                    self.saved.notices_read = self.notices.iter().map(|n| n.at).max().unwrap_or_default();
+                    self.saved.notices_read = self.notices.iter().map(|n| n.at).max().unwrap_or_default().max(self.saved.notices_read);
                     self.saved.notices_read_ids.retain(|id| {
                         self.notices
                             .iter()
@@ -4913,9 +4964,13 @@ impl App {
     }
 
     fn prune_notices_read_ids(&mut self) {
-        self.saved
-            .notices_read_ids
-            .retain(|id| self.notices.iter().any(|n| n.id == *id));
+        // The list only holds the newest notices. One that was pushed out can come back, and must come back as read.
+        let mut spare = self.saved.notices_read_ids.len().saturating_sub(READ_IDS);
+        self.saved.notices_read_ids.retain(|id| {
+            let drop = spare > 0 && !self.notices.iter().any(|n| n.id == *id);
+            spare -= usize::from(drop);
+            !drop
+        });
     }
 
     fn prune_notices_picked(&mut self) {
@@ -4980,6 +5035,8 @@ impl App {
 
     fn on_notice(&mut self, now: Ms, notice: Notice) {
         self.state.pill_unseen.retain(|&(id, _)| id != notice.id);
+        // Windows can use a number again.
+        self.saved.notices_read_ids.retain(|id| *id != notice.id);
         let pl = notice.is_phone_link();
         let norm_title = normalize_notice_text(&notice.title);
         let norm_body = normalize_notice_text(&notice.body);
@@ -5425,6 +5482,85 @@ mod tests {
 
     fn mk_win(id: WindowId, active: bool) -> AppWindow {
         AppWindow { id, title: format!("Win {id}"), monitor: 0, minimized: false, active, attention: false, used: 0 }
+    }
+
+    #[test]
+    fn a_chat_app_that_reports_its_number_is_followed() {
+        use crate::widget::chat::chat_unread_count;
+        let mut app = mk_app();
+        let badge = |n| Msg::Event(Event::AppBadge(r"C:\Programs\Zalo\Zalo.exe".into(), n));
+        let web = Notice { app: "Chrome".into(), app_id: "Chrome".into(), ..mk_notice(3, "Chrome", "Lan", "chat.zalo.me") };
+        app.on(1, Msg::Event(Event::Notices(vec![mk_notice(1, "Zalo", "Lan", "a"), mk_notice(2, "Telegram", "Minh", "b"), web])));
+        assert_eq!(chat_unread_count(&app), 3);
+
+        // Muted chats have no notice, the app counts them all the same.
+        app.on(2, badge(Some(5)));
+        assert_eq!(chat_unread_count(&app), 7);
+
+        // Read in the app.
+        let fx = app.on(3, badge(Some(0)));
+        assert_eq!(app.notices.iter().filter(|n| app.is_unread(n)).map(|n| n.id).collect::<Vec<_>>(), [2, 3]);
+        assert_eq!(chat_unread_count(&app), 2);
+        assert!(fx.iter().any(|e| matches!(e, Effect::Save(s) if s.notices_read_ids == [1])));
+
+        // Put away by hand until something new arrives.
+        app.on(4, badge(Some(4)));
+        app.on(5, Msg::Do(0, Action::NoticesRead));
+        assert_eq!(chat_unread_count(&app), 0);
+        app.on(6, badge(Some(3)));
+        assert_eq!(chat_unread_count(&app), 0);
+        app.on(7, badge(Some(4)));
+        assert_eq!(chat_unread_count(&app), 4);
+
+        // The app has ended, and programs that are not chat apps do not matter.
+        app.on(8, badge(None));
+        app.on(9, Msg::Event(Event::AppBadge(r"C:\Mail\mail.exe".into(), Some(9))));
+        assert_eq!(chat_unread_count(&app), 0);
+    }
+
+    #[test]
+    fn picked_messages_put_away_the_number_of_their_app() {
+        use crate::widget::chat::chat_unread_count;
+        let mut app = mk_app();
+        app.on(0, Msg::Event(Event::Notices(vec![mk_notice(1, "Zalo", "Lan", "a"), mk_notice(2, "Zalo", "Minh", "b")])));
+        app.on(1, Msg::Event(Event::AppBadge(r"C:\Zalo\Zalo.exe".into(), Some(2))));
+        app.on(2, Msg::Do(0, Action::Open(Place::Panel(Page::Notices))));
+        app.on(3, Msg::Do(0, Action::NoticeHold(1)));
+        app.on(4, Msg::Do(0, Action::NoticesPickedRead));
+        assert_eq!(chat_unread_count(&app), 2, "one is still unread");
+        app.on(5, Msg::Do(0, Action::NoticeHold(2)));
+        app.on(6, Msg::Do(0, Action::NoticesPickedRead));
+        assert_eq!(chat_unread_count(&app), 0);
+    }
+
+    #[test]
+    fn a_read_notice_that_left_the_list_comes_back_as_read() {
+        let mut app = mk_app();
+        let list = |ids: &[u32]| Msg::Event(Event::Notices(ids.iter().map(|&id| mk_notice(id, "Zalo", "Lan", &format!("m{id}"))).collect()));
+        let read = |app: &mut App, now: Ms, id: u32| {
+            app.on(now, Msg::Do(0, Action::Open(Place::Panel(Page::Notices))));
+            app.on(now + 1, Msg::Do(0, Action::NoticeHold(id)));
+            app.on(now + 2, Msg::Do(0, Action::NoticesPickedRead));
+        };
+        app.on(0, list(&[1, 2]));
+        read(&mut app, 10, 1);
+        app.on(20, list(&[2, 3]));
+        read(&mut app, 30, 2);
+        app.on(40, list(&[1, 2, 3]));
+        assert_eq!(app.notices.iter().filter(|n| app.is_unread(n)).map(|n| n.id).collect::<Vec<_>>(), [3]);
+
+        // Reading an empty list does not bring old ones back.
+        app.on(50, Msg::Do(0, Action::Open(Place::Panel(Page::Notices))));
+        app.on(51, Msg::Do(0, Action::NoticesRead));
+        app.on(52, list(&[]));
+        app.on(53, Msg::Do(0, Action::NoticesRead));
+        app.on(54, list(&[1, 2, 3]));
+        assert_eq!(app.unread(), 0);
+
+        app.saved.notices_read_ids = (100..100 + READ_IDS as u32 + 5).chain([1]).collect();
+        app.prune_notices_read_ids();
+        assert_eq!(app.saved.notices_read_ids.len(), READ_IDS);
+        assert!(app.saved.notices_read_ids.contains(&1));
     }
 
     #[test]

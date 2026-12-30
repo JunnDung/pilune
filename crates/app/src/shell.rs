@@ -1065,6 +1065,7 @@ fn kind(item: &Item) -> &'static str {
             Event::Wake => "timer",
             Event::Media(_) => "music",
             Event::Tray(_) => "tray",
+            Event::AppBadge(..) => "app-badge",
             Event::Apps(_) => "apps",
             Event::LargeIcons(_) => "large_icons",
             _ => "event",

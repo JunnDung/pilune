@@ -48,10 +48,24 @@ to [set an overlay](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl
 or [update progress](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-itaskbarlist3-setprogressvalue).
 The taskbar copies the overlay. `TaskbarButtonCreated` tells the owner when it
 can set these values again. Neither this message nor `TaskbarCreated` provides
-another app's values. The documented interface exposes no getter or change
-subscription for those calls. Pilune therefore leaves these indicators out.
-Inspecting hidden Explorer controls would depend on their implementation and
-would not guarantee the original per-window data.
+another app's values, and the documented interface exposes no getter or change
+subscription for those calls.
+
+One value is read all the same: the unread number of chat apps. Windows sends
+these calls to the window in the `TaskbandHWND` property of the first
+`Shell_TrayWnd`, which belongs to Pilune. `platform/src/tray/band.rs` puts a
+hidden window there. It reads the text that apps pass with their overlay, such
+as `3` or `99+`, and hands every message on to Explorer unchanged. The message
+numbers are not documented. If Windows changes them, the number is missing and
+the bar counts notifications instead.
+
+An app keeps the window it found with its first call for as long as that window
+exists. An app that made this call before Pilune was running therefore reports
+to Explorer until it is started again.
+
+Overlay pictures without a number and progress are left out. Inspecting hidden
+Explorer controls would depend on their implementation and would not guarantee
+the original per-window data.
 
 ## Names and comments
 
