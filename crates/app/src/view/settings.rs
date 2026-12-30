@@ -2352,7 +2352,7 @@ fn bar_style(cx: &Cx, s: &Settings) -> Vec<N> {
                 if has_axis(false) {
                     rows.push(setting(
                         (spec(212).title)(),
-                        t!("Hai góc đối diện thanh có nền đen.", "Opposite corners have a black background."),
+                        t!("Chỉ hai góc màn hình đối diện thanh có nền đen.", "Only the screen corners opposite the bar are black."),
                         segments(cx, (spec(212).title)(), &[
                             (t!("Gần thanh", "Bar side"), !bar.round_all_corners, put("bar", "round_all_corners", Value::Bool(false))),
                             (t!("Cả bốn góc", "All four"), bar.round_all_corners, put("bar", "round_all_corners", Value::Bool(true))),

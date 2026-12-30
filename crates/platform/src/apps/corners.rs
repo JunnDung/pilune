@@ -1,4 +1,4 @@
-//! Native clips on the edge facing the bar. Windows composites whatever is behind the window.
+//! Native clips expose the desktop or other windows. Only the monitor corners get a black mask.
 //! Never replace an application's own region, or restore over a newer custom shape.
 
 use std::collections::HashMap;
@@ -39,14 +39,30 @@ pub struct Target {
     pub all_corners: bool,
 }
 
+#[derive(Clone, Default, PartialEq)]
+pub struct Layout {
+    pub windows: Vec<Target>,
+    screen_edges: Vec<WindowCorner>,
+}
+
+impl Layout {
+    // Keep these pinned to the physical monitor even when windows move or minimize.
+    pub fn add_screen(&mut self, screen: Rect, bar: Edge, radius: i32) {
+        let edge = match bar { Edge::Top => Edge::Bottom, Edge::Bottom => Edge::Top };
+        self.screen_edges.extend([false, true].map(|right| WindowCorner {
+            window: 0, frame: screen, edge, right, radius, background: BLACK, coverage: CornerCoverage::Screen,
+        }));
+    }
+}
+
 #[derive(Default)]
 pub struct Masks {
-    targets: Vec<Target>,
-    worker: Option<(Sender<Vec<Target>>, JoinHandle<()>)>,
+    targets: Layout,
+    worker: Option<(Sender<Layout>, JoinHandle<()>)>,
 }
 
 impl Masks {
-    pub fn update(&mut self, targets: Vec<Target>, emit: impl Fn(Vec<WindowCorner>) + Send + 'static) {
+    pub fn update(&mut self, targets: Layout, emit: impl Fn(Vec<WindowCorner>) + Send + 'static) {
         if self.targets == targets { return; }
         if self.worker.is_none() {
             let (tx, rx) = mpsc::channel();
@@ -69,8 +85,8 @@ impl Drop for Masks {
     }
 }
 
-fn watch(rx: Receiver<Vec<Target>>, emit: impl Fn(Vec<WindowCorner>)) {
-    let mut targets = Vec::new();
+fn watch(rx: Receiver<Layout>, emit: impl Fn(Vec<WindowCorner>)) {
+    let mut targets = Layout::default();
     let mut active = HashMap::new();
     let mut last = Vec::new();
     let mut sampled = Instant::now();
@@ -85,11 +101,11 @@ fn watch(rx: Receiver<Vec<Target>>, emit: impl Fn(Vec<WindowCorner>)) {
         // SAFETY: Read the foreground thread's move and resize state.
         let moving = unsafe { GetGUIThreadInfo(0, &mut gui).is_ok() && gui.flags.contains(GUI_INMOVESIZE) };
         let mut next = HashMap::new();
-        let mut edges = Vec::new();
+        let mut edges = targets.screen_edges.clone();
         let mut settling = false;
         let refresh = sampled.elapsed() >= Duration::from_millis(250);
         if refresh { sampled = Instant::now(); }
-        for &target in &targets {
+        for &target in &targets.windows {
             let hwnd = HWND(target.id as _);
             let Some((shape, frame)) = target.shape() else { continue };
             // SAFETY: This only queries the tracked window's current snap state.
@@ -119,16 +135,11 @@ fn watch(rx: Receiver<Vec<Target>>, emit: impl Fn(Vec<WindowCorner>)) {
                 settling = true;
                 continue;
             }
-            for right in [false, true] {
-                if (clip == Clip::Native || target.inset(frame).abs() <= 2)
-                    && let Some(edge) = corner(frame, right, target, target.edge, &last, refresh, clip)
-                {
-                    edges.push(edge);
-                }
-                if let Some(opposite) = target.opposite()
-                    && let Some(black) = corner(frame, right, target, opposite, &last, refresh, clip)
-                {
-                    edges.push(black);
+            for side in [Some(target.edge), target.opposite()].into_iter().flatten() {
+                for right in [false, true] {
+                    if let Some(edge) = corner(frame, right, target, side, &last, refresh, clip) {
+                        edges.push(edge);
+                    }
                 }
             }
         }
@@ -138,7 +149,7 @@ fn watch(rx: Receiver<Vec<Target>>, emit: impl Fn(Vec<WindowCorner>)) {
         }
         for &id in active.keys().filter(|id| !next.contains_key(*id)) { clear(HWND(id as _), std::process::id()); }
         active = next;
-        delay = Duration::from_millis(if targets.is_empty() { 60_000 } else if moving || settling { 16 } else { 100 });
+        delay = Duration::from_millis(if targets.windows.is_empty() { 60_000 } else if moving || settling { 16 } else { 100 });
     }
     for id in active.into_keys() { clear(HWND(id as _), std::process::id()); }
 }
@@ -205,25 +216,27 @@ fn corner(frame: Rect, right: bool, target: Target, edge: Edge, cached: &[Window
     // SAFETY: Hit testing only reads the topmost window at a screen coordinate.
     let at = |x, y| unsafe { GetAncestor(WindowFromPoint(POINT { x, y }), GA_ROOT) };
     if at(x(radius + 1), row(edge, frame, 2)) != hwnd || at(x(2), row(edge, frame, radius + 1)) != hwnd { return None; }
-    // Keep an opaque backing on the far side. A native cutout there would
-    // expose another window and may leave no desktop pixel to sample.
-    if edge != target.edge {
-        return Some(WindowCorner { window: target.id, frame, edge, right, radius, background: BLACK, coverage: CornerCoverage::Opaque });
-    }
+    // The monitor layer already smooths this exact arc. Never double-blend it
+    // or sample from another display just beyond the physical corner.
+    let screen = target.screen;
+    let outside_x = if right { screen.x + screen.w - 1 } else { screen.x };
+    if edge != target.edge && x(0) == outside_x && row(edge, frame, 0) == row(edge, screen, 0) { return None; }
     // Sample only the exposed column of the real cutout. On some DWM clients
     // hit-testing respects the region, yet the client surface draws over it.
     let y = |offset| row(edge, frame, offset);
     let prior = cached.iter().find(|e| e.window == target.id && e.frame == frame && e.right == right
-        && e.edge == edge && e.radius == radius && e.coverage != CornerCoverage::Opaque
+        && e.edge == edge && e.radius == radius
         && matches!(e.coverage, CornerCoverage::Strip { .. }) == (clip == Clip::Reset));
     if !refresh && let Some(old) = prior { return Some(old.clone()); }
     if clip == Clip::Reset {
-        let vertical = (target.screen.x..target.screen.x + target.screen.w).contains(&x(-1));
+        let vertical = (screen.x..screen.x + screen.w).contains(&x(-1));
         let (sx, sy) = if vertical {
             (x(-1), y(0).min(y(radius - 1)))
         } else {
             (x(0).min(x(radius - 1)), y(-1))
         };
+        if sx < screen.x || sy < screen.y || sx + (if vertical { 1 } else { radius }) > screen.x + screen.w
+            || sy + (if vertical { radius } else { 1 }) > screen.y + screen.h { return None; }
         let coverage = adjacent_strip(sx, sy, radius, vertical)?;
         return Some(WindowCorner { window: target.id, frame, edge, right, radius, background: BLACK, coverage });
     }
@@ -264,6 +277,7 @@ fn corner(frame: Rect, right: bool, target: Target, edge: Edge, cached: &[Window
 #[derive(Clone, Copy, PartialEq, Debug)]
 struct Shape {
     edge: Edge,
+    all_corners: bool,
     width: i32,
     top: i32,
     bottom: i32,
@@ -349,16 +363,16 @@ impl Target {
             || r.w < 2 * self.radius + 8 || r.h < 2 * self.radius + 8
         { return None; }
         // DWM omits invisible resize borders, whereas SetWindowRgn uses the outer HWND origin.
-        let (top, bottom, margin) = match self.edge {
-            Edge::Top => (r.y - raw.top, raw.bottom - raw.top, r.y - raw.top),
-            Edge::Bottom => (0, end - raw.top, raw.bottom - end),
-        };
+        let top = if self.all_corners || self.edge == Edge::Top { r.y - raw.top } else { 0 };
+        let lower_margin = if self.all_corners || self.edge == Edge::Bottom { raw.bottom - end } else { 0 };
         let shape = Shape {
-            edge: self.edge, width: raw.right - raw.left, top, bottom, left: r.x - raw.left,
-            right: raw.right - r.x - r.w, radius: self.radius,
+            edge: self.edge, all_corners: self.all_corners, width: raw.right - raw.left,
+            top, bottom: raw.bottom - raw.top - lower_margin,
+            left: r.x - raw.left, right: raw.right - r.x - r.w, radius: self.radius,
         };
         ((0..=255).contains(&shape.left) && (0..=255).contains(&shape.right)
-            && (0..=255).contains(&margin) && (1..=255).contains(&shape.radius)).then_some(shape)
+            && (0..=255).contains(&top) && (0..=255).contains(&lower_margin)
+            && (1..=255).contains(&shape.radius)).then_some(shape)
     }
 }
 
@@ -373,31 +387,34 @@ impl Drop for Region {
 
 impl Shape {
     const TOP_FLAG: i32 = 1 << 24;
+    const ALL_FLAG: i32 = 1 << 25;
 
     fn code(self) -> usize {
         let side = if self.edge == Edge::Top { Self::TOP_FLAG } else { 0 };
-        (self.radius | (self.left << 8) | (self.right << 16) | side) as usize
+        let all = if self.all_corners { Self::ALL_FLAG } else { 0 };
+        (self.radius | (self.left << 8) | (self.right << 16) | side | all) as usize
     }
 
     fn region(self) -> Option<Region> {
         // Keep every pixel intersecting the circle, even partially. The overlay
         // then blends only the boundary. A binary round rect discards half of it.
         let r = self.radius;
-        let (top, bottom) = match self.edge {
-            Edge::Top => (self.top + r, self.bottom),
-            Edge::Bottom => (self.top, self.bottom - r),
-        };
-        // SAFETY: Both regions are owned locally. The opposite edge stays square.
+        let round_top = self.all_corners || self.edge == Edge::Top;
+        let round_bottom = self.all_corners || self.edge == Edge::Bottom;
+        let top = if round_top { self.top + r } else { self.top };
+        let bottom = if round_bottom { self.bottom - r } else { self.bottom };
+        // SAFETY: Both regions are owned locally. Each scan line is inside the window.
         unsafe {
             let body = Region(CreateRectRgn(0, top, self.width, bottom));
             let row = Region(CreateRectRgn(0, 0, 0, 0));
             if body.0.is_invalid() || row.0.is_invalid() { return None; }
             for y in 0..r {
                 let cut = r - f64::from(r * r - y * y).sqrt().ceil() as i32;
-                let line = if self.edge == Edge::Top { top - 1 - y } else { bottom + y };
-                if !SetRectRgn(row.0, self.left + cut, line, self.width - self.right - cut, line + 1).as_bool()
-                    || CombineRgn(Some(body.0), Some(body.0), Some(row.0), RGN_OR) == RGN_ERROR
-                { return None; }
+                for line in [round_top.then_some(top - 1 - y), round_bottom.then_some(bottom + y)].into_iter().flatten() {
+                    if !SetRectRgn(row.0, self.left + cut, line, self.width - self.right - cut, line + 1).as_bool()
+                        || CombineRgn(Some(body.0), Some(body.0), Some(row.0), RGN_OR) == RGN_ERROR
+                    { return None; }
+                }
             }
             Some(body)
         }
@@ -420,6 +437,7 @@ fn installed(hwnd: HWND, pid: u32) -> Result<Option<Shape>, ()> {
         let code = GetPropW(hwnd, SHAPE).0 as i32;
         let shape = Shape {
             edge: if code & Shape::TOP_FLAG != 0 { Edge::Top } else { Edge::Bottom },
+            all_corners: code & Shape::ALL_FLAG != 0,
             width: bounds.right, top: bounds.top, bottom: bounds.bottom, left: (code >> 8) & 255,
             right: (code >> 16) & 255, radius: code & 255,
         };
@@ -511,6 +529,53 @@ mod tests {
         for exposed in [0x020a17, 0xd5d5d5] {
             assert_eq!(coverage(c(exposed), c(0x242f3d), c(exposed), c(0x242f3d)), CornerCoverage::ClientOverdraw);
             assert_eq!(coverage(c(exposed), c(exposed), c(exposed), c(0x242f3d)), CornerCoverage::Edge);
+        }
+    }
+
+    #[test]
+    fn black_masks_follow_each_monitor_even_without_windows() {
+        let left = Rect { x: -1920, y: -300, w: 1920, h: 1080 };
+        let right = Rect { x: 0, y: 0, w: 2560, h: 1440 };
+        let mut layout = Layout::default();
+        layout.add_screen(left, Edge::Top, 12);
+        layout.add_screen(right, Edge::Bottom, 18);
+        let mut masks = Masks::default();
+        let (tx, rx) = mpsc::channel();
+        masks.update(layout, move |edges| tx.send(edges).unwrap());
+        let edges = rx.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert_eq!(edges.len(), 4);
+        for (pair, screen, side, radius) in [(&edges[..2], left, Edge::Bottom, 12), (&edges[2..], right, Edge::Top, 18)] {
+            for (e, right) in pair.iter().zip([false, true]) {
+                assert_eq!((e.window, e.frame, e.edge, e.right, e.radius), (0, screen, side, right, radius));
+                assert_eq!(e.coverage, CornerCoverage::Screen);
+                assert_eq!(e.background, BLACK);
+            }
+        }
+        masks.update(Layout::default(), |_| {});
+        assert!(rx.recv_timeout(Duration::from_secs(3)).unwrap().is_empty());
+    }
+
+    #[test]
+    fn four_native_cutouts_follow_the_visible_frame_on_both_bar_positions() {
+        let screen = Rect { x: -1920, y: -120, w: 1920, h: 1080 };
+        for edge in [Edge::Top, Edge::Bottom] {
+            let target = Target { id: 1, screen, reserved: 60, radius: 14, edge, all_corners: true };
+            let work = Rect { y: if edge == Edge::Top { -60 } else { -120 }, h: 1020, ..screen };
+            for f in [work, Rect { w: 960, ..work }, Rect { x: -960, w: 960, ..work },
+                Rect { x: -1300, y: 123, w: 634, h: 502 }] {
+                let raw = RECT { left: f.x - 7, top: f.y - 8, right: f.x + f.w + 7, bottom: f.y + f.h + 6 };
+                let mask = target.geometry(raw, f).unwrap().region().unwrap();
+                for x in [7, 7 + f.w - 1] {
+                    for y in [8, 8 + f.h - 1] {
+                        // SAFETY: All queries use the region owned by this test.
+                        unsafe {
+                            assert!(!PtInRegion(mask.0, x, y).as_bool());
+                            assert!(PtInRegion(mask.0, 7 + f.w / 2, y).as_bool());
+                            assert!(PtInRegion(mask.0, x, 8 + f.h / 2).as_bool());
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -616,7 +681,7 @@ mod tests {
         unsafe {
             let h = CreateWindowExW(WS_EX_NOACTIVATE, w!("STATIC"), None, WS_POPUP,
                 0, 0, 1280, 768, None, None, None, None).unwrap();
-            let shape = Shape { edge: Edge::Bottom, top: 0, width: 1280, bottom: 768, left: 7, right: 7, radius: 14 };
+            let shape = Shape { edge: Edge::Bottom, all_corners: true, top: 0, width: 1280, bottom: 768, left: 7, right: 7, radius: 14 };
             assert_eq!(apply(h, shape, None), Some(Clip::Native));
             for snapped in [true, true, false, true] {
                 sync_snap_border(h, snapped);
@@ -637,9 +702,10 @@ mod tests {
             let h = CreateWindowExW(WS_EX_NOACTIVATE, w!("STATIC"), None, WS_POPUP,
                 0, 0, 800, 600, None, None, None, None).unwrap();
             let pid = std::process::id();
-            let shape = Shape { edge: Edge::Bottom, top: 0, width: 800, bottom: 600, left: 0, right: 0, radius: 12 };
+            let shape = Shape { edge: Edge::Bottom, all_corners: false, top: 0, width: 800, bottom: 600, left: 0, right: 0, radius: 12 };
             assert_eq!(installed(h, pid), Ok(None));
-            for s in [shape, Shape { edge: Edge::Top, ..shape }, Shape { edge: Edge::Top, top: 8, radius: 32,
+            for s in [shape, Shape { all_corners: true, ..shape }, Shape { edge: Edge::Top, ..shape },
+                Shape { edge: Edge::Top, all_corners: true, top: 8, radius: 32,
                 left: 7, right: 7, bottom: 553, width: 640 }, shape] {
                 assert_eq!(apply(h, s, None), Some(Clip::Native));
                 assert_eq!(installed(h, pid), Ok(Some(s)));

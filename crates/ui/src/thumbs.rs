@@ -356,7 +356,7 @@ fn corner_patches(edge: &WindowCorner, rect: RECT, clip: RECT) -> Vec<Patch> {
     }
     let patch = Patch {
         rect, clip, radius: edge.radius as f32, colors: [edge.background; 4],
-        edge_only: edge.coverage != CornerCoverage::Opaque,
+        edge_only: edge.coverage != CornerCoverage::Screen,
     };
     let mut patches = vec![patch.clone()];
     if matches!(edge.coverage, CornerCoverage::EdgeAndRow | CornerCoverage::ClientOverdraw) {

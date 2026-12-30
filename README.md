@@ -58,7 +58,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - Shows which app is using the microphone or camera.
 - Status icons for Wi-Fi, sound, battery and keyboard. Vietnamese typing apps such as UniKey, EVKey and OpenKey stay on the bar with their own icon.
 - Auto-hide never, always, when a window is maximized or when one overlaps the bar. It can stay visible while music plays.
-- With an always-visible floating bar at the top or bottom, round the two app window corners facing the bar or all four. The opposite pair gets a black background in four-corner mode. Set the radius to 0 px in Settings → Position and hiding to turn rounding off.
+- With an always-visible floating bar at the top or bottom, round the two app window corners facing the bar or all four. In **All four**, window corners are transparent and only the two screen corners opposite the bar are masked in black. Set the radius to 0 px in Settings → Position and hiding to turn rounding off.
 - In fullscreen apps the bar hides completely, or appears after touching the edge for 0.3 s without taking input from a game.
 - Scroll over a playing app to change its volume, with Ctrl for brightness and Shift for 1 % steps.
 - Double-click or middle-click empty space to show the desktop, open Task manager, mute, take a screenshot, open Start or hide the bar.

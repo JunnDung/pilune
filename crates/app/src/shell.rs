@@ -1867,7 +1867,7 @@ impl Shell {
     }
 
     fn watch_window_corners(&mut self) {
-        let mut targets = Vec::new();
+        let mut targets = apps::corners::Layout::default();
         for i in 0..self.monitors.len() {
             if !self.corners_enabled(i) { continue; }
             let info = &self.monitors[i].screen.info;
@@ -1878,10 +1878,11 @@ impl Shell {
             };
             let reserved = (self.app.config.bar_height_reserved() * info.scale).round() as i32;
             let radius = (f32::from(self.app.bottom_corner_radius()) * info.scale).round().max(1.) as i32;
+            let all_corners = self.app.config.bar.round_all_corners;
+            if all_corners { targets.add_screen(info.rect, edge, radius); }
             for w in self.app.apps.iter().flat_map(|a| &a.windows).filter(|w| !w.minimized && w.monitor == i) {
-                targets.push(apps::corners::Target {
-                    id: w.id, screen: info.rect, reserved, radius, edge,
-                    all_corners: self.app.config.bar.round_all_corners,
+                targets.windows.push(apps::corners::Target {
+                    id: w.id, screen: info.rect, reserved, radius, edge, all_corners,
                 });
             }
         }

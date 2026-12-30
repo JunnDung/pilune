@@ -1527,7 +1527,7 @@ gap = 10
 shadow = 18
 # Window corner radius in px (0-32, 0 disables).
 bottom_corner_radius = 12
-# Also round the opposite pair with an opaque black background.
+# Round all app corners and mask the two screen corners opposite the bar in black.
 round_all_corners = false
 # Hashed screen ids. Numbers counted from 1 work too.
 hidden_screens = []

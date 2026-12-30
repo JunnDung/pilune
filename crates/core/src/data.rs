@@ -102,7 +102,7 @@ pub struct Rect {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CornerEdge { Top, Bottom }
 
-/// One visible window corner in physical screen pixels.
+/// One corner in physical screen pixels. Monitor masks use window ID zero.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WindowCorner {
     pub window: WindowId,
@@ -119,7 +119,7 @@ pub enum CornerCoverage {
     Edge,
     EdgeAndRow,
     ClientOverdraw,
-    Opaque,
+    Screen,
     Strip { vertical: bool, colors: Vec<crate::color::Color> },
 }
 
