@@ -23,7 +23,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::apps::query_exe_and_start;
-use crate::clips::is_window_elevated;
+use crate::clips::{is_self_elevated, is_window_elevated};
 
 const TRANSITIONS_ON: u32 = 1;
 const TRANSITIONS_OFF: u32 = 0;
@@ -537,7 +537,7 @@ pub(crate) fn dock_window(id: WindowId, emit: &Emit, path: &Path, live: &Mutex<H
         return;
     }
     let h = hwnd(id);
-    if is_window_elevated(h) {
+    if !is_self_elevated() && is_window_elevated(h) {
         refuse(emit, id, DrawerRefuse::Administrator);
         return;
     }
