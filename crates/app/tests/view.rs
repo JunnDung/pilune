@@ -333,6 +333,23 @@ fn bar_clock_samples() {
 }
 
 #[test]
+fn the_date_stays_beside_the_time_whatever_the_pill_shows() {
+    let ink = Ink::new().unwrap();
+    let mut app = sample_app(&ink);
+    let look = |app: &App| {
+        let node = view::cluster(&Cx::new(app, 0, &ink), Cluster::Status);
+        assert!(collect_text(&node).contains(&app.bar_date()));
+        layout(&ink, &node, 800., 60.).rect.w
+    };
+    app.pill = Pill::Said("ok".into());
+    let busy = look(&app);
+    app.pill = Pill::Date;
+    assert_eq!(look(&app), busy);
+    app.open = Some(Open { monitor: 0, place: Place::Panel(Page::Home), held: true });
+    assert_eq!(look(&app), busy);
+}
+
+#[test]
 fn bar_status_visibility() {
     use pilune_core::settings::STATUS_ICONS;
     let ink = Ink::new().unwrap();
@@ -737,6 +754,8 @@ fn mockup_bars_match() {
 
     let mut app_clock = sample_app(&ink);
     app_clock.pill = Pill::Date;
+    // The mockup has the date only on the pill.
+    app_clock.config.bar.hidden_status = vec!["date".into()];
     let d1 = check_bar(&ink, &app_clock, "bar-clock");
 
     let app_music = sample_app(&ink);
@@ -747,6 +766,8 @@ fn mockup_bars_match() {
     // Ảnh mẫu vẽ trên một hình nền khác, nên so với dải tối dùng khi chưa có hình nền.
     app_clock_notch.themes[0].strip = None;
     app_clock_notch.pill = Pill::Date;
+    // The mockup has the date only on the pill.
+    app_clock_notch.config.bar.hidden_status = vec!["date".into()];
     let d3 = check_bar(&ink, &app_clock_notch, "bar-clock-notch");
 
     let mut app_music_notch = sample_app(&ink);
@@ -1090,18 +1111,16 @@ fn status_reflects_battery_net_mute_and_date() {
     let st = view::cluster(&cx, Cluster::Status);
     assert!(has_icon(&st, "f-speaker-mute"), "tắt tiếng phải dùng icon f-speaker-mute");
 
-    // Pill hiện ngày -> cụm trạng thái bỏ phần ngày.
+    // The date stays in the corner whatever the pill shows.
     let mut app = sample_app(&ink);
     app.pill = Pill::Date;
     let cx = Cx::new(&app, 0, &ink);
     let st_idle = view::cluster(&cx, Cluster::Status);
-    assert!(!collect_text(&st_idle).contains("T5 24/12"), "pill hiện ngày thì cụm trạng thái bỏ ngày");
-
-    // Pill hiện nhạc -> cụm trạng thái có ngày.
+    assert!(collect_text(&st_idle).contains("T5 24/12"));
     let app_music = sample_app(&ink);
     let cx_m = Cx::new(&app_music, 0, &ink);
     let st_music = view::cluster(&cx_m, Cluster::Status);
-    assert!(collect_text(&st_music).contains("T5 24/12"), "pill hiện nhạc thì cụm trạng thái có ngày");
+    assert!(collect_text(&st_music).contains("T5 24/12"));
 }
 
 #[test]
@@ -1406,6 +1425,7 @@ fn app_slots_adapt_to_bar_width_across_1366_1920_2560_and_5_15_40_apps() {
         let mut app = make_app(count, with_github);
         if clock_pill {
             app.pill = Pill::Date;
+            app.config.bar.hidden_status = vec!["date".into()];
         }
         app.monitors[0].rect.w = screen_w as i32;
         let cx = Cx::new(&app, 0, &ink);
@@ -1456,6 +1476,7 @@ fn app_slots_adapt_to_bar_width_across_1366_1920_2560_and_5_15_40_apps() {
     );
     let mut app_narrow_gh = make_app(40, true);
     app_narrow_gh.pill = Pill::Date;
+    app_narrow_gh.config.bar.hidden_status = vec!["date".into()];
     let hub = app_narrow_gh.coding.github.as_mut().unwrap();
     (hub.state, hub.days) = (pilune_core::data::GitHubState::LoggedOut, vec![]);
     app_narrow_gh.monitors[0].rect.w = 1920;
