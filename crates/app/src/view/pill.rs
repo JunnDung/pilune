@@ -128,10 +128,26 @@ fn pill_content(cx: &Cx) -> Node<Action> {
         Pill::Date if cx.app.release_hint && cx.monitor == 0 && !cx.app.fullscreen.iter().any(|&v| v) => {
             let title = t!("Có gì mới", "What's new");
             let action = |show| Action::Settings(pilune_core::settings::Do::ReleaseNotes(show));
-            let body = row([
-                text(title, 13., 600).button(title, action(true)),
-                text("×", 18., 500).size(24., h).button(t!("Đóng", "Dismiss"), action(false)),
-            ]).gap(10.).center();
+            let btn_h = (h - 12.).clamp(24., 32.);
+            let inset = ((h - btn_h) * 0.5).max(5.);
+            let outer_r = if notch { NOTCH_RADIUS } else { round(cx, h) };
+            let btn_r = (outer_r - inset).clamp(6., btn_h * 0.5);
+            let open = row([text(title, 13., 600)])
+                .h(Len::Px(btn_h))
+                .pad(10., 0., 8., 0.)
+                .radius(btn_r)
+                .center()
+                .button(title, action(true));
+            let close = row([icon("f-dismiss", 12.)])
+                .size(btn_h, btn_h)
+                .radius(btn_r)
+                .center()
+                .button(t!("Đóng", "Dismiss"), action(false));
+            let body = row([open, close])
+                .h(Len::Px(h))
+                .pad(inset, 0., inset, 0.)
+                .gap(2.)
+                .center();
             ("release", body, None, None)
         }
         Pill::Date => ("date", pill_date(cx, h), None, None),

@@ -296,3 +296,74 @@ fn render_status_feedback() {
         save_png(&paint(&ink, &scene, &laid, 2.), &dir.join(format!("{mode:?}-{material:?}.png"))).unwrap();
     }
 }
+
+#[test]
+fn release_hint_pill_pads_text_and_centers_dismiss_button() {
+    use pilune_core::{config::Shape, lang, settings::Do};
+    use pilune_ui::{Laid, node::{Kind, Node}, paint, save_png};
+
+    fn find_content_rect(node: &Node<Action>, laid: &Laid, want_icon: bool) -> Option<RectF> {
+        match &node.kind {
+            Kind::Text(..) if !want_icon => Some(laid.rect),
+            Kind::Icon(..) if want_icon => Some(laid.rect),
+            Kind::Row(kids) | Kind::Col(kids) | Kind::Stack(kids) => {
+                kids.iter().zip(&laid.kids).find_map(|(k, l)| find_content_rect(k, l, want_icon))
+            }
+            _ => None,
+        }
+    }
+
+    let ink = Ink::new().expect("offscreen WIC painter");
+    for english in [true, false] {
+        lang::set_english(english);
+        for (shape, height) in [(Shape::Floating, 34), (Shape::Floating, 42), (Shape::Floating, 50), (Shape::Notch, 38)] {
+            let mut app = status_app(Edge::Top, 1.75, 1029, "deep-tide");
+            app.config.bar.height = height;
+            app.config.pill.shape = shape;
+            app.config.pill.edge = PillEdge::Top;
+            app.release_hint = true;
+
+            let cx = Cx::new(&app, 0, &ink);
+            let body = pilune::view::pill::pill(&cx);
+            let laid = layout(&ink, &body, cx.screen_w(), f32::from(height));
+            let tree = hit::build(&body, &laid, (0.0, 0.0), &Default::default());
+
+            let open = tree.targets.iter().find(|t| {
+                matches!(t.gesture(Gesture::Click), Some(Action::Settings(Do::ReleaseNotes(true))))
+            }).expect("release notes button");
+            let close = tree.targets.iter().find(|t| {
+                matches!(t.gesture(Gesture::Click), Some(Action::Settings(Do::ReleaseNotes(false))))
+            }).expect("dismiss button");
+
+            assert!(contains(laid.rect, open.hover_rect()), "{shape:?} h={height}: open hover outside pill");
+            assert!(contains(laid.rect, close.hover_rect()), "{shape:?} h={height}: close hover outside pill");
+            assert!(hit::rect_intersect(open.hover_rect(), close.hover_rect()).is_none(), "release pill buttons overlap");
+
+            let label_rect = find_content_rect(&body, &laid, false).expect("label text");
+            let icon_rect = find_content_rect(&body, &laid, true).expect("dismiss icon");
+
+            let left_margin = label_rect.x - laid.rect.x;
+            let right_margin = (laid.rect.x + laid.rect.w) - (icon_rect.x + icon_rect.w);
+            assert!(left_margin >= 14.0, "{shape:?} h={height}: left margin too small ({left_margin})");
+            assert!(right_margin >= 11.0, "{shape:?} h={height}: right margin too small ({right_margin})");
+            assert!((left_margin - right_margin).abs() <= 6.0, "unbalanced horizontal margins: left={left_margin}, right={right_margin}");
+
+            let pill_mid_y = laid.rect.y + laid.rect.h * 0.5;
+            let label_mid_y = label_rect.y + label_rect.h * 0.5;
+            let icon_mid_y = icon_rect.y + icon_rect.h * 0.5;
+            assert!((label_mid_y - pill_mid_y).abs() <= 1.0, "label not centered vertically: {label_mid_y} vs {pill_mid_y}");
+            assert!((icon_mid_y - pill_mid_y).abs() <= 1.0, "dismiss icon not centered vertically: {icon_mid_y} vs {pill_mid_y}");
+
+            if let Some(dir) = std::env::var_os("PILUNE_HOVER_OUT") {
+                let dir = std::path::PathBuf::from(dir);
+                std::fs::create_dir_all(&dir).unwrap();
+                let lang_tag = if english { "en" } else { "vi" };
+                save_png(
+                    &paint(&ink, &body, &laid, 2.0),
+                    &dir.join(format!("release-{lang_tag}-{shape:?}-{height}.png")),
+                ).unwrap();
+            }
+        }
+    }
+    lang::set_english(false);
+}
