@@ -57,9 +57,9 @@ fn repeated_tab_keeps_the_ring_on_the_card_that_alt_release_activates() {
         let (ring, bounds) = nodes.iter().find(|(n, _)| n.key == Some(Key::of("switch-ring"))).unwrap();
         let (_, card) = nodes.iter().find(|(n, _)| n.on.iter().any(|(_, a)| *a == Action::SwitchClick(selected))).unwrap();
         assert_eq!(bounds, card);
-        assert_eq!(ring.motion, Motion::Jump);
+        assert_eq!(ring.motion, Motion::Selection);
     }
-    assert!(app.on(app.now + 500, Msg::Do(0, Action::Hot(Hot::Commit))).contains(&Effect::Activate(selected)));
+    assert!(app.on(app.now + 1, Msg::Do(0, Action::Hot(Hot::Commit))).contains(&Effect::Activate(selected)));
 }
 
 #[test]

@@ -109,6 +109,8 @@ pub enum Event {
     Files(u32, Vec<FileHit>),
 
     Radios(Radios),
+    Sharing(crate::control::Sharing),
+    HotspotKey(u64, Option<Secret>),
     Wifi(Option<Wifi>),
     Bluetooth(Vec<BtDevice>),
     Pairing(crate::bluetooth::Update),
@@ -175,6 +177,22 @@ pub enum Event {
     Chat(crate::ask::Update),
     Mcp(u64, crate::settings::McpData),
     Snap(snap::SnapEvent),
+    /// WinEvent MOVESIZESTART: shell should start move sampling (~30 ms).
+    DrawerMoveBegin { window: crate::data::WindowId },
+    /// WinEvent MOVESIZEEND (drop, resize, or unknown window): shell stops sampling.
+    DrawerMoveEnd,
+    DrawerMoveStart { window: crate::data::WindowId, app_id: String },
+    DrawerOverPill(crate::data::MonitorId),
+    DrawerOverPanel(bool),
+    DrawerLeftPill,
+    /// Foreground moved to the docked app (`inside`) or to another process (`!inside`).
+    DrawerForeground { inside: bool },
+    DrawerDropped { window: crate::data::WindowId, in_panel: bool },
+    DrawerPlaced { window: crate::data::WindowId, min_w: i32, min_h: i32 },
+    DrawerRefused { window: crate::data::WindowId, reason: DrawerRefuse },
+    DrawerClosed(crate::data::WindowId),
+    /// Docked window entered or left in-app fullscreen (e.g. video); not bar fullscreen.
+    DrawerDockedFullscreen { window: crate::data::WindowId, on: bool },
 }
 
 /// Nơi đang mở. Mỗi lúc chỉ mở một nơi, trên một màn hình.
@@ -261,6 +279,7 @@ pub enum ControlPage {
     Power,
     /// Chọn cách giữ máy thức.
     Awake,
+    Hotspot,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -435,6 +454,8 @@ pub enum Sys {
     Clipboard,
     Settings,
     SettingsWifi,
+    SettingsHotspot,
+    SettingsCellular,
     SettingsLocation,
     SettingsKnownNetworks,
     SettingsBluetooth,
@@ -463,6 +484,9 @@ impl Sys {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Set {
     Wifi(bool),
+    Mobile(bool),
+    Hotspot(bool),
+    HotspotKey(u64),
     Bluetooth(bool),
     /// Tắt mọi sóng rồi nhớ lại, để bật lại đúng những sóng đó.
     Airplane(bool),
@@ -519,8 +543,10 @@ pub enum Action {
     Toggle(Place),
     /// `Esc`: từ trang con thì quay lại trang trước, từ trang gốc thì đóng.
     Back,
-    /// Bấm ra ngoài hoặc cửa sổ mất quyền gõ.
+    /// Bấm ra ngoài hoặc `Esc` đóng bảng.
     Dismiss,
+    /// Cửa sổ Pilune mất quyền gõ, thường vì tiêu điểm sang app khác.
+    DismissFocusLost,
 
     BarNew(BarTarget),
     BarAdmin(BarTarget),
@@ -599,6 +625,7 @@ pub enum Action {
     StartHide(String, bool),
     /// Kéo app ghim từ ô này sang ô kia.
     StartMove(usize, usize),
+    StartFolder(crate::start::Folder),
     AppOpen(String),
     AppVerb(String, Verb),
     RepoOpen(String, RepoIn),
@@ -744,6 +771,23 @@ pub enum Action {
     /// Ask before [`Action::Quit`] in the panel, or take the question back.
     QuitAsk(bool),
     Quit,
+    DrawerBody(crate::data::MonitorId, crate::data::Rect),
+    DrawerAppHover(bool),
+    DrawerReturn,
+    DrawerPickWindow(crate::data::WindowId),
+    DrawerOpenApp,
+    DrawerRestack,
+    AppPageSort(u64, Sorted),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DrawerRefuse {
+    Unsupported,
+    Recovery,
+    Administrator,
+    NotResizable,
+    Gone,
+    MaxPages,
 }
 
 #[derive(Clone, Debug)]
@@ -901,5 +945,14 @@ pub enum Effect {
     SetAutostart(bool),
     CheckUpdate,
     InstallUpdate,
+    DrawerDock(crate::data::WindowId),
+    DrawerPlace {
+        window: crate::data::WindowId,
+        monitor: crate::data::MonitorId,
+        rect: crate::data::Rect,
+    },
+    DrawerHide(crate::data::WindowId),
+    DrawerRelease { window: crate::data::WindowId, at_cursor: bool },
+    DrawerReleaseAll,
     Quit,
 }

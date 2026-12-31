@@ -15,6 +15,8 @@ mod cloak;
 pub mod control;
 pub mod desks;
 pub mod desktop;
+pub mod drawer;
+pub mod drawer_move;
 pub mod dev;
 pub mod dl;
 pub mod downloads;

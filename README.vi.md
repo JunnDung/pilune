@@ -76,6 +76,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 - Rê chuột hoặc bấm để mở bảng. Lăn chuột, kéo, dùng phím mũi tên hoặc dấu chấm để sang trang.
 - Tự sắp trang: thêm, đổi tên, xoá trang, kéo ô giữa các trang, chọn trong mọi tiện ích và plugin.
 - Thả file vào pill để cất lên kệ.
+- Thêm ứng dụng đang mở trong Cài đặt > Pill > Sắp xếp ô > + Ứng dụng. Chọn cửa sổ trên trang đó hoặc kéo vào bảng đang mở. Bấm Trả về desktop để hoàn tác.
 - Gõ “khám răng 15:00” để thêm sự kiện, gõ câu khác để thêm việc cần làm.
 
 #### Nhạc và lời bài hát

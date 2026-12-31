@@ -3,6 +3,7 @@
 pub mod display;
 pub mod power;
 pub mod radio;
+mod sharing;
 pub mod sound;
 pub mod wifi;
 
@@ -46,7 +47,7 @@ impl ControlCenter {
 
     pub fn set(&self, set: Set) {
         match set {
-            Set::Wifi(_) | Set::Bluetooth(_) | Set::Airplane(_) | Set::WifiJoin(..) | Set::WifiLeave | Set::BtConnect(..) | Set::Pairing(_) => {
+            Set::Mobile(_) | Set::Hotspot(_) | Set::HotspotKey(_) | Set::Wifi(_) | Set::Bluetooth(_) | Set::Airplane(_) | Set::WifiJoin(..) | Set::WifiLeave | Set::BtConnect(..) | Set::Pairing(_) => {
                 self.radio.set(set);
             }
             Set::Brightness(..) | Set::Layout(_) | Set::Rate(..) | Set::KeepRate(_) | Set::Dark(_) => {

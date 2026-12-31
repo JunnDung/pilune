@@ -1,6 +1,8 @@
 //! Bố cục cửa sổ: xếp nhanh các cửa sổ của một màn hình, và nhớ chỗ đứng của mọi cửa sổ thành bố cục có tên.
 //! Ở đây chỉ tính toán, `platform::arrange` mới chạm vào cửa sổ thật.
 
+use std::collections::HashSet;
+
 use serde::{Deserialize, Serialize};
 
 use crate::app::App;
@@ -147,8 +149,11 @@ pub enum Ask {
 }
 
 /// Cửa sổ đang hiện, dùng gần nhất đứng trước, kèm app của nó.
-fn shown(apps: &[AppEntry]) -> Vec<(&AppEntry, WindowId, MonitorId)> {
-    let mut all: Vec<_> = apps.iter().flat_map(|a| a.windows.iter().filter(|w| !w.minimized).map(move |w| (a, w))).collect();
+fn shown<'a>(apps: &'a [AppEntry], skip: &HashSet<WindowId>) -> Vec<(&'a AppEntry, WindowId, MonitorId)> {
+    let mut all: Vec<_> = apps
+        .iter()
+        .flat_map(|a| a.windows.iter().filter(|w| !w.minimized && !skip.contains(&w.id)).map(move |w| (a, w)))
+        .collect();
     all.sort_by_key(|(_, w)| std::cmp::Reverse((w.active, w.used)));
     all.into_iter().map(|(a, w)| (a, w.id, w.monitor)).collect()
 }
@@ -188,7 +193,8 @@ impl App {
         match what {
             Do::Grid(grid) => {
                 self.layout.waiting = None;
-                let here = shown(&self.apps).into_iter().filter(|w| w.2 == monitor && !self.is_elsewhere(w.1)).map(|w| w.1).collect::<Vec<_>>();
+                let skip = self.drawer.skip_windows();
+                let here = shown(&self.apps, &skip).into_iter().filter(|w| w.2 == monitor && !self.is_elsewhere(w.1)).map(|w| w.1).collect::<Vec<_>>();
                 if !here.is_empty() {
                     self.layout.undo = true;
                     fx.push(Effect::Layout(Ask::Grid(grid, monitor, here)));
@@ -200,7 +206,8 @@ impl App {
                 fx.push(Effect::Layout(Ask::Undo));
             }
             Do::Save(name) => {
-                let ids: Vec<WindowId> = shown(&self.apps).into_iter().filter(|w| !self.is_elsewhere(w.1)).map(|w| w.1).collect();
+                let skip = self.drawer.skip_windows();
+                let ids: Vec<WindowId> = shown(&self.apps, &skip).into_iter().filter(|w| !self.is_elsewhere(w.1)).map(|w| w.1).collect();
                 let name = name.trim();
                 let free = || (1..).map(|i| crate::tf!("Bố cục {i}", "Layout {i}")).find(|n| self.saved.layouts.iter().all(|l| l.name != *n));
                 let name = if name.is_empty() { free().unwrap_or_default() } else { name.chars().take(40).collect() };

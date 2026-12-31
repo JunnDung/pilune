@@ -134,7 +134,7 @@ fn pill_content(cx: &Cx) -> Node<Action> {
         Pill::AgentWaiting(agent) => ("waiting", pill_agent_waiting(cx, agent, h), None, None),
         Pill::AgentDone(agent) => ("done", pill_agent_done(agent, h), None, None),
         Pill::TimeUp(kind) => ("time-up", pill_time_up(cx, *kind, h), None, None),
-        Pill::Volume(vol) => ("volume", pill_volume(*vol, h), Some(226.0), None),
+        Pill::Volume(vol) => ("volume", pill_volume(*vol, h, show_wait), Some(226.0), None),
         Pill::Said(msg)
             if cx
                 .app
@@ -389,7 +389,7 @@ fn pill_time_up(cx: &Cx, kind: TimerKind, h: f32) -> Node<Action> {
     .gap(9.0)
 }
 
-fn pill_volume(vol: Volume, h: f32) -> Node<Action> {
+fn pill_volume(vol: Volume, h: f32, show_wait: bool) -> Node<Action> {
     let level = if vol.muted { 0 } else { vol.level.min(100) };
     let bar = shape(
         Shape::Bar {
@@ -402,12 +402,14 @@ fn pill_volume(vol: Volume, h: f32) -> Node<Action> {
     )
     .key(Key::of("pill-vol-bar"), Motion::Value);
     let num = text(level.to_string(), 14.5, 600)
-        .w(Len::Px(24.0))
+        .w(Len::Px(30.0))
         .justify(Align::End)
         .color(WHITE);
-    row([icon(speaker_icon(vol), 16.0).color(WHITE), bar, num])
+    // Borrow six pixels from the gap so the track stays the same length at 99 and 100.
+    let meter = row([bar, num]).gap(3.0).grow();
+    row([icon(speaker_icon(vol), 16.0).color(WHITE), meter])
         .size(226.0, h)
-        .pad(14.0, 0.0, 14.0, 0.0)
+        .pad(14.0, 0.0, if show_wait { 18.0 } else { 14.0 }, 0.0)
         .gap(9.0)
 }
 

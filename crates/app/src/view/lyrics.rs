@@ -117,7 +117,7 @@ fn verses(cx: &Cx, lyr: &Lyrics, pos: u64, id: u64, w: f32, h: f32) -> Node<Acti
     let app = cx.app;
     let m = app.media.as_ref().unwrap();
     let animated = app.config.bar.slide != 0 && !app.reduced_motion;
-    let moving = m.playing && animating(cx);
+    let moving = m.playing && app.now >= m.at && animating(cx);
     let active = lyr.active_rows(pos);
     let focus = app.lyrics.preview.unwrap_or(active.start).min(lyr.lines.len() - 1);
     let intro = !lyr.plain && active.is_empty() && app.lyrics.preview.is_none();

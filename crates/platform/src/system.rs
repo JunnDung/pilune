@@ -59,6 +59,8 @@ pub fn run(what: Sys) -> Result<()> {
         Sys::Settings => "ms-settings:",
         Sys::SettingsLocation => "ms-settings:privacy-location",
         Sys::SettingsKnownNetworks => "ms-settings:network-wifisettings",
+        Sys::SettingsHotspot => "ms-settings:network-mobilehotspot",
+        Sys::SettingsCellular => "ms-settings:network-cellular",
         Sys::SettingsWifi => "ms-settings:network-wifi",
         Sys::SettingsBluetooth => "ms-settings:bluetooth",
         Sys::SettingsQuiet if crate::widgets::windows_build().is_some_and(|n| n < 22_000) => "ms-settings:quiethours",

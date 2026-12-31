@@ -2198,6 +2198,7 @@ fn guard_inner(bar_args: &[&str]) -> Result<u8, String> {
         let status = child.wait().map_err(|e| format!("wait: {e}"))?;
         // Before the taskbar, which may fail: a window left hidden is the worse loss.
         crate::desks::restore_within(&spaces, SHOW_AGAIN);
+        crate::drawer::restore_drawer_windows();
         if wait == WAIT_FAILED {
             let _ = restore_with_stats(&path, false);
             return Err(t!("WaitForMultipleObjects thất bại", "WaitForMultipleObjects failed").into());

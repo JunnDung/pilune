@@ -211,7 +211,7 @@ fn screen_map(cx: &Cx) -> N {
         stack([cap, pill.bg(BLACK).radius(13.0)])
     };
     let middle =
-        row([part("k-image", t!("Hình nền", "Wallpaper"), t!("Đổi hình nền", "Change the wallpaper"), Do::Open(Tab::Walls)).bg(BLACK.alpha(0.45))])
+        row([part("k-image", t!("Hình nền", "Wallpaper"), t!("Đổi hình nền", "Change the wallpaper"), Do::Open(Tab::Walls)).bg(theme.deep)])
             .size(full_w(), H)
             .center();
     let map = screen(cx, full_w(), H, middle, ends, pill);

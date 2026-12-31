@@ -76,8 +76,6 @@ impl LyricsSource {
             if cancelled() { return; }
             let result = if !retry && let Some(hit) = dir.as_ref().and_then(|d| cache::read(d, &key)) {
                 Ok(hit)
-            } else if crate::artwork::is_metered_network() {
-                Err(io::Error::other("Metered network"))
             } else {
                 if cancelled() { return; }
                 let first = better.map_or(Ok(None), |source| source.fetch(&key));
@@ -241,7 +239,8 @@ fn lookup(base: &str, key: &TrackKey, cancelled: impl Fn() -> bool) -> io::Resul
         // /get có thể trả bản thu khác. Chỉ dừng sớm khi khớp tới giây làm tròn.
         !rank.0 && rank.2 <= 0.5
     };
-    if key.duration_s > 0 {
+    // LRCLIB rejects durations over one hour on /get. Search accepts these tracks.
+    if (1..=3600).contains(&key.duration_s) {
         let reply = http_get(&format!("{base}/api/get?{query}&duration={}", key.duration_s))?;
         match reply.status {
             200 => {
@@ -307,6 +306,17 @@ mod tests {
     use std::net::TcpListener;
     use std::sync::mpsc;
     use std::thread;
+
+    #[test]
+    fn long_tracks_use_search_without_sending_invalid_duration() {
+        let key = TrackKey { title: "Song".into(), artist: "Band".into(), album: String::new(), duration_s: 9094 };
+        let hit = r#"[{"artistName":"Band","trackName":"Song","duration":9094,"syncedLyrics":"[00:01]A"}]"#;
+        for (body, found) in [("[]", false), (hit, true)] {
+            let (base, requests) = start_mock(vec![(200, body.into())]);
+            assert_eq!(lookup(&base, &key, || false).unwrap().is_some(), found);
+            assert!(requests.recv().unwrap().starts_with("GET /api/search?"));
+        }
+    }
 
     fn start_mock(responses: Vec<(u16, String)>) -> (String, mpsc::Receiver<String>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();

@@ -3474,6 +3474,19 @@ mod tests {
     /// Windows sends the current value right after a registration that works, also on a PC without a battery.
     #[test]
     fn windows_reports_power_settings_to_the_window() {
+        std::thread::spawn(|| {
+            use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+            let name = windows::core::HSTRING::from(format!("PilunewindowsTest{}", std::process::id()));
+            // SAFETY: Attach a fresh thread before creating windows. Never switch the input desktop.
+            unsafe {
+                let desk = CreateDesktopW(&name, None, None, Default::default(), 0x1ff, None).unwrap();
+                SetThreadDesktop(desk).unwrap();
+            }
+            windows_reports_power_settings_to_the_window_private();
+        }).join().unwrap();
+    }
+
+    fn windows_reports_power_settings_to_the_window_private() {
         use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, MSG, PM_REMOVE, PeekMessageW};
         thread_local! {
             static SEEN: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };

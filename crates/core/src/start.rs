@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::app::{App, Open};
-use crate::config::Edit;
+use crate::config::{AppGroup, Edit};
 use crate::data::{FileHit, Installed, MonitorId, Ms, Pic, Repo, TimerKind, Unix};
 use crate::msg::{Action, Card, ControlPage, Effect, Event, Nav, Place, RepoIn, Sys, Tab, Verb};
 use crate::pill::FEEDBACK_MS;
@@ -25,6 +25,17 @@ pub enum View {
     #[default]
     Home,
     All,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Folder {
+    Open(usize),
+    Pick(String),
+    Join(usize, usize),
+    Take(String),
+    Rename,
+    Draft(String),
+    Save,
 }
 
 /// Trạng thái của Start. Có chữ trong ô tìm thì hiện `found`, không thì hiện `view`.
@@ -53,6 +64,10 @@ pub struct Start {
     pub apps: Vec<Installed>,
     /// App ghim còn cài trên máy, theo thứ tự trong cấu hình.
     pub pinned: Vec<String>,
+    pub folders: Vec<AppGroup>,
+    pub folder: Option<usize>,
+    pub moving: Option<String>,
+    pub rename: Option<String>,
     /// App ẩn khỏi "Tất cả" và tìm kiếm, đồng bộ từ `config.start.hidden`.
     pub hidden: Vec<String>,
     /// Trang chính chỉ hiện app đã ghim, đồng bộ từ `config.start.pinned_only`.
@@ -80,6 +95,26 @@ pub enum Cell {
 }
 
 impl Start {
+    pub fn folder_of(&self, id: &str) -> Option<usize> {
+        self.folders.iter().position(|g| g.apps.len() >= 2 && g.apps.iter().any(|a| a == id))
+    }
+
+    // Flat pins remain the source of truth for search, icons and uninstalled apps.
+    pub fn tiles(&self) -> Vec<&String> {
+        if let Some(i) = self.folder {
+            return self.folders[i].apps.iter().collect();
+        }
+        self.pinned.iter().filter(|id| self.folder_of(id).is_none_or(|i| self.folders[i].apps[0] == **id)).collect()
+    }
+
+    pub(crate) fn leave_folder(&mut self) {
+        self.folder = None;
+        self.moving = None;
+        self.rename = None;
+        self.picked = None;
+        self.refill += 1;
+    }
+
     fn cell_key<'a>(&'a self, cell: &'a Cell) -> (std::mem::Discriminant<Cell>, &'a str) {
         let key = match cell {
             Cell::App(id) => id,
@@ -100,13 +135,13 @@ impl Start {
 
 /// Số dự án và số file hiện ở trang chính. Màn hình thấp thì bỏ file trước, rồi tới dự án.
 pub fn home_counts(s: &Start) -> (usize, usize) {
-    if s.pinned_only {
+    if s.pinned_only || s.folder.is_some() || s.moving.is_some() {
         return (0, 0);
     }
     // Số đo lấy từ mockup: ô tìm và hàng dưới, tiêu đề và lưới app ghim, dự án, file.
     let half = |n: usize| n.div_ceil(2) as f32;
     let (repos, files) = (s.repos.len().min(HOME_ROWS), s.recent.len().min(HOME_ROWS));
-    let pins = 24.0 + s.pinned.len().div_ceil(6) as f32 * 88.0;
+    let pins = 24.0 + s.tiles().len().div_ceil(6) as f32 * 88.0;
     let repo_h = if repos == 0 { 0.0 } else { 38.0 + half(repos) * 66.0 - 8.0 };
     let file_h = if files == 0 { 0.0 } else { 38.0 + half(files) * 54.0 - 8.0 };
     let left = s.room - 24.0 - 136.0 - pins;
@@ -142,7 +177,7 @@ pub fn cells(s: &Start) -> Vec<(u16, u16, Cell)> {
         out.extend(cells.into_iter().enumerate().map(|(i, c)| (row + (i / cols) as u16, (i % cols) as u16, c)));
         row += rows;
     };
-    add(6, s.pinned.iter().cloned().map(Cell::App).collect());
+    add(6, s.tiles().into_iter().cloned().map(Cell::App).collect());
     add(2, (0..repos).map(Cell::Repo).collect());
     add(2, (0..files).map(Cell::File).collect());
     out
@@ -214,6 +249,7 @@ impl App {
             Action::StartNav(nav) => self.start_nav(mon, nav, fx),
             Action::StartGo(view) => {
                 let s = &mut self.start;
+                s.leave_folder();
                 (s.view, s.picked, s.menu, s.letter) = (view, None, None, None);
                 self.start_clear(fx);
                 if view == View::All {
@@ -254,17 +290,8 @@ impl App {
                 }
                 fx.push(Effect::EditConfig(Edit::StartHidden(hidden)));
             }
-            Action::StartMove(from, to) => {
-                let s = &self.start;
-                let (Some(id), Some(target)) = (s.pinned.get(from).cloned(), s.pinned.get(to).cloned()) else {
-                    return;
-                };
-                let mut pins = self.config.start.pinned.clone().unwrap_or_default();
-                let place = pins.iter().position(|p| *p == target);
-                pins.retain(|p| *p != id);
-                pins.insert(place.unwrap_or(pins.len()).min(pins.len()), id);
-                self.save_pins(pins, fx);
-            }
+            Action::StartMove(from, to) => self.move_pins(from, to, false, fx),
+            Action::StartFolder(op) => self.folder_action(op, fx),
             Action::AppOpen(id) => {
                 self.remember(&id, fx);
                 self.set_open(None, fx);
@@ -298,6 +325,10 @@ impl App {
     }
 
     fn start_type(&mut self, text: String, fx: &mut Vec<Effect>) {
+        if !text.is_empty() {
+            self.start.folder = None;
+            self.start.moving = None;
+        }
         self.start.query = text;
         self.start.menu = None;
         self.start.turn += 1;
@@ -361,6 +392,28 @@ impl App {
     }
 
     fn start_nav(&mut self, mon: MonitorId, nav: Nav, fx: &mut Vec<Effect>) {
+        if self.start.view == View::Home && self.start.query.is_empty() {
+            let s = &self.start;
+            let tiles = s.tiles();
+            if s.folder.is_some() && matches!(nav, Nav::Enter { ctrl: false, shift: true }) {
+                return self.folder_action(Folder::Rename, fx);
+            }
+            if let Some(i) = s.picked && let Some(&id) = tiles.get(i) {
+                match nav {
+                    Nav::Pin => return self.folder_action(Folder::Pick(id.clone()), fx),
+                    Nav::Delete if s.folder.is_some() => return self.folder_action(Folder::Take(id.clone()), fx),
+                    Nav::Enter { ctrl, .. } => {
+                        if let Some(from) = s.moving.as_ref().and_then(|p| tiles.iter().position(|t| *t == p)) {
+                            return self.move_pins(from, i, !ctrl, fx);
+                        }
+                        if s.folder.is_none() && let Some(g) = s.folder_of(id) {
+                            return self.folder_action(Folder::Open(g), fx);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
         if !matches!(nav, Nav::Up | Nav::Down | Nav::Left | Nav::Right | Nav::Enter { .. }) {
             return;
         }
@@ -483,6 +536,14 @@ impl App {
             return false;
         }
         if self.start.menu.take().is_some() {
+        } else if self.start.rename.take().is_some() {
+            self.start.refill += 1;
+        } else if self.start.moving.take().is_some() {
+        } else if let Some(i) = self.start.folder {
+            let id = self.start.folders[i].apps[0].clone();
+            self.start.leave_folder();
+            self.start.picked = self.start.tiles().iter().position(|p| **p == id);
+            self.start.reveal += 1;
         } else if !self.start.query.is_empty() {
             self.start_clear(fx);
         } else if self.start.view == View::All {
@@ -499,12 +560,112 @@ impl App {
         fx.push(Effect::Save(Box::new(self.saved.clone())));
     }
 
+    fn folder_action(&mut self, op: Folder, fx: &mut Vec<Effect>) {
+        let s = &mut self.start;
+        s.menu = None;
+        match op {
+            Folder::Open(i) if s.folders.get(i).is_some_and(|g| g.apps.len() >= 2) => {
+                s.folder = Some(i);
+                s.moving = None;
+                s.picked = Some(0);
+                s.reveal += 1;
+            }
+            Folder::Pick(id) => {
+                let Some(i) = s.tiles().iter().position(|p| **p == id) else { return };
+                s.picked = Some(i);
+                s.moving = Some(id);
+            }
+            Folder::Join(from, to) => self.move_pins(from, to, true, fx),
+            Folder::Take(id) => {
+                let Some(i) = s.folder_of(&id) else { return };
+                self.config.start.folders[i].apps.retain(|a| a != &id);
+                let mut pins = self.config.start.pinned.clone().unwrap_or_default();
+                pins.retain(|a| a != &id);
+                pins.push(id);
+                self.save_pins(pins, fx);
+            }
+            Folder::Rename => {
+                let Some(i) = s.folder else { return };
+                s.rename = Some(s.folders[i].name.clone());
+                s.refill += 1;
+            }
+            Folder::Draft(name) if s.rename.is_some() => s.rename = Some(name),
+            Folder::Save => {
+                let (Some(i), Some(name)) = (s.folder, s.rename.take()) else { return };
+                s.refill += 1;
+                let name = name.trim();
+                if name.is_empty() { return; }
+                self.config.start.folders[i].name = name.chars().take(64).collect();
+                self.save_pins(self.config.start.pinned.clone().unwrap_or_default(), fx);
+            }
+            _ => {}
+        }
+    }
+
+    fn move_pins(&mut self, from: usize, to: usize, join: bool, fx: &mut Vec<Effect>) {
+        self.start.moving = None;
+        let s = &self.start;
+        let tiles = s.tiles();
+        let (Some(&id), Some(&target)) = (tiles.get(from), tiles.get(to)) else { return };
+        if id == target { return; }
+        let cfg = &mut self.config.start;
+        let mut pins = cfg.pinned.clone().unwrap_or_default();
+        let block = |id: &String| {
+            if s.folder.is_none() && let Some(g) = cfg.folders.iter().find(|g| g.apps.contains(id)) {
+                return g.apps.clone();
+            }
+            vec![id.clone()]
+        };
+        let moving = block(id);
+        let dest = block(target);
+        pins.retain(|a| !moving.contains(a));
+        let Some(at) = pins.iter().position(|a| dest.contains(a)) else { return };
+        let merge = join && s.folder.is_none();
+        if merge {
+            let name = cfg.folders.iter().find(|g| g.apps.contains(target) || g.apps.contains(id))
+                .map(|g| g.name.clone()).unwrap_or_else(|| crate::t!("Thư mục", "Folder").into());
+            cfg.folders.retain(|g| !g.apps.contains(target) && !g.apps.contains(id));
+            let mut apps = dest;
+            apps.extend(moving);
+            pins.retain(|a| !apps.contains(a));
+            pins.splice(at..at, apps.iter().cloned());
+            cfg.folders.push(AppGroup { name, apps });
+        } else {
+            let at = if from < to { pins.iter().rposition(|a| dest.contains(a)).unwrap() + 1 } else { at };
+            pins.splice(at..at, moving);
+            if let Some(i) = s.folder {
+                let members = &mut cfg.folders[i].apps;
+                *members = pins.iter().filter(|a| members.contains(a)).cloned().collect();
+            }
+        }
+        let target = target.clone();
+        self.save_pins(pins, fx);
+        self.start.picked = if merge {
+            self.start.tiles().iter().position(|p| **p == target)
+        } else { Some(to) };
+        self.start.reveal += 1;
+    }
+
     fn save_pins(&mut self, pins: Vec<String>, fx: &mut Vec<Effect>) {
+        let grouped = !self.config.start.folders.is_empty();
+        for g in &mut self.config.start.folders {
+            g.apps.retain(|a| pins.contains(a));
+        }
+        if let Some(i) = self.start.folder
+            && self.config.start.folders.get(i).is_none_or(|g| g.apps.len() < 2)
+        {
+            self.start.leave_folder();
+        }
+        self.config.start.folders.retain(|g| g.apps.len() >= 2);
+        self.start.moving = None;
         self.config.start.pinned = Some(pins.clone());
         self.start.menu = None;
         self.start_pins();
         self.load_icons(self.start.pinned.clone(), fx);
-        fx.push(Effect::EditConfig(Edit::StartPins(pins)));
+        let edit = if grouped {
+            Edit::StartFolders { pins, folders: self.config.start.folders.clone() }
+        } else { Edit::StartPins(pins) };
+        fx.push(Effect::EditConfig(edit));
     }
 
     /// Tính lại app ghim và đồng bộ danh sách ẩn, chế độ chỉ hiện app ghim từ cấu hình.
@@ -526,6 +687,19 @@ impl App {
                 && (self.browser_profiles.contains_key(id) || self.start.apps.is_empty() || self.start.apps.iter().any(|a| a.id == *id))
         };
         self.start.pinned = self.config.start.pinned.iter().flatten().filter(|id| known(id)).cloned().collect();
+        let s = &mut self.start;
+        let mut seen = HashSet::new();
+        s.folders = self.config.start.folders.clone();
+        for g in &mut s.folders {
+            g.apps.retain(|a| s.pinned.contains(a) && seen.insert(a.clone()));
+        }
+        if let Some(i) = s.folder {
+            if let Some(g) = s.folders.get(i).filter(|g| g.apps.len() >= 2) {
+                s.picked = s.picked.map(|p| p.min(g.apps.len() - 1));
+            } else {
+                s.leave_folder();
+            }
+        }
     }
 
     fn load_icons(&mut self, ids: Vec<String>, fx: &mut Vec<Effect>) {
@@ -612,6 +786,7 @@ impl App {
         }
         let s = &mut self.start;
         (s.view, s.picked, s.menu, s.letter) = (View::Home, None, None, None);
+        s.leave_folder();
         s.query.clear();
         s.refill += 1;
         s.found.clear();
@@ -959,6 +1134,110 @@ mod tests {
         assert!(app.start.view == View::Home && app.open.is_some());
         act(&mut app, 7, Action::Back);
         assert_eq!(app.open, None);
+    }
+
+    #[test]
+    fn start_folders_round_trip_merge_reorder_and_dissolve() {
+        let mut a = app(1080);
+        act(&mut a, 0, Action::StartButton);
+        let folder = |a: &mut App, op| act(a, 1, Action::StartFolder(op));
+        assert!(crate::config::parse("[start]\npinned=['a1','a2']").unwrap().start.folders.is_empty());
+        folder(&mut a, Folder::Join(1, 0));
+        assert_eq!(a.start.tiles().len(), 6);
+        folder(&mut a, Folder::Join(1, 0));
+        assert_eq!(a.start.folders[0].apps, ["a1", "a2", "a3"]);
+        folder(&mut a, Folder::Open(0));
+        act(&mut a, 2, Action::StartMove(0, 2));
+        assert_eq!(a.start.folders[0].apps, ["a2", "a3", "a1"]);
+        folder(&mut a, Folder::Rename);
+        folder(&mut a, Folder::Draft("  Công việc  ".into()));
+        let fx = folder(&mut a, Folder::Save);
+        let edit = fx.iter().find_map(|e| match e { Effect::EditConfig(e) => Some(e), _ => None }).unwrap();
+        let saved = crate::config::edit("[start]\npinned=[]", edit).unwrap();
+        let loaded = crate::config::parse(&saved).unwrap().start;
+        assert_eq!(loaded.folders[0].name, "Công việc");
+        assert_eq!(loaded.folders, a.config.start.folders);
+        assert_eq!(loaded.pinned, a.config.start.pinned);
+        folder(&mut a, Folder::Take("a2".into()));
+        assert_eq!(a.start.tiles().len(), 2);
+        folder(&mut a, Folder::Take("a1".into()));
+        assert!(a.start.folder.is_none() && a.config.start.folders.is_empty());
+        assert_eq!(a.start.tiles().len(), 7);
+        folder(&mut a, Folder::Join(1, 0));
+        act(&mut a, 3, Action::StartMove(0, 2));
+        assert_eq!(a.start.folder_of(a.start.tiles()[2]), Some(0));
+        let id = a.start.folders[0].apps[0].clone();
+        act(&mut a, 4, Action::StartPin(id, false));
+        assert!(a.config.start.folders.is_empty());
+        assert_eq!(a.start.tiles().len(), 6);
+    }
+
+    #[test]
+    fn reload_never_renames_a_replacement_folder() {
+        let mut a = app(1080);
+        act(&mut a, 0, Action::StartButton);
+        act(&mut a, 1, Action::StartFolder(Folder::Join(1, 0)));
+        act(&mut a, 2, Action::StartFolder(Folder::Join(2, 1)));
+        act(&mut a, 3, Action::StartFolder(Folder::Open(0)));
+        act(&mut a, 4, Action::StartFolder(Folder::Rename));
+        act(&mut a, 5, Action::StartFolder(Folder::Draft("Work".into())));
+        let mut cfg = a.config.clone();
+        cfg.start.folders.remove(0);
+        let expected = cfg.start.folders.clone();
+        a.on(6, Msg::Event(Event::Config(Box::new(cfg))));
+        act(&mut a, 7, Action::StartFolder(Folder::Save));
+        assert_eq!(a.config.start.folders, expected);
+        assert!(a.start.folder.is_none());
+    }
+
+    #[test]
+    fn dissolving_one_folder_never_opens_its_neighbor() {
+        let mut a = app(1080);
+        act(&mut a, 0, Action::StartButton);
+        act(&mut a, 1, Action::StartFolder(Folder::Join(1, 0)));
+        act(&mut a, 2, Action::StartFolder(Folder::Join(2, 1)));
+        act(&mut a, 3, Action::StartFolder(Folder::Open(0)));
+        act(&mut a, 4, Action::StartFolder(Folder::Take("a2".into())));
+        assert!(a.start.folder.is_none());
+        assert_eq!(a.start.folders[0].apps, ["a3", "a4"]);
+    }
+
+    #[test]
+    fn keyboard_can_manage_and_launch_folder_apps() {
+        let mut a = app(1080);
+        act(&mut a, 0, Action::StartButton);
+        nav(&mut a, &[Nav::Down, Nav::Pin, Nav::Right, ENTER, ENTER]);
+        assert_eq!(a.start.folder, Some(0));
+        nav(&mut a, &[Nav::Enter { ctrl: false, shift: true }]);
+        assert!(a.start.rename.is_some());
+        act(&mut a, 2, Action::Back);
+        nav(&mut a, &[Nav::Pin, Nav::Right, ENTER]);
+        assert_eq!(a.start.folders[0].apps, ["a1", "a2"]);
+        nav(&mut a, &[Nav::Delete]);
+        assert!(a.start.folder.is_none());
+        nav(&mut a, &[Nav::Down, Nav::Pin, Nav::Right, Nav::Enter { ctrl: true, shift: false }]);
+        assert_eq!(a.start.picked, Some(1));
+        let id = a.start.tiles()[1].clone();
+        assert!(act(&mut a, 3, Action::StartNav(ENTER)).contains(&Effect::Launch(id)));
+    }
+
+    #[test]
+    fn start_folders_preserve_missing_members_and_search() {
+        let mut a = app(1080);
+        act(&mut a, 0, Action::StartButton);
+        act(&mut a, 1, Action::StartFolder(Folder::Join(1, 0)));
+        act(&mut a, 2, Action::StartType("a2".into()));
+        assert!(a.start.found.contains(&Found::App("a2".into())));
+        act(&mut a, 3, Action::Back);
+        act(&mut a, 4, Action::StartFolder(Folder::Open(0)));
+        act(&mut a, 5, Action::Back);
+        assert!(a.start_open() && a.start.folder.is_none());
+        a.on(6, Msg::Event(Event::Installed(vec![installed("A1")])));
+        assert_eq!(a.start.tiles().len(), 1);
+        assert_eq!(a.config.start.folders[0].apps.len(), 2);
+        a.on(7, Msg::Event(Event::Installed(vec![installed("A1"), installed("A2")])));
+        assert_eq!(a.start.folders[0].apps.len(), 2);
+        assert_eq!(a.start.tiles().len(), 1);
     }
 
     #[test]

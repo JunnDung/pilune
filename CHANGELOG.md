@@ -26,11 +26,29 @@
 - The main panel has the buttons of the pill's right-click menu, and a right-click on the panel opens that menu.
 - The workspaces are a widget of their own in Settings > Bar widgets, so they can go before or after any other and stand beside the app icons.
 - The bar has four places for widgets: both screen edges and both sides of the pill. Drag a widget there on the bar or in Settings > Bar widgets, where the preview now matches the bar.
-- The Win+X menu has Sleep, Hibernate, Sign out, Restart and Shut down. The last three ask once more before they close your apps.
 - Plugins you installed show up in the widget gallery.
-- The Settings window can be resized and maximized, and fills the place a tiling window manager gives it.
 - An old reminder no longer pops up again each time Pilune starts.
-- The battery percentage follows every change. It could stay on an old number until the charger was plugged in or out.
+
+## 0.1.8 (2026-12-31)
+
+- App icons are no longer cut in half after moving the bar from the top or bottom to a side.
+- Pill pages slide over one background without a dark seam between pages.
+- Lyrics hold their place when the player keeps reporting a stalled position during buffering.
+- Hover highlights follow the rounded ends of the tray and other button groups.
+- Alt+Tab glides between windows and keeps up with rapid key presses.
+- The volume indicator shows all three digits at 100%.
+- A transparent bar keeps one text color on wallpapers of medium brightness instead of mixing black and white.
+- Changing the interface size or display scale no longer leaves buttons out of place and unclickable.
+- Pinned apps in Start can be grouped into folders: drop one icon on another, or use the right-click menu or Ctrl+P.
+- Keep an app window in a page of the pill: add an app page in Settings > Pill > Arrange tiles.
+- The Settings window can be resized and maximized, and remembers its size and place.
+- The Win+X menu has Sleep, Hibernate, Sign out, Restart and Shut down. The last three ask first.
+- Control Center has a mobile hotspot tile with the network name and password, and a mobile data tile on PCs with a 4G or 5G modem.
+- Copying the same image, files or text again moves the existing clipboard item to the top, even when apps store it differently.
+- Tracks longer than an hour no longer show a false LRCLIB connection error, and their lyrics can still be found.
+- Lyrics load on metered connections such as a phone hotspot, and are searched again when the internet comes back.
+- Pilune wakes up far less often while the app in front plays a video or animates.
+- Battery percentage follows every change Windows reports instead of lagging behind.
 
 ## 0.1.7 (2026-12-30)
 

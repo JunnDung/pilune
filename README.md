@@ -76,6 +76,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - Hover or click to open the panel. Scroll, drag, use the arrow keys or the dots to change pages.
 - Build your own pages: add, rename and delete pages, drag tiles between them, choose from every widget and plugin.
 - Drop a file on the pill to keep it on the shelf.
+- Add an open app in Settings > Pill > Arrange tiles > + App. Pick a window on its page or drag it onto the open panel. Choose Return to desktop to undo.
 - Type “dentist at 15:00” to add an event, or anything else to add a task.
 
 #### Music and lyrics

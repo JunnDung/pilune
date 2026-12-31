@@ -73,6 +73,8 @@ pub enum Motion {
     /// Đổi chỗ bằng lò xo Trượt. Đổi nội dung thì thay ngay tại chỗ.
     #[default]
     Slide,
+    /// Short selection glide. Repeated keystrokes snap to the latest target.
+    Selection,
     /// Nền chọn: mép đi trước dùng lò xo Trượt, mép đi sau dùng lò xo Đuổi, nên nền giãn rồi co. Màu đổi dần.
     Stretch,
     /// Chữ số: đổi nội dung thì số cũ trượt lên, số mới trượt vào.
@@ -93,6 +95,8 @@ pub enum Motion {
     Cover { playing: bool },
     /// Lớp cuối của nền chung đứng yên phía dưới nội dung lật trang.
     PageBackdrop,
+    /// A full-height background that follows the viewport during page turns.
+    PageShell,
     /// Chấm nhạc dạo sáng dần sau khoảng chờ, đơn vị mili giây.
     Interlude { delay: u32, duration: u32 },
 }

@@ -20,6 +20,38 @@ use pilune_core::settings::{Do, Slot, Tab};
 use pilune_ui::node::{Fill, Key, Kind, Len, Node};
 use pilune_ui::{Frame, Ink, Laid, RectF, layout, load, paint, sample_pic, save_png};
 
+#[test]
+fn hotspot_snapshots() {
+    use pilune_core::{control::{Hotspot, Sharing}, look::Brightness};
+    if std::env::var_os("PILUNE_SHARING_IMAGES").is_none() { return; }
+    let ink = Ink::new().unwrap();
+    for lang in ["en", "vi"] {
+        pilune_core::lang::set_english(lang == "en");
+        for theme in ["light", "dark", "glass"] {
+            let mut app = make_rich_sample(&ink);
+            let brightness = if theme == "light" { Brightness::Light } else { Brightness::Dark };
+            let material = if theme == "glass" { Material::LiquidGlass } else { Material::Solid };
+            app.on(1, Msg::Do(0, Action::Settings(Do::SetBrightness(brightness))));
+            app.on(2, Msg::Do(0, Action::Settings(Do::SetMaterial(material))));
+            for hardware in [false, true] {
+                app.control.radios.mobile = hardware.then_some(true);
+                app.control.sharing = Sharing {
+                    hotspot: if hardware { Hotspot::On(Some(2)) } else { Hotspot::Hardware },
+                    name: hardware.then(|| "Studio 5G".into()),
+                    carrier: hardware.then(|| "Viettel".into()),
+                    generation: hardware.then_some("5G"), signal: hardware.then_some(4), mobile_allowed: hardware,
+                };
+                for page in [ControlPage::Main, ControlPage::Hotspot] {
+                    let frame = frames::pop(&Cx::new(&app, 0, &ink), &Place::Card(Card::Control(page)),
+                        1920., RectF { x: 1700., y: 10., w: 120., h: 34. }).unwrap();
+                    save_out(&format!("{lang}-{theme}-{hardware}-{page:?}"), &paint_frame(&ink, &frame, 1.));
+                }
+            }
+        }
+    }
+    pilune_core::lang::set_english(false);
+}
+
 fn make_rich_sample(ink: &Ink) -> App {
     let pic = |name: &str| sample_pic(ink, name);
     let mut app = sample::app(&pic);
@@ -215,6 +247,35 @@ fn transparent_bar_uses_the_wallpaper_even_with_fixed_brightness() {
                 assert!(count > 0, "{edge:?}: {v} at {opacity}");
             }
         }
+    }
+}
+
+#[test]
+fn a_transparent_bar_keeps_one_ink_on_a_middle_tone_wallpaper() {
+    use pilune_core::color::{LIGHT_INK, WHITE};
+    use pilune_core::{config::Edge, data::Pic};
+    let ink = Ink::new().unwrap();
+    let mut app = make_rich_sample(&ink);
+    app.config.bar.background_opacity = 0;
+    // Bands on both sides of the old cutoff, like brush strokes in a painting.
+    let px = (0..64).flat_map(|i| { let v = if (i % 8 + i / 8) % 2 == 0 { 111 } else { 132 }; [v, v, v, 255] }).collect();
+    app.themes[0].thumb = Some(Pic(std::sync::Arc::new(Bitmap { w: 8, h: 8, px })));
+    for edge in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
+        app.config.bar.position = edge;
+        let (mut light, mut dark) = (0, 0);
+        for f in frames::bar(&Cx::new(&app, 0, &ink), 1920.).0 {
+            let laid = layout(&ink, &f.content, f.rect.w, f.rect.h);
+            walk(&f.content, &laid, &mut |n, _| {
+                if matches!(n.kind, Kind::Text(..)) && n.outline {
+                    match n.color.or(f.content.color).unwrap_or(WHITE) {
+                        c if c == WHITE => light += 1,
+                        c if c == LIGHT_INK => dark += 1,
+                        _ => {}
+                    }
+                }
+            });
+        }
+        assert!(light > 0 && dark == 0, "{edge:?}: {light} light, {dark} dark");
     }
 }
 

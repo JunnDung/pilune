@@ -130,7 +130,7 @@ impl Grid {
         });
         let grid = col(lines.collect::<Vec<_>>()).gap(GAP).align(Align::Start);
         let ring = shape(Shape::Edge { width: RING, value: 1.0, color: WHITE }, Len::Px(self.w), Len::Px(self.h))
-            .radius(RADIUS).bg(WHITE.alpha(0.12)).key(Key::of("switch-ring"), Motion::Jump);
+            .radius(RADIUS).bg(WHITE.alpha(0.12)).key(Key::of("switch-ring"), Motion::Selection);
         let x = (picked % self.cols) as f32 * (self.w + GAP);
         let y = (picked / self.cols) as f32 * (self.h + GAP);
         stack([grid, row([ring]).pad(x, y, 0.0, 0.0)]).w(Len::Px(self.width()))

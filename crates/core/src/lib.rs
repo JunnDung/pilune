@@ -22,6 +22,7 @@ pub mod data;
 pub mod lang;
 pub mod desks;
 pub mod dock;
+pub mod drawer;
 pub mod fmt;
 pub mod focus;
 pub mod glaze;

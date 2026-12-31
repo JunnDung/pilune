@@ -1510,26 +1510,42 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
             }
             (kids, Some(272.0))
         }
+        Menu::StartApp(id) if cx.app.start.folder.is_none() && cx.app.start.query.is_empty()
+            && cx.app.start.view == pilune_core::start::View::Home && cx.app.start.folder_of(id).is_some() => {
+            use pilune_core::start::Folder;
+            let i = cx.app.start.folder_of(id).unwrap();
+            (vec![
+                item(t!("Mở thư mục", "Open folder"), Some("f-folder-open"), Action::StartFolder(Folder::Open(i))),
+                item(t!("Chọn vị trí mới", "Choose a destination"), Some("f-apps"), Action::StartFolder(Folder::Pick(id.clone()))),
+            ], None)
+        }
         Menu::StartApp(id) => {
+            use pilune_core::start::{Folder, View};
+            let s = &cx.app.start;
             let in_start = cx.app.start.pinned.contains(id);
             let on_bar = cx.app.config.apps.pinned.iter().flatten().any(|p| p == id);
             let pin = |on: bool| Some(if on { "f-pin-off" } else { "f-pin" });
             let start = if in_start { t!("Bỏ ghim khỏi Start", "Unpin from Start") } else { t!("Ghim vào Start", "Pin to Start") };
             let bar = if on_bar { t!("Bỏ ghim khỏi thanh", "Unpin from bar") } else { t!("Ghim vào thanh", "Pin to bar") };
-            (
-                vec![
-                    item(t!("Mở", "Open"), Some("f-open"), Action::AppOpen(id.clone())),
-                    item(t!("Mở bằng quyền quản trị", "Run as administrator"), Some("f-shield-checkmark"), Action::AppVerb(id.clone(), Verb::Admin)),
-                    rule(),
-                    item(start, pin(in_start), Action::StartPin(id.clone(), !in_start)),
-                    item(bar, pin(on_bar), Action::AppPin(id.clone(), !on_bar)),
-                    rule(),
-                    item(t!("Mở vị trí file", "Open file location"), Some("f-folder-open"), Action::AppVerb(id.clone(), Verb::Location)),
-                    item(t!("Ẩn khỏi Start", "Hide from Start"), Some("f-dismiss"), Action::StartHide(id.clone(), true)),
-                    item(t!("Gỡ cài đặt", "Uninstall"), Some("f-delete"), Action::AppVerb(id.clone(), Verb::Uninstall)),
-                ],
-                None,
-            )
+            let mut kids = vec![
+                item(t!("Mở", "Open"), Some("f-open"), Action::AppOpen(id.clone())),
+                item(t!("Mở bằng quyền quản trị", "Run as administrator"), Some("f-shield-checkmark"), Action::AppVerb(id.clone(), Verb::Admin)),
+                rule(),
+                item(start, pin(in_start), Action::StartPin(id.clone(), !in_start)),
+                item(bar, pin(on_bar), Action::AppPin(id.clone(), !on_bar)),
+                rule(),
+                item(t!("Mở vị trí file", "Open file location"), Some("f-folder-open"), Action::AppVerb(id.clone(), Verb::Location)),
+                item(t!("Ẩn khỏi Start", "Hide from Start"), Some("f-dismiss"), Action::StartHide(id.clone(), true)),
+                item(t!("Gỡ cài đặt", "Uninstall"), Some("f-delete"), Action::AppVerb(id.clone(), Verb::Uninstall)),
+            ];
+            if s.folder_of(id).is_some() {
+                kids.insert(3, item(t!("Đưa ra khỏi thư mục", "Take out of folder"), Some("f-folder-open"),
+                    Action::StartFolder(Folder::Take(id.clone()))));
+            } else if in_start && s.view == View::Home && s.query.is_empty() && s.tiles().len() > 1 {
+                kids.insert(3, item(t!("Tạo hoặc thêm vào thư mục", "Create or add to folder"), Some("f-folder"),
+                    Action::StartFolder(Folder::Pick(id.clone()))));
+            }
+            (kids, None)
         }
         Menu::Windows => {
             let go = |name: &str, image, what: Sys| item(name, image, Action::Sys(what));

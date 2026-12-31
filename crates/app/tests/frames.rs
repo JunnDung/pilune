@@ -456,6 +456,19 @@ fn the_notch_grows_out_of_the_edge_the_bar_is_on() {
 }
 
 #[test]
+fn floating_reserves_the_top_edge_by_default_until_auto_hide_is_enabled() {
+    use pilune_core::config::{AutoHide, Config};
+    let mut config = Config::default();
+    assert_eq!(config.pill.shape, Shape::Floating);
+    assert_eq!(config.bar.auto_hide, AutoHide::Never);
+    assert_eq!(frames::reserved(&config, config.bar.position), [(Edge::Top, 48.)]);
+    for mode in [AutoHide::Always, AutoHide::Maximized, AutoHide::Touching] {
+        config.bar.auto_hide = mode;
+        assert!(frames::reserved(&config, config.bar.position).is_empty());
+    }
+}
+
+#[test]
 fn an_auto_hiding_bar_leaves_a_thin_strip_and_takes_no_room() {
     let ink = Ink::new().unwrap();
     let mut app = app(&ink);

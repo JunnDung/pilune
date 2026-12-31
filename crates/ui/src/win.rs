@@ -1897,7 +1897,14 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
                 false,
             )?;
             discarded |= d;
-            if next.content.follow.is_none() && (self.view.width_px - old_w).abs() > 0.5 {
+            let was_following = self.frame.content.follow.is_some();
+            if next.content.follow.is_some() {
+                if !was_following {
+                    // A reused dock frame must stop centering when it starts tracking the pointer.
+                    self.view.root.StopAnimation(h!("Offset"))?;
+                    self.view.root.SetOffset(Vector3::default())?;
+                }
+            } else if was_following || (self.view.width_px - old_w).abs() > 0.5 {
                 attach_top_center_expr(comp, &self.shell_outer, &self.view.root, self.view.width_px)?;
             }
         }
@@ -2548,7 +2555,7 @@ fn find_node_by_rect_rec<'a, A>(
 struct HoverOverlay {
     root: ContainerVisual,
     // Source visual, snapped destination and width of the centered content.
-    follow: Option<(ContainerVisual, Vector2, f32)>,
+    follow: Option<(ContainerVisual, Vector2, Option<f32>)>,
     plates: [HoverPlate; 2],
     fade_in: windows::UI::Composition::ScalarKeyFrameAnimation,
     fade_out: windows::UI::Composition::ScalarKeyFrameAnimation,
@@ -2652,7 +2659,8 @@ impl HoverOverlay {
     fn follow_frame<A>(&mut self, comp: &Compositor, frame: &FrameVisual<A>) -> windows::core::Result<()> {
         let outer = &frame.shell_outer;
         let pos = frame.pos_track.target;
-        let width = frame.view.width_px;
+        // Pointer-follow content stays at the leading edge while the shell resizes.
+        let width = frame.frame.content.follow.is_none().then_some(frame.view.width_px);
         if let Some((source, dest, w)) = &self.follow {
             if source == outer && *dest == pos && *w == width {
                 return Ok(());
@@ -2661,13 +2669,28 @@ impl HoverOverlay {
                 self.hide(comp, true);
             }
         }
+        let center = if width.is_some() { 0.5 } else { 0.0 };
         let expr = comp.CreateExpressionAnimationWithExpression(h!(
-            "Vector3(shell.Offset.X - tx + (shell.Size.X - vw) * 0.5, shell.Offset.Y - ty, 0.0)"
+            "Vector3(shell.Offset.X - tx + (shell.Size.X - vw) * center, shell.Offset.Y - ty, 0.0)"
         ))?;
         expr.SetReferenceParameter(h!("shell"), outer)?;
         expr.SetScalarParameter(h!("tx"), pos.x)?;
         expr.SetScalarParameter(h!("ty"), pos.y)?;
-        expr.SetScalarParameter(h!("vw"), width)?;
+        expr.SetScalarParameter(h!("vw"), width.unwrap_or_default())?;
+        expr.SetScalarParameter(h!("center"), center)?;
+        // Both hover plates share the frame's animated corners. Undo the content
+        // centering in clip coordinates so the mask stays on the outer edge.
+        let clip = comp.CreateGeometricClipWithGeometry(&frame.clip_geom)?;
+        let offset = comp.CreateExpressionAnimationWithExpression(h!(
+            "Vector2(tx - (shell.Size.X - vw) * center, ty)"
+        ))?;
+        offset.SetReferenceParameter(h!("shell"), outer)?;
+        offset.SetScalarParameter(h!("tx"), pos.x)?;
+        offset.SetScalarParameter(h!("ty"), pos.y)?;
+        offset.SetScalarParameter(h!("vw"), width.unwrap_or_default())?;
+        offset.SetScalarParameter(h!("center"), center)?;
+        clip.StartAnimation(h!("Offset"), &offset)?;
+        self.root.SetClip(&clip)?;
         self.root.StartAnimation(h!("Offset"), &expr)?;
         self.follow = Some((outer.clone(), pos, width));
         Ok(())
@@ -2751,6 +2774,7 @@ impl HoverOverlay {
         if immediate {
             self.clear_trail(comp);
             if self.follow.take().is_some() {
+                let _ = self.root.SetClip(None::<&windows::UI::Composition::CompositionClip>);
                 let _ = self.root.StopAnimation(h!("Offset"));
                 let _ = self.root.SetOffset(Vector3::zero());
             }
@@ -7750,6 +7774,78 @@ mod tests {
     }
 
     #[test]
+    fn live_size_matches_fresh_button_centres_on_private_desktop() {
+        use pilune_core::config::UiSize::*;
+        use windows::Win32::System::StationsAndDesktops::{CloseDesktop, CreateDesktopW, HDESK, SetThreadDesktop};
+        use windows::Win32::UI::WindowsAndMessaging::GetWindowRect;
+        // SAFETY: Only the new thread uses this desktop. It exits before the handle is closed.
+        let desk = unsafe { CreateDesktopW(w!("PiluneLiveSize"), None, None, Default::default(), 0x1ff, None).unwrap() };
+        let raw = desk.0 as usize;
+        let result = std::thread::spawn(move || {
+            // SAFETY: No windows have been created on this thread yet.
+            unsafe { SetThreadDesktop(HDESK(raw as _)).unwrap() };
+            let ui = Ui::new().unwrap();
+            ui.reduced_motion(true);
+            let make = |name| -> Win<usize> {
+                if name == "settings" { Win::window(&ui, name, |_| {}).unwrap() }
+                else { Win::new(&ui, false, |_| {}).unwrap() }
+            };
+            let roles = ["bar", "pill", "control", "settings"];
+            let live = roles.map(make);
+            for (size, dpi) in [(Medium, 96), (Large, 96), (Small, 96), (ExtraLarge, 96), (Medium, 96), (Medium, 144)] {
+                ui.set_ui_scale(size.factor());
+                for (i, name) in roles.into_iter().enumerate() {
+                    let win = &live[i];
+                    let fresh = make(name);
+                    let scale = size.factor() * if i == 2 { 1.5 } else { dpi as f32 / 96. };
+                    let x = if i == 2 { -1600 } else { 0 };
+                    let frame = || Frame {
+                        id: Key::of(name),
+                        rect: RectF { x: 0., y: 0., w: 460., h: 48. },
+                        radius: [0.; 4], fill: Fill::Color(BLACK), shadow: Shadow::None,
+                        opacity: 1., background_opacity: 1., from: None, into: None, enter: None, leave: None,
+                        content: row((0..3).map(|k| text(format!("B{k}"), 12., 500).size(48., 32.)
+                            .button("test", k).key(Key::at("button", k), Motion::Slide)).collect::<Vec<_>>())
+                            .pad(300., 8., 0., 0.).size(460., 48.),
+                    };
+                    fresh.origin(x, 0, scale);
+                    fresh.set(vec![frame()]);
+                    if i == 3 && dpi != 96 {
+                        let r = RECT { left: 0, top: 0, right: 690, bottom: 72 };
+                        // SAFETY: Synchronous message to our own framed window.
+                        unsafe { SendMessageW(win.hwnd(), WM_DPICHANGED, Some(WPARAM(dpi << 16 | dpi)), Some(LPARAM(&raw const r as isize))) };
+                    } else if i == 3 && win.is_visible() {
+                        win.rescale(scale, vec![frame()]);
+                    } else {
+                        win.origin(x, 0, scale);
+                        win.set(vec![frame()]);
+                    }
+                    win.visible(true);
+                    let bounds = |w: &Win<usize>| {
+                        let mut r = RECT::default();
+                        // SAFETY: The window belongs to this thread.
+                        unsafe { GetWindowRect(w.hwnd(), &mut r).unwrap() };
+                        (r.right - r.left, r.bottom - r.top)
+                    };
+                    assert_eq!(bounds(win), bounds(&fresh), "{name} {size:?}");
+                    for k in 0..3 {
+                        let key = Key::at("button", k);
+                        let pixels = |w: &Win<usize>| w.inner.state.borrow().frames[0].view.layer_bounds(key);
+                        let (at, (w, h)) = pixels(win);
+                        assert_eq!(pixels(win), pixels(&fresh), "{name} {size:?} {k}");
+                        let (cx, cy) = ((at.x + w / 2.) as i32, (at.y + h / 2.) as i32);
+                        win.inner.handle_lbutton_down(cx, cy);
+                        assert_eq!(win.inner.handle_lbutton_up(cx, cy), [Input::Do(k)], "{name} {size:?}");
+                    }
+                }
+            }
+        }).join();
+        // SAFETY: The thread has exited.
+        unsafe { CloseDesktop(desk).unwrap() };
+        result.unwrap();
+    }
+
+    #[test]
     fn a_new_scale_that_arrives_while_the_window_is_being_moved_is_ignored() {
         let ui = Ui::new().unwrap();
         let win: Win<()> = Win::window(&ui, "Thử", |_| {}).unwrap();
@@ -7812,6 +7908,19 @@ mod tests {
 
     #[test]
     fn a_scroll_area_shows_more_when_the_window_grows() {
+        std::thread::spawn(|| {
+            use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+            let name = windows::core::HSTRING::from(format!("PiluneaTest{}", std::process::id()));
+            // SAFETY: Attach a fresh thread before creating windows. Never switch the input desktop.
+            unsafe {
+                let desk = CreateDesktopW(&name, None, None, Default::default(), 0x1ff, None).unwrap();
+                SetThreadDesktop(desk).unwrap();
+            }
+            a_scroll_area_shows_more_when_the_window_grows_private();
+        }).join().unwrap();
+    }
+
+    fn a_scroll_area_shows_more_when_the_window_grows_private() {
         let ui = Ui::new().unwrap();
         let win: Win<()> = Win::new(&ui, false, |_| {}).unwrap();
         win.origin(0, 0, 1.);
@@ -7824,6 +7933,53 @@ mod tests {
         assert_eq!(shown(300., 200.), Some((300., 200.)));
         assert_eq!(shown(500., 400.), Some((500., 400.)), "wider and higher");
         assert_eq!(shown(260., 150.), Some((260., 150.)), "and back");
+
+        if ui.build < 22000 { return; }
+        ui.set_liquid(true);
+        let glass = Win::<()>::resizable(&ui, "Resize test", |_| {}).unwrap();
+        glass.origin(0, 0, 1.);
+        let update = |w: i32, h: i32| {
+            let mut frame = at_origin(text("Settings", 14., 600), w as f32, h as f32);
+            frame.fill = Fill::Glass(Box::new(Fill::Color(BLACK.alpha(0.6))));
+            glass.rescale(1., vec![frame]);
+            assert!(glass.inner.state.borrow().frames[0].glass_visual.is_some());
+        };
+        update(600, 420);
+        glass.visible(true);
+        for (w, h) in [(480, 320), (800, 540), (640, 400)] {
+            // SAFETY: Only resize our synthetic window on the private desktop.
+            unsafe {
+                SetWindowPos(glass.hwnd(), None, 0, 0, w, h, SWP_NOACTIVATE | SWP_NOZORDER).unwrap();
+            }
+            assert_eq!(glass.client_size(), (w, h));
+            update(w, h);
+        }
+        glass.toggle_maximize();
+        let (w, h) = glass.client_size();
+        assert!(w > 0 && h > 0);
+        update(w, h);
+        glass.toggle_maximize();
+        assert_eq!(glass.client_size(), (640, 400));
+        update(640, 400);
+    }
+
+    #[test]
+    fn reusing_a_centered_frame_for_pointer_follow_resets_its_content_offset() {
+        let ui = Ui::new().unwrap();
+        ui.reduced_motion(true);
+        let win: Win<()> = Win::new(&ui, false, |_| {}).unwrap();
+        win.origin(0, 0, 1.25);
+        win.set(vec![at_origin(row([]).size(0., 40.), 300., 40.)]);
+        let root = win.inner.state.borrow().frames[0].view.root.clone();
+        // Seed a prior centering offset so the assertion can read the base
+        // property without waiting for the compositor to sample the expression.
+        root.SetOffset(Vector3 { x: 25., y: 0., z: 0. }).unwrap();
+
+        let content = col([row([]).size(40., 40.)]).size(40., 200.).follow(|_| ());
+        win.set(vec![at_origin(content, 40., 200.)]);
+
+        assert_eq!(win.inner.state.borrow().frames[0].view.root, root);
+        assert_eq!(root.Offset().unwrap().x, 0.);
     }
 
     #[test]
@@ -10002,6 +10158,32 @@ mod tests {
     }
 
     #[test]
+    fn hover_rebinds_when_a_frame_switches_pointer_follow_at_the_same_width() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: Only this test thread uses the private desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("PiluneHoverBinding"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+        let ui = Ui::new().unwrap();
+        let win: Win<()> = Win::new(&ui, true, |_| {}).unwrap();
+        win.origin(-32000, -32000, 1.25);
+        let bind = |follow| {
+            let item = row([]).size(120., 40.);
+            let item = if follow { item.follow(|_| ()) } else { item };
+            win.inner.apply_frames(vec![at_origin(item, 120., 40.)], false);
+            let mut st = win.inner.state.borrow_mut();
+            let id = st.frames[0].id;
+            win.inner.hover_overlay(&mut st, id).unwrap().follow.as_ref().unwrap().2
+        };
+        let centered = bind(false);
+        let tracking = bind(true);
+        assert_eq!(centered, Some(150.));
+        assert_eq!(tracking, None);
+        assert_eq!(centered, bind(false));
+    }
+
+    #[test]
     fn small_dock_movements_keep_the_hover_and_frame_together() {
         use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
         // SAFETY: Attach only the test thread to a private desktop.
@@ -10124,6 +10306,37 @@ mod tests {
         win.inner.handle_wheel(50, 50, -120);
         assert_eq!(win.inner.state.borrow().frames[0].view.painted(), 15);
         assert_eq!(show(99, 3, "hàng"), 10);
+    }
+
+    #[test]
+    fn end_buttons_share_the_rounded_frame_clip() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        use windows::UI::Composition::CompositionGeometricClip;
+        // SAFETY: Only this test thread attaches to the new desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("PiluneEndButtons"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+        let ui = Ui::new().unwrap();
+        let win: Win<()> = Win::new(&ui, false, |_| {}).unwrap();
+        win.origin(0, 0, 1.);
+        let mut clipped = vec![];
+        for vertical in [false, true] {
+            let (w, h) = if vertical { (36., 108.) } else { (108., 36.) };
+            let buttons = ["f-chevron-down", "f-speaker-2", "f-wifi-1"].map(|name|
+                row([icon(name, 14.)]).size(36., 36.).center().hover(WHITE.alpha(0.14)).button(name, ()));
+            let content = if vertical { col(buttons) } else { row(buttons) };
+            win.set(vec![Frame { radius: [18.; 4], ..at_origin(content, w, h) }]);
+            for at in [18, 90] {
+                let (x, y) = if vertical { (18, at) } else { (at, 18) };
+                win.inner.handle_mouse_move(x, y);
+                let st = win.inner.state.borrow();
+                let overlay = st.hover_overlay.as_ref().unwrap();
+                let clip = overlay.root.Clip().and_then(|c| c.cast::<CompositionGeometricClip>());
+                clipped.push(clip.is_ok_and(|c| c.Geometry().unwrap() == st.frames[0].clip_geom.cast().unwrap()));
+            }
+        }
+        assert_eq!(clipped, [true; 4]);
     }
 
     #[test]

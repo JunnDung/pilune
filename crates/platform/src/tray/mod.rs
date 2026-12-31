@@ -245,6 +245,58 @@ mod tests {
     }
 
     #[test]
+    fn right_click_reaches_private_desktop_icon_owner() {
+        use windows::Win32::System::StationsAndDesktops::{CloseDesktop, CreateDesktopW, HDESK, SetThreadDesktop};
+        use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, MSG, PM_REMOVE, PeekMessageW, WS_POPUP};
+        use windows::core::w;
+        use super::store::ClickTarget;
+
+        // SAFETY: Only the fresh thread uses this desktop. It exits before the handle is closed.
+        let desk = unsafe { CreateDesktopW(w!("PiluneTrayCallbackTest"), None, None, Default::default(), 0x1ff, None).unwrap() };
+        let raw = desk.0 as usize;
+        // SAFETY: The hidden owner and its queue belong to this thread. No shell registration.
+        let result = std::thread::spawn(move || unsafe {
+            SetThreadDesktop(HDESK(raw as _)).unwrap();
+            let owner = CreateWindowExW(Default::default(), w!("STATIC"), None, WS_POPUP, 0, 0, 1, 1, None, None, None, None).unwrap();
+            for v in [0u32, 3, 4] {
+                let mut store = Store::default();
+                let mut data = sample();
+                data[12..16].copy_from_slice(&(owner.0 as u32).to_le_bytes());
+                if v == 4 {
+                    data[20] |= 0x20; // NIF_GUID
+                    data[944] = 1;
+                }
+                store.apply(parse_icon(&data).unwrap(), None, |_| meta("owner.exe"));
+                if v != 0 {
+                    data[4] = 4; // NIM_SETVERSION
+                    data[808..812].copy_from_slice(&v.to_le_bytes());
+                    let change = parse_icon(&data).unwrap();
+                    assert!(store.targets_change(&change));
+                    store.apply(change, None, |_| meta("owner.exe"));
+                }
+                let Some(ClickTarget::Live { hwnd, callback, version, uid, .. }) = store.click_targets().into_values().next() else { panic!() };
+                let at = Rect { x: -12, y: -7, w: 20, h: 20 };
+                assert!(super::click::send_live_click(hwnd, callback, version, uid, TrayClick::Right, at));
+                let mut msg = MSG::default();
+                let mut got = Vec::new();
+                while PeekMessageW(&mut msg, Some(owner), 0x8009, 0x8009, PM_REMOVE).as_bool() {
+                    got.push((msg.wParam.0, msg.lParam.0));
+                }
+                let mut events = vec![WM_RBUTTONDOWN, WM_RBUTTONUP];
+                if v >= 3 { events.push(WM_CONTEXTMENU); }
+                let expected: Vec<_> = events.into_iter().map(|e| {
+                    if v == 4 { (0x3fffe, ((42 << 16) | e) as isize) } else { (42, e as isize) }
+                }).collect();
+                assert_eq!(got, expected);
+            }
+            DestroyWindow(owner).unwrap();
+        }).join();
+        // SAFETY: The worker has exited.
+        unsafe { CloseDesktop(desk).unwrap() };
+        result.unwrap();
+    }
+
+    #[test]
     fn clicks() {
         use TrayClick::*;
         let check = |v, c, events: &[u32]| {

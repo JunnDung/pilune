@@ -4,7 +4,7 @@ use pilune_core::data::{Bitmap, Pic};
 use std::sync::atomic::AtomicUsize;
 use windows::Win32::UI::WindowsAndMessaging::{GetMessageW, MSG, SetCoalescableTimer};
 
-fn fixture() -> App {
+pub(super) fn fixture() -> App {
     pilune_core::sample::app(&|_| {
         Pic(Arc::new(Bitmap {
             w: 8,

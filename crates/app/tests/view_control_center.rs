@@ -84,6 +84,87 @@ fn long_network_name_wraps_and_keeps_the_detail_action() {
 }
 
 #[test]
+fn hotspot_and_cellular_follow_permissions() {
+    use pilune_core::control::Hotspot;
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink, ControlPage::Main);
+    let actions = |app: &App| {
+        let (n, l) = view(&ink, app, ControlPage::Main);
+        all(&n, &l).into_iter().flat_map(|(node, _)| node.on.iter().map(|(_, a)| a.clone())).collect::<Vec<_>>()
+    };
+    app.control.sharing.hotspot = Hotspot::Hardware;
+    assert!(!actions(&app).contains(&Action::Sys(Sys::SettingsHotspot)), "a PC that cannot share shows no tile");
+    app.control.sharing.hotspot = Hotspot::Blocked;
+    assert!(actions(&app).contains(&Action::Sys(Sys::SettingsHotspot)));
+    assert!(!actions(&app).contains(&Action::Sys(Sys::SettingsCellular)));
+    app.control.radios.mobile = Some(false);
+    assert!(actions(&app).contains(&Action::Sys(Sys::SettingsCellular)));
+    assert!(!actions(&app).contains(&Action::Set(Set::Mobile(true))));
+    app.control.sharing.mobile_allowed = true;
+    app.control.sharing.hotspot = Hotspot::On(Some(2));
+    assert!(actions(&app).contains(&Action::Set(Set::Mobile(true))));
+    assert!(actions(&app).contains(&Action::Set(Set::Hotspot(false))));
+}
+
+#[test]
+fn full_volume_fits_the_pill_and_mixer() {
+    use pilune_core::{app::Pill, config::{FontWeight::*, Shape, UiSize::*}, data::Volume};
+    use pilune_ui::text::{set_weight_shift, shape};
+    let out = std::env::var_os("PILUNE_OUT");
+    if out.is_some() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: Only the rendering test thread uses this desktop.
+        unsafe {
+            let desk = CreateDesktopW(windows::core::w!("PiluneVolume"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+    }
+    let ink = Ink::new().unwrap();
+    let mut a = app(&ink, ControlPage::Sound);
+    a.volume = Volume { level: 100, muted: false };
+    a.pill = Pill::Volume(a.volume);
+    a.monitors[0].rect.w = 1920;
+    a.monitors[0].rect.h = 1200;
+    let sound = a.control.sound.as_mut().unwrap();
+    for item in &mut sound.apps { item.level = 100; item.muted = false; }
+    if let Some(mic) = &mut sound.mic { mic.level = 100; }
+    let check = |node: &Node<Action>, laid: &Laid| {
+        let mut found = false;
+        for (n, r) in all(node, laid) {
+            if let Kind::Text(s, style) = &n.kind && s == "100" {
+                found = true;
+                assert!(!shape(s, *style, r.w).unwrap().trimmed, "100 clipped at {r:?}");
+            }
+        }
+        assert!(found);
+    };
+    for weight in [Regular, Light, Bold] {
+        set_weight_shift(weight.delta());
+        a.config.appearance.font_weight = weight;
+        let (node, laid) = view(&ink, &a, ControlPage::Sound);
+        check(&node, &laid);
+        for size in [Medium, Small, Large, ExtraLarge] {
+            a.config.appearance.size = size;
+            for kind in [Shape::Notch, Shape::Floating] {
+                a.config.pill.shape = kind;
+                for dpi in [1., 1.25, 1.5, 1.75, 2.] {
+                    let scale = dpi * size.factor();
+                    a.monitors[0].scale = scale;
+                    let node = view::pill(&Cx::new(&a, 0, &ink));
+                    let laid = layout(&ink, &node, 1920. / scale, 1200. / scale);
+                    check(&node, &laid);
+                    if let Some(dir) = &out {
+                        let path = std::path::Path::new(dir).join(format!("{kind:?}-{weight:?}-{size:?}-{dpi}.png"));
+                        save_png(&paint(&ink, &node, &laid, scale), &path).unwrap();
+                    }
+                }
+            }
+        }
+    }
+    set_weight_shift(0);
+}
+
+#[test]
 fn pages_match_the_mockup() {
     let ink = Ink::new().unwrap();
     let mut bad = vec![];

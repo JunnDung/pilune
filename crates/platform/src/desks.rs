@@ -254,6 +254,17 @@ pub fn leave(limit: Duration) {
     }
 }
 
+/// Windows that a page of the pill holds now. The workspaces leave them alone.
+static IN_PILL: Mutex<Vec<WindowId>> = Mutex::new(vec![]);
+
+/// Tell the workspaces which windows a page of the pill holds. One that is released joins them again.
+pub(crate) fn in_pill(ids: Vec<WindowId>) {
+    *IN_PILL.lock().unwrap_or_else(|e| e.into_inner()) = ids;
+    if let Some(live) = LIVE.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        wake(live.thread_id);
+    }
+}
+
 fn wake(thread_id: u32) {
     // SAFETY: Posts a number to our own thread. If it has ended, Windows refuses.
     unsafe {
@@ -552,6 +563,8 @@ struct State {
     told: HashMap<WindowId, Told>,
     /// On their way to filling a display without workspaces.
     fill: HashSet<WindowId>,
+    /// Windows a page of the pill holds, as of the last look.
+    in_pill: Vec<WindowId>,
     painted: HashMap<WindowId, Dress>,
     /// Timer and last place of the mouse, while the keyboard follows it.
     hover: usize,
@@ -616,6 +629,7 @@ impl State {
             fates: HashMap::new(),
             told: HashMap::new(),
             fill: HashSet::new(),
+            in_pill: vec![],
             painted: HashMap::new(),
             hover: 0,
             mouse: Default::default(),
@@ -846,6 +860,7 @@ impl State {
             }
         }
         self.desks.hand(self.drag.as_ref().map(|d| d.id));
+        self.in_pill.clone_from(&IN_PILL.lock().unwrap_or_else(|e| e.into_inner()));
         // SAFETY: Only reads.
         let own = unsafe { GetCurrentProcessId() };
         let mut seen: Vec<Seen> = vec![];
@@ -853,7 +868,7 @@ impl State {
         for h in apps::enumerate_app_windows(&[]) {
             let id = root(h.0 as WindowId);
             let Some(pid) = owner(id).filter(|&p| p != own || cfg!(test)) else { continue };
-            if seen.iter().any(|s| s.id == id) {
+            if seen.iter().any(|s| s.id == id) || self.in_pill.contains(&id) {
                 continue;
             }
             #[cfg(test)]
@@ -890,10 +905,10 @@ impl State {
         let visible = |id| unsafe { IsWindowVisible(before.get(&id).copied().unwrap_or(hwnd(id))) }.as_bool();
         self.fates.retain(|&(id, pid), _| alive(id, pid));
         self.leasts.retain(|id, _| owner(*id).is_some());
-        let fates = &self.fates;
+        let (fates, in_pill) = (&self.fates, &self.in_pill);
         let front = root(foreground());
         let known = self.desks.holds(front);
-        self.desks.sync(now, &seen, |id, pid| alive(id, pid) && visible(id) && fates.get(&(id, pid)).is_none_or(|f| !f.ignored));
+        self.desks.sync(now, &seen, |id, pid| alive(id, pid) && visible(id) && !in_pill.contains(&id) && fates.get(&(id, pid)).is_none_or(|f| !f.ignored));
         self.fill.extend(self.desks.arrived());
         if let Some((id, at, zoomed)) = self.landing.take()
             && self.desks.lift(id)
@@ -1488,6 +1503,9 @@ impl State {
     fn events(&mut self) {
         let mut events = EVENTS.take();
         events.retain(|e| !self.outline.is_part(hwnd(e.1)));
+        if self.active.is_some() && self.in_pill != *IN_PILL.lock().unwrap_or_else(|e| e.into_inner()) {
+            self.later();
+        }
         if self.active.is_none() || events.is_empty() {
             return;
         }
@@ -1902,6 +1920,38 @@ mod tests {
         });
         let (all, thread) = rx.recv().unwrap();
         (all, thread, ui)
+    }
+
+    /// Opens its own windows, which cannot be seen. No other window is touched.
+    #[test]
+    #[ignore = "real desktop"]
+    fn a_window_in_a_page_of_the_pill_leaves_the_workspaces_until_it_is_released() {
+        let dir = std::env::temp_dir().join(format!("pilune-in-pill-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        screens::ensure_dpi_aware();
+        let (all, tid, ui) = frames(2);
+        let mut s = State::new(journal_path(&dir), Options::default(), Box::new(|_| {}), Box::new(|_| {}));
+        s.only = all.clone();
+        s.fates = all.iter().map(|&id| ((id, std::process::id()), Fate::default())).collect();
+        s.active = Active::hold(w!("Local\\Pilune.Workspaces.Test"));
+        s.sync();
+        assert!(all.iter().all(|&id| s.desks.holds(id)));
+        // One the workspaces hide has to come back for the page.
+        let then = s.desks.send(1, all[0], 2);
+        s.apply(then);
+        wait("hidden", || cloak::is_hidden(all[0]));
+        in_pill(vec![all[0]]);
+        s.sync();
+        assert!(!s.desks.holds(all[0]) && s.desks.holds(all[1]));
+        wait("shown for the page", || !cloak::is_hidden(all[0]));
+        in_pill(vec![]);
+        s.sync();
+        assert!(s.desks.holds(all[0]), "released, it is back");
+        s.show_all();
+        // SAFETY: The message ends the loop of the windows' thread.
+        unsafe { PostThreadMessageW(tid, WM_WAKE, WPARAM(0), LPARAM(0)).unwrap() };
+        ui.join().unwrap();
+        fs::remove_dir_all(dir).unwrap();
     }
 
     /// Opens its own windows, which cannot be seen. No other window is touched.

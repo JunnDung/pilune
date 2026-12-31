@@ -218,7 +218,6 @@ fn place<A>(st: &mut WinState<A>) {
     let dx = p.dx;
     let mut y = r.y;
     let mut height = r.h;
-    let mut shared = false;
     let offset = |(x, y): (f32, f32)| Vector3 { x: x * scale, y: y * scale, z: 0. };
     let mut own = if p.vertical { (0., dx) } else { (dx, 0.) };
     for n in &p.neighbours {
@@ -233,8 +232,7 @@ fn place<A>(st: &mut WinState<A>) {
         };
         let _ = n.view.root.SetOffset(offset(other));
         if toward {
-            shared = f.view.has_page_backdrop() && n.view.has_page_backdrop();
-            if shared { n.view.page_backdrop((0., 0.), n.frame.rect.h, false); }
+            n.view.page_backdrop((0., 0.), n.frame.rect.h, false);
             // Only the content may overshoot. Keep the shell between the two page bounds.
             let t = (dx.abs() / r.w).min(1.);
             y += (n.frame.rect.y - r.y) * t;
@@ -242,11 +240,8 @@ fn place<A>(st: &mut WinState<A>) {
         }
     }
     let _ = f.view.root.SetOffset(offset(own));
-    if shared {
-        f.view.page_backdrop((own.0 * scale, own.1 * scale), height, true);
-    } else {
-        f.view.page_backdrop((0., 0.), r.h, true);
-    }
+    // Keep the shell fixed even during edge resistance or while preparing a neighbour.
+    f.view.page_backdrop((own.0 * scale, own.1 * scale), height, true);
     let at = Vector3 { x: (r.x * scale).round(), y: (y * scale).round(), z: 0. };
     let size = Vector2 { x: (r.w * scale).round(), y: (height * scale).round() };
     let (off, clip, _) = clip_geom_target(size.x, size.y, f.frame.radius, scale);
