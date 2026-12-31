@@ -1095,6 +1095,62 @@ fn dock_slot(
     slot
 }
 
+/// A transparent bar has no material separating app icons from the wallpaper.
+/// Keep the original bitmap for other views and reuse the result across zoom frames.
+fn transparent_icon(source: &Pic, size: f32) -> Node<Action> {
+    use std::{cell::RefCell, sync::Weak};
+    thread_local! {
+        static CACHE: RefCell<Vec<(Weak<Bitmap>, Pic)>> = const { RefCell::new(Vec::new()) };
+    }
+    let b = &source.0;
+    if b.w != b.h || b.w == 0 || b.w > 256 || b.px.len() != (b.w * b.h * 4) as usize {
+        return pic(source, size, size);
+    }
+    let step = (b.w as usize + 16) / 32;
+    let pad = 2 * step.max(1);
+    let image = CACHE.with_borrow_mut(|cache| {
+        if let Some((_, image)) = cache.iter().find(|(src, _)| src.as_ptr() == Arc::as_ptr(b)) {
+            return image.clone();
+        }
+        cache.retain(|(src, _)| src.strong_count() > 0);
+        if cache.len() >= 64 { cache.remove(0); }
+        let image = shaded_icon(b, pad);
+        cache.push((Arc::downgrade(b), image.clone()));
+        image
+    });
+    // Extend only the shadow past the icon box. Badges and hit targets stay put.
+    let extra = size * pad as f32 / b.w as f32;
+    let side = size + 2. * extra;
+    row([pic(&image, side, side)]).pad(-extra, -extra, -extra, -extra).size(size, size)
+}
+
+fn shaded_icon(b: &Bitmap, pad: usize) -> Pic {
+    let w = b.w as usize;
+    let side = w + 2 * pad;
+    let mut px = vec![0u8; side * side * 4];
+    // A soft black shadow one step below the silhouette, at up to 25% opacity.
+    let step = pad / 2;
+    for (i, p) in b.px.as_chunks::<4>().0.iter().enumerate() {
+        let at = (i / w + pad) * side + i % w + pad;
+        for (dy, wy) in [(0, 1), (step, 2), (pad, 1)] {
+            for (dx, wx) in [(0, 1), (step, 2), (pad, 1)] {
+                px[(at + dy * side + dx - step) * 4 + 3] += ((u16::from(p[3]) * wx * wy + 32) / 64) as u8;
+            }
+        }
+    }
+    for (i, p) in b.px.as_chunks::<4>().0.iter().enumerate() {
+        let at = ((i / w + pad) * side + i % w + pad) * 4;
+        let dst = &mut px[at..at + 4];
+        // Increase chroma by 15% in premultiplied BGRA, preserving neutral tones.
+        let gray = 0.0722 * f32::from(p[0]) + 0.7152 * f32::from(p[1]) + 0.2126 * f32::from(p[2]);
+        for c in 0..3 {
+            dst[c] = (gray + (f32::from(p[c]) - gray) * 1.15).round().clamp(0., f32::from(p[3])) as u8;
+        }
+        dst[3] = p[3] + ((u16::from(dst[3]) * u16::from(255 - p[3]) + 127) / 255) as u8;
+    }
+    Pic(Arc::new(Bitmap { w: side as u32, h: side as u32, px }))
+}
+
 fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWindow>, h: f32, size: (f32, Option<f32>), label: f32, new: usize) -> Node<Action> {
     let slot_id = match window {
         Some(w) if entry.windows.first() != Some(w) => format!("{}:{}", entry.id, w.id),
@@ -1111,7 +1167,14 @@ fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWin
         .is_some_and(|s| s.monitor == cx.monitor && s.merge_target.as_deref() == Some(entry.id.as_str()));
 
     let icon_size = cx.app.bar_icon();
-    let pic_node = cx.app_pic(entry, icon_size).unwrap_or_else(|| Node::new(Kind::Space).size(icon_size, icon_size));
+    let pic_node = match cx.app_pic(entry, icon_size) {
+        Some(node) if cx.app.background_opacity() == 0 => match &node.kind {
+            Kind::Pic(source) => transparent_icon(source, icon_size),
+            _ => node,
+        },
+        Some(node) => node,
+        None => Node::new(Kind::Space).size(icon_size, icon_size),
+    };
     let pic_node = if new > 0 { with_count(pic_node, icon_size, new) } else { pic_node };
     let mut image = row([pic_node]).size(slot_width(cx), h).center();
     if carried {

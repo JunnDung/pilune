@@ -278,6 +278,44 @@ fn dock_icons(app: &App, ink: &Ink) -> (RectF, Vec<(RectF, f32)>) {
 }
 
 #[test]
+fn transparent_dock_adds_contrast_without_moving_icons_or_changing_the_source() {
+    use pilune_core::data::{Bitmap, Pic};
+    use pilune_ui::node::{Kind, Node};
+    use std::sync::Arc;
+
+    fn first_icon(n: &Node<Action>) -> Option<Pic> {
+        match &n.kind {
+            Kind::Pic(p) => Some(p.clone()),
+            Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) => k.iter().find_map(first_icon),
+            _ => None,
+        }
+    }
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    let source = Pic(Arc::new(Bitmap { w: 32, h: 32, px: [50, 100, 180, 255].repeat(32 * 32) }));
+    for entry in &mut app.apps { entry.icon = Some(source.clone()); }
+    app.config.apps.groups.clear();
+    app.config.bar.icon_size = 25;
+    let image = |app: &App| {
+        let (frames, _) = frames::bar(&Cx::new(app, 0, &ink), W);
+        let dock = frames.iter().find(|f| f.id == Key::of("dock")).unwrap();
+        (dock.rect, first_icon(&dock.content).unwrap())
+    };
+    app.config.bar.background_opacity = 100;
+    let (original, plain) = image(&app);
+    assert_eq!(plain, source);
+    app.config.bar.background_opacity = 0;
+    let (rect, shaded) = image(&app);
+    assert_eq!(rect, original);
+    assert_eq!(image(&app).1, shaded);
+    assert_eq!(&source.0.px[..4], &[50, 100, 180, 255]);
+    let pixels = shaded.0.px.as_chunks::<4>().0;
+    assert!(pixels.iter().any(|&[b, _, r, a]| b < 50 && r > 180 && a == 255));
+    assert!(pixels.iter().any(|&[b, g, r, a]| [b, g, r] == [0; 3] && (1..=64).contains(&a)));
+    assert!(pixels.iter().all(|p| p[..3].iter().all(|&c| c <= p[3])));
+}
+
+#[test]
 fn dock_entry_ramps_through_motion_then_tracks_exactly() {
     let ink = Ink::new().unwrap();
     let mut app = app(&ink);
