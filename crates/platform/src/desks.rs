@@ -860,6 +860,10 @@ impl State {
             if !self.only.contains(&id) {
                 continue;
             }
+            // News from a chat app is no window to work in. It would take the keyboard from the one in use.
+            if !self.desks.holds(id) && apps::notification_popup(h) {
+                continue;
+            }
             let fate = *self.fates.entry((id, pid)).or_insert_with(|| ignore::fate(id, pid, &self.options.apps));
             if fate.ignored {
                 continue;
@@ -1898,6 +1902,42 @@ mod tests {
         });
         let (all, thread) = rx.recv().unwrap();
         (all, thread, ui)
+    }
+
+    /// Opens its own windows, which cannot be seen. No other window is touched.
+    #[test]
+    #[ignore = "real desktop"]
+    fn a_message_popup_stays_out_of_the_workspaces_until_the_person_goes_there() {
+        use windows::Win32::UI::WindowsAndMessaging::{LWA_ALPHA, SetLayeredWindowAttributes, WS_EX_LAYERED, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP};
+        let dir = std::env::temp_dir().join(format!("pilune-popup-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        screens::ensure_dpi_aware();
+        let (all, tid, ui) = frames(1);
+        // SAFETY: A window of this thread, destroyed below. Its class was registered by `frames`.
+        let popup = unsafe {
+            let ex = WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TRANSPARENT;
+            let h = CreateWindowExW(ex, w!("Chrome_WidgetWin_1.Pilune.Test"), w!("Picture in picture"), WS_POPUP, 200, 200, 352, 82, None, None, None, None).unwrap();
+            SetLayeredWindowAttributes(h, Default::default(), 0, LWA_ALPHA).unwrap();
+            let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
+            h
+        };
+        let id = popup.0 as WindowId;
+        assert!(apps::notification_popup(popup));
+        let mut s = State::new(journal_path(&dir), Options::default(), Box::new(|_| {}), Box::new(|_| {}));
+        s.only = vec![all[0], id];
+        s.fates = s.only.iter().map(|&id| ((id, std::process::id()), Fate::default())).collect();
+        s.active = Active::hold(w!("Local\\Pilune.Workspaces.Test"));
+        s.sync();
+        assert!(s.desks.holds(all[0]) && !s.desks.holds(id));
+        assert_ne!(foreground(), id, "it does not get the keyboard");
+        s.show_all();
+        // SAFETY: Made by this thread. The message ends the loop of the other windows' thread.
+        unsafe {
+            DestroyWindow(popup).unwrap();
+            PostThreadMessageW(tid, WM_WAKE, WPARAM(0), LPARAM(0)).unwrap();
+        }
+        ui.join().unwrap();
+        fs::remove_dir_all(dir).unwrap();
     }
 
     /// Opens its own windows, which cannot be seen. No other window is touched. One of them takes the keyboard for a moment.

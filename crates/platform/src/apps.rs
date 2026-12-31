@@ -2261,7 +2261,7 @@ fn current_desktop(h: HWND) -> bool {
 
 /// A frameless always-on-top window shown without focus, such as the message popup of Zalo. Electron keeps
 /// it off the Windows taskbar with `ITaskbarList::DeleteTab`, which leaves nothing to read on the window.
-fn notification_popup(h: HWND) -> bool {
+pub(crate) fn notification_popup(h: HWND) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::GWL_STYLE;
     let mut r = RECT::default();
     // SAFETY: Only reads attributes of a window from a WinEvent.
