@@ -897,8 +897,44 @@ fn merge_ring(cx: &Cx, key: Key, h: f32) -> Node<Action> {
     row([ring]).size(slot_width(cx), h).justify(Align::Center).align(Align::Start).pad(0.0, 2.5, 0.0, 0.0)
 }
 
+/// White panes with a soft black shadow on a transparent bar. Keep the shadow
+/// outside the requested icon size without enlarging the Start hit target.
+fn transparent_start(size: f32) -> Node<Action> {
+    static IMAGE: OnceLock<Pic> = OnceLock::new();
+    const SIDE: usize = 96;
+    const PAD: usize = 12;
+    const WIDTH: usize = SIDE + 2 * PAD;
+    let image = IMAGE.get_or_init(|| {
+        // Distance to the nearest pane on one axis, including the central gap.
+        let distance = |p: f32| {
+            let d = (p - WIDTH as f32 * 0.5).abs();
+            (d - SIDE as f32 * 0.5).max(2. - d).max(0.)
+        };
+        let mut px = Vec::with_capacity(WIDTH * WIDTH * 4);
+        for y in 0..WIDTH {
+            for x in 0..WIDTH {
+                let (x, y) = (x as f32 + 0.5, y as f32 + 0.5);
+                let dx = distance(x);
+                if dx == 0. && distance(y) == 0. {
+                    px.extend([255; 4]);
+                } else {
+                    let dy = distance(y - 3.);
+                    let alpha = 80. * (-(dx * dx + dy * dy) / 32.).exp();
+                    px.extend([0, 0, 0, alpha.round() as u8]);
+                }
+            }
+        }
+        Pic(Arc::new(Bitmap { w: WIDTH as u32, h: WIDTH as u32, px }))
+    });
+    let margin = size * PAD as f32 / SIDE as f32;
+    let side = size + 2. * margin;
+    row([pic(image, side, side)]).pad(-margin, -margin, -margin, -margin).size(size, size)
+}
+
 fn start_slot(cx: &Cx, size: (f32, Option<f32>)) -> Node<Action> {
-    start_button(dock_slot(None, row([icon("i-windows11", cx.app.bar_icon())]), Key::of("app-start"), vec![], bar_h(cx), size, cx))
+    let side = cx.app.bar_icon();
+    let logo = if cx.app.background_opacity() == 0 { transparent_start(side) } else { icon("i-windows11", side) };
+    start_button(dock_slot(None, row([logo]), Key::of("app-start"), vec![], bar_h(cx), size, cx))
 }
 
 fn start_button(n: Node<Action>) -> Node<Action> {
@@ -1652,6 +1688,27 @@ fn align_apps(cx: &Cx, places: &mut [(Cluster, RectF)], length: f32, pill: f32) 
         AppAlignment::End => hi - size,
     };
     if vertical { places[i].1.y = at; } else { places[i].1.x = at; }
+}
+
+#[test]
+fn transparent_start_keeps_the_icon_box_and_draws_white_panes_over_a_soft_shadow() {
+    let ink = pilune_ui::Ink::new().unwrap();
+    let logo = transparent_start(25.);
+    let bounds = layout(&ink, &logo, 40., 40.).rect;
+    assert_eq!((bounds.w, bounds.h), (25., 25.));
+    let Kind::Row(children) = &logo.kind else { panic!("missing wrapper") };
+    let Kind::Pic(image) = &children[0].kind else { panic!("missing Start bitmap") };
+    let side = image.0.w as usize;
+    let pixels = image.0.px.as_chunks::<4>().0;
+    let pixel = |x, y| pixels[y * side + x];
+    for x in [side / 4, side * 3 / 4] {
+        for y in [side / 4, side * 3 / 4] {
+            assert_eq!(pixel(x, y), [255; 4]);
+        }
+    }
+    assert_eq!(pixel(0, 0), [0; 4]);
+    assert!(matches!(pixel(side / 2, side / 2), [0, 0, 0, 1..=80]));
+    assert!(pixel(side / 4, side - 8)[3] > pixel(side / 4, 7)[3]);
 }
 
 #[test]
