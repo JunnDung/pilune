@@ -1163,6 +1163,29 @@ fn side_bar_empty_lists_accept_drops_at_the_middle() {
 }
 
 #[test]
+fn centered_apps_use_the_screen_midpoint_with_unequal_edge_clusters() {
+    use pilune_core::config::AppAlignment;
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    app.config.bar.position = Edge::Bottom;
+    app.config.pill.edge = PillEdge::Top;
+    app.config.bar.app_alignment = Some(AppAlignment::Center);
+    app.config.bar.left_edge = vec!["weather".into()];
+    app.config.bar.left = vec!["apps".into()];
+    app.config.bar.right.clear();
+    app.config.bar.right_edge = vec!["quota".into()];
+    app.config.dock.labels = false;
+    for width in [1920., 1919., 1024., 800.] {
+        let (_, places) = frames::bar(&Cx::new(&app, 0, &ink), width);
+        let apps = places.iter().find(|p| p.0 == Cluster::Apps).unwrap().1;
+        if width >= 1919. {
+            assert!((apps.x + apps.w * 0.5 - width * 0.5).abs() < 0.01);
+        }
+        assert!(places.windows(2).all(|p| p[0].1.x + p[0].1.w <= p[1].1.x + 0.01));
+    }
+}
+
+#[test]
 fn side_bar_short_displays_keep_start_and_overflow_at_all_scales() {
     use pilune_core::config::AppAlignment;
     let ink = Ink::new().unwrap();

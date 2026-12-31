@@ -1636,6 +1636,8 @@ fn align_apps(cx: &Cx, places: &mut [(Cluster, RectF)], length: f32, pill: f32) 
     if hi - lo < size { return; }
     let at = match alignment {
         AppAlignment::Start => lo,
+        // With the pill on another edge, unequal side clusters should not shift the dock.
+        AppAlignment::Center if cx.apart() => ((length - size) * 0.5).clamp(lo, (hi - size).max(lo)),
         AppAlignment::Center => (lo + hi - size) * 0.5,
         AppAlignment::End => hi - size,
     };
