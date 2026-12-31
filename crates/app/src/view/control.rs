@@ -571,6 +571,15 @@ fn battery_status(d: &DeviceBattery) -> String {
     }
 }
 
+fn battery_icon(d: &DeviceBattery, size: f32) -> Node<Action> {
+    let name = device_icon(d.kind);
+    if d.id != "system" && d.charging && d.has_reading() {
+        super::widget::charging_icon(name, size)
+    } else {
+        icon(name, size)
+    }
+}
+
 fn batteries_page(cx: &Cx) -> Vec<Node<Action>> {
     let mut out = vec![back(t!("Pin", "Batteries"), None)];
     let list = batteries(cx);
@@ -578,11 +587,12 @@ fn batteries_page(cx: &Cx) -> Vec<Node<Action>> {
         out.push(note(t!("Chưa có thiết bị", "No devices")));
     }
     for d in list {
-        let color = if !d.charging && d.is_low() { WARN } else { MUTED };
+        let color = if d.id != "system" { super::widget::tone(cx, d.tone()) }
+            else if !d.charging && d.is_low() { WARN } else { MUTED };
         out.push(row([
-            icon(device_icon(d.kind), 20.0),
+            battery_icon(&d, 20.0),
             ellipsis(&d.name, 14.0, 600).grow().tip(&d.name),
-            row(d.charging.then(|| icon("f-flash", 14.0).color(OK)).into_iter().chain([text(battery_status(&d), 13.0, 600).color(color)]).collect::<Vec<_>>()).gap(5.0),
+            row((d.id == "system" && d.charging).then(|| icon("f-flash", 14.0).color(OK)).into_iter().chain([text(battery_status(&d), 13.0, 600).color(color)]).collect::<Vec<_>>()).gap(5.0),
         ]).gap(10.0).h(Len::Px(46.0)).key(Key::at("battery-line", &d.id), Motion::Slide));
     }
     out
@@ -648,8 +658,9 @@ fn power(cx: &Cx) -> Option<Node<Action>> {
 }
 
 fn battery_ring(cx: &Cx, d: &DeviceBattery) -> Node<Action> {
-    let image = device_icon(d.kind);
-    let color = if d.is_low() && !d.charging { WARN } else { cx.theme().accent };
+    let system = d.id == "system";
+    let color = if !system { super::widget::tone(cx, d.tone()) }
+        else if d.is_low() && !d.charging { WARN } else { cx.theme().accent };
     let (value, label) = match (d.percent, d.level) {
         (Some(v), _) => (f32::from(v.min(100)) / 100.0, format!("{v}%")),
         (None, Some(lvl)) => (lvl.fill(), lvl.short_label().into()),
@@ -662,8 +673,8 @@ fn battery_ring(cx: &Cx, d: &DeviceBattery) -> Node<Action> {
     )
     .key(Key::at("control-battery", &d.id), Motion::Value);
     col([
-        stack([ring, row([icon(image, 16.0)]).center().size(40.0, 40.0)]).size(40.0, 40.0),
-        row(d.charging.then(|| icon("f-flash", 11.0).color(OK)).into_iter().chain([text(label, 12.0, 600)]).collect::<Vec<_>>())
+        stack([ring, row([battery_icon(d, 16.0)]).center().size(40.0, 40.0)]).size(40.0, 40.0),
+        row((system && d.charging).then(|| icon("f-flash", 11.0).color(OK)).into_iter().chain([text(label, 12.0, 600).color(if system { WHITE } else { color })]).collect::<Vec<_>>())
             .gap(1.0)
             .justify(Align::Center)
             .pad(0.0, 1.0, 0.0, 0.0),

@@ -8,14 +8,15 @@ use pilune_core::data::DeviceKind;
 use windows::Win32::Devices::DeviceAndDriverInstallation::{
     CM_GET_DEVICE_INTERFACE_LIST_PRESENT, CM_GETIDLIST_FILTER_ENUMERATOR, CM_Get_DevNode_PropertyW,
     CM_Get_Device_ID_List_SizeW, CM_Get_Device_ID_ListW, CM_Get_Device_Interface_List_SizeW,
-    CM_Get_Device_Interface_ListW, CM_LOCATE_DEVNODE_PHANTOM, CM_Locate_DevNodeW, CR_SUCCESS,
+    CM_Get_Device_Interface_ListW, CM_Get_Device_Interface_PropertyW, CM_LOCATE_DEVNODE_NORMAL, CM_LOCATE_DEVNODE_PHANTOM, CM_Locate_DevNodeW, CR_SUCCESS,
 };
 use windows::Win32::Devices::HumanInterfaceDevice::{
     GUID_DEVINTERFACE_HID, HIDP_CAPS, HIDP_STATUS_SUCCESS, HidD_FreePreparsedData, HidD_GetPreparsedData,
     HidD_SetOutputReport, HidP_GetCaps, PHIDP_PREPARSED_DATA,
 };
 use windows::Win32::Devices::Properties::{
-    DEVPKEY_Device_BusReportedDeviceDesc, DEVPKEY_Device_CompatibleIds, DEVPROPTYPE,
+    DEVPKEY_Device_BusReportedDeviceDesc, DEVPKEY_Device_CompatibleIds, DEVPKEY_Device_ContainerId,
+    DEVPKEY_Device_InstanceId, DEVPKEY_Device_Parent, DEVPROPTYPE, DEVPROP_TYPE_GUID, DEVPROP_TYPE_STRING,
 };
 use windows::Win32::Foundation::{
     CloseHandle, DEVPROPKEY, ERROR_IO_PENDING, GENERIC_READ, GENERIC_WRITE, HANDLE, WAIT_OBJECT_0,
@@ -23,9 +24,9 @@ use windows::Win32::Foundation::{
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, FILE_FLAG_OVERLAPPED, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING, ReadFile, WriteFile,
 };
-use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
+use windows::Win32::System::IO::{CancelIoEx, DeviceIoControl, GetOverlappedResult, OVERLAPPED};
 use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
-use windows::core::{HSTRING, PCWSTR, Result};
+use windows::core::{GUID, HSTRING, PCWSTR, Result};
 
 /// Hai lần ghi liền nhau không bao giờ mất quá chừng này, kể cả khi thiết bị đang ngủ.
 const WRITE_WAIT: Duration = Duration::from_millis(300);
@@ -159,7 +160,81 @@ pub fn diagnostics() -> String {
 mod battery;
 pub use battery::read_battery;
 
-pub fn inspect(path: &str) -> Option<(Shape, Option<(DeviceKind, String)>)> {
+pub(crate) fn node_metadata(interface_path: &str) -> (Option<String>, Option<String>) {
+    let mut buf = [0u16; 260];
+    let mut size = size_of_val(&buf) as u32;
+    let mut prop_type = DEVPROPTYPE::default();
+    // SAFETY: Reads UTF-16 device instance ID of the HID interface into stack buffer `buf`.
+    let status = unsafe {
+        CM_Get_Device_Interface_PropertyW(
+            &HSTRING::from(interface_path),
+            &DEVPKEY_Device_InstanceId,
+            &mut prop_type,
+            Some(buf.as_mut_ptr().cast()),
+            &mut size,
+            0,
+        )
+    };
+    if status != CR_SUCCESS || prop_type != DEVPROP_TYPE_STRING {
+        return (None, None);
+    }
+    let Some(instance_id) = strings(&buf[..(size as usize / 2).min(buf.len())]).into_iter().next() else {
+        return (None, None);
+    };
+
+    let mut node = 0u32;
+    // SAFETY: Passes NUL-terminated HSTRING instance ID to locate the present DevNode.
+    if unsafe { CM_Locate_DevNodeW(&mut node, &HSTRING::from(&instance_id), CM_LOCATE_DEVNODE_NORMAL) } != CR_SUCCESS {
+        return (Some(instance_id), None);
+    }
+
+    let mut guid = GUID::zeroed();
+    let mut guid_size = size_of::<GUID>() as u32;
+    let mut guid_type = DEVPROPTYPE::default();
+    // SAFETY: Reads 16-byte GUID property DEVPKEY_Device_ContainerId into `guid`.
+    let container_id = unsafe {
+        CM_Get_DevNode_PropertyW(
+            node,
+            &DEVPKEY_Device_ContainerId,
+            &mut guid_type,
+            Some((&raw mut guid).cast()),
+            &mut guid_size,
+            0,
+        )
+    };
+    let container_id = (container_id == CR_SUCCESS
+        && guid_type == DEVPROP_TYPE_GUID
+        && guid_size as usize == size_of::<GUID>()
+        && guid != GUID::zeroed()
+        // The system container is shared by unrelated internal devices.
+        && guid != GUID::from_u128(0x00000000_0000_0000_ffff_ffffffffffff))
+    .then(|| format!("{guid:?}"));
+
+    (Some(instance_id), container_id)
+}
+
+pub(crate) fn battery_id(path: &str) -> String {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let (instance, container) = node_metadata(path);
+    if let Some(id) = container {
+        return id;
+    }
+    // A USB HID transport can own several collections. Never group by a hub or bus.
+    let parent = instance.as_deref().and_then(|id| property(id, &DEVPKEY_Device_Parent).into_iter().next())
+        .filter(|id| id.to_ascii_uppercase().starts_with("USB\\VID_"));
+    let mut hash = DefaultHasher::new();
+    parent.as_deref().or(instance.as_deref()).unwrap_or(path).to_ascii_uppercase().hash(&mut hash);
+    format!("hid:{:016x}", hash.finish())
+}
+
+pub(crate) struct Collection {
+    pub shape: Shape,
+    pub feature: u16,
+    pub battery: Option<(DeviceKind, String)>,
+    pub attributes: Option<(u16, u16)>,
+}
+
+pub(crate) fn inspect(path: &str) -> Option<Collection> {
     let descriptor = Descriptor::open(path)?;
     let caps = descriptor.caps;
     let shape = Shape {
@@ -168,7 +243,12 @@ pub fn inspect(path: &str) -> Option<(Shape, Option<(DeviceKind, String)>)> {
         input: caps.InputReportByteLength,
         output: caps.OutputReportByteLength,
     };
-    Some((shape, descriptor.battery_identity()))
+    Some(Collection {
+        shape,
+        feature: caps.FeatureReportByteLength,
+        battery: descriptor.battery_identity(),
+        attributes: descriptor.attributes(),
+    })
 }
 
 /// Một nhóm khung đang mở để hỏi đáp.
@@ -180,14 +260,23 @@ pub struct Port {
 
 impl Port {
     pub fn open(path: &str, input: u16) -> Option<Self> {
-        let file = open(path, GENERIC_READ.0 | GENERIC_WRITE.0).ok()?;
+        Self::with_access(path, input, GENERIC_READ.0 | GENERIC_WRITE.0)
+    }
+
+    pub(crate) fn open_feature(path: &str) -> Option<Self> {
+        // Feature IOCTLs require no read/write access to the interrupt endpoints.
+        Self::with_access(path, 0, 0)
+    }
+
+    fn with_access(path: &str, input: u16, access: u32) -> Option<Self> {
+        let file = open(path, access).ok()?;
         // SAFETY: Tạo một event không tên, `Owned` đóng nó.
         let event = unsafe { CreateEventW(None, true, false, PCWSTR::null()) }.ok()?;
         Some(Self { file, event: Owned(event), input: input.into() })
     }
 
     /// Gửi `request` rồi đọc tới khi `read` nhận ra câu trả lời hoặc hết `wait`. Thiết bị đang ngủ thì im lặng.
-    pub fn ask<T>(&self, request: &[u8], wait: Duration, mut read: impl FnMut(&[u8]) -> Option<T>) -> Option<T> {
+    pub fn ask<T>(&self, request: &[u8], wait: Duration, read: impl FnMut(&[u8]) -> Option<T>) -> Option<T> {
         let mut sent = request.to_vec();
         // SAFETY: `sent` sống tới khi `transfer` báo Windows đã dùng xong.
         let wrote = self.transfer(WRITE_WAIT, |op| unsafe { WriteFile(self.file.0, Some(&sent), None, Some(op)) });
@@ -199,6 +288,20 @@ impl Port {
                 return None;
             }
         }
+        self.receive(wait, read)
+    }
+
+    pub(crate) fn ask_fresh<T>(&self, request: &[u8], wait: Duration, read: impl FnMut(&[u8]) -> Option<T>) -> Option<T> {
+        use windows::Win32::Devices::HumanInterfaceDevice::HidD_FlushQueue;
+        // SAFETY: Only discard queued events on this worker's own collection handle.
+        if unsafe { HidD_FlushQueue(self.file.0) } == 0 { return None; }
+        // SAFETY: The request stays live through completion or cancellation.
+        let n = self.transfer(WRITE_WAIT, |op| unsafe { WriteFile(self.file.0, Some(request), None, Some(op)) })?;
+        if n != request.len() { return None; }
+        self.receive(wait, read)
+    }
+
+    fn receive<T>(&self, wait: Duration, mut read: impl FnMut(&[u8]) -> Option<T>) -> Option<T> {
         let end = Instant::now() + wait;
         loop {
             let left = end.checked_duration_since(Instant::now())?;
@@ -209,6 +312,38 @@ impl Port {
                 return Some(answer);
             }
         }
+    }
+
+    /// Send once, then retrieve the delayed response without repeating the command.
+    pub(crate) fn feature<T, const N: usize>(
+        &self, request: &[u8; N], delay: Duration, attempts: u8, parse: impl Fn(&[u8]) -> Option<T>,
+    ) -> Option<T> {
+        // hidclass.h: HID_IN_CTL_CODE(100) and HID_OUT_CTL_CODE(100).
+        const IOCTL_HID_SET_FEATURE: u32 = 0x000B_0191;
+        const IOCTL_HID_GET_FEATURE: u32 = 0x000B_0192;
+        let id = *request.first()?;
+        let len = u32::try_from(N).ok()?;
+        // SAFETY: transfer waits for completion before releasing the input or OVERLAPPED.
+        self.transfer(WRITE_WAIT, |op| unsafe {
+            DeviceIoControl(self.file.0, IOCTL_HID_SET_FEATURE, Some(request.as_ptr().cast()), len,
+                None, 0, None, Some(op))
+        })?;
+        for _ in 0..attempts {
+            std::thread::sleep(delay);
+            let mut reply = [0; N];
+            reply[0] = id;
+            // SAFETY: HIDClass takes the report ID in the output buffer. It lives through transfer.
+            let n = self.transfer(WRITE_WAIT, |op| unsafe {
+                DeviceIoControl(self.file.0, IOCTL_HID_GET_FEATURE, None, 0,
+                    Some(reply.as_mut_ptr().cast()), len, None, Some(op))
+            })?;
+            // HIDClass can exclude the synthetic zero ID from the byte count for unnumbered features.
+            let n = if id == 0 && reply[0] == 0 && n == N - 1 { N } else { n };
+            if let Some(value) = parse(reply.get(..n)?) {
+                return Some(value);
+            }
+        }
+        None
     }
 
     /// Chạy một lệnh đọc hoặc ghi, chờ nhiều nhất `wait`. Chỉ trở về khi Windows không còn giữ bộ đệm của lệnh.
@@ -309,7 +444,7 @@ fn usb_nodes() -> Vec<String> {
     strings(&buf).into_iter().map(|id| id.to_ascii_uppercase()).collect()
 }
 
-fn bus_name(id: &str) -> Option<String> {
+pub(crate) fn bus_name(id: &str) -> Option<String> {
     property(id, &DEVPKEY_Device_BusReportedDeviceDesc).into_iter().next()
 }
 

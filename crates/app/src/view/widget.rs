@@ -27,7 +27,7 @@ const HOVER: Color = WHITE.alpha(0.07);
 const CHIP: Color = WHITE.alpha(0.12);
 const CHIP_HOVER: Color = WHITE.alpha(0.18);
 
-fn tone(cx: &Cx, t: Tone) -> Color {
+pub(super) fn tone(cx: &Cx, t: Tone) -> Color {
     match t {
         Tone::Plain => WHITE,
         Tone::Muted => MUTED,
@@ -38,12 +38,17 @@ fn tone(cx: &Cx, t: Tone) -> Color {
     }
 }
 
+pub(super) fn charging_icon(name: &'static str, size: f32) -> Node<Action> {
+    icon(name, size).color(OK)
+}
+
 pub(super) fn glyph(cx: &Cx, g: &Glyph, size: f32) -> Node<Action> {
     match g {
         // Icon đặc một màu mang màu nhấn, để cụm tiện ích không chìm giữa các icon màu.
         Glyph::Icon(name) if name.starts_with("f-") => icon(name, size).color(cx.theme().accent_light),
         Glyph::Icon(name) if name.starts_with("m-") => icon(name, size).color(WHITE),
         Glyph::Icon(name) => icon(name, size),
+        Glyph::Charging(name) => charging_icon(name, size),
         Glyph::Pic(p) => pic(p, size, size).color(WHITE).radius(size * 0.22),
         Glyph::Swatch(c) => row([blank(Len::Px(size - 2.0), size - 2.0).bg(*c).radius(size * 0.5)]).size(size, size).center(),
     }
@@ -86,18 +91,22 @@ pub(super) fn cluster(cx: &Cx, id: WidgetId) -> Option<Node<Action>> {
         Action::Toggle(place)
     };
     if cx.edge.vertical() {
-        let mut parts = vec![badge(cx, id, 18.)];
+        let mut parts = vec![match face.chip.first() {
+            Some(Bit::Glyph(g)) if id == "device_batteries" => glyph(cx, g, 18.),
+            _ => badge(cx, id, 18.),
+        }];
         if id == "music" && let Some(media) = &cx.app.media {
             if let Some(cover) = cx.app.current_cover().or(media.cover.as_ref()) {
                 parts[0] = pic(cover, 28., 28.).radius(7.);
             }
             let (symbol, label) = if media.playing { ("f-pause", t!("Tạm dừng", "Pause")) } else { ("f-play", t!("Phát", "Play")) };
             parts.push(row([icon(symbol, 15.)]).size(28., 24.).center().button(label, Action::Media(pilune_core::data::MediaKey::Toggle)));
-        } else if let Some(value) = face.chip.iter().find_map(|bit| match bit {
-            Bit::Number(s) | Bit::Text(s, _) if !s.is_empty() => Some(s),
+        } else if let Some((value, color)) = face.chip.iter().find_map(|bit| match bit {
+            Bit::Text(s, t) if id == "device_batteries" && !s.is_empty() => Some((s, tone(cx, *t))),
+            Bit::Number(s) | Bit::Text(s, _) if !s.is_empty() => Some((s, WHITE)),
             _ => None,
         }) {
-            parts.push(super::ellipsis(value, 11., 550).max_w(cx.thickness() - 6.).color(WHITE));
+            parts.push(super::ellipsis(value, 11., 550).max_w(cx.thickness() - 6.).color(color));
         }
         return Some(col(parts).align(Align::Center).gap(2.).button(name, click));
     }
@@ -551,14 +560,11 @@ fn line(cx: &Cx, at: &str, l: &Line) -> Node<Action> {
             kids.push(bar);
             kids.push(value(high.trim()).w(Len::Px(30.0)).justify(Align::End));
         }
-        _ if !l.value.is_empty() => kids.push(match &l.badge {
-            Some(g) => row([glyph(cx, g, 14.0).color(tone(cx, l.tone)), value(&l.value)]).gap(4.0),
-            None => value(&l.value),
-        }),
+        _ if !l.value.is_empty() => kids.push(value(&l.value)),
         _ => {}
     }
     if let Track::Side(v) = l.track {
-        kids.push(meter(cx, v.clamp(0.0, 1.0), Key::at("line-side", at), Len::Px(56.0)));
+        kids.push(meter(accent, v.clamp(0.0, 1.0), Key::at("line-side", at), Len::Px(56.0)));
     }
     match &l.end {
         End::Switch(on, action) => {
@@ -586,7 +592,8 @@ fn line(cx: &Cx, at: &str, l: &Line) -> Node<Action> {
     }
     match l.track {
         Track::Under(v) => {
-            col([body, meter(cx, v.clamp(0.0, 1.0), Key::at("line-under", at), Len::Fill(1.0))]).pad(0.0, 0.0, 0.0, 6.0).w(Len::Px(W))
+            let color = if l.tone == Tone::Plain { accent } else { tone(cx, l.tone) };
+            col([body, meter(color, v.clamp(0.0, 1.0), Key::at("line-under", at), Len::Fill(1.0))]).pad(0.0, 0.0, 0.0, 6.0).w(Len::Px(W))
         }
         _ => body,
     }

@@ -49,6 +49,7 @@ pub struct Face {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Glyph {
     Icon(&'static str),
+    Charging(&'static str),
     Pic(Pic),
     /// Một ô màu tròn.
     Swatch(Color),
@@ -147,8 +148,6 @@ pub struct Line {
     pub tone: Tone,
     /// Đường nhỏ đứng trước `value`.
     pub spark: Vec<f32>,
-    /// Dấu nhỏ sát trước `value`, như tia sét khi đang sạc.
-    pub badge: Option<Glyph>,
     pub track: Track,
     pub end: End,
     pub action: Option<Action>,
@@ -278,10 +277,6 @@ impl Line {
     }
     pub fn mark(mut self, mark: Glyph) -> Self {
         self.mark = Some(mark);
-        self
-    }
-    pub fn badge(mut self, badge: Option<Glyph>) -> Self {
-        self.badge = badge;
         self
     }
     pub fn tone(mut self, tone: Tone) -> Self {
@@ -745,6 +740,7 @@ impl App {
             Some(Place::Panel(Page::Sweep)) => Some("cleanup"),
             Some(Place::Panel(Page::Sort)) => Some("file_sort"),
             Some(Place::Card(Card::Widget(id))) if !self.away => Some(*id),
+            Some(Place::Card(Card::Control(crate::msg::ControlPage::Main | crate::msg::ControlPage::Batteries))) if !self.away => Some("device_batteries"),
             // Mở bảng chính (thật hay giả lập) khi đã chọn nơi xem thời tiết: bật nguồn để đọc nếu số đã cũ.
             _ if self.tile_visible("weather") && !self.config.weather.place.trim().is_empty() => {
                 Some(intern("weather"))

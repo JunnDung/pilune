@@ -15,11 +15,12 @@ const CONTAINER: &str = "System.Devices.ContainerId";
 
 use super::{HeadsetJob, Runtime, Sender};
 
-pub(super) type Readings = HashMap<String, Option<u8>>;
+const FRESH: Duration = Duration::from_secs(300);
+pub(super) type Readings = HashMap<String, (Instant, Option<u8>)>;
 
 #[derive(Default)]
 pub(super) struct Fallback {
-    cache: HashMap<String, (Instant, Option<u8>)>,
+    cache: Readings,
     busy: bool,
 }
 
@@ -29,9 +30,13 @@ impl Fallback {
         for (id, value) in readings {
             // Disconnected devices and devices now reporting through PnP lost their entry.
             if let Some(entry) = self.cache.get_mut(&id) {
-                *entry = (Instant::now(), value);
+                *entry = value;
             }
         }
+    }
+
+    pub(super) fn next_poll(&self) -> Option<Instant> {
+        self.cache.values().map(|(at, _)| *at + FRESH).min()
     }
 
     pub(super) fn fill(&mut self, connected: &mut [DeviceBattery], tx: &Sender<HeadsetJob>) {
@@ -57,7 +62,7 @@ impl Fallback {
                 }
         };
         self.cache.retain(|id, (at, _)| {
-            at.elapsed() < Duration::from_secs(300)
+            at.elapsed() < FRESH
                 && connected.iter().any(|d| d.id == *id && missing(d))
         });
         let mut pending = Readings::new();
@@ -68,8 +73,9 @@ impl Fallback {
                     d.level = None;
                 }
             } else if !self.busy {
-                pending.insert(d.id.clone(), None);
-                self.cache.insert(d.id.clone(), (Instant::now(), None));
+                let request = (Instant::now(), None);
+                pending.insert(d.id.clone(), request);
+                self.cache.insert(d.id.clone(), request);
             }
         }
         if pending.is_empty() {
@@ -94,9 +100,10 @@ fn read_batch(pending: &mut Readings) {
             continue;
         };
         if let Some(value) = pending.get_mut(&format!("{id:?}"))
-            && value.is_none()
+            && value.1.is_none()
         {
-            *value = read(&info);
+            let level = read(&info);
+            *value = (Instant::now(), level);
         }
     }
 }
@@ -182,7 +189,7 @@ mod tests {
         }];
         fallback.schedule(&mut list, &tx, move |pending| {
             wait.recv_timeout(Duration::from_secs(3)).unwrap();
-            pending.insert("a".into(), Some(42));
+            pending.insert("a".into(), (Instant::now(), Some(42)));
         });
         assert!(fallback.busy);
         fallback.fill(&mut [], &tx);

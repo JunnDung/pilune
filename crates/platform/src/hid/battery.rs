@@ -186,13 +186,13 @@ impl Descriptor {
     }
 }
 
-pub fn read_battery(path: &str) -> Option<(u8, bool)> {
+pub fn read_battery(path: &str) -> Option<(u8, Option<bool>)> {
     let desc = Descriptor::open(path)?;
     desc.fields().find_map(|(ty, field, cap)| {
         let report = desc.report(ty, cap.ReportID)?;
         let raw = desc.raw(ty, field, cap, &report)?;
         let p = percent(field, cap.LogicalMin, cap.LogicalMax, raw)?;
-        Some((p, desc.charging(ty, &report).unwrap_or(false)))
+        Some((p, desc.charging(ty, &report)))
     })
 }
 

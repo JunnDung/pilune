@@ -90,8 +90,8 @@ pub(super) fn blank(w: Len, h: f32) -> Node<Action> {
     Node::new(Kind::Space).w(w).h(Len::Px(h))
 }
 
-pub(super) fn meter(cx: &Cx, value: f32, key: Key, w: Len) -> Node<Action> {
-    shape(Shape::Bar { value, color: cx.theme().accent, track: WHITE.alpha(0.12) }, w, Len::Px(6.0))
+pub(super) fn meter(color: Color, value: f32, key: Key, w: Len) -> Node<Action> {
+    shape(Shape::Bar { value, color, track: WHITE.alpha(0.12) }, w, Len::Px(6.0))
         .key(key, Motion::Value)
 }
 
@@ -298,7 +298,7 @@ fn busiest(cx: &Cx, top: &[TopApp], n: usize) -> Node<Action> {
             image,
             ellipsis(&app.name, 14.0, 500).grow(),
             text(value, 14.0, 600),
-            meter(cx, (amount(app.amount) / most) as f32, Key::at("pc-top", i), Len::Px(56.0)),
+            meter(cx.theme().accent, (amount(app.amount) / most) as f32, Key::at("pc-top", i), Len::Px(56.0)),
         ])
         .h(Len::Px(28.0))
         .gap(10.0)
@@ -350,7 +350,7 @@ fn gpu_box(cx: &Cx, i: usize, g: &Gpu) -> Node<Action> {
     let gauge = |name: &str, value: f32, label: String| {
         row([
             text(name, 13.0, 500).color(MUTED).w(Len::Px(50.0)),
-            meter(cx, value, Key::at("gpu", format!("{i}/{name}")), Len::Fill(1.0)),
+            meter(cx.theme().accent, value, Key::at("gpu", format!("{i}/{name}")), Len::Fill(1.0)),
             text(label, 13.0, 600).w(Len::Px(72.0)).justify(Align::End),
         ])
         .h(Len::Px(23.0))

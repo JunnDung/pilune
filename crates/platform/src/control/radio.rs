@@ -816,7 +816,7 @@ fn device(info: &Info) -> Option<BtDevice> {
         Some(g) => format!("{g:?}"),
         None => info.Id().ok()?.to_string_lossy(),
     };
-    let battery = level(info);
+    let battery = connected.then(|| level(info)).flatten();
     Some(BtDevice { id, name: info.Name().ok()?.to_string_lossy(), connected, kind: ty, battery })
 }
 
@@ -912,7 +912,9 @@ fn build_bluetooth(list: &[Info], which: ControlPage) -> Vec<BtDevice> {
         .filter_map(device)
         .filter(|d| d.connected || which == ControlPage::Bluetooth)
     {
-        if let Some((_, level)) = batteries.iter().find(|(id, _)| *id == dev.id) { dev.battery = Some(*level); }
+        if dev.connected && let Some((_, level)) = batteries.iter().find(|(id, _)| *id == dev.id) {
+            dev.battery = Some(*level);
+        }
         if let Some(old) = out.iter_mut().find(|d| d.id == dev.id) {
             old.connected |= dev.connected;
             old.battery = old.battery.or(dev.battery);
@@ -1127,6 +1129,8 @@ fn connected_batteries(devices: &[Info], paired: &[BtDevice], pads: &mut crate::
     }).collect();
     for info in devices {
         let endpoint = info.Kind() == Ok(DeviceInformationKind::AssociationEndpoint);
+        // Classic and LE endpoints can share a container even when only one is connected.
+        if endpoint && prop(info, CONNECTED).and_then(|p| p.GetBoolean().ok()) != Some(true) { continue; }
         let property = if endpoint { CONTAINER } else { "System.Devices.ContainerId" };
         let container = prop(info, property).and_then(|v| v.GetGuid().ok()).or_else(|| {
             if info.Kind() != Ok(DeviceInformationKind::DeviceContainer) { return None; }
@@ -1222,13 +1226,15 @@ fn run_headset_watcher(tx: Sender<HeadsetJob>, rx: Receiver<HeadsetJob>, emit: E
     let mut flush_at: Option<Instant> = None;
 
     loop {
-        let next_at = [
-            (pending == 0 && dirty).then_some(flush_at).flatten(),
-            (levels && pending == 0).then(|| pads.next_poll()).flatten(),
-        ]
-        .into_iter()
-        .flatten()
-        .min();
+        let next_at = if pending != 0 {
+            None
+        } else if dirty {
+            flush_at
+        } else if levels {
+            [pads.next_poll(), gatt.next_poll()].into_iter().flatten().min()
+        } else {
+            None
+        };
         let msg = match next_at {
             Some(at) => match rx.recv_timeout(at.saturating_duration_since(Instant::now())) {
                 Ok(job) => Some(job),
@@ -1292,7 +1298,7 @@ fn run_headset_watcher(tx: Sender<HeadsetJob>, rx: Receiver<HeadsetJob>, emit: E
                     }
                 },
             }
-        } else if levels && pending == 0 && !dirty && pads.next_poll().is_some_and(|at| now >= at) {
+        } else if levels && pending == 0 && !dirty {
             dirty = true;
             flush_at = Some(now);
         }

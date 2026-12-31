@@ -19,16 +19,12 @@ use windows::Foundation::Collections::IVectorView;
 use windows::Gaming::Input::RawGameController as Pad;
 use windows::System::Power::BatteryStatus;
 use windows::Win32::Devices::DeviceAndDriverInstallation::{
-    CM_GET_DEVICE_INTERFACE_LIST_PRESENT, CM_Get_DevNode_PropertyW, CM_Get_Device_Interface_List_SizeW,
-    CM_Get_Device_Interface_ListW, CM_Get_Device_Interface_PropertyW, CM_LOCATE_DEVNODE_NORMAL, CM_Locate_DevNodeW,
+    CM_GET_DEVICE_INTERFACE_LIST_PRESENT, CM_Get_Device_Interface_List_SizeW,
+    CM_Get_Device_Interface_ListW,
     CM_NOTIFY_ACTION, CM_NOTIFY_EVENT_DATA, CM_NOTIFY_FILTER, CM_NOTIFY_FILTER_TYPE_DEVICEINTERFACE,
     CM_Register_Notification, CM_Unregister_Notification, CR_SUCCESS, HCMNOTIFICATION,
 };
 use windows::Win32::Devices::HumanInterfaceDevice::GUID_DEVINTERFACE_HID;
-use windows::Win32::Devices::Properties::{
-    DEVPKEY_Device_BusReportedDeviceDesc, DEVPKEY_Device_ContainerId, DEVPKEY_Device_InstanceId, DEVPROPTYPE,
-    DEVPROP_TYPE_GUID, DEVPROP_TYPE_STRING,
-};
 use windows::Win32::Foundation::{CloseHandle, ERROR_IO_PENDING, GENERIC_READ, HANDLE, WAIT_OBJECT_0};
 use windows::Win32::Storage::FileSystem::{
     CreateFileW, FILE_FLAG_OVERLAPPED, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING, ReadFile,
@@ -36,7 +32,7 @@ use windows::Win32::Storage::FileSystem::{
 use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
 use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
-use windows::core::{GUID, HSTRING, PCWSTR, s, w};
+use windows::core::{HSTRING, PCWSTR, s, w};
 
 /// Batteries drain over hours, so a slow poll is enough and only runs while a gamepad is connected.
 const POLL_INTERVAL: Duration = Duration::from_secs(30);
@@ -778,13 +774,14 @@ fn enumerate_hid_gamepads(raw_ids: &[(u16, u16)], has_raw_pads: bool) -> Vec<Hid
         if !interesting {
             continue;
         }
-        let Some((shape, _)) = crate::hid::inspect(&path) else { continue };
+        let Some(crate::hid::Collection { shape, attributes, .. }) = crate::hid::inspect(&path) else { continue };
         // Generic Desktop (0x01): Joystick (0x04) or Gamepad (0x05). Never open keyboard, mouse, or audio collections.
         if shape.page != 0x01 || !matches!(shape.usage, 0x04 | 0x05) || shape.input < 8 {
             continue;
         }
-        let Some((vid, pid)) = parsed_ids.or_else(|| query_hid_attributes(&path)) else { continue };
-        let (instance_id, container_id, bus_name) = hid_node_metadata(&path);
+        let Some((vid, pid)) = attributes.or(parsed_ids) else { continue };
+        let (instance_id, container_id) = crate::hid::node_metadata(&path);
+        let bus_name = instance_id.as_deref().and_then(crate::hid::bus_name);
         let bluetooth = is_bluetooth_hid(&path, instance_id.as_deref());
         out.push(HidGamepad {
             xinput_slot: xinput_slot_hint(&path),
@@ -799,96 +796,6 @@ fn enumerate_hid_gamepads(raw_ids: &[(u16, u16)], has_raw_pads: bool) -> Vec<Hid
         });
     }
     out
-}
-
-fn query_hid_attributes(path: &str) -> Option<(u16, u16)> {
-    use windows::Win32::Devices::HumanInterfaceDevice::{HIDD_ATTRIBUTES, HidD_GetAttributes};
-    // SAFETY: Access 0 queries metadata without opening read/write channels on the HID collection.
-    let file = unsafe {
-        CreateFileW(
-            &HSTRING::from(path),
-            0,
-            FILE_SHARE_READ | FILE_SHARE_WRITE,
-            None,
-            OPEN_EXISTING,
-            FILE_FLAG_OVERLAPPED,
-            None,
-        )
-    }
-    .map(OwnedHandle)
-    .ok()?;
-    let mut attrs = HIDD_ATTRIBUTES { Size: size_of::<HIDD_ATTRIBUTES>() as u32, ..Default::default() };
-    // SAFETY: Passes valid file handle and initialized HIDD_ATTRIBUTES struct.
-    (unsafe { HidD_GetAttributes(file.0, &mut attrs) } != 0).then_some((attrs.VendorID, attrs.ProductID))
-}
-
-fn hid_node_metadata(interface_path: &str) -> (Option<String>, Option<String>, Option<String>) {
-    let mut buf = [0u16; 260];
-    let mut size = size_of_val(&buf) as u32;
-    let mut prop_type = DEVPROPTYPE::default();
-    // SAFETY: Reads UTF-16 device instance ID of the HID interface into stack buffer `buf`.
-    let status = unsafe {
-        CM_Get_Device_Interface_PropertyW(
-            &HSTRING::from(interface_path),
-            &DEVPKEY_Device_InstanceId,
-            &mut prop_type,
-            Some(buf.as_mut_ptr().cast()),
-            &mut size,
-            0,
-        )
-    };
-    if status != CR_SUCCESS || prop_type != DEVPROP_TYPE_STRING {
-        return (None, None, None);
-    }
-    let Some(instance_id) = split_multi_sz(&buf[..(size as usize / 2).min(buf.len())]).into_iter().next() else {
-        return (None, None, None);
-    };
-
-    let mut node = 0u32;
-    // SAFETY: Passes NUL-terminated HSTRING instance ID to locate the present DevNode.
-    if unsafe { CM_Locate_DevNodeW(&mut node, &HSTRING::from(&instance_id), CM_LOCATE_DEVNODE_NORMAL) } != CR_SUCCESS {
-        return (Some(instance_id), None, None);
-    }
-
-    let mut guid = GUID::zeroed();
-    let mut guid_size = size_of::<GUID>() as u32;
-    let mut guid_type = DEVPROPTYPE::default();
-    // SAFETY: Reads 16-byte GUID property DEVPKEY_Device_ContainerId into `guid`.
-    let container_id = unsafe {
-        CM_Get_DevNode_PropertyW(
-            node,
-            &DEVPKEY_Device_ContainerId,
-            &mut guid_type,
-            Some((&raw mut guid).cast()),
-            &mut guid_size,
-            0,
-        )
-    };
-    let container_id = (container_id == CR_SUCCESS
-        && guid_type == DEVPROP_TYPE_GUID
-        && guid_size as usize == size_of::<GUID>()
-        && guid != GUID::zeroed())
-    .then(|| format!("{guid:?}"));
-
-    let mut name_buf = [0u16; 256];
-    let mut name_size = size_of_val(&name_buf) as u32;
-    let mut name_type = DEVPROPTYPE::default();
-    // SAFETY: Reads UTF-16 DEVPKEY_Device_BusReportedDeviceDesc into `name_buf`.
-    let bus_status = unsafe {
-        CM_Get_DevNode_PropertyW(
-            node,
-            &DEVPKEY_Device_BusReportedDeviceDesc,
-            &mut name_type,
-            Some(name_buf.as_mut_ptr().cast()),
-            &mut name_size,
-            0,
-        )
-    };
-    let bus_name = (bus_status == CR_SUCCESS && name_type == DEVPROP_TYPE_STRING)
-        .then(|| split_multi_sz(&name_buf[..(name_size as usize / 2).min(name_buf.len())]).into_iter().next())
-        .flatten();
-
-    (Some(instance_id), container_id, bus_name)
 }
 
 fn split_multi_sz(buf: &[u16]) -> Vec<String> {

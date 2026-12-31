@@ -1,7 +1,9 @@
 //! Pin của chuột và bàn phím nối qua đầu thu USB 2.4G. Windows không biết mức pin này nên phải hỏi thẳng thiết bị.
 //!
-//! Thiết bị chỉ trả lời lúc đang thức, nên chỉ hỏi khi người dùng vừa chạm chuột hoặc phím, và có số rồi thì năm phút
+//! Thiết bị chỉ trả lời lúc đang thức, nên chỉ hỏi khi người dùng vừa chạm chuột hoặc phím, và thường có số rồi thì năm phút
 //! sau mới hỏi lại. Mọi câu hỏi đều chỉ đọc.
+
+mod mouse;
 
 use pilune_core::t;
 use std::ffi::c_void;
@@ -14,7 +16,7 @@ use pilune_core::msg::{Emit, Event};
 use pilune_core::widget::Data as WidgetData;
 use pilune_core::widget::machine::{BatteryLevel, Data, DeviceBattery};
 use windows::Win32::Devices::DeviceAndDriverInstallation::{
-    CM_NOTIFY_ACTION, CM_NOTIFY_EVENT_DATA, CM_NOTIFY_FILTER, CM_NOTIFY_FILTER_TYPE_DEVICEINTERFACE,
+    CM_NOTIFY_ACTION, CM_NOTIFY_ACTION_DEVICEINTERFACEREMOVAL, CM_NOTIFY_EVENT_DATA, CM_NOTIFY_FILTER, CM_NOTIFY_FILTER_TYPE_DEVICEINTERFACE,
     CM_Register_Notification, CM_Unregister_Notification, CR_SUCCESS, HCMNOTIFICATION,
 };
 use windows::Win32::Devices::HumanInterfaceDevice::GUID_DEVINTERFACE_HID;
@@ -42,9 +44,9 @@ const ANSWER: Duration = Duration::from_millis(400);
 
 enum Job {
     /// Vừa cắm hoặc rút một thiết bị HID.
-    Plugged,
-    /// Thẻ vừa mở.
-    Now,
+    Plugged(Option<String>),
+    /// Thẻ pin đang mở hay đóng.
+    Open(bool),
     Stop,
 }
 
@@ -63,9 +65,7 @@ pub(super) fn start(ctx: &Ctx) -> Box<dyn Source> {
 
 impl Source for Receivers {
     fn open(&mut self, on: bool) {
-        if on {
-            let _ = self.tx.send(Job::Now);
-        }
+        let _ = self.tx.send(Job::Open(on));
     }
 }
 
@@ -113,11 +113,23 @@ impl Drop for PlugWatch {
 }
 
 unsafe extern "system" fn plugged(
-    _: HCMNOTIFICATION, context: *const c_void, _: CM_NOTIFY_ACTION, _: *const CM_NOTIFY_EVENT_DATA, _: u32,
+    _: HCMNOTIFICATION, context: *const c_void, action: CM_NOTIFY_ACTION, data: *const CM_NOTIFY_EVENT_DATA, size: u32,
 ) -> u32 {
     // SAFETY: `context` là `Sender` của `PlugWatch`, còn sống tới khi huỷ đăng ký xong.
     let tx = unsafe { &*context.cast::<Sender<Job>>() };
-    let _ = tx.send(Job::Plugged);
+    // A reconnect can reuse the same interface path before the arrival notifications settle.
+    let removed = if action == CM_NOTIFY_ACTION_DEVICEINTERFACEREMOVAL && !data.is_null() {
+        let offset = std::mem::offset_of!(CM_NOTIFY_EVENT_DATA, u.DeviceInterface.SymbolicLink);
+        let len = (size as usize).saturating_sub(offset) / size_of::<u16>();
+        (len > 0).then(|| {
+            // SAFETY: The registered interface filter supplies a variable-length UTF-16 link within size bytes.
+            let link = unsafe { std::slice::from_raw_parts(data.cast::<u8>().add(offset).cast::<u16>(), len) };
+            String::from_utf16_lossy(link.split(|c| *c == 0).next().unwrap_or_default())
+        })
+    } else {
+        None
+    };
+    let _ = tx.send(Job::Plugged(removed));
     0
 }
 
@@ -133,6 +145,30 @@ enum Talk {
     UnifyingShort,
     Standard,
     CloudII,
+    Vaxee(&'static str),
+    Pelta,
+    Mouse(&'static str, mouse::Protocol),
+}
+
+const VAXEE: Talk = Talk::Vaxee("VAXEE");
+
+// Match the USB collection carrying the battery command for each product.
+fn vendor_battery(path: &str, vid: u16, pid: u16, shape: Shape, feature: u16) -> Option<Talk> {
+    let hardware = path.split('#').nth(1)?.to_ascii_lowercase();
+    if !hardware.starts_with("vid_") { return None; }
+    let interface = hardware.split('&').find_map(|part| part.strip_prefix("mi_"));
+    match (vid, pid, shape, feature) {
+        // Control Center lists the wired mouse IDs separately from the receivers.
+        (0x3057, 0x0005 | 0x1001..=0x1009 | 0x1010..=0x1015 | 0x2001 | 0x2002,
+            Shape { page: 0xFF05, usage: 1, .. }, 64) => Some(VAXEE),
+        (0x3710, 0x5602 | 0x9604, Shape { page: 0xFF05, usage: 1, .. }, 64)
+            if interface == Some("01") => {
+                Some(Talk::Vaxee(if pid == 0x9604 { "Pulsar eS Xlite" } else { "Pulsar eS" }))
+            }
+        (0x0B05, 0x1B84 | 0x1B82, Shape { page: 0xFF00, usage: 1, input: 64, output: 64 }, _)
+            if interface == Some("03") => Some(Talk::Pelta),
+        _ => mouse::identify(vid, pid, interface?, shape, feature).map(|(name, protocol)| Talk::Mouse(name, protocol)),
+    }
 }
 
 fn direct_logitech(pid: u16) -> bool {
@@ -156,20 +192,48 @@ fn talk(vid: u16, pid: u16, shape: Shape) -> Option<Talk> {
     }
 }
 
+struct Observation {
+    slot: u8,
+    device: DeviceBattery,
+    read_at: Option<Instant>,
+}
+
+impl Observation {
+    fn new(slot: u8, mut device: DeviceBattery, id: &str) -> Self {
+        device.id = if (1..=6).contains(&slot) { format!("hid:{id}:slot:{slot}") } else { id.to_owned() };
+        let read_at = device.has_reading().then(Instant::now);
+        Self { slot, device, read_at }
+    }
+}
+
+struct PeltaStatus {
+    charging: bool,
+    at: Instant,
+    until: Instant,
+}
+
 struct Dongle {
+    id: String,
     path: String,
     input: u16,
     talk: Talk,
-    devices: Vec<DeviceBattery>,
-    /// Lần cuối có số.
-    read_at: Option<Instant>,
+    devices: Vec<Observation>,
     /// Các số vừa đọc, chỉ cho loại đo theo điện áp.
     recent: Vec<(Instant, u8)>,
     due: Instant,
+    pelta_status: Option<PeltaStatus>,
 }
 
 pub(super) fn device_info(emit: &Emit) {
     emit(Event::Widget(WidgetData::Machine(Data::DeviceInfo(hid::diagnostics()))));
+}
+
+fn publish(dongles: &[Dongle], sent: &mut Option<Vec<DeviceBattery>>, emit: &Emit) {
+    let list = merged(dongles);
+    if sent.as_ref() != Some(&list) {
+        *sent = Some(list.clone());
+        emit(Event::Widget(WidgetData::Machine(Data::ReceiverBatteries(list))));
+    }
 }
 
 fn run(rx: &Receiver<Job>, emit: &Emit) {
@@ -177,35 +241,84 @@ fn run(rx: &Receiver<Job>, emit: &Emit) {
     let mut sent = None;
     // Lần đầu hỏi luôn: người dùng thường vừa bật tiện ích.
     let mut force = true;
+    let mut opened_at = None::<Instant>;
+    let mut rescanned = false;
     loop {
         let force_now = std::mem::take(&mut force);
-        for d in &mut dongles {
-            if force_now || (d.due <= Instant::now() && still_ms() < AWAKE_MS) {
-                d.ask();
+        let just_scanned = std::mem::take(&mut rescanned);
+        let open = opened_at.is_some();
+        let due = |d: &Dongle, visible: bool| {
+            force_now || (d.due <= Instant::now() && (visible || (d.watch_charging() && just_scanned) || still_ms() < AWAKE_MS))
+        };
+        for i in 0..dongles.len() {
+            let d = &dongles[i];
+            if d.talk != Talk::Standard { continue; }
+            // Renew the preferred level while the visible Pelta is being watched, even without input.
+            let watching = open && d.devices[0].read_at.is_some()
+                && dongles.iter().any(|p| p.talk == Talk::Pelta && p.id == d.id);
+            if !due(d, watching) { continue; }
+            let level = hid::read_battery(&d.path);
+            let obs = &mut dongles[i].devices[0];
+            obs.device.percent = level.map(|l| l.0);
+            obs.device.charging = level.and_then(|l| l.1).unwrap_or(false);
+            obs.read_at = level.map(|_| Instant::now());
+            dongles[i].due = Instant::now() + FRESH;
+        }
+        for i in 0..dongles.len() {
+            let d = &dongles[i];
+            if d.talk == Talk::Standard { continue; }
+            let standard = if matches!(d.talk, Talk::Vaxee(_) | Talk::Pelta | Talk::Mouse(..)) {
+                dongles.iter().filter(|s| s.talk == Talk::Standard && s.id == d.id)
+                    .filter_map(|s| s.devices[0].read_at)
+                    .filter(|at| at.elapsed() < FRESH).max()
+            } else { None };
+            // Allow a bounded wake-up window even if the first level was pending.
+            let visible = open && match d.talk {
+                Talk::Pelta => standard.is_some() || d.devices[0].read_at.is_some_and(|at| at.elapsed() < FRESH)
+                    || opened_at.is_some_and(|at| at.elapsed() < RETRY * 3),
+                VAXEE => d.devices[0].read_at.is_some(),
+                _ => false,
+            };
+            if !due(d, visible) { continue; }
+            if d.talk == Talk::Pelta {
+                dongles[i].ask_pelta(open, standard.is_some());
+                continue;
             }
+            if let Some(at) = standard {
+                dongles[i].due = at + FRESH;
+                continue;
+            }
+            dongles[i].ask(open);
         }
-        let list = merged(&dongles);
-        if sent.as_ref() != Some(&list) {
-            sent = Some(list.clone());
-            emit(Event::Widget(WidgetData::Machine(Data::ReceiverBatteries(list))));
-        }
+        publish(&dongles, &mut sent, emit);
 
-        let job = match dongles.iter().map(|d| d.due).min() {
+        // An early refresh of one slot must not postpone expiry of its siblings.
+        let now = Instant::now();
+        let expiry = dongles.iter().flat_map(|d| &d.devices)
+            .filter_map(|obs| obs.read_at.map(|at| at + FRESH)).filter(|at| *at > now);
+        let status_expiry = dongles.iter().filter_map(|d| d.pelta_status.as_ref().map(|s| s.until)).filter(|at| *at > now);
+        let job = match dongles.iter().map(|d| d.due).chain(expiry).chain(status_expiry).min() {
             Some(due) => rx.recv_timeout(due.saturating_duration_since(Instant::now()).max(TICK)),
             None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
         };
         match job {
             Ok(Job::Stop) | Err(RecvTimeoutError::Disconnected) => return,
-            Ok(Job::Now) => force = true,
-            Ok(Job::Plugged) => {
+            Ok(Job::Open(on)) => { opened_at = on.then(Instant::now); force |= on; }
+            Ok(Job::Plugged(mut removed)) => {
                 loop {
+                    if let Some(path) = removed.take() {
+                        dongles.retain(|d| !d.path.eq_ignore_ascii_case(&path));
+                        publish(&dongles, &mut sent, emit);
+                    }
                     match rx.recv_timeout(PLUG_SETTLE) {
-                        Ok(Job::Stop) => return,
-                        Ok(_) => {}
-                        Err(_) => break,
+                        Ok(Job::Stop) | Err(RecvTimeoutError::Disconnected) => return,
+                        Ok(Job::Open(on)) => { opened_at = on.then(Instant::now); force |= on; }
+                        Ok(Job::Plugged(path)) => removed = path,
+                        Err(RecvTimeoutError::Timeout) => break,
                     }
                 }
                 dongles = scan(dongles);
+                rescanned = true;
             }
             Err(RecvTimeoutError::Timeout) => {}
         }
@@ -216,73 +329,162 @@ fn run(rx: &Receiver<Job>, emit: &Emit) {
 fn scan(mut old: Vec<Dongle>) -> Vec<Dongle> {
     let mut out = Vec::new();
     for (path, vid, pid) in hid::list(|_, _| true) {
-        if let Some(i) = old.iter().position(|d| d.path == path) {
-            out.push(old.swap_remove(i));
-            continue;
+        let Some(hid::Collection { shape, feature, battery, attributes }) = hid::inspect(&path) else { continue };
+        let (vid, pid) = attributes.unwrap_or((vid, pid));
+        let vendor = talk(vid, pid, shape).or_else(|| vendor_battery(&path, vid, pid, shape, feature));
+        if vendor.is_none() && battery.is_none() { continue; }
+        let id = hid::battery_id(&path);
+        for talk in [vendor, battery.as_ref().map(|_| Talk::Standard)].into_iter().flatten() {
+            if let Some(i) = old.iter().position(|d| d.path == path && d.id == id && d.talk == talk) {
+                out.push(old.swap_remove(i));
+                continue;
+            }
+            let devices = match talk {
+                Talk::Compx => Some(hid::identity(vid, pid, DeviceKind::Mouse)),
+                Talk::Sonix => Some(hid::identity(vid, pid, DeviceKind::Keyboard)),
+                Talk::CloudII => Some((DeviceKind::Headphones, "HyperX Cloud II Wireless".into())),
+                Talk::Vaxee(name) | Talk::Mouse(name, _) => Some((DeviceKind::Mouse, name.into())),
+                Talk::Pelta => Some((DeviceKind::Headphones, "ROG Pelta".into())),
+                Talk::Standard => battery.clone(),
+                Talk::Logitech | Talk::LogitechDirect | Talk::UnifyingShort => None,
+            };
+            out.push(Dongle {
+                path: path.clone(),
+                id: id.clone(),
+                input: shape.input,
+                talk,
+                devices: devices.into_iter().map(|(kind, name)| Observation::new(0, DeviceBattery {
+                    id: String::new(), name, kind, percent: None, level: None, charging: false,
+                }, &id)).collect(),
+                recent: vec![],
+                due: Instant::now(),
+                pelta_status: None,
+            });
         }
-        let Some((shape, battery)) = hid::inspect(&path) else { continue };
-        let Some(talk) = talk(vid, pid, shape).or(battery.as_ref().map(|_| Talk::Standard)) else { continue };
-        let devices = match talk {
-            Talk::Compx => Some(hid::identity(vid, pid, DeviceKind::Mouse)),
-            Talk::Sonix => Some(hid::identity(vid, pid, DeviceKind::Keyboard)),
-            Talk::CloudII => Some((DeviceKind::Headphones, "HyperX Cloud II Wireless".into())),
-            Talk::Standard => battery,
-            Talk::Logitech | Talk::LogitechDirect | Talk::UnifyingShort => None,
-        };
-        out.push(Dongle {
-            path,
-            input: shape.input,
-            talk,
-            devices: devices.into_iter().map(|(kind, name)| DeviceBattery { id: String::new(), name, kind, percent: None, level: None, charging: false }).collect(),
-            read_at: None,
-            recent: vec![],
-            due: Instant::now(),
-        });
     }
     out
 }
 
-/// Chuột cắm dây sạc hiện thành thiết bị thứ hai cùng tên: chỉ giữ số mới nhất.
 fn merged(dongles: &[Dongle]) -> Vec<DeviceBattery> {
-    let mut out: Vec<(Option<Instant>, &DeviceBattery)> = Vec::new();
-    for (at, d) in dongles.iter().flat_map(|d| d.devices.iter().filter(move |b| d.talk != Talk::Standard || b.percent.is_some()).map(move |b| (d.read_at, b))) {
-        match out.iter_mut().find(|(_, o)| o.name == d.name && o.kind == d.kind) {
-            Some(same) if at > same.0 => *same = (at, d),
-            Some(_) => {}
-            None => out.push((at, d)),
+    let now = Instant::now();
+    let mut out: Vec<(bool, Option<Instant>, DeviceBattery)> = Vec::new();
+    for d in dongles {
+        for obs in &d.devices {
+            let at = obs.read_at.filter(|at| now.duration_since(*at) < FRESH);
+            let standard = d.talk == Talk::Standard;
+            if standard && at.is_none() { continue; }
+            let mut device = obs.device.clone();
+            if at.is_none() {
+                device.percent = None;
+                device.level = None;
+                device.charging = false;
+            }
+            if let Some((preferred, time, old)) = out.iter_mut().find(|(_, _, old)| old.id == device.id) {
+                if old.kind == DeviceKind::Other && device.kind != DeviceKind::Other {
+                    old.kind = device.kind;
+                    old.name.clone_from(&device.name);
+                }
+                if (standard, at) > (*preferred, *time) {
+                    (*preferred, *time) = (standard, at);
+                    (old.percent, old.level, old.charging) = (device.percent, device.level, device.charging);
+                }
+            } else {
+                out.push((standard, at, device));
+            }
         }
     }
-    out.into_iter().map(|(_, d)| {
-        let mut device = d.clone();
-        device.id = format!("hid:{:?}:{}", d.kind, d.name);
-        device
-    }).collect()
+    // A validated Pelta status takes precedence regardless of which endpoint supplied the level.
+    for d in dongles {
+        if let Some(status) = &d.pelta_status
+            && let Some((_, Some(at), device)) = out.iter_mut().find(|(_, _, device)| device.id == d.id)
+        {
+            // Expiry must not resurrect an older, conflicting standard report.
+            if status.until > now {
+                device.charging = status.charging;
+            } else if *at <= status.at {
+                device.charging = false;
+            }
+        }
+    }
+    out.into_iter().map(|(_, _, device)| device).collect()
 }
 
 impl Dongle {
-    fn ask(&mut self) {
-        let answered = if self.talk == Talk::Standard {
-            let level = hid::read_battery(&self.path);
-            let d = &mut self.devices[0];
-            d.percent = level.map(|l| l.0);
-            d.charging = level.is_some_and(|l| l.1);
-            level.is_some()
-        } else {
-            Port::open(&self.path, self.input).is_some_and(|port| self.read(&port))
-        };
+    fn watch_charging(&self) -> bool {
+        matches!(self.talk, VAXEE | Talk::Pelta)
+    }
+
+    fn ask_pelta(&mut self, open: bool, standard: bool) {
+        let result = Port::open(&self.path, self.input).and_then(|port| {
+            // A fresh standard level only needs command 08. Otherwise wait for a valid 07 after wake.
+            if !standard {
+                match pelta_query(&port, 7)? {
+                    PeltaReply::Data([_, percent @ 0..=100]) => {
+                        let obs = &mut self.devices[0];
+                        obs.device.percent = Some(percent);
+                        obs.read_at = Some(Instant::now());
+                    }
+                    PeltaReply::Data(_) => return None, // FE is pending after wake.
+                    PeltaReply::Asleep => return Some(PeltaReply::Asleep),
+                }
+            }
+            pelta_query(&port, 8)
+        });
         let now = Instant::now();
-        if answered {
-            self.read_at = Some(now);
+        let interval = Duration::from_secs(if open { 5 } else { 60 });
+        match result {
+            Some(PeltaReply::Data([value @ 0..=1, _])) => {
+                let until = now + Duration::from_secs(if open { 12 } else { 75 });
+                self.pelta_status = Some(PeltaStatus { charging: value == 1, at: now, until });
+                self.due = now + interval;
+            }
+            Some(PeltaReply::Asleep) => {
+                self.devices[0].read_at = None;
+                self.pelta_status = None;
+                self.due = now + RETRY;
+            }
+            _ => {
+                // A timeout cannot confirm unplugging or extend the last confirmation.
+                if open && let Some(status) = &mut self.pelta_status {
+                    status.until = status.until.min(status.at + Duration::from_secs(12));
+                }
+                self.due = now + if standard || self.devices[0].read_at.is_some_and(|at| at.elapsed() < FRESH) {
+                    interval
+                } else { RETRY };
+            }
+        }
+    }
+
+    fn ask(&mut self, open: bool) {
+        for obs in &mut self.devices { obs.device.charging = false; }
+        let port = if matches!(self.talk, Talk::Vaxee(_))
+            || matches!(self.talk, Talk::Mouse(_, protocol) if protocol.feature_only())
+        {
+            Port::open_feature(&self.path)
         } else {
-            for device in &mut self.devices { device.charging = false; }
+            Port::open(&self.path, self.input)
+        };
+        let answered = port.is_some_and(|port| self.read(&port));
+        let now = Instant::now();
+        // An explicit refresh can encounter sleep or a pending level before the old value expires.
+        if !answered && matches!(self.talk, Talk::Vaxee(_) | Talk::Mouse(..)) {
+            self.devices[0].read_at = None;
         }
         let settled = self.talk != Talk::Sonix || self.recent.len() >= SAG_READS;
-        self.due = now + if (answered && settled) || self.talk == Talk::Standard { FRESH } else { RETRY };
+        self.due = now + if answered && self.watch_charging() {
+            Duration::from_secs(if open { 15 } else { 60 })
+        } else if answered && settled {
+            FRESH
+        } else {
+            RETRY
+        };
     }
 
     fn read(&mut self, port: &Port) -> bool {
         let level = match self.talk {
-            Talk::Standard => unreachable!(),
+            Talk::Standard | Talk::Pelta => unreachable!(),
+            Talk::Vaxee(_) => vaxee_level(port),
+            Talk::Mouse(_, protocol) => protocol.read(port),
             Talk::CloudII => cloud_level(|request| {
                 port.ask(&request, Duration::from_secs(1), |frame| {
                     (frame.len() == 20 && frame[..4] == request[..4]).then(|| [frame[4], frame[7]])
@@ -291,37 +493,51 @@ impl Dongle {
             Talk::Compx => port.ask(&compx_request(), ANSWER, compx_level),
             Talk::Sonix => port.ask(&sonix_request(), ANSWER, |f| sonix_level(f).map(|p| (p, false))),
             Talk::UnifyingShort => {
-                self.devices = (1..=6).filter_map(|slot| legacy_device(slot, |request| {
-                    port.ask(&request, ANSWER, |f| {
-                        if f.len() != 7 || f[..2] != request[..2] { return None; }
-                        if f[2..5] == [0x8F, request[2], request[3]] { return Some(Err(f[5])); }
-                        (f[2..4] == request[2..4]).then(|| Ok([f[4], f[5], f[6]]))
-                    })
-                })).collect();
+                self.devices = (1..=6).filter_map(|slot| {
+                    let device = legacy_device(slot, |request| {
+                        port.ask(&request, ANSWER, |f| {
+                            if f.len() != 7 || f[..2] != request[..2] { return None; }
+                            if f[2..5] == [0x8F, request[2], request[3]] { return Some(Err(f[5])); }
+                            (f[2..4] == request[2..4]).then(|| Ok([f[4], f[5], f[6]]))
+                        })
+                    })?;
+                    Some(Observation::new(slot, device, &self.id))
+                }).collect();
                 // A receiver with only modern peripherals should not trigger rapid retries.
                 return true;
             }
             Talk::Logitech | Talk::LogitechDirect => {
-                for device in &mut self.devices { device.charging = false; }
                 let mut any = false;
                 for slot in if self.talk == Talk::LogitechDirect { 255..=255 } else { 1..=6 } {
+                    let mut responded = false;
                     let found = logitech_device(|index, func, params| {
-                        port.ask(&logitech_request(slot, index, func, params), ANSWER, |f| {
+                        let reply = port.ask(&logitech_request(slot, index, func, params), ANSWER, |f| {
                             logitech_answer(f, slot, index, func)
-                        })
-                        .flatten()
+                        });
+                        responded |= reply.is_some();
+                        reply.flatten()
                     });
-                    let Some(found) = found else { continue };
+                    let Some(found) = found else {
+                        // A partial reply cannot establish that the same peripheral still owns this slot.
+                        self.devices.retain(|d| d.slot != slot || (!responded
+                            && d.read_at.is_some_and(|at| at.elapsed() < FRESH * 2)));
+                        continue;
+                    };
+                    // Replace the entire slot even when the new occupant has no battery feature.
+                    let obs = Observation::new(slot, found, &self.id);
+                    // An awake device without a supported level needs no rapid retries.
                     any = true;
-                    match self.devices.iter_mut().find(|d| d.name == found.name) {
-                        Some(d) => *d = found,
-                        None => self.devices.push(found),
+                    match self.devices.iter_mut().find(|d| d.slot == slot) {
+                        Some(d) => *d = obs,
+                        None => self.devices.push(obs),
                     }
                 }
                 return any;
             }
         };
-        let (Some((mut percent, charging)), Some(d)) = (level, self.devices.first_mut()) else { return false };
+        let (Some((mut percent, charging)), Some(obs)) = (level, self.devices.first_mut()) else { return false };
+        let d = &mut obs.device;
+        obs.read_at = Some(Instant::now());
         if self.talk == Talk::Sonix {
             percent = steady(&mut self.recent, Instant::now(), percent);
         }
@@ -329,6 +545,46 @@ impl Dongle {
         true
     }
 }
+
+fn vaxee_level(port: &Port) -> Option<(u8, bool)> {
+    let ask = |cmd| {
+        let mut request = [0; 64];
+        request[..5].copy_from_slice(&[0x0E, 0xA5, cmd, 1, 1]);
+        port.feature(&request, Duration::from_millis(100), 6, |frame| {
+            let data = frame.strip_prefix(&[0x0E]).unwrap_or(frame).strip_prefix(&[0xA5, cmd])?;
+            match data {
+                [3, 1, 1, value, ..] => Some(*value),
+                // A short zero reply is indistinguishable from an echo of the request.
+                [1, 1, value, ..] if *value != 0 => Some(*value),
+                _ => None,
+            }
+        })
+    };
+    let steps @ 1..=20 = ask(0x0B)? else { return None };
+    Some((steps * 5, ask(0x10).is_some_and(|v| v != 0)))
+}
+
+enum PeltaReply {
+    Data([u8; 2]),
+    Asleep,
+}
+
+fn pelta_query(port: &Port, cmd: u8) -> Option<PeltaReply> {
+    let mut request = [0; 64];
+    request[..3].copy_from_slice(&[0xCC, 0x12, cmd]);
+    // The first reply after reconnect can take 750 ms. Skip unsolicited level and wake events.
+    port.ask_fresh(&request, Duration::from_millis(1200), |frame| match frame {
+        [0xCC, 0xFF, 0xAA, ..] => Some(None),
+        [0xCC, 0x12, code, 0, 0, a, b, _, ..] if *code == cmd => {
+            Some(Some(match [*a, *b] {
+                [0xFF, 0xAA] => PeltaReply::Asleep,
+                data => PeltaReply::Data(data),
+            }))
+        }
+        _ => None,
+    }).flatten()
+}
+
 
 // HyperX Cloud II Wireless: level and charger are separate read-only commands.
 fn cloud_level(mut ask: impl FnMut([u8; 52]) -> Option<[u8; 2]>) -> Option<(u8, bool)> {
@@ -355,7 +611,7 @@ fn compx_sum(frame: &[u8]) -> u8 {
 
 /// Phần trăm và đang sạc hay không.
 fn compx_level(f: &[u8]) -> Option<(u8, bool)> {
-    let ok = f.len() == 17 && f[..2] == [8, 4] && f[16] == compx_sum(f) && (1..=100).contains(&f[6]);
+    let ok = f.len() == 17 && f[..2] == [8, 4] && f[16] == compx_sum(f) && f[6] <= 100;
     ok.then(|| (f[6], f[7] == 1))
 }
 
@@ -681,16 +937,20 @@ mod tests {
     }
 
     #[test]
-    fn a_mouse_on_its_cable_keeps_only_the_newest_number() {
+    fn matching_device_ids_keep_only_the_newest_number() {
         let now = Instant::now();
         let dongle = |percent, charging, read_at| Dongle {
+            id: "hid:1".into(),
             path: String::new(),
             input: 17,
             talk: Talk::Compx,
-            devices: vec![DeviceBattery { id: String::new(), name: "A9".into(), kind: DeviceKind::Mouse, percent, level: None, charging }],
-            read_at,
+            devices: vec![Observation {
+                slot: 0, read_at,
+                device: DeviceBattery { id: "hid:1".into(), name: "A9".into(), kind: DeviceKind::Mouse, percent, level: None, charging },
+            }],
             recent: vec![],
             due: now,
+            pelta_status: None,
         };
         let list = merged(&[dongle(Some(20), false, Some(now)), dongle(Some(95), true, Some(now + TICK)), dongle(None, false, None)]);
         assert_eq!(list.len(), 1);
