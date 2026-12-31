@@ -117,7 +117,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
   - sự kiện lịch hoặc việc cần làm
   - `!g`, `!b`, `!ddg`, `!cc`, `!q`, `!k` hoặc tiền tố của bạn để tìm trên web
   - câu hỏi cho AI
-- Ngủ, khởi động lại và tắt máy; khởi động lại và tắt máy cần bấm lần hai để xác nhận. Nút Ngủ đông hiện ở hàng dưới của Start khi Windows hỗ trợ và đã bật tính năng này. Trạng thái được cập nhật mỗi lần mở Start.
+- Ngủ, khởi động lại và tắt máy; khởi động lại và tắt máy cần bấm lần hai để xác nhận. Nút Ngủ đông có biểu tượng nguồn kết hợp dấu tạm dừng, hiện ở hàng dưới của Start khi Windows hỗ trợ và đã bật tính năng này. Trạng thái được cập nhật mỗi lần mở Start.
 
 #### Alt+Tab và bố cục cửa sổ
 

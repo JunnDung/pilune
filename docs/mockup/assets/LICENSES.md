@@ -3,6 +3,10 @@
 - Paintings and covers: Cleveland Museum of Art Open Access, CC0. Thomas Cole 1838, Claude Monet 1882 and 1915–26, Vincent van Gogh 1889, Camille Pissarro 1879, Albert Bierstadt 1866.
 - Product logos belong to their owners and only identify the service. Sources: LobeHub Icons, Devicon, Simple Icons (CC0), SVG Logos (CC0), Skill Icons (MIT).
 
+## Pilune Hibernate icon
+
+`f-hibernate` (power + pause) is original Pilune artwork, licensed under GPL-3.0-or-later, like the project.
+
 ## Hanken Grotesk
 
 ```

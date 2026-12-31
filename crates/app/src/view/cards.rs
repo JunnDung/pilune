@@ -1604,7 +1604,7 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
                 kids.insert(5, item(t!("Hiện tất cả cửa sổ đã ẩn", "Show all hidden windows"), Some("f-desktop"), Action::ShowAllWindows));
             }
             if cx.app.can_hibernate {
-                kids.push(power(t!("Ngủ đông", "Hibernate"), "", "f-weather-moon", Sys::Hibernate));
+                kids.push(power(t!("Ngủ đông", "Hibernate"), "", "f-hibernate", Sys::Hibernate));
             }
             kids.extend([
                 power(t!("Đăng xuất", "Sign out"), t!("Đăng xuất?", "Sign out?"), "f-person", Sys::SignOut),
