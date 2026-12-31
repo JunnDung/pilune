@@ -502,3 +502,86 @@ fn saved_start_fits_after_a_display_change() {
         assert!(foot.y + foot.h <= r.h + 0.5 && first.y >= 0. && first.y + first.h <= foot.y + 0.5);
     }
 }
+
+#[test]
+#[ignore = "Export Start power screenshots using PILUNE_OUT and PILUNE_POWER_STAGE"]
+fn render_start_power_screenshots() {
+    pilune_core::lang::set_english(true);
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    app.name = "Alex".into();
+    app.themes[0].top = pilune_core::color::Color::rgb(0x232428);
+    app.themes[0].deep = pilune_core::color::Color::rgb(0x1b1c1f);
+    app.themes[0].surface.window_bottom = pilune_core::color::Color::rgb(0x1b1c1f);
+    let dir = std::path::PathBuf::from(std::env::var_os("PILUNE_OUT").expect("set PILUNE_OUT"));
+    let stage = std::env::var("PILUNE_POWER_STAGE").expect("set PILUNE_POWER_STAGE");
+    app.can_hibernate = stage != "disabled";
+    let (node, laid) = view(&ink, &app);
+    let footer = all(&node, &laid).into_iter().find(|(n,_)| n.key == Some(Key::of("start-foot"))).unwrap().1;
+    save_png(&paint(&ink, &node, &laid, 2.0), &dir.join(format!("start-{stage}.png"))).unwrap();
+    std::fs::write(dir.join(format!("footer-{stage}.json")),
+        format!("{{\"scale\":2,\"rect\":[{},{},{},{}]}}", footer.x, footer.y, footer.w, footer.h)).unwrap();
+}
+
+#[test]
+fn hibernate_is_conditional_in_every_start_view_and_keeps_power_targets_clear() {
+    for enabled in [false, true] {
+        let ink = Ink::new().unwrap();
+        for (w,h) in [(520.,450.), (646.,500.), (900.,700.)] {
+            for page in [Action::StartGo(View::Home), Action::StartGo(View::All), Action::StartType("vsc".into())] {
+                let mut app = app(&ink);
+                app.name = "A long display name that must not cover any of the power buttons".into();
+                app.can_hibernate = enabled;
+                app.start.custom = Some((w,h));
+                act(&mut app, page.clone());
+                for pending in [None, Some(Sys::Restart), Some(Sys::ShutDown)] {
+                    app.start.confirm = pending;
+                    let (node,laid) = view(&ink,&app);
+                    let nodes = all(&node,&laid);
+                    let Some((footer,foot)) = nodes.iter().find(|(n,_)| n.key == Some(Key::of("start-foot"))) else {
+                        assert!(!app.start.found.is_empty(), "home and All apps must retain the footer");
+                        assert!(!nodes.iter().any(|(n,_)| n.on.contains(&(Gesture::Click,Action::Sys(Sys::Hibernate)))));
+                        continue;
+                    };
+                    let footer_layout = layout(&ink,footer,foot.w,f32::INFINITY);
+                    let buttons: Vec<_> = all(footer,&footer_layout).into_iter().filter_map(|(n,r)| {
+                        n.on.iter().find_map(|(g,a)| match (g,a) {
+                            (Gesture::Click, Action::Sys(what)) => Some((*what,n,r)), _ => None
+                        })
+                    }).collect();
+                    let expected = if enabled {
+                        vec![Sys::Settings,Sys::Lock,Sys::Sleep,Sys::Hibernate,Sys::Restart,Sys::ShutDown]
+                    } else { vec![Sys::Settings,Sys::Lock,Sys::Sleep,Sys::Restart,Sys::ShutDown] };
+                    assert_eq!(buttons.iter().map(|b| b.0).collect::<Vec<_>>(),expected);
+                    let mut previous_right = 0.;
+                    for (what,n,r) in &buttons {
+                        assert!(r.w >= 28. && r.h >= 28.);
+                        assert!(r.x >= previous_right - 0.1 && r.x + r.w <= foot.w + 0.1, "{what:?}: overlapping or overflowing power target");
+                        previous_right = r.x + r.w;
+                        if *what == Sys::Hibernate {
+                            assert!(n.tip);
+                            assert_eq!(n.label.as_deref(),Some(pilune_core::t!("Ngủ đông","Hibernate")));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn start_hibernate_button_emits_the_existing_system_action_without_executing_it() {
+    use pilune_core::app::Open;
+    use pilune_core::msg::{Effect,Place};
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    app.can_hibernate = true;
+    app.open = Some(Open { monitor:0,place:Place::Start,held:true });
+    let (node,laid) = view(&ink,&app);
+    let action = all(&node,&laid).into_iter().flat_map(|(n,_)| &n.on)
+        .find(|(g,a)| *g == Gesture::Click && *a == Action::Sys(Sys::Hibernate)).unwrap().1.clone();
+    let effects = app.on(100,Msg::Do(0,action));
+    assert!(effects.iter().any(|fx| matches!(fx,Effect::Sys(Sys::Hibernate))));
+    assert_eq!(app.start.confirm,None);
+    assert!(app.open.is_none());
+}

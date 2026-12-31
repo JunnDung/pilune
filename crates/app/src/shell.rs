@@ -1668,10 +1668,15 @@ impl Shell {
             crate::drawer_shell::hover_timer_on(&msg, drawer_active);
         let drawer_hover_stop = crate::drawer_shell::hover_timer_off(&msg);
         let power_keys = self.app.control.power_keys;
+        let start_was_open = matches!(self.app.open, Some(Open { place: Place::Start, .. }));
         effects.extend(self.app.on(now(), msg));
         if power_keys != self.app.control.power_keys {
             // The old keyboard index may point to a power command in the new menu.
             self.pop.focus_buttons(None, false);
+        }
+        if !start_was_open && matches!(self.app.open, Some(Open { place: Place::Start, .. })) {
+            // Hibernation can be enabled or disabled while Pilune is running.
+            self.app.can_hibernate = system::can_hibernate();
         }
         let was_enabled = self.drawer_move.is_some();
         self.sync_drawer_enabled();

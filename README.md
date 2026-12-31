@@ -117,7 +117,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
   - a calendar event or a task
   - `!g`, `!b`, `!ddg`, `!cc`, `!q`, `!k` or your own prefix to search the web
   - a question for the AI
-- Sleep, restart and shut down, with a second press to confirm.
+- Sleep, restart and shut down; restart and shut down ask for a second press. Hibernate appears in the Start footer when Windows supports and enables it. Its availability is refreshed when Start opens.
 
 #### Alt+Tab and window layouts
 

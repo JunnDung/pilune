@@ -961,6 +961,7 @@ fn footer(cx: &Cx) -> Node<Action> {
             .tip(label);
         if asking { node.bg(WARN.alpha(0.18)) } else { node }
     };
+    let hibernate = cx.app.can_hibernate.then(|| button("f-weather-moon", t!("Ngủ đông", "Hibernate"), Sys::Hibernate));
     row([
         row([row([face]).pad(2.0, 0.0, 7.0, 0.0), ellipsis(name, 14.0, 600).max_w(220.0)])
             .h(Len::Px(36.0))
@@ -971,9 +972,10 @@ fn footer(cx: &Cx) -> Node<Action> {
         button("f-settings", t!("Cài đặt", "Settings"), Sys::Settings),
         button("f-lock-closed", t!("Khóa", "Lock"), Sys::Lock),
         button("f-sleep", t!("Ngủ", "Sleep"), Sys::Sleep),
+    ].into_iter().chain(hibernate).chain([
         button("f-arrow-clockwise", t!("Khởi động lại", "Restart"), Sys::Restart),
         button("f-power", t!("Tắt máy", "Shut down"), Sys::ShutDown),
-    ])
+    ]).collect::<Vec<_>>())
     .h(Len::Px(72.0))
     .gap(4.0)
     .key(Key::of("start-foot"), Motion::Slide)
