@@ -867,6 +867,8 @@ pub fn zone_name(zone: Zone) -> &'static str {
 }
 /// Tên của cụm trạng thái trong `[bar]`. Không nằm trong `left` hay `right` thì nằm góc phải mặc định.
 pub const STATUS_ID: WidgetId = "status";
+/// A position in the bar order. The pill itself lives in its own window.
+pub const PILL_ID: WidgetId = "@pill";
 
 pub const MAX_SIDE_GAP: u8 = 64;
 
@@ -1087,6 +1089,10 @@ impl App {
             Do::Put(section, key, value) => {
                 if section == "touchpad" && let Some(s) = &mut self.settings {
                     s.pad_menu = None;
+                }
+                if section == "pill" && key == "alignment" && self.config.bar.has(PILL_ID) {
+                    self.config.bar.take(PILL_ID);
+                    self.put_bar(fx);
                 }
                 // Cập nhật trực tiếp cấu hình màu/giao diện để người dùng và test thấy ngay không chờ đĩa.
                 if section == "chat" && key == "provider" && let Some(s) = &mut self.settings {
@@ -2399,8 +2405,10 @@ impl App {
                 .flatten()
                 .find(|x| code(x) == carried)
                 .map(|x| intern(x))
+                .or_else(|| (carried == code(PILL_ID)).then_some(PILL_ID))
                 .or_else(|| (carried == code(STATUS_ID)).then_some(STATUS_ID));
             let Some(id) = id else { return };
+            if bar.is_some() && c.locked { return; }
             self.sorting =
                 Some(Sorting { id, bar, away: false, before: c.zones().map(Clone::clone) });
             self.dock = None;
@@ -2417,6 +2425,17 @@ impl App {
                     self.state.pill.clear_said();
                 }
                 c.take(id);
+                if slot == code(PILL_ID) && !c.has(PILL_ID) {
+                    use crate::config::PillAlignment;
+                    match self.config.pill.alignment {
+                        PillAlignment::Left => c.left_edge.insert(0, PILL_ID.into()),
+                        PillAlignment::Center => c.left.push(PILL_ID.into()),
+                        PillAlignment::Right => {
+                            if id != STATUS_ID && !c.has(STATUS_ID) { c.right_edge.push(STATUS_ID.into()); }
+                            c.right_edge.push(PILL_ID.into());
+                        }
+                    }
+                }
                 if id == STATUS_ID && slot == RIGHT_EDGE {
                     // The corner is where it stands when no list has it.
                     return;
@@ -2441,7 +2460,7 @@ impl App {
             }
             Sorted::Away => {
                 // Cụm trạng thái không kéo ra khỏi thanh được: trả tạm về chỗ cũ để thả ngoài thì về chỗ cũ.
-                if id == STATUS_ID {
+                if id == STATUS_ID || id == PILL_ID {
                     [c.left_edge, c.left, c.right, c.right_edge] = sorting.before.clone();
                     sorting.away = false;
                     return;
@@ -2707,6 +2726,7 @@ impl App {
 
     /// Tên để hiện của một cụm, có sẵn hay của plugin.
     pub fn cluster_name<'a>(&'a self, id: &'a str) -> &'a str {
+        if id == PILL_ID { return crate::t!("Pill", "Pill"); }
         if id == STATUS_ID {
             return crate::t!("Trạng thái", "Status");
         }

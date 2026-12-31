@@ -409,6 +409,17 @@ fn lift(content: &mut Node<Action>) -> (Fill, f32) {
 fn aligned_pill(cx: &Cx, width: f32, y: f32, size: (f32, f32), shoulder: f32) -> RectF {
     use pilune_core::config::PillAlignment;
     let mut r = centered(width, y, size);
+    if !cx.apart() && cx.app.config.bar.has(settings::PILL_ID) {
+        let slot = cx.pill_slot.or_else(|| {
+            let w = bar_pill_width(cx, width);
+            let sized = view::bar::make_room(cx, width, w);
+            row_layout(&sized, width, w).1.into_iter().find(|p| p.0.id() == settings::PILL_ID).map(|p| p.1)
+        });
+        if let Some(slot) = slot {
+            r.x = (slot.x + (slot.w - r.w) * 0.5).clamp(shoulder, (width - r.w - shoulder).max(shoulder));
+            return r;
+        }
+    }
     let bar = cx.app.bar_edge(cx.monitor);
     let inset = |edge| if bar == edge { cx.app.side_width() as f32 + cx.bar_gap() } else { 0. };
     let gap = cx.side_gap() + shoulder;
@@ -454,24 +465,35 @@ pub(crate) fn bar_pill_width(cx: &Cx, screen_w: f32) -> f32 {
     }
 }
 
+fn row_layout<'a>(cx: &Cx<'a>, screen_w: f32, pill_w: f32) -> (Cx<'a>, Vec<(Cluster, RectF)>) {
+    let cap = view::apps_limit(cx, screen_w, pill_w);
+    let sized = Cx { apps_cap: Some(cap), ..*cx };
+    let dock = view::dock_pointer(&sized, screen_w, pill_w);
+    let cx = Cx { pointer: dock.map(|d| d.0), zoom: dock.map_or(sized.zoom, |d| d.1), ..sized };
+    let places = view::bar(&cx, screen_w, pill_w);
+    // On a narrow screen or with a wide panel, fall back to the user's fixed alignment.
+    if cx.inline_width.is_some() && (!places.iter().any(|p| p.0.id() == settings::PILL_ID)
+        || places.windows(2).any(|p| p[0].1.x + p[0].1.w > p[1].1.x + 0.01)) {
+        return row_layout(&Cx { inline_width: None, pointer: None, apps_cap: None, ..cx }, screen_w, pill_w);
+    }
+    (cx, places)
+}
+
 /// Các khung của cửa sổ thanh, và chỗ của từng cụm.
 pub fn bar(cx: &Cx, screen_w: f32) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>) {
     // Pill bung ra tới đâu thì các cụm hai bên dạt ra tới đó.
     let pill_w = bar_pill_width(cx, screen_w);
     let cx = &view::bar::make_room(cx, screen_w, pill_w);
     if cx.edge.vertical() { return side_bar(cx); }
-    let cap = view::apps_limit(cx, screen_w, pill_w);
-    let sized = Cx { apps_cap: Some(cap), ..*cx };
-    let dock = view::dock_pointer(&sized, screen_w, pill_w);
-    let cx = &Cx { pointer: dock.map(|d| d.0), zoom: dock.map_or(sized.zoom, |d| d.1), ..sized };
-    let mut places = view::bar(cx, screen_w, pill_w);
+    let (sized, mut places) = row_layout(cx, screen_w, pill_w);
+    let cx = &sized;
     let mut zones = vec![];
     let carried = cx.app.sorting.as_ref().filter(|s| s.bar == Some(cx.monitor));
     if let Some(s) = carried {
         let (y, h) = places.last().map_or((0.0, 0.0), |p| (p.1.y, p.1.h));
         let c = Cluster::of(s.id);
         zones = drop_zones(cx, &places, s.id, screen_w, pill_w, (y, h));
-        if !places.iter().any(|p| p.0 == c) {
+        if s.id != settings::PILL_ID && !places.iter().any(|p| p.0 == c) {
             // Đã ra khỏi hàng, hoặc nơi định thả không đủ chỗ: cụm vẫn nằm dưới chuột.
             let w = layout(cx.ink, &view::cluster(cx, c), screen_w, h).rect.w;
             places.push((c, RectF { x: cx.side_gap(), y, w, h }));
@@ -503,7 +525,7 @@ pub fn bar(cx: &Cx, screen_w: f32) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>
         places.iter().find(|p| p.0 == Cluster::Apps)?;
         Some(((cx.app.dock?.x?, cx.app.dock_progress().to_bits()), view::bar::beside_apps(cx)))
     });
-    for &(c, rect) in places.iter().filter(|_| !tucked) {
+    for &(c, rect) in places.iter().filter(|p| !tucked && p.0.id() != settings::PILL_ID) {
         let pointer_x = spread.as_ref().filter(|(_, moves)| moves(&(c, rect))).map(|(x, _)| *x);
         let mut content = view::cluster(cx, c);
         let (fill, radius) = lift(&mut content);
@@ -626,14 +648,14 @@ fn side_bar(cx: &Cx) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>) {
     }
     if let Some(s) = cx.app.sorting.as_ref().filter(|s| s.bar == Some(cx.monitor)) {
         let c = Cluster::of(s.id);
-        if !places.iter().any(|p| p.0 == c) {
+        if s.id != settings::PILL_ID && !places.iter().any(|p| p.0 == c) {
             let w = cx.thickness();
             let h = layout(cx.ink, &view::cluster(cx, c), w, f32::INFINITY).rect.h;
             let x = if cx.edge == Edge::Left { cx.bar_gap() } else { cx.screen_w() - band.w };
             places.push((c, RectF { x, y: 14., w, h }));
         }
     }
-    for &(c, rect) in places.iter().filter(|_| !tucked) {
+    for &(c, rect) in places.iter().filter(|p| !tucked && p.0.id() != settings::PILL_ID) {
         let mut content = view::cluster(cx, c);
         let (fill, radius) = lift(&mut content);
         if cx.app.background_opacity() < 100 { bar_contrast(&mut content); }
@@ -901,7 +923,10 @@ pub fn pill(cx: &Cx, screen_w: f32) -> Vec<Frame<Action>> {
             } else {
                 (main.fill, main.radius, main.shadow) = (tinted_glass(cx, fill, album), [radius; 4], bar_shadow(cx));
             }
-            let main = decorate_overlay(cx, main, !notch);
+            let mut main = decorate_overlay(cx, main, !notch);
+            if !cx.apart() && !cx.edge.vertical() {
+                main.content = view::movable(cx, main.content, settings::PILL_ID);
+            }
             let mut frames = vec![main];
             if notch && !cx.glass() && !matches!(frames[0].fill, Fill::Mica(..)) {
                 let (left, right) = view::shoulders(cx);

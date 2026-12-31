@@ -982,7 +982,13 @@ const GAP: f32 = 10.0;
 fn model(cx: &Cx, s: &Settings) -> N {
     const PILL: f32 = 58.0;
     const STATUS: f32 = 74.0;
+    use pilune_core::config::PillAlignment;
     let mut zones = cx.app.bar_order();
+    let shared = !cx.apart() && !cx.edge.vertical();
+    let ordered = shared && cx.app.config.bar.has(settings::PILL_ID);
+    if !shared { zones.iter_mut().for_each(|z| z.retain(|id| *id != settings::PILL_ID)); }
+    let fixed = !ordered;
+    let align = cx.app.config.pill.alignment;
     let walls = zones.iter().flatten().any(|id| *id == "wallpaper");
     zones.iter_mut().for_each(|z| z.retain(|id| *id != "wallpaper"));
     // While something is dragged, every empty place shows where it can go.
@@ -1001,7 +1007,7 @@ fn model(cx: &Cx, s: &Settings) -> N {
     let ((n_left, slots_left), (n_right, slots_right)) = (load(Zone::LeftEdge, Zone::Left), load(Zone::Right, Zone::RightEdge));
     let n_left = n_left + f32::from(u8::from(walls));
     let fit = ((half - slots_left) / n_left.max(1.0)).min((half - STATUS - slots_right) / n_right.max(1.0));
-    let centered = fit >= 32.0;
+    let centered = fixed && align == PillAlignment::Center && fit >= 32.0;
     let cell = if centered { fit } else { (inner - PILL - STATUS - slots_left - slots_right) / (n_left + n_right).max(1.0) }.clamp(32.0, 84.0);
     let missing = missing(cx, &zones);
 
@@ -1033,8 +1039,13 @@ fn model(cx: &Cx, s: &Settings) -> N {
 
     let label = s.wheel_preview.filter(|_| cx.app.config.bar.wheel)
         .map_or_else(|| "Pill".to_string(), |v| format!("{v}%"));
-    let pill = row([text(label, 12.0, 600).color(MUTED)]).size(PILL - 8.0, 30.0).center().radius(15.0).bg(BLACK.alpha(0.55)).hover(CHIP_HOVER)
-        .button(Tab::Pill.name(), act(Do::Open(Tab::Pill))).tip(Tab::Pill.name()).key(Key::of("order-pill"), Motion::Slide);
+    let pill = || {
+        let w = if ordered { cell } else { PILL };
+        let n = row([text(label.clone(), 12.0, 600).color(MUTED)]).size(w - 8.0, 30.0).center().radius(15.0).bg(BLACK.alpha(0.55)).hover(CHIP_HOVER)
+            .button(Tab::Pill.name(), act(Do::Open(Tab::Pill))).tip(Tab::Pill.name()).key(Key::of("order-pill"), Motion::Slide);
+        let n = if shared { n.sort(settings::code(settings::PILL_ID), Some(|id, step| act(Do::Sort { id, step, bar: false }))) } else { n };
+        row([n]).size(w, 54.0).center()
+    };
     let time = format!("{:02}:{:02}", cx.app.clock.hour, cx.app.clock.minute);
     let corner_slot = if status_in_corner {
         let on = s.picked == Some(settings::STATUS_ID);
@@ -1060,7 +1071,7 @@ fn model(cx: &Cx, s: &Settings) -> N {
     };
     // The same four places as on the bar itself.
     let place = |zone: Zone| {
-        let mut n: Vec<N> = zones[zone as usize].iter().map(|&id| drag(id)).collect();
+        let mut n: Vec<N> = zones[zone as usize].iter().map(|&id| if id == settings::PILL_ID { pill() } else { drag(id) }).collect();
         if slot(zone) {
             let ring = shape(Shape::Edge { width: 1.5, value: 1.0, color: cx.theme().accent.alpha(0.8) }, Len::Fill(1.0), Len::Fill(1.0)).radius(12.0);
             let box_ = stack([ring]).size(SLOT - 6.0, 54.0).radius(12.0).bg(BLACK.alpha(0.25)).sort(zone_mark(zone), None).tip(place_name(cx, zone));
@@ -1069,6 +1080,7 @@ fn model(cx: &Cx, s: &Settings) -> N {
         n
     };
     let mut kids: Vec<N> = vec![];
+    if fixed && align == PillAlignment::Left { kids.push(pill()); }
     kids.extend(walls.then(|| chip("wallpaper")));
     kids.extend(place(Zone::LeftEdge));
     kids.push(blank(Len::Fill(1.0), 1.0));
@@ -1076,12 +1088,13 @@ fn model(cx: &Cx, s: &Settings) -> N {
     if centered {
         kids = vec![row(kids).w(Len::Px(half)).align(Align::Center)];
     }
-    kids.push(row([pill]).size(PILL, 54.0).center());
+    if fixed && align == PillAlignment::Center { kids.push(pill()); }
     let left_half = kids.len();
     kids.extend(place(Zone::Right));
     kids.push(blank(Len::Fill(1.0), 1.0));
     kids.extend(place(Zone::RightEdge));
     kids.push(corner_slot);
+    if fixed && align == PillAlignment::Right { kids.push(pill()); }
     if centered {
         let right = kids.split_off(left_half);
         kids.push(row(right).w(Len::Px(half)).align(Align::Center));
@@ -1098,6 +1111,7 @@ fn missing(cx: &Cx, zones: &[Vec<WidgetId>; 4]) -> Vec<(WidgetId, &'static str)>
     let shown = super::bar(cx, cx.screen_w(), pilune_ui::layout(cx.ink, &super::pill(cx), cx.screen_w(), 100.0).rect.w);
     zones.iter()
         .flatten()
+        .filter(|&&id| id != settings::PILL_ID)
         .map(|&id| (id, Cluster::of(id)))
         .filter(|(_, c)| !shown.iter().any(|x| x.0 == *c))
         .map(|(id, c)| (id, if c.shows(cx) { t!("đang ẩn vì thanh hết chỗ", "hidden because the bar is full") } else { t!("chưa có gì để hiện", "nothing to show yet") }))
@@ -3575,7 +3589,7 @@ fn pill(cx: &Cx, s: &Settings) -> Vec<N> {
     };
     use pilune_core::config::PillAlignment;
     let alignment = t!("Căn pill", "Pill alignment");
-    let align = |name, value, key| (name, c.pill.alignment == value, choose("pill", "alignment", key));
+    let align = |name, value, key| (name, (cx.apart() || !c.bar.has(settings::PILL_ID)) && c.pill.alignment == value, choose("pill", "alignment", key));
     let open = |name, v: OpenBy, key| (name, c.pill.open_by == v, choose("pill", "open_by", key));
     let mut style = vec![
         shapes(cx),

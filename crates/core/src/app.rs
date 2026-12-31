@@ -1446,8 +1446,10 @@ impl App {
             && now >= at
         {
             self.state.hover_open = None;
-            if self.state.hover_voice {
-                if self.open.is_none() && self.sorting.is_none() && !self.voice_people().is_empty() {
+            if self.sorting.is_some() {
+                // Keep the drag source alive until the row has been dropped.
+            } else if self.state.hover_voice {
+                if self.open.is_none() && !self.voice_people().is_empty() {
                     self.set_open(Some(Open { monitor: mon, place: Place::Card(Card::Widget("discord")), held: false }), fx);
                 }
             } else if self.open.is_none() && let Pill::Notice(n) = &self.pill && !n.toast.buttons.is_empty() {
