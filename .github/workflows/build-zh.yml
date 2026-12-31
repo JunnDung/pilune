@@ -1,0 +1,34 @@
+name: Build Pilune (ZH-CN)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+
+      - name: Validate translations
+        run: cargo test -p pilune-core --test translations
+
+      - name: Build installer
+        shell: pwsh
+        run: ./tools/package.ps1
+
+      - name: Upload Pilune-Setup.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pilune-Setup-zh-cn
+          path: dist/Pilune-Setup.exe
+          if-no-files-found: error
