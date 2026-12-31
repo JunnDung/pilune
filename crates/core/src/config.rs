@@ -1130,6 +1130,8 @@ pub struct PillConfig {
     /// Mép màn hình của pill.
     #[serde(default)]
     pub edge: PillEdge,
+    #[serde(default)]
+    pub alignment: PillAlignment,
     /// Pill nằm khác mép với thanh thì luôn hiện và có chỗ riêng. Tắt thì nó đè lên app rồi tự thu vào mép.
     #[serde(default)]
     pub reserve_space: bool,
@@ -1205,6 +1207,7 @@ impl Default for PillConfig {
             open_by: OpenBy::default(),
             panel_menu: false,
             edge: PillEdge::default(),
+            alignment: PillAlignment::Center,
             reserve_space: false,
             hide_after: default_hide(),
             stay_for_music: true,
@@ -1232,6 +1235,15 @@ pub enum PillEdge {
     Bar,
     Top,
     Bottom,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PillAlignment {
+    Left,
+    #[default]
+    Center,
+    Right,
 }
 
 impl Config {
@@ -2102,8 +2114,10 @@ shape = \"floating\"
 open_by = \"hover\"
 # Show menu buttons at the bottom of the hover panel.
 panel_menu = false
-# Screen edge of the pill: \"bar\" (in the middle of the bar), \"top\" or \"bottom\".
+# Screen edge of the pill: \"bar\" (same edge as the bar), \"top\" or \"bottom\".
 edge = \"bar\"
+# Horizontal pill alignment: \"left\", \"center\" or \"right\".
+alignment = \"center\"
 # When the pill is on another edge than the bar: false lays it over apps and tucks it away until you touch the edge,
 # true keeps it visible with its own space, so maximized windows never cover it.
 reserve_space = false

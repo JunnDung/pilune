@@ -111,7 +111,7 @@ impl Change {
                             "appearance",
                             "size" | "language" | "font_weight" | "motion" | "motion_speed"
                         )
-                        | ("pill", "shape" | "edge" | "open_by")
+                        | ("pill", "shape" | "edge" | "alignment" | "open_by")
                         | ("music", "cover_quality" | "lyrics_script")
                         | ("dock", "magnify")
                         | ("start", "alt_tab_style")
