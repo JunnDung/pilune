@@ -119,6 +119,11 @@ impl<'a> Cx<'a> {
         self.app.apart_on(self.monitor)
     }
 
+    /// A side-aligned pill leaves one continuous row for bar clusters.
+    pub fn joined_row(&self) -> bool {
+        self.apart() || self.app.config.pill.alignment != pilune_core::config::PillAlignment::Center
+    }
+
     /// The app's icon at `size`, drawn from the source that stays sharp on this display.
     pub fn app_pic(&self, entry: &pilune_core::data::AppEntry, size: f32) -> Option<Node<Action>> {
         let scale = self.app.monitors.get(self.monitor).map_or(1.0, |m| m.scale);

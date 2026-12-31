@@ -406,6 +406,24 @@ fn lift(content: &mut Node<Action>) -> (Fill, f32) {
     (content.fill.take().unwrap_or(CLEAR), radius)
 }
 
+fn aligned_pill(cx: &Cx, width: f32, y: f32, size: (f32, f32), shoulder: f32) -> RectF {
+    use pilune_core::config::PillAlignment;
+    let mut r = centered(width, y, size);
+    let bar = cx.app.bar_edge(cx.monitor);
+    let inset = |edge| if bar == edge { cx.app.side_width() as f32 + cx.bar_gap() } else { 0. };
+    let gap = cx.side_gap() + shoulder;
+    let left = gap + inset(Edge::Left);
+    let right = width - r.w - gap - inset(Edge::Right);
+    if left <= right {
+        r.x = match cx.app.config.pill.alignment {
+            PillAlignment::Left => left,
+            PillAlignment::Center => r.x,
+            PillAlignment::Right => right,
+        };
+    }
+    r
+}
+
 fn centered(screen_w: f32, y: f32, (w, h): (f32, f32)) -> RectF {
     RectF { x: (screen_w - w) * 0.5, y, w, h }
 }
@@ -536,7 +554,8 @@ fn drop_zones(cx: &Cx, places: &[(Cluster, RectF)], carried: pilune_core::widget
     use pilune_core::settings::{STATUS_ID, Zone, zone_mark, zone_name};
     const W: f32 = 46.0;
     let bar = &cx.app.config.bar;
-    let (edge, half) = (cx.side_gap(), pill_w * 0.5 + 14.0);
+    let (edge, end) = view::bar::row_bounds(cx, screen_w, pill_w);
+    let half = pill_w * 0.5 + 14.0;
     let filled = |zone| places.iter().any(|p| p.0 != Cluster::Walls && bar.zone_of(p.0.id()) == Some(zone));
     let walls = places.iter().find(|p| p.0 == Cluster::Walls).map_or(edge, |p| p.1.x + p.1.w + 6.0);
     // The status cluster stands in the corner when no list has it.
@@ -546,13 +565,13 @@ fn drop_zones(cx: &Cx, places: &[(Cluster, RectF)], carried: pilune_core::widget
         let x = match zone {
             Zone::LeftEdge => walls,
             // Without the pill in the middle there is one row there, so one slot is enough.
-            Zone::Left if cx.apart() => (screen_w - W) * 0.5,
-            Zone::Right if cx.apart() => continue,
+            Zone::Left if cx.joined_row() => (screen_w - W) * 0.5,
+            Zone::Right if cx.joined_row() => continue,
             Zone::Left => screen_w * 0.5 - half - W,
             Zone::Right => screen_w * 0.5 + half,
-            Zone::RightEdge => corner.map_or(screen_w - edge, |x| x - 6.0) - W,
+            Zone::RightEdge => corner.map_or(end, |x| x - 6.0) - W,
         };
-        let taken = filled(zone) || cx.apart() && zone == Zone::Left && filled(Zone::Right);
+        let taken = filled(zone) || cx.joined_row() && zone == Zone::Left && filled(Zone::Right);
         // Dropped on the corner, the status cluster goes back to its default place even when others stand there.
         let home = zone == Zone::RightEdge && carried == STATUS_ID && bar.has(STATUS_ID);
         let r = RectF { x, y, w: W, h };
@@ -843,7 +862,7 @@ pub fn pill(cx: &Cx, screen_w: f32) -> Vec<Frame<Action>> {
     let cx = &cx.for_pill();
     if cx.app.pill_tucked(cx.monitor) && cx.app.terminal_alert.is_none() {
         // Thu lại còn một vạch sát mép: chạm vào là pill hiện ra, mà gần như không chắn gì của app bên dưới.
-        let rect = at_edge(cx, centered(screen_w, 0.0, view::TUCKED));
+        let rect = at_edge(cx, aligned_pill(cx, screen_w, 0.0, view::TUCKED, 0.));
         let handle = row([])
             .size(rect.w, rect.h)
             .button(t!("Hiện pill", "Show pill"), Action::PillClick)
@@ -869,7 +888,8 @@ pub fn pill(cx: &Cx, screen_w: f32) -> Vec<Frame<Action>> {
         _ => {
             let mut body = view::pill_body(cx).wheel(view::bar_wheel);
             let size = layout(cx.ink, &body, screen_w, 100.0).rect;
-            let rect = at_edge(cx, centered(screen_w, y, (size.w, size.h)));
+            let shoulder = if notch { view::SHOULDER_SZ } else { 0. };
+            let rect = at_edge(cx, aligned_pill(cx, screen_w, y, (size.w, size.h), shoulder));
             let (fill, radius) = lift(&mut body);
             let mut main = frame(Key::of("pill"), rect, body);
             let slide = off_edge(cx, rect);
@@ -918,7 +938,9 @@ fn grown(cx: &Cx, mut content: Node<Action>, screen_w: f32, y: f32) -> Frame<Act
             fill,
             radius,
             shadow: Shadow::Large,
-            ..frame(Key::of("pill"), at_edge(cx, centered(screen_w, y, (size.w, size.h))), content)
+            ..frame(Key::of("pill"), at_edge(cx, if cx.apart() && matches!(open_place(cx), Some(Place::Start)) {
+                centered(screen_w, y, (size.w, size.h))
+            } else { aligned_pill(cx, screen_w, y, (size.w, size.h), 0.) }), content)
         },
         !cx.notch(),
     )

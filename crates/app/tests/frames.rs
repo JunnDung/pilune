@@ -46,6 +46,54 @@ fn cards_grow_from_their_cluster_and_stay_on_screen() {
 }
 
 #[test]
+fn pill_alignment_tracks_the_handle_and_panel_without_covering_bar_items() {
+    use pilune_core::config::{AppAlignment, PillAlignment};
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    app.config.bar.position = Edge::Bottom;
+    app.config.bar.left_edge = vec!["weather".into()];
+    app.config.bar.left = vec!["apps".into()];
+    app.config.bar.right.clear();
+    app.config.bar.right_edge = vec!["quota".into()];
+    app.config.bar.app_alignment = Some(AppAlignment::Center);
+    app.config.bar.icon_size = 25;
+    app.config.dock.labels = false;
+    for alignment in [PillAlignment::Left, PillAlignment::Center, PillAlignment::Right] {
+        app.config.pill.alignment = alignment;
+        for edge in [PillEdge::Bar, PillEdge::Top] {
+            app.config.pill.edge = edge;
+            for shape in [Shape::Floating, Shape::Notch] {
+                app.config.pill.shape = shape;
+                for width in [1920., 1366., 1024., 800.] {
+                    for open in [false, true] {
+                        app.open = open.then_some(Open { monitor: 0, place: Place::Panel(Page::Home), held: false });
+                        let cx = Cx::new(&app, 0, &ink);
+                        let pill = frames::pill(&cx, width)[0].rect;
+                        let (_, places) = frames::bar(&cx, width);
+                        let mid = pill.x + pill.w / 2.;
+                        match alignment {
+                            PillAlignment::Left => assert!(mid < width / 2.),
+                            PillAlignment::Right => assert!(mid > width / 2.),
+                            PillAlignment::Center => assert!((mid - width / 2.).abs() < 0.01),
+                        }
+                        if edge == PillEdge::Bar && alignment != PillAlignment::Center {
+                            for (c, r) in &places {
+                                assert!(r.x + r.w <= pill.x || r.x >= pill.x + pill.w, "{c:?} {r:?} {pill:?}");
+                            }
+                            assert!(places.windows(2).all(|p| p[0].1.x + p[0].1.w <= p[1].1.x + 0.01));
+                            if width == W && !open {
+                                let apps = places.iter().find(|p| p.0 == Cluster::Apps).unwrap().1;
+                                assert!((apps.x + apps.w / 2. - W / 2.).abs() < 0.01);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn temporary_hide_leaves_only_the_edge_handle_over_tab_height() {
     use pilune_core::msg::Msg;
     let ink = Ink::new().unwrap();

@@ -3101,6 +3101,13 @@ fn tiny_screen(cx: &Cx, shape: BarShape, w: f32) -> N {
     let (below, apart, pill_cx) = (cx.below(), cx.apart(), cx.for_pill());
     let align = |below: bool| if below { Align::End } else { Align::Start };
     let edge = align(pill_cx.below());
+    use pilune_core::config::PillAlignment;
+    let horizontal = match cx.app.config.pill.alignment {
+        PillAlignment::Left => Align::Start,
+        PillAlignment::Center => Align::Center,
+        PillAlignment::Right => Align::End,
+    };
+    let pill_at = |n: N, gap| row([n]).size(w, H).justify(horizontal).align(edge).pad(gap, 0., gap, 0.);
     let place_at = |n: N, below: bool| row([n]).size(w, H).justify(Align::Center).align(align(below));
     let place = |n: N| place_at(n, below);
     let blank = |w: f32, h: f32| Node::new(Kind::Space).size(w, h);
@@ -3118,17 +3125,21 @@ fn tiny_screen(cx: &Cx, shape: BarShape, w: f32) -> N {
         let inset = if floating { 5. } else { 0. };
         layers.push(row([side]).size(w, H).align(Align::Center).justify(if cx.edge == Edge::Left { Align::Start } else { Align::End })
             .pad(inset, 0., inset, 0.));
-        layers.push(place_at(row([label()]).size(PILL, 13.).center().bg(BLACK).radius(6.), pill_cx.below()));
+        layers.push(pill_at(row([label()]).size(PILL, 13.).center().bg(BLACK).radius(6.), 20.));
     } else if shape == BarShape::Floating {
         let island = |w: f32, n: usize| row([dots(n)]).size(w, 13.0).center().fill(Fill::Fade(vec![(0.0, theme.top), (1.0, theme.deep)])).radius(6.5);
         let pill = row([label()]).size(PILL, 13.0).center().bg(theme.deep).radius(6.5);
         if apart {
             layers.push(place(row([island(38.0, 3), island(54.0, 5)]).gap(6.0).pad(0.0, 7.0, 0.0, 7.0)));
-            layers.push(place_at(row([pill]).pad(0.0, 7.0, 0.0, 7.0), pill_cx.below()));
+            layers.push(pill_at(row([pill]).pad(0.0, 7.0, 0.0, 7.0), 7.));
         } else {
-            let line = row([island(38.0, 3), pill, island(54.0, 5)]).gap(6.0);
-            // Cụm bên phải rộng hơn, bù lại để pill vẫn ở giữa.
-            layers.push(place(line.pad(16.0, 7.0, 0.0, 7.0)));
+            let (a, b) = (island(38., 3), island(54., 5));
+            let line = match cx.app.config.pill.alignment {
+                PillAlignment::Left => row([pill, a, b]).pad(7., 7., 0., 7.),
+                PillAlignment::Center => row([a, pill, b]).pad(16., 7., 0., 7.),
+                PillAlignment::Right => row([a, b, pill]).pad(0., 7., 7., 7.),
+            };
+            layers.push(pill_at(line.gap(6.), 0.));
         }
     } else {
         let strip = match &theme.strip {
@@ -3141,7 +3152,7 @@ fn tiny_screen(cx: &Cx, shape: BarShape, w: f32) -> N {
         let cap = row([blank(PILL, 6.0).bg(BLACK)]).size(PILL, 16.0).align(edge);
         let (left, right) = super::shoulders(&pill_cx);
         let tab = stack([body, cap, row([label()]).size(PILL, 16.0).center()]);
-        layers.push(place_at(row([left.size(4.0, 4.0), tab, right.size(4.0, 4.0)]).align(edge), pill_cx.below()));
+        layers.push(pill_at(row([left.size(4.0, 4.0), tab, right.size(4.0, 4.0)]).align(edge), if apart { 6. } else { 38. }));
     }
     stack(layers).size(w, H).radius(10.0)
 }
@@ -3564,6 +3575,9 @@ fn pill(cx: &Cx, s: &Settings) -> Vec<N> {
         };
         (name, c.pill_below() == below, choose("pill", "edge", key))
     };
+    use pilune_core::config::PillAlignment;
+    let alignment = t!("Căn pill", "Pill alignment");
+    let align = |name, value, key| (name, c.pill.alignment == value, choose("pill", "alignment", key));
     let open = |name, v: OpenBy, key| (name, c.pill.open_by == v, choose("pill", "open_by", key));
     let mut style = vec![
         shapes(cx),
@@ -3571,11 +3585,18 @@ fn pill(cx: &Cx, s: &Settings) -> Vec<N> {
             t!("Vị trí pill", "Pill position"),
             if cx.apart() {
                 t!("Đứng riêng, lời bài hát có chỗ rộng hơn", "Separate for more lyric space")
-            } else {
+            } else if c.pill.alignment == PillAlignment::Center {
                 t!("Nằm giữa thanh", "Center on bar")
+            } else {
+                t!("Trên thanh", "On the bar")
             },
             segments(cx, t!("Vị trí pill", "Pill position"), &[pill_edge(t!("Ở trên", "Top"), false), pill_edge(t!("Ở dưới", "Bottom"), true)]),
         ),
+        setting(alignment, "", segments(cx, alignment, &[
+            align(t!("Trái", "Left"), PillAlignment::Left, "left"),
+            align(t!("Giữa", "Center"), PillAlignment::Center, "center"),
+            align(t!("Phải", "Right"), PillAlignment::Right, "right"),
+        ])),
     ];
     style.extend(hiding);
     vec![
@@ -6175,7 +6196,7 @@ fn navigation_and_search_targets_exist() {
     let ink = pilune_ui::Ink::new().unwrap();
     let app = pilune_core::sample::app(&|s| pilune_ui::sample_pic(&ink, s));
     let cx = Cx::new(&app, 0, &ink);
-    assert_eq!(ROWS.len(), 218);
+    assert_eq!(ROWS.len(), 219);
     const QUERIES: &[(&str, usize)] = &[
         ("doi ngon ngu", 175),
         ("phong thoai discord", 214),
@@ -6218,6 +6239,7 @@ fn navigation_and_search_targets_exist() {
         ("backup settings", 190),
         ("bar width", 198),
         ("app alignment", 199),
+        ("pill alignment", 219),
         ("bar position per display", 200),
         ("mcp", 206),
         ("giao dien sang", 207),
