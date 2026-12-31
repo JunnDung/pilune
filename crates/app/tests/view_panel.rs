@@ -871,6 +871,36 @@ fn the_todo_field_stays_put_however_long_the_list_is() {
     assert_eq!(field(&app).1, None);
 }
 
+#[test]
+fn long_todos_wrap_while_open_and_completed() {
+    let ink = Ink::new().unwrap();
+    let mut app = sample_app(&ink);
+    app.saved.todos.clear();
+    let title = format!("Follow up with the group about {}", "internationalization".repeat(12));
+    app.on(0, Msg::Do(0, Action::TodoAdd(title.clone())));
+    let id = app.saved.todos[0].id;
+
+    for done in [false, true] {
+        let node = panel(&Cx::new(&app, 0, &ink), Page::Todos);
+        let laid = layout(&ink, &node, 438.0, 800.0);
+        let mut label = None;
+        walk_laid(&node, &laid, &mut |n, l| {
+            if let Kind::Text(text, style) = &n.kind
+                && text == &title
+            {
+                label = Some((l.rect.h, style.strikethrough));
+            }
+        });
+        let (height, strikethrough) = label.expect("the full task must be laid out");
+        assert!(height > 44.0, "long tasks must occupy more than one line");
+        assert_eq!(strikethrough, done);
+        assert!(collect_actions(&node).contains(&Action::TodoRemove(id)));
+        if !done {
+            app.on(1, Msg::Do(0, Action::TodoToggle(id)));
+        }
+    }
+}
+
 
 /// Dựng ảnh trong bộ nhớ. Không khởi động Shell hay gọi ứng dụng.
 #[test]

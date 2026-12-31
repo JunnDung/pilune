@@ -61,6 +61,7 @@ use pilune_ui::node::{Key, Kick};
 use pilune_ui::win::FileDrop;
 use pilune_ui::{Frame, Input, RectF, Ui, Win};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
+use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromPoint};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::SystemInformation::GetTickCount64;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -166,6 +167,12 @@ struct TaskMgrUi {
     has_overlay: bool,
 }
 
+struct PinnedTodos {
+    win: Win<Action>,
+    frame: Option<Frame<Action>>,
+    at: Option<[i32; 2]>,
+}
+
 #[path = "term.rs"]
 mod term;
 mod diagnostics;
@@ -193,6 +200,7 @@ enum Item {
     Snap(SnapOut),
     SnapReopen(pilune_core::data::Bitmap),
     Pin(PinEvent),
+    PinnedTodoMoved([i32; 2]),
     FocusLost(Role),
     Activated(Role),
     WantKeys(Role),
@@ -415,6 +423,7 @@ struct Shell {
     opt: Options,
     check: Option<Check>,
     voice_float: Option<float::VoiceFloat>,
+    pinned_todos: Option<PinnedTodos>,
     /// Where the item was let go when it was pulled off the bar.
     voice_from: Option<[i32; 2]>,
     drawer: pilune_platform::drawer::Drawer,
@@ -793,6 +802,7 @@ fn start(opt: Options) -> windows::core::Result<()> {
         opt,
         check: opt.check.then(Check::new),
         voice_float: None,
+        pinned_todos: None,
         voice_from: None,
         drawer,
         drawer_move: None,
@@ -1205,6 +1215,7 @@ impl Shell {
             let layers = self.monitors.iter().flat_map(|m| [&m.bar, &m.pill])
                 .chain([&self.pop, &self.switch]).chain(&self.settings).chain(&self.taskmgr)
                 .chain(self.voice_float.as_ref().map(|v| &v.win))
+                .chain(self.pinned_todos.as_ref().map(|v| &v.win))
                 .map(Win::layer_bytes).sum();
             let text = pilune_ui::text::cache_bytes();
             let log = self.files.logger();
@@ -1313,6 +1324,11 @@ impl Shell {
                     }
                     Item::Pin(PinEvent::Copy(bmp)) => {
                         self.on_snap_out(SnapOut::Copy(bmp));
+                    }
+                    Item::PinnedTodoMoved(at) => {
+                        if let Some(pinned) = &mut self.pinned_todos {
+                            pinned.at = Some(at);
+                        }
                     }
                     // Đổi từ thẻ sang bảng cũng làm thẻ mất quyền gõ: chỉ đóng khi đúng nơi đang mở bị mất.
                     Item::Activated(Role::Settings) => self.clipboard_key(false),
@@ -1802,6 +1818,9 @@ impl Shell {
         self.switch_frames.clear();
         self.settings_frames.clear();
         self.taskmgr_frames.clear();
+        if let Some(pinned) = &mut self.pinned_todos {
+            pinned.frame = None;
+        }
     }
 
     fn sync_glass_blur(&mut self) -> bool {
@@ -2038,6 +2057,7 @@ impl Shell {
         let mut own: Vec<isize> = [self.pop.hwnd(), self.switch.hwnd(), self.host].map(|h| h.0 as isize).into();
         own.extend(self.monitors.iter().flat_map(|m| [m.bar.hwnd().0 as isize, m.pill.hwnd().0 as isize]));
         own.extend(self.voice_float.as_ref().map(|v| v.win.hwnd().0 as isize));
+        own.extend(self.pinned_todos.as_ref().map(|v| v.win.hwnd().0 as isize));
         self.src.apps.own(&own);
         self.src.wallpaper.screens(&screens);
         self.term_config_changed();
@@ -2356,6 +2376,7 @@ impl Shell {
         }
         if !to_pop { self.render_pop(); }
         self.render_voice_float();
+        self.render_pinned_todos();
         self.render_switch();
         self.render_settings();
         self.render_taskmgr();
@@ -2625,6 +2646,82 @@ impl Shell {
             if v.show(i, at, scale, frame, glide) {
                 self.timer(TIMER_VOICE_FLY, Some(8));
             }
+        }
+    }
+
+    fn render_pinned_todos(&mut self) {
+        let Some(pin) = self.app.todo_pin else {
+            if self.pinned_todos.take().is_some() {
+                self.src.apps.own(&self.own_hwnds());
+            }
+            return;
+        };
+        if self.app.away {
+            if let Some(pinned) = &self.pinned_todos {
+                pinned.win.visible(false);
+            }
+            return;
+        }
+        if self.pinned_todos.as_ref().is_some_and(|pinned| pinned.win.dragging_header()) {
+            return;
+        }
+        let at = self.pinned_todos.as_ref().and_then(|pinned| pinned.at);
+        let monitor = at.and_then(|[x, y]| {
+            // SAFETY: Looks up a monitor from a point near the left end of the drag header.
+            let handle = unsafe { MonitorFromPoint(POINT { x: x + 36, y: y + 16 }, MONITOR_DEFAULTTONEAREST) };
+            self.monitors.iter().position(|m| m.screen.handle == handle.0 as isize)
+        }).unwrap_or_else(|| self.app.todo_pin_monitor());
+        let Some(screen) = self.monitors.get(monitor).map(|m| &m.screen) else { return };
+        let room = usable_rect(screen);
+        let scale = screen.info.scale;
+        let margin = 16.0;
+        let width = (room.w as f32 / scale - 2.0 * margin).clamp(1.0, view::panel::PANEL_W);
+        let max_h = (room.h as f32 / scale - 2.0 * margin).clamp(1.0, 480.0);
+        let Some(frame) = frames::pinned_todo(&self.cx(monitor), pin, width, max_h) else { return };
+        if self.pinned_todos.is_none() {
+            let (queue, moved) = (self.queue.clone(), self.queue.clone());
+            match Win::new(&self.ui, true, move |input| {
+                let action = match input {
+                    Input::Do(action) => action,
+                    Input::Close => Action::UnpinTodo,
+                    _ => return,
+                };
+                queue.push(Item::Msg(Msg::Do(0, action)));
+            }) {
+                Ok(win) => {
+                    win.drag_header(view::panel::PINNED_TODO_HEADER_H, move |at| {
+                        moved.push(Item::PinnedTodoMoved(at));
+                    });
+                    self.pinned_todos = Some(PinnedTodos { win, frame: None, at: None });
+                }
+                Err(e) => {
+                    self.app.todo_pin = None;
+                    self.files.log("todo-pin", &e.to_string());
+                    return;
+                }
+            }
+            self.src.apps.own(&self.own_hwnds());
+        }
+        if let Some(pinned) = &mut self.pinned_todos {
+            let width = (frame.rect.w * scale).ceil() as i32;
+            let margin = (margin * scale).round() as i32;
+            let [x, y] = at.map_or([room.x + (room.w - width - margin).max(0), room.y + margin], |[x, y]| {
+                // Keep enough of the header reachable even if the display was unplugged.
+                let grip = ((64.0 * scale).ceil() as i32).min(room.w).min(width);
+                let header = (view::panel::PINNED_TODO_HEADER_H * scale).ceil() as i32;
+                let at = [
+                    x.clamp(room.x - (width - grip), room.x + room.w - grip),
+                    y.clamp(room.y, room.y + (room.h - header).max(0)),
+                ];
+                pinned.at = Some(at);
+                at
+            });
+            pinned.win.origin(x, y, scale);
+            if pinned.frame.as_ref() != Some(&frame) {
+                pinned.win.set(vec![frame.clone()]);
+                pinned.frame = Some(frame);
+            }
+            pinned.win.visible(true);
         }
     }
 
@@ -2993,6 +3090,9 @@ impl Shell {
             out.push(m.pill.hwnd().0 as isize);
         }
         if let Some(v) = &self.voice_float {
+            out.push(v.win.hwnd().0 as isize);
+        }
+        if let Some(v) = &self.pinned_todos {
             out.push(v.win.hwnd().0 as isize);
         }
         if !self.app.config.screenshot.include_settings && let Some(s) = &self.settings {

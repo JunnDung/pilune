@@ -136,8 +136,9 @@ pub struct TextStyle {
     pub spacing: f32,
     /// Chiều cao dòng, nhân với cỡ chữ. Mockup dùng 1,25.
     pub line: f32,
-    /// Số dòng tối đa. Dài hơn thì cắt bằng dấu ba chấm.
+    /// Maximum line count. Zero wraps without a line limit.
     pub lines: u32,
+    pub strikethrough: bool,
 }
 
 impl TextStyle {
@@ -149,6 +150,7 @@ impl TextStyle {
             spacing: 0.0,
             line: 1.25,
             lines: 1,
+            strikethrough: false,
         }
     }
 }
@@ -969,8 +971,7 @@ fn scale_len(len: Len, k: f32) -> Len {
 }
 
 fn scale_style(style: TextStyle, k: f32) -> TextStyle {
-    let TextStyle { font, size, weight, spacing, line, lines } = style;
-    TextStyle { font, size: size * k, weight, spacing: spacing * k, line, lines }
+    TextStyle { size: style.size * k, spacing: style.spacing * k, ..style }
 }
 
 fn scale_fill(fill: Fill, k: f32) -> Fill {
@@ -1066,7 +1067,7 @@ mod tests {
 
     #[test]
     fn shrink_scales_every_measurement_in_the_tree() {
-        let style = TextStyle { font: Font::Code, size: 20.0, weight: 700, spacing: -1.0, line: 1.25, lines: 2 };
+        let style = TextStyle { font: Font::Code, spacing: -1.0, lines: 2, ..TextStyle::new(20.0, 700) };
         let tree: Node<()> = col([
             row([
                 Node::new(Kind::Text("14:05".into(), style)).max_w(100.0).max_h(40.0),
@@ -1109,7 +1110,7 @@ mod tests {
         assert_eq!((kids[0].max_w, kids[0].max_h), (Some(50.0), Some(20.0)));
         assert_eq!(
             kids[0].kind,
-            Kind::Text("14:05".into(), TextStyle { font: Font::Code, size: 10.0, weight: 700, spacing: -0.5, line: 1.25, lines: 2 })
+            Kind::Text("14:05".into(), TextStyle { font: Font::Code, spacing: -0.5, lines: 2, ..TextStyle::new(10.0, 700) })
         );
         assert_eq!(kids[1].kind, Kind::Icon(Icon("f-play"), 12.0));
         assert_eq!((kids[1].w, kids[1].h), (Len::Px(12.0), Len::Px(12.0)));

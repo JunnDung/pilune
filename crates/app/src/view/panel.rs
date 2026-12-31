@@ -4,7 +4,7 @@ use pilune_core::{t, tf};
 use pilune_core::color::{BAD, BLACK, Color, MUTED, TILE, WHITE};
 use pilune_core::data::{
     Agent, AgentState, Media, MediaKey, Notice, Quota, QuotaKind, QuotaState, QuotaWindow,
-    Rect, ShelfItem, Timer, TimerKind, Todo, Tool,
+    Rect, ShelfItem, Timer, TimerKind, Todo, TodoPin, Tool,
 };
 use pilune_core::fmt;
 use pilune_core::layout::{Cell, Do, Grid, Layout, place};
@@ -24,6 +24,7 @@ const LYRICS_H: f32 = 548.0;
 pub const PANEL_RAD: f32 = 30.0;
 pub(super) const HOME_HEADER_H: f32 = 74.0;
 pub(super) const SUB_HEADER_H: f32 = 62.0;
+pub(crate) const PINNED_TODO_HEADER_H: f32 = SUB_HEADER_H;
 pub(super) const TILE_H: f32 = 69.0;
 const SCREEN_MARGIN_H: f32 = 56.0;
 
@@ -104,17 +105,21 @@ fn page_slug(page: Page) -> &'static str {
     }
 }
 
+pub(crate) fn panel_fill(cx: &Cx, scale: f32) -> Fill {
+    let theme = cx.theme();
+    if cx.notch() {
+        Fill::Color(theme.surface.notch)
+    } else {
+        Fill::Down(vec![(0.0, theme.top), (210.0 * scale, theme.surface.bottom)])
+    }
+}
+
 /// Lớp nền, hình nền mờ (`backdrop`) và lớp phủ tối của bảng chính, dùng chung cho bảng thật và pill giả lập.
 pub(super) fn panel_layers(cx: &Cx, scale: f32) -> Vec<Node<Action>> {
     let notch = cx.notch();
     let theme = cx.theme();
     let mut layers = Vec::with_capacity(3);
-    let base = Node::new(Kind::Space).w(Len::Fill(1.0)).h(Len::Fill(1.0));
-    layers.push(if notch {
-        base.bg(theme.surface.notch)
-    } else {
-        base.fill(Fill::Down(vec![(0.0, theme.top), (210.0 * scale, theme.surface.bottom)]))
-    });
+    layers.push(Node::new(Kind::Space).w(Len::Fill(1.0)).h(Len::Fill(1.0)).fill(panel_fill(cx, scale)));
 
     if theme.surface.panel_backdrop
         && let Some(bg) = &theme.backdrop
@@ -548,6 +553,7 @@ fn home_weather(cx: &Cx) -> Node<Action> {
         spacing: -0.26,
         line: 1.15,
         lines: 1,
+        strikethrough: false,
     };
     let info = col([
         Node::new(Kind::Text(w.temp, temp_style)).color(WHITE),
@@ -800,6 +806,7 @@ pub(super) fn home_header(cx: &Cx) -> Node<Action> {
         spacing: -0.24,
         line: 1.2,
         lines: 1,
+        strikethrough: false,
     };
     let left = col([
         Node::new(Kind::Text(greet, greet_style)).color(WHITE),
@@ -815,6 +822,7 @@ pub(super) fn home_header(cx: &Cx) -> Node<Action> {
         spacing: -0.27,
         line: 1.25,
         lines: 1,
+        strikethrough: false,
     };
     let clock = digits_styled(
         "home-clock",
@@ -1656,6 +1664,7 @@ fn page_timer(cx: &Cx, kind: TimerKind, max_h: f32) -> Node<Action> {
             spacing: -0.27,
             line: 1.25,
             lines: 1,
+            strikethrough: false,
         };
         let center_text = col([
             digits_styled("timer-big", &fmt_mmss(left), big_style, WHITE),
@@ -1781,25 +1790,62 @@ fn focus_stats(cx: &Cx, items: &mut Vec<Node<Action>>) {
 
 fn page_todos(cx: &Cx, max_h: f32) -> Node<Action> {
     let open = cx.app.saved.todos.iter().filter(|t| !t.done).count();
-    let right = if open > 0 { Some(tf!("{open} việc", "{open} tasks")) } else { None };
-    let header = sub_header(t!("Việc cần làm", "To-do"), right);
+    let mut tools = Vec::new();
+    if open > 0 {
+        tools.push(text(tf!("{open} việc", "{open} tasks"), 14.0, 500).color(MUTED));
+    }
+    tools.push(todo_pin_button(cx, TodoPin::List));
+    let header = sub_header_with(t!("Việc cần làm", "To-do"), Some(row(tools).gap(10.0)));
+    todo_list(cx, header, max_h, true)
+}
 
-    let items: Vec<Node<Action>> = if cx.app.saved.todos.is_empty() {
-        vec![empty_state(t!("Chưa có việc nào", "No tasks yet"))]
-    } else {
-        cx.app
-            .saved
-            .todos
-            .iter()
-            .map(|t| todo_row(cx, t))
-            .collect()
-    };
-
+fn todo_list(cx: &Cx, header: Node<Action>, max_h: f32, manage: bool) -> Node<Action> {
+    let mut items: Vec<_> = cx.app.saved.todos.iter().map(|t| todo_row(cx, t, manage)).collect();
+    if items.is_empty() {
+        items.push(empty_state(t!("Chưa có việc nào", "No tasks yet")));
+    }
     let newest = cx.app.new_todo.map(|id| (Key::at("todo", id), id));
     page_with_input("todos", header, items, newest, input_bar("f-add", t!("Thêm việc", "Add task"), Action::TodoAdd), max_h)
 }
 
-fn todo_row(cx: &Cx, todo: &Todo) -> Node<Action> {
+fn todo_pin_button(cx: &Cx, pin: TodoPin) -> Node<Action> {
+    let pinned = cx.app.todo_pin == Some(pin);
+    let label = match (pin, pinned) {
+        (TodoPin::List, false) => t!("Ghim danh sách lên màn hình", "Pin list to screen"),
+        (TodoPin::Task(_), false) => t!("Ghim việc lên màn hình", "Pin task to screen"),
+        (_, true) => t!("Bỏ ghim", "Unpin"),
+    };
+    super::icon_button(if pinned { "f-pin-off" } else { "f-pin" }, 14.0, label, Action::PinTodo(pin)).tip(label)
+}
+
+pub(crate) fn pinned_todo(cx: &Cx, pin: TodoPin, width: f32, max_h: f32) -> Option<Node<Action>> {
+    let label = match pin {
+        TodoPin::List => t!("Danh sách đã ghim", "Pinned to-do list"),
+        TodoPin::Task(_) => t!("Việc đã ghim", "Pinned task"),
+    };
+    let unpin = t!("Bỏ ghim", "Unpin");
+    let header = row([
+        ellipsis(label, 16.0, 600).color(WHITE).grow(),
+        super::icon_button("f-pin-off", 14.0, unpin, Action::UnpinTodo).tip(unpin),
+    ]).h(Len::Px(PINNED_TODO_HEADER_H)).gap(8.0).pad(18.0, 0.0, 18.0, 0.0);
+    let content = match pin {
+        TodoPin::List => todo_list(cx, header, max_h, false),
+        TodoPin::Task(id) => {
+            let todo = cx.app.saved.todos.iter().find(|t| t.id == id)?;
+            let body = col([todo_row(cx, todo, false)])
+                .pad(18.0, 0.0, 18.0, 12.0)
+                .max_h((max_h - PINNED_TODO_HEADER_H).max(0.0))
+                .scroll()
+                .key(Key::of("pinned-task-scroll"), Motion::Jump);
+            col([header, body])
+        }
+    };
+    let mut layers = if cx.glass() { Vec::new() } else { panel_layers(cx, 1.0) };
+    layers.push(content.w(Len::Px(width)));
+    Some(stack(layers).w(Len::Px(width)).max_h(max_h))
+}
+
+fn todo_row(cx: &Cx, todo: &Todo, manage: bool) -> Node<Action> {
     let check = if todo.done {
         row([icon("f-checkmark", 13.0).color(BLACK)])
             .size(20.0, 20.0)
@@ -1820,38 +1866,41 @@ fn todo_row(cx: &Cx, todo: &Todo) -> Node<Action> {
         )
     };
 
-    let label = if todo.done {
-        let strike = Node::new(Kind::Space)
-            .w(Len::Fill(1.0))
-            .h(Len::Px(1.0))
-            .bg(MUTED);
-        let txt = ellipsis(&todo.text, 14.0, 500).color(MUTED);
-        row([stack([txt, strike]).align(Align::Center)]).grow()
-    } else {
-        ellipsis(&todo.text, 14.0, 600).color(WHITE).grow()
+    let style = TextStyle {
+        lines: 0,
+        strikethrough: todo.done,
+        ..TextStyle::new(14.0, if todo.done { 500 } else { 600 })
     };
+    let vertical_pad = (44.0 - style.size * style.line) * 0.5;
+    let label = Node::new(Kind::Text(todo.text.clone(), style))
+        .color(if todo.done { MUTED } else { WHITE })
+        .pad(0.0, vertical_pad, 0.0, vertical_pad)
+        .grow();
 
     let toggle = row([check, label])
-        .h(Len::Px(44.0))
         .gap(12.0)
         .grow()
         .button(&todo.text, Action::TodoToggle(todo.id));
 
-    let del = row([icon("f-dismiss", 14.0).color(MUTED)])
-        .size(28.0, 28.0)
-        .radius(8.0)
-        .hover(WHITE.alpha(0.14))
-        .center()
-        .button(t!("Xoá việc", "Delete task"), Action::TodoRemove(todo.id));
-
-    let focus = row([icon("f-weather-moon", 16.).color(cx.theme().accent_light)])
-        .size(30., 30.)
-        .center()
-        .radius(8.)
-        .hover(WHITE.alpha(0.14))
-        .button(t!("Tập trung 25 phút", "Focus for 25 min"), Action::FocusTodo(todo.id));
-    row([Some(toggle), (!todo.done).then_some(focus), Some(del)].into_iter().flatten().collect::<Vec<_>>())
-        .h(Len::Px(44.0))
+    let mut controls = vec![toggle];
+    if manage {
+        controls.push(todo_pin_button(cx, TodoPin::Task(todo.id)));
+        if !todo.done {
+            controls.push(row([icon("f-weather-moon", 16.).color(cx.theme().accent_light)])
+                .size(30., 30.)
+                .center()
+                .radius(8.)
+                .hover(WHITE.alpha(0.14))
+                .button(t!("Tập trung 25 phút", "Focus for 25 min"), Action::FocusTodo(todo.id)));
+        }
+        controls.push(row([icon("f-dismiss", 14.0).color(MUTED)])
+            .size(28.0, 28.0)
+            .radius(8.0)
+            .hover(WHITE.alpha(0.14))
+            .center()
+            .button(t!("Xoá việc", "Delete task"), Action::TodoRemove(todo.id)));
+    }
+    row(controls)
         .pad(12.0, 0.0, 8.0, 0.0)
         .gap(4.0)
         .radius(14.0)
@@ -2231,6 +2280,7 @@ fn page_shelf(cx: &Cx, max_h: f32) -> Node<Action> {
         spacing: 0.0,
         line: 1.25,
         lines: 2,
+        strikethrough: false,
     };
     items.push(
         Node::new(Kind::Text(

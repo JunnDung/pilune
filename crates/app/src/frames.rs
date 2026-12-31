@@ -3,6 +3,7 @@
 use pilune_core::t;
 use pilune_core::color::{BLACK, Color, WHITE, adjust_chroma};
 use pilune_core::config::{Config, Edge};
+use pilune_core::data::TodoPin;
 use pilune_core::msg::{Action, Card, Menu, Page, Place};
 use pilune_core::settings;
 use pilune_ui::node::{Fill, Gesture, Key, Kind, Len, Motion, Node, Shape as UiShape, row, shape, stack};
@@ -869,11 +870,8 @@ fn grown(cx: &Cx, mut content: Node<Action>, screen_w: f32, y: f32) -> Frame<Act
     let size = layout(cx.ink, &content, max_w, f32::INFINITY).rect;
     let (_, _) = lift(&mut content);
     let r = view::PANEL_RAD;
-    let (fill, radius) = if cx.notch() {
-        (glass_fill(cx, Fill::Color(cx.theme().surface.notch)), against_edge(cx, r))
-    } else {
-        (glass_fill(cx, Fill::Down(vec![(0.0, cx.theme().top), (210.0, cx.theme().surface.bottom)])), [r; 4])
-    };
+    let fill = glass_fill(cx, view::panel::panel_fill(cx, 1.0));
+    let radius = if cx.notch() { against_edge(cx, r) } else { [r; 4] };
     decorate(
         cx,
         Frame {
@@ -921,6 +919,19 @@ pub fn voice_float(cx: &Cx) -> Frame<Action> {
     // Any window can be behind it, so it is solid even when the bar is see-through or a notch.
     let fill = Fill::Fade(vec![(0.0, theme.top), (1.0, theme.deep)]);
     decorate(cx, Frame { fill, radius: [radius; 4], shadow: Shadow::Small, ..frame(Key::of("voice-float"), rect, content) }, true)
+}
+
+pub fn pinned_todo(cx: &Cx, pin: TodoPin, width: f32, max_h: f32) -> Option<Frame<Action>> {
+    let cx = &cx.for_pill();
+    let content = view::panel::pinned_todo(cx, pin, width, max_h)?;
+    let rect = layout(cx.ink, &content, width, max_h).rect;
+    let frame = Frame {
+        fill: glass_fill(cx, view::panel::panel_fill(cx, 1.0)),
+        radius: [view::PANEL_RAD; 4],
+        shadow: Shadow::Large,
+        ..frame(Key::of("pinned-todo"), rect, content)
+    };
+    Some(decorate(cx, frame, true))
 }
 
 /// Khung của thẻ hoặc menu, chảy ra từ `anchor` và nằm trọn trong màn hình.

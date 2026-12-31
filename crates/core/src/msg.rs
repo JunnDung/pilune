@@ -766,6 +766,8 @@ pub enum Action {
     TodoAdd(String),
     TodoToggle(u32),
     TodoRemove(u32),
+    PinTodo(TodoPin),
+    UnpinTodo,
 
     ZoneToggle(Zone),
     AutoClean(bool),

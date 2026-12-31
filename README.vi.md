@@ -190,6 +190,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 - **Ngày bắt đầu tuần:** trong Cài đặt → Lịch và nhắc hẹn → Ngày bắt đầu tuần, chọn **Thứ Hai**, **Chủ nhật**, hoặc **Thứ Bảy**. Lưới tháng, dải tuần của ô Hôm nay và biểu đồ bảy ngày dùng cùng lựa chọn này. Thứ Hai vẫn là mặc định.
 - **Thư:** số thư chưa đọc, người gửi và tiêu đề của nhiều tài khoản. Có thể tự nhập máy chủ IMAP, cổng, kiểu bảo mật (TLS, STARTTLS hoặc không mã hoá trên mạng riêng) và tên đăng nhập, hoặc dùng mật khẩu ứng dụng và tự tìm máy chủ (mặc định TLS). Đăng nhập Google và Microsoft qua trình duyệt cần [đăng ký ứng dụng](docs/mail-sign-in.md).
 - **Gói đăng ký:** nhắc gia hạn và hết hạn dùng thử, tổng tháng và năm theo từng loại tiền.
+- **Việc cần làm** tự xuống dòng khi nội dung dài. Có thể ghim một việc hoặc cả danh sách lên trên các cửa sổ khác rồi kéo bảng sang màn hình khác.
 
 ### Chăm sóc máy
 

@@ -382,6 +382,8 @@ pub struct App {
     pub snap_history: Vec<crate::snap::HistoryItem>,
     /// Việc vừa thêm trong lần mở bảng này, để danh sách cuộn tới nó.
     pub new_todo: Option<u32>,
+    pub todo_pin: Option<TodoPin>,
+    todo_pin_screen: Option<String>,
     pub layout: crate::layout::State,
     /// Lời bài hát đang đệm trong RAM.
     pub lyrics: LyricsState,
@@ -613,6 +615,8 @@ impl App {
             undo_shot: None,
             snap_history: Vec::new(),
             new_todo: None,
+            todo_pin: None,
+            todo_pin_screen: None,
             layout: Default::default(),
             lyrics: LyricsState::default(),
             drawer: crate::drawer::State::default(),
@@ -3747,10 +3751,28 @@ impl App {
             Action::TodoRemove(id) => {
                 let before = self.saved.todos.len();
                 self.saved.todos.retain(|t| t.id != id);
+                if self.todo_pin == Some(TodoPin::Task(id)) {
+                    self.todo_pin = None;
+                }
                 if self.saved.todos.len() != before {
                     fx.push(Effect::Save(Box::new(self.saved.clone())));
                 }
             }
+            Action::PinTodo(pin) => {
+                if matches!(pin, TodoPin::Task(id) if !self.saved.todos.iter().any(|t| t.id == id)) {
+                    return;
+                }
+                if self.todo_pin == Some(pin) {
+                    self.todo_pin = None;
+                } else {
+                    if self.todo_pin.is_none() {
+                        self.todo_pin_screen = self.monitor_keys.get(mon).cloned();
+                    }
+                    self.todo_pin = Some(pin);
+                    self.set_open(None, fx);
+                }
+            }
+            Action::UnpinTodo => self.todo_pin = None,
             Action::ZoneToggle(zone) => {
                 let num = zone as u8;
                 if self.config.ram.zones.contains(&num) {
@@ -3817,6 +3839,10 @@ impl App {
                 fx.push(Effect::Quit);
             }
         }
+    }
+
+    pub fn todo_pin_monitor(&self) -> MonitorId {
+        self.monitor_keys.iter().position(|key| Some(key) == self.todo_pin_screen.as_ref()).unwrap_or(0)
     }
 
     pub(crate) fn add_todo(&mut self, text: &str, fx: &mut Vec<Effect>) {
@@ -8274,6 +8300,31 @@ mod tests {
         app2.on(0, Msg::Event(Event::Away(true)));
         let fx = app2.on(100, Msg::Event(Event::Wake));
         assert!(fx.is_empty());
+    }
+
+    #[test]
+    fn todo_pins_follow_the_display_and_close_when_the_task_is_deleted() {
+        let mut app = mk_app();
+        app.monitor_keys = vec!["display-1".into(), "display-2".into()];
+        app.on(0, Msg::Do(0, Action::TodoAdd("Test the pinned panel".into())));
+        app.on(1, Msg::Do(1, Action::PinTodo(TodoPin::List)));
+        assert_eq!(app.todo_pin_monitor(), 1);
+        app.on(3, Msg::Do(0, Action::PinTodo(TodoPin::Task(1))));
+        assert_eq!(app.todo_pin, Some(TodoPin::Task(1)));
+        assert_eq!(app.todo_pin_monitor(), 1);
+        app.monitor_keys.swap(0, 1);
+        assert_eq!(app.todo_pin_monitor(), 0);
+
+        app.on(4, Msg::Do(0, Action::TodoToggle(1)));
+        assert!(app.saved.todos[0].done);
+        assert_eq!(app.todo_pin, Some(TodoPin::Task(1)));
+        app.on(5, Msg::Do(0, Action::TodoRemove(1)));
+        assert_eq!(app.todo_pin, None);
+
+        app.on(6, Msg::Do(0, Action::PinTodo(TodoPin::List)));
+        app.on(7, Msg::Do(0, Action::UnpinTodo));
+        assert_eq!(app.todo_pin, None);
+        assert!(app.saved.todos.is_empty());
     }
 
     #[test]

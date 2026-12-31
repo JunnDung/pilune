@@ -813,6 +813,7 @@ pub(super) fn code(cx: &Cx, max_h: f32) -> Node<Action> {
         spacing: -0.27,
         line: 1.25,
         lines: 1,
+        strikethrough: false,
     };
     let big = Node::new(Kind::Text(fmt_hm(today_secs), big_style)).color(WHITE);
     let sub = ellipsis(compare_yesterday(today_secs, yest_secs), 13.0, 500).color(MUTED);
@@ -911,6 +912,7 @@ pub(super) fn hooks(cx: &Cx, max_h: f32) -> Node<Action> {
         spacing: 0.0,
         line: 1.25,
         lines: 3,
+        strikethrough: false,
     };
     let intro = row([Node::new(Kind::Text(
         t!("Bật công cụ nào thì Pilune báo khi công cụ đó xong việc hoặc chờ bạn duyệt.", "Get notified when selected tools finish or need approval.").into(),
@@ -963,6 +965,7 @@ fn footer(msg: &'static str) -> Node<Action> {
         spacing: 0.0,
         line: 1.25,
         lines: 3,
+        strikethrough: false,
     };
     Node::new(Kind::Text(msg.into(), st)).color(MUTED)
 }

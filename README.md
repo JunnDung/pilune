@@ -190,6 +190,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - **Week starts:** choose **Monday**, **Sunday**, or **Saturday** in Settings → Calendar and reminders → Week starts. The month grid, Today week strip and seven-day charts follow this choice. Monday remains the default.
 - **Mail:** unread count, senders and subjects from several accounts. You can enter the IMAP host, port, security (TLS, STARTTLS or none on a private network) and sign-in name, or use app passwords and automatic discovery (TLS by default). Google and Microsoft browser sign-in needs an [app registration](docs/mail-sign-in.md).
 - **Subscriptions:** renewals and trials with reminders, and totals per month and year for each currency.
+- **To-do** wraps long tasks. Pin a task or the full list above other windows and drag the panel between displays.
 
 ### Looking after the PC
 

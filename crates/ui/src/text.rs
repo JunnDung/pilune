@@ -54,6 +54,7 @@ struct StyleKey {
     spacing_bits: u32,
     line_bits: u32,
     lines: u32,
+    strikethrough: bool,
 }
 
 impl StyleKey {
@@ -65,6 +66,7 @@ impl StyleKey {
             spacing_bits: style.spacing.to_bits(),
             line_bits: style.line.to_bits(),
             lines: style.lines,
+            strikethrough: style.strikethrough,
         }
     }
 }
@@ -563,6 +565,9 @@ fn make_layout(
                 Font::Normal => {}
             }
             layout.SetTypography(&eng.tabular_typography, range)?;
+            if style.strikethrough {
+                layout.SetStrikethrough(true, range)?;
+            }
             if let Ok(layout4) = layout.cast::<IDWriteTextLayout4>() {
                 let _ = layout4.SetFontAxisValues(axes, range);
             }

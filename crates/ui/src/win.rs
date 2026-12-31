@@ -35,7 +35,8 @@ use windows::Win32::Foundation::{
 };
 use windows::Win32::Graphics::Direct2D::Common::{D2D_RECT_F, D2D1_BORDER_MODE_HARD};
 use windows::Win32::Graphics::Direct2D::{
-    CLSID_D2D1GaussianBlur, CLSID_D2D1Saturation, CLSID_D2D12DAffineTransform, D2D1_GAUSSIANBLUR_OPTIMIZATION_BALANCED,
+    CLSID_D2D1GaussianBlur, CLSID_D2D1Saturation, CLSID_D2D12DAffineTransform, D2D1_ANTIALIAS_MODE_ALIASED,
+    D2D1_GAUSSIANBLUR_OPTIMIZATION_BALANCED,
     D2D1_GAUSSIANBLUR_PROP_BORDER_MODE, D2D1_GAUSSIANBLUR_PROP_OPTIMIZATION,
     D2D1_GAUSSIANBLUR_PROP_STANDARD_DEVIATION,
 };
@@ -92,7 +93,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CS_DBLCLKS, CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GWLP_USERDATA,
-    GetMessageW, GetSystemMetrics, GetWindowLongPtrW, HWND_MESSAGE, HWND_TOPMOST, IDC_ARROW, IDC_HAND, IDC_IBEAM,
+    GetMessageW, GetSystemMetrics, GetWindowLongPtrW, HWND_MESSAGE, HWND_TOPMOST, IDC_ARROW, IDC_HAND, IDC_IBEAM, IDC_SIZEALL,
     GetWindowRect, HTCAPTION, HTCLIENT, IsIconic, SM_REMOTESESSION, SW_MINIMIZE, SW_SHOWNORMAL, SWP_FRAMECHANGED, SWP_NOMOVE, SWP_NOSIZE,
     GetClientRect, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTLEFT, HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, IsZoomed, MINMAXINFO,
     NCCALCSIZE_PARAMS, SW_MAXIMIZE, SW_RESTORE, WINDOW_STYLE, WM_GETMINMAXINFO, WS_MAXIMIZEBOX, WS_THICKFRAME,
@@ -101,6 +102,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SWP_NOZORDER, SetCursor,
     SetForegroundWindow, SetTimer, SetWindowLongPtrW, SetWindowPos, ShowWindow, TranslateMessage,
     WA_INACTIVE, WM_ACTIVATE, WM_APP, WM_CAPTURECHANGED, WM_CHAR, WM_CLOSE, WM_DISPLAYCHANGE, WM_DPICHANGED,
+    WM_ENTERSIZEMOVE, WM_EXITSIZEMOVE,
     GetQueueStatus, HTTRANSPARENT, QS_KEY, UNICODE_NOCHAR, WM_ERASEBKGND, WM_IME_COMPOSITION, WM_IME_SETCONTEXT, WM_UNICHAR, WM_NCHITTEST, WM_IME_ENDCOMPOSITION, WM_IME_STARTCOMPOSITION, WM_KEYDOWN,
     WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONUP, WM_MOUSEACTIVATE,
     WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_MOUSEHWHEEL, WM_NCDESTROY, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SETCURSOR, WM_SYSKEYDOWN,
@@ -3243,6 +3245,8 @@ impl InputOverlay {
     }
 }
 
+const INPUT_CARET_WIDTH: f32 = 1.5;
+
 #[derive(Clone, Debug)]
 struct InputFieldState {
     frame_id: Key,
@@ -3255,6 +3259,7 @@ struct InputFieldState {
     style: TextStyle,
     text: String,
     caret: usize,
+    scroll_x: f32,
     /// Đầu kia của đoạn đang bôi đen.
     anchor: Option<usize>,
     comp: String,
@@ -3268,6 +3273,11 @@ struct InputFieldState {
 }
 
 impl InputFieldState {
+    fn layout_width(&self, inner_w: f32) -> f32 {
+        // Shape single-line input at full width so DirectWrite never measures an ellipsis.
+        if self.style.lines == 1 { f32::INFINITY } else { inner_w }
+    }
+
     /// Bên ngoài vừa tự đổi nội dung thì ô hiện theo.
     fn give(&mut self, value: &str, turn: u32) {
         if turn != self.turn {
@@ -3537,8 +3547,15 @@ struct WinState<A> {
 type AccessKey<A> = fn(u8) -> A;
 type RawInput = Box<dyn Fn(u32, usize, isize) -> bool>;
 
+struct PopupDrag {
+    header: f32,
+    moving: Cell<bool>,
+    moved: Box<dyn Fn([i32; 2])>,
+}
+
 struct WinInner<A> {
     raw: std::cell::OnceCell<RawInput>,
+    popup_drag: std::cell::OnceCell<PopupDrag>,
     ui: Rc<Ui>,
     hwnd: HWND,
     takes_keys: Cell<bool>,
@@ -3725,6 +3742,7 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
             host_root,
             on: Box::new(on),
             raw: Default::default(),
+            popup_drag: Default::default(),
             state: RefCell::new(WinState {
                 sort_peer: None,
                 pages: None,
@@ -3908,6 +3926,19 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         }
         self.inner.file_drop_registered.set(true);
         Ok(target)
+    }
+
+    /// Let Windows drag an overlay by the top of its frame, leaving interactive controls clickable.
+    pub fn drag_header(&self, height: f32, moved: impl Fn([i32; 2]) + 'static) {
+        let _ = self.inner.popup_drag.set(PopupDrag {
+            header: height,
+            moving: Cell::new(false),
+            moved: Box::new(moved),
+        });
+    }
+
+    pub fn dragging_header(&self) -> bool {
+        self.inner.popup_drag.get().is_some_and(|drag| drag.moving.get())
     }
 
     /// Góc trên trái màn hình (pixel thật) và tỉ lệ hiển thị (`1.0` = 100%).
@@ -5029,6 +5060,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                 secret: t.input_secret,
                 style,
                 caret: text.chars().count(),
+                scroll_x: 0.0,
                 told: text.clone(),
                 turn: t.input_live.as_ref().map_or(0, |l| l.turn),
                 text,
@@ -5040,8 +5072,15 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         }
         if let Some(inp) = st.input_state.as_mut() {
             if let Some(cx) = click_x {
-                let rel_x = (cx - inp.rect.x - inp.pad[0]).max(0.0);
-                inp.caret = crate::text::char_index_at_x(&inp.text, inp.style, inner_w, rel_x);
+                let rel_x = (cx - inp.rect.x - inp.pad[0]).max(0.0) + inp.scroll_x;
+                let masked;
+                let text = if inp.secret {
+                    masked = "•".repeat(inp.text.chars().count());
+                    &masked
+                } else {
+                    &inp.text
+                };
+                inp.caret = crate::text::char_index_at_x(text, inp.style, inp.layout_width(inner_w), rel_x);
                 inp.anchor = None;
             }
             // Ô mật khẩu thì tắt bộ gõ của Windows, để mật khẩu không tự thành chữ có dấu.
@@ -5085,17 +5124,31 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             h: (r.h - inp.pad[1] - inp.pad[3]).max(1.0),
         };
         let (disp, comp_start, comp_end) = inp.display_text();
-        let (caret_px, caret_y) = crate::text::caret_xy(&disp, inp.style, ir.w, comp_end);
-        let offset = if inp.style.lines == 1 {
+        let single_line = inp.style.lines == 1;
+        let layout_w = inp.layout_width(ir.w);
+        let (caret_px, caret_y) = crate::text::caret_xy(&disp, inp.style, layout_w, comp_end);
+        let scroll_x = if single_line {
+            let width = crate::text::measure(&disp, inp.style, layout_w).map_or(0.0, |v| v.0);
+            let visible = (ir.w - INPUT_CARET_WIDTH).max(0.0);
+            let max_scroll = (width.max(caret_px) - visible).max(0.0);
+            inp.scroll_x.max(caret_px - visible).min(caret_px).clamp(0.0, max_scroll)
+        } else {
+            0.0
+        };
+        if let Some(state) = st.input_state.as_mut() {
+            state.scroll_x = scroll_x;
+        }
+        let text_rect = RectF { x: ir.x - scroll_x, w: layout_w, ..ir };
+        let offset = if single_line {
             0.0
         } else {
             let height = crate::text::measure(&disp, inp.style, ir.w).map_or(0.0, |v| v.1);
             caret_y - (height - inp.style.size * inp.style.line).max(0.0) * 0.5
         };
-        let comp_x0 = crate::text::caret_x(&disp, inp.style, ir.w, comp_start);
+        let comp_x0 = crate::text::caret_x(&disp, inp.style, layout_w, comp_start);
         // Đoạn bôi đen, mỗi dòng một dải `(trái, phải, y)`.
         let marked: Vec<(f32, f32, f32)> = inp.selected().filter(|_| inp.comp.is_empty()).map_or(vec![], |(from, to)| {
-            let at = |i| crate::text::caret_xy(&disp, inp.style, ir.w, i);
+            let at = |i| crate::text::caret_xy(&disp, inp.style, layout_w, i);
             let ((x0, y0), (x1, y1)) = (at(from), at(to));
             let step = inp.style.size * inp.style.line;
             let rows = ((y1 - y0) / step).round().max(0.0) as usize;
@@ -5104,6 +5157,11 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         });
 
         let draw = |rt: &windows::Win32::Graphics::Direct2D::ID2D1RenderTarget| {
+            if single_line {
+                let clip = D2D_RECT_F { left: ir.x, top: ir.y, right: ir.x + ir.w, bottom: ir.y + ir.h };
+                // SAFETY: Clip all input drawing to the field and pop before ending the draw.
+                unsafe { rt.PushAxisAlignedClip(&clip, D2D1_ANTIALIAS_MODE_ALIASED) };
+            }
             if disp.is_empty() {
                 draw_text_in(
                     rt,
@@ -5117,14 +5175,14 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             } else {
                 if let Some(b) = solid_brush(rt, self.ui.ink_color().alpha(0.26)) {
                     let line_h = inp.style.size * inp.style.line;
-                    let top = |y: f32| ir.y + (ir.h - line_h) * 0.5 + if inp.style.lines == 1 { 0.0 } else { offset - caret_y + y };
+                    let top = |y: f32| ir.y + (ir.h - line_h) * 0.5 + if single_line { 0.0 } else { offset - caret_y + y };
                     for (x0, x1, y) in &marked {
-                        let (left, right) = (ir.x + x0, (ir.x + x1).min(ir.x + ir.w));
+                        let (left, right) = (text_rect.x + x0, (text_rect.x + x1).min(ir.x + ir.w));
                         // SAFETY: Tô nền đoạn bôi đen trong phiên vẽ Direct2D hợp lệ.
                         unsafe { rt.FillRectangle(&D2D_RECT_F { left, top: top(*y), right, bottom: top(*y) + line_h }, &b) };
                     }
                 }
-                draw_text_in(rt, &disp, inp.style, ir, Align::Start, Align::Center, self.ui.ink_color());
+                draw_text_in(rt, &disp, inp.style, text_rect, Align::Start, Align::Center, self.ui.ink_color());
                 if comp_end > comp_start
                     && let Some(b) = solid_brush(rt, self.ui.ink_color().alpha(0.75))
                 {
@@ -5134,9 +5192,9 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     unsafe {
                         rt.FillRectangle(
                             &D2D_RECT_F {
-                                left: ir.x + comp_x0,
+                                left: text_rect.x + comp_x0,
                                 top: uy,
-                                right: ir.x + caret_px.max(comp_x0 + 2.0),
+                                right: text_rect.x + caret_px.max(comp_x0 + 2.0),
                                 bottom: uy + 1.0,
                             },
                             &b,
@@ -5148,19 +5206,23 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             if let Some(cb) = solid_brush(rt, self.ui.ink_color()) {
                 let line_h = (inp.style.size * inp.style.line).min(ir.h);
                 let cy = ir.y + (ir.h - line_h) * 0.5 + offset;
-                let cx = (ir.x + caret_px).min(ir.x + ir.w - 1.5);
+                let cx = (text_rect.x + caret_px).min(ir.x + (ir.w - INPUT_CARET_WIDTH).max(0.0));
                 // SAFETY: Vẽ vạch con trỏ trong phiên vẽ Direct2D hợp lệ.
                 unsafe {
                     rt.FillRectangle(
                         &D2D_RECT_F {
                             left: cx,
                             top: cy,
-                            right: cx + 1.5,
+                            right: cx + INPUT_CARET_WIDTH,
                             bottom: cy + line_h,
                         },
                         &cb,
                     );
                 }
+            }
+            if single_line {
+                // SAFETY: This draw pushed one clip above.
+                unsafe { rt.PopAxisAlignedClip() };
             }
         };
 
@@ -5257,7 +5319,8 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         };
         let (disp, _, comp_end) = inp.display_text();
         let inner_w = (inp.rect.w - inp.pad[0] - inp.pad[2]).max(1.0);
-        let cx_dip = inp.rect.x + inp.pad[0] + crate::text::caret_x(&disp, inp.style, inner_w, comp_end);
+        let caret_x = crate::text::caret_x(&disp, inp.style, inp.layout_width(inner_w), comp_end);
+        let cx_dip = inp.rect.x + inp.pad[0] + caret_x - inp.scroll_x;
         let cy_dip = inp.rect.y + inp.rect.h;
         let client_x = (cx_dip * st.scale).round() as i32 + (st.origin.0 - st.hwnd_rect.left);
         let client_y = (cy_dip * st.scale).round() as i32 + (st.origin.1 - st.hwnd_rect.top);
@@ -6827,6 +6890,53 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         }
     }
 
+    fn popup_drag_message(&self, drag: &PopupDrag, msg: u32, lparam: LPARAM) -> Option<LRESULT> {
+        match msg {
+            WM_NCHITTEST => {
+                let st = self.state.try_borrow().ok()?;
+                let x = (lparam.0 & 0xffff) as i16 as i32;
+                let y = ((lparam.0 >> 16) & 0xffff) as i16 as i32;
+                let (x, y) = ((x - st.origin.0) as f32 / st.scale, (y - st.origin.1) as f32 / st.scale);
+                let on_header = st.frames.iter().any(|f| {
+                    let r = f.frame.rect;
+                    hit::rect_contains(RectF { h: r.h.min(drag.header), ..r }, x, y)
+                });
+                (on_header && self.find_target_at(&st, x, y).is_none_or(|(_, t)| !t.has_pointer_action()))
+                    .then_some(LRESULT(HTCAPTION as isize))
+            }
+            WM_ENTERSIZEMOVE => {
+                drag.moving.set(true);
+                None
+            }
+            WM_WINDOWPOSCHANGED | WM_EXITSIZEMOVE if drag.moving.get() => {
+                let finished = msg == WM_EXITSIZEMOVE;
+                if finished {
+                    drag.moving.set(false);
+                }
+                let mut rect = RECT::default();
+                let mut st = self.state.try_borrow_mut().ok()?;
+                // SAFETY: Reads the bounds of this window into a local RECT.
+                if unsafe { GetWindowRect(self.hwnd, &mut rect) }.is_ok() {
+                    let (dx, dy) = (rect.left - st.hwnd_rect.left, rect.top - st.hwnd_rect.top);
+                    st.origin.0 += dx;
+                    st.origin.1 += dy;
+                    st.area.left += dx;
+                    st.area.right += dx;
+                    st.area.top += dy;
+                    st.area.bottom += dy;
+                    st.hwnd_rect = rect;
+                }
+                let at = [st.origin.0, st.origin.1];
+                drop(st);
+                if finished {
+                    (drag.moved)(at);
+                }
+                None
+            }
+            _ => None,
+        }
+    }
+
     fn on_msg(&self, hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> Option<LRESULT> {
         if let Some(raw) = self.raw.get() {
             if matches!(msg, WM_IME_STARTCOMPOSITION | WM_IME_COMPOSITION | WM_IME_ENDCOMPOSITION) {
@@ -6838,6 +6948,11 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         }
         if self.framed
             && let Some(done) = self.framed_msg(hwnd, msg, wparam, lparam)
+        {
+            return Some(done);
+        }
+        if let Some(drag) = self.popup_drag.get()
+            && let Some(done) = self.popup_drag_message(drag, msg, lparam)
         {
             return Some(done);
         }
@@ -6864,10 +6979,14 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     .try_borrow()
                     .map(|s| s.cursor)
                     .unwrap_or(CursorKind::Arrow);
-                let id = match kind {
-                    CursorKind::Arrow => IDC_ARROW,
-                    CursorKind::Hand => IDC_HAND,
-                    CursorKind::IBeam => IDC_IBEAM,
+                let id = if self.popup_drag.get().is_some() && (lparam.0 & 0xffff) as u32 == HTCAPTION {
+                    IDC_SIZEALL
+                } else {
+                    match kind {
+                        CursorKind::Arrow => IDC_ARROW,
+                        CursorKind::Hand => IDC_HAND,
+                        CursorKind::IBeam => IDC_IBEAM,
+                    }
                 };
                 // SAFETY: Đặt con trỏ chuột hệ thống chuẩn tương ứng với vùng đang rê.
                 unsafe {
@@ -6988,7 +7107,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             }
             // Alt+F4 trên thẻ chỉ đóng thẻ. Cửa sổ còn dùng lại, chỉ `Drop` mới được huỷ.
             WM_CLOSE => {
-                self.emit(vec![if self.framed { Input::Close } else { Input::FocusLost }]);
+                self.emit(vec![if self.framed || self.popup_drag.get().is_some() { Input::Close } else { Input::FocusLost }]);
                 Some(LRESULT(0))
             }
             WM_ACTIVATE => {
@@ -10692,6 +10811,39 @@ mod tests {
         let settled = |ms| win.inner.state.borrow().frames[0].view.layer_settled(icon, Instant::now() + Duration::from_millis(ms));
         assert_eq!((settled(0), settled(1_500)), (Some(false), Some(true)));
         win.kick(Key::of("không có"), Kick::Swell);
+    }
+
+    #[test]
+    fn a_popup_header_drags_without_taking_clicks_from_its_button() {
+        let ui = Ui::new().unwrap();
+        let win = Win::new(&ui, true, |_: Input<()>| {}).unwrap();
+        win.drag_header(40.0, |_| {});
+        win.origin(-500, 300, 1.5);
+        let header = crate::node::row([
+            Node::new(Kind::Space).grow(),
+            Node::new(Kind::Space).size(28.0, 28.0).button("Unpin", ()),
+        ]).w(Len::Px(200.0)).h(Len::Px(40.0));
+        win.set(vec![Frame {
+            id: Key::of("draggable"),
+            rect: RectF { x: 0.0, y: 0.0, w: 200.0, h: 100.0 },
+            radius: [0.0; 4],
+            fill: Fill::Color(BLACK),
+            shadow: Shadow::None,
+            background_opacity: 1.0,
+            opacity: 1.0,
+            from: None,
+            into: None,
+            content: header,
+            enter: None,
+            leave: None,
+        }]);
+        let hit = |x: i32, y: i32| {
+            let point = LPARAM(((y << 16) | (x & 0xffff)) as isize);
+            win.inner.on_msg(win.hwnd(), WM_NCHITTEST, WPARAM(0), point).map(|r| r.0)
+        };
+        assert_eq!(hit(-470, 330), Some(HTCAPTION as isize));
+        assert_eq!(hit(-218, 330), None);
+        assert_eq!(hit(-470, 390), None);
     }
 
     /// Thẻ mở ngay dưới thanh: bóng của thẻ phủ lên thanh nhưng chuột ở đó vẫn là của thanh.

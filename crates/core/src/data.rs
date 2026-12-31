@@ -855,6 +855,12 @@ pub struct Todo {
     pub done: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TodoPin {
+    List,
+    Task(u32),
+}
+
 // ---- Đợt 3: việc coding và hình nền ----
 
 /// Dự án đang làm: repo có file đổi gần nhất.
