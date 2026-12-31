@@ -8,7 +8,9 @@ use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -49,6 +51,8 @@ const RESIZING: PCWSTR = w!("Local\\Pilune.Workspaces.Resizing");
 /// GlazeWM holds this from its first moment, long before it answers on its socket.
 const GLAZE: PCWSTR = w!("Global\\325d0ed7-7f60-4925-8d1b-aa287b26b218");
 const TICK_MS: u32 = 500;
+/// How often a window that an earlier run left hidden is tried again.
+const OWED: Duration = Duration::from_secs(2);
 const HOVER_MS: u32 = 80;
 /// Events come in bursts.
 const SETTLE_MS: u32 = 40;
@@ -141,8 +145,28 @@ struct Journal {
 }
 
 impl Journal {
-    fn read(path: &Path) -> Self {
-        fs::read(path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    /// `None` without a file. An error means that there is one, with windows in it that must not be forgotten.
+    fn read(path: &Path) -> std::io::Result<Option<Self>> {
+        let mut tries = 0;
+        loop {
+            match fs::read(path) {
+                Ok(bytes) => {
+                    let journal = serde_json::from_slice(&bytes);
+                    if journal.is_err() {
+                        // Nothing in it can be used, but it may help to find out what happened.
+                        let _ = fs::rename(path, path.with_extension("broken"));
+                    }
+                    return Ok(journal.ok());
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+                // A virus scanner or a backup can hold it for a moment.
+                Err(_) if tries < 10 => {
+                    tries += 1;
+                    thread::sleep(Duration::from_millis(50));
+                }
+                Err(e) => return Err(e),
+            }
+        }
     }
 
     fn write(&self, path: &Path) -> std::io::Result<()> {
@@ -158,16 +182,83 @@ pub fn journal_path(local: &Path) -> PathBuf {
 }
 
 /// Show every window a Pilune that has ended left hidden, and give the windows their own look back. The workspaces stay in the file for the next start.
-pub fn restore(path: &Path) {
-    let mut journal = Journal::read(path);
+/// `false` when some window is still hidden. It stays listed, so that a later call tries again.
+pub fn restore(path: &Path) -> bool {
+    let mut journal = match Journal::read(path) {
+        Ok(Some(journal)) => journal,
+        Ok(None) => return true,
+        Err(_) => return false,
+    };
     if journal.hidden.is_empty() && journal.painted.is_empty() {
-        return;
+        return true;
     }
     journal.painted.drain(..).filter(|c| owner(c.id) == Some(c.pid)).for_each(|c| c.undo());
-    // A window that cannot be shown now stays listed, so the next start tries again.
-    journal.hidden.retain(|&(id, pid)| owner(id) == Some(pid) && cloak::is_hidden(id) && cloak::set(id, false).is_err());
+    journal.hidden.retain(still_hidden);
     cloak::disconnect();
     let _ = journal.write(path);
+    journal.hidden.is_empty()
+}
+
+/// [`restore`], again and again for up to `limit`: Explorer may be starting, and nobody else may come to show the windows.
+pub fn restore_within(path: &Path, limit: Duration) -> bool {
+    let end = Instant::now() + limit;
+    loop {
+        if restore(path) {
+            return true;
+        }
+        if Instant::now() >= end {
+            return false;
+        }
+        thread::sleep(Duration::from_millis(200));
+    }
+}
+
+/// Try to show this window. `true` when that failed.
+fn still_hidden(&(id, pid): &(WindowId, u32)) -> bool {
+    owner(id) == Some(pid) && cloak::is_hidden(id) && cloak::set(id, false).is_err()
+}
+
+/// The engine that hides windows now, for [`leave`].
+static LIVE: Mutex<Option<Live>> = Mutex::new(None);
+
+struct Live {
+    thread_id: u32,
+    path: PathBuf,
+    quit: Arc<AtomicBool>,
+    /// Ends when the engine has ended.
+    done: Receiver<()>,
+}
+
+impl Live {
+    fn leave(self, limit: Duration) {
+        self.quit.store(true, Ordering::SeqCst);
+        wake(self.thread_id);
+        if !matches!(self.done.recv_timeout(limit), Err(mpsc::RecvTimeoutError::Timeout)) {
+            return;
+        }
+        // It hangs. What it hid is in the file. On another thread, because the shell may hang too.
+        let (tx, rx) = mpsc::channel::<()>();
+        let _ = thread::Builder::new().name("workspace-restore".into()).spawn(move || {
+            let _tx = tx;
+            restore(&self.path);
+        });
+        let _ = rx.recv_timeout(limit);
+    }
+}
+
+/// Show every window again because this process ends without dropping its [`Engine`]. Waits up to twice `limit`.
+pub fn leave(limit: Duration) {
+    let live = LIVE.lock().unwrap_or_else(|e| e.into_inner()).take();
+    if let Some(live) = live {
+        live.leave(limit);
+    }
+}
+
+fn wake(thread_id: u32) {
+    // SAFETY: Posts a number to our own thread. If it has ended, Windows refuses.
+    unsafe {
+        let _ = PostThreadMessageW(thread_id, WM_WAKE, WPARAM(0), LPARAM(0));
+    }
 }
 
 fn mutex_exists(name: PCWSTR) -> bool {
@@ -235,7 +326,11 @@ impl Engine {
     ) -> std::io::Result<Self> {
         let (tx, rx) = mpsc::channel();
         let (ready, id) = mpsc::channel();
+        let (quit, path) = (Arc::new(AtomicBool::new(false)), journal.clone());
+        let (running, done) = mpsc::channel::<()>();
+        let asked = quit.clone();
         let thread = thread::Builder::new().name("workspaces".into()).spawn(move || {
+            let _running = running;
             screens::ensure_dpi_aware();
             let mut msg = MSG::default();
             // SAFETY: Makes this thread's message queue, so nothing posted from now on is lost.
@@ -243,23 +338,17 @@ impl Engine {
                 let _ = PeekMessageW(&mut msg, None, 0, 0, PM_NOREMOVE);
                 let _ = ready.send(GetCurrentThreadId());
             }
-            State::new(journal, options, Box::new(log), Box::new(emit)).run(&rx);
+            State::new(journal, options, Box::new(log), Box::new(emit)).run(&rx, &asked);
             cloak::disconnect();
         })?;
         let thread_id = id.recv().map_err(|_| std::io::ErrorKind::BrokenPipe)?;
+        *LIVE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Live { thread_id, path, quit, done });
         Ok(Self { tx: Some(tx), thread_id, thread: Some(thread) })
     }
 
     fn tell(&self, cmd: Cmd) {
         if self.tx.as_ref().is_some_and(|tx| tx.send(cmd).is_ok()) {
-            self.wake();
-        }
-    }
-
-    fn wake(&self) {
-        // SAFETY: Posts a number to our own thread. If it has ended, Windows refuses.
-        unsafe {
-            let _ = PostThreadMessageW(self.thread_id, WM_WAKE, WPARAM(0), LPARAM(0));
+            wake(self.thread_id);
         }
     }
 
@@ -298,10 +387,12 @@ impl Drop for Engine {
     /// Waits until every window is back on screen.
     fn drop(&mut self) {
         self.tx = None;
-        self.wake();
+        wake(self.thread_id);
         if let Some(t) = self.thread.take() {
             let _ = t.join();
         }
+        // Only now: a process that ends while this waits has to wait too.
+        LIVE.lock().unwrap_or_else(|e| e.into_inner()).take_if(|live| live.thread_id == self.thread_id);
     }
 }
 
@@ -497,13 +588,22 @@ struct State {
     only: Vec<WindowId>,
     last: Option<Now>,
     settle: usize,
+    /// Windows from an earlier run that could not be shown yet, with their process. They stay on file until they are.
+    owed: Vec<(WindowId, u32)>,
+    owed_at: Instant,
+    /// The file is there but cannot be read. It may list hidden windows, so it is left as it is.
+    unread: bool,
 }
 
 impl State {
     fn new(path: PathBuf, options: Options, log: Box<dyn Fn(&str)>, emit: Emit) -> Self {
         // Left over from a crash that nothing cleaned up.
         restore(&path);
-        let mut desks = Journal::read(&path).desks.checked();
+        let (journal, unread) = match Journal::read(&path) {
+            Ok(journal) => (journal.unwrap_or_default(), false),
+            Err(_) => (Journal::default(), true),
+        };
+        let mut desks = journal.desks.checked();
         desks.rules(options.rules);
         desks.bind(options.bound);
         Self {
@@ -542,6 +642,9 @@ impl State {
             only: vec![],
             last: None,
             settle: 0,
+            owed: journal.hidden,
+            owed_at: Instant::now(),
+            unread,
         }
     }
 
@@ -549,10 +652,14 @@ impl State {
         self.began.elapsed().as_millis() as u64
     }
 
-    fn run(mut self, rx: &Receiver<Cmd>) {
+    /// Until the sender is gone or `quit` is set.
+    fn run(mut self, rx: &Receiver<Cmd>, quit: &AtomicBool) {
         let _hooks = Hooks::install();
         // SAFETY: Thread timers without a window, removed below.
         let tick = unsafe { SetTimer(None, 0, TICK_MS, None) };
+        if self.unread {
+            self.give_up("cannot read the workspace file");
+        }
         self.check_glaze();
         self.watch_mouse();
         let mut msg = MSG::default();
@@ -565,9 +672,9 @@ impl State {
             }
             loop {
                 match rx.try_recv() {
-                    Ok(cmd) => self.command(cmd),
-                    Err(mpsc::TryRecvError::Empty) => break,
-                    Err(mpsc::TryRecvError::Disconnected) => {
+                    Ok(cmd) if !quit.load(Ordering::SeqCst) => self.command(cmd),
+                    Err(mpsc::TryRecvError::Empty) if !quit.load(Ordering::SeqCst) => break,
+                    _ => {
                         // SAFETY: Removes the timer set above.
                         unsafe {
                             let _ = KillTimer(None, tick);
@@ -614,7 +721,21 @@ impl State {
         }
     }
 
+    /// Try again to show the windows an earlier run left hidden.
+    fn show_owed(&mut self) {
+        let before = self.owed.len();
+        // Hidden by this run since then, it is no longer from before.
+        self.owed.retain(|w| !cloak::is_ours(w.0) && still_hidden(w));
+        self.owed_at = Instant::now();
+        if self.owed.len() < before {
+            self.save(cloak::ours().iter());
+        }
+    }
+
     fn tick(&mut self) {
+        if !self.owed.is_empty() && self.owed_at.elapsed() >= OWED {
+            self.show_owed();
+        }
         self.check_glaze();
         if self.active.is_none() {
             return;
@@ -1313,8 +1434,16 @@ impl State {
     }
 
     fn save<'a>(&self, hidden: impl Iterator<Item = &'a WindowId>) -> bool {
+        if self.unread {
+            return false;
+        }
         let with_owner = |&id: &WindowId| Some((id, owner(id)?));
-        let hidden = hidden.filter_map(with_owner).collect();
+        let mut hidden: Vec<_> = hidden.filter_map(with_owner).collect();
+        for &w in &self.owed {
+            if !hidden.contains(&w) {
+                hidden.push(w);
+            }
+        }
         Journal { desks: self.desks.clone(), hidden, painted: self.painted.iter().filter_map(|(&id, d)| Some(d.changed(id, owner(id)?))).collect() }.write(&self.path).is_ok()
     }
 
@@ -1341,6 +1470,7 @@ impl State {
                 (self.log)(&format!("show {id:#x}: {e}"));
             }
         }
+        self.owed.retain(still_hidden);
         self.save(cloak::ours().iter());
     }
 
@@ -1442,9 +1572,155 @@ impl State {
 mod tests {
     use super::*;
     use windows::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, FindWindowExW, PM_REMOVE, PeekMessageW, PostQuitMessage, SW_HIDE, SW_SHOWNOACTIVATE, ShowWindow, WINDOW_EX_STYLE, WM_CLOSE, WS_CAPTION, WS_OVERLAPPEDWINDOW, WS_POPUPWINDOW,
+        CreateWindowExW, DestroyWindow, FindWindowExW, PM_REMOVE, PeekMessageW, PostQuitMessage, SW_HIDE, SW_SHOWNOACTIVATE, ShowWindow, WINDOW_EX_STYLE, WM_CLOSE, WS_CAPTION, WS_OVERLAPPEDWINDOW, WS_POPUPWINDOW,
         PostMessageW,
     };
+
+    fn on_file(path: &Path) -> Journal {
+        Journal::read(path).unwrap().unwrap()
+    }
+
+    /// A window that is never shown and that the shell refuses to show, until this is dropped.
+    struct Stuck(WindowId);
+
+    impl Stuck {
+        fn new() -> Self {
+            // SAFETY: A window of this thread, destroyed in `drop`.
+            let h = unsafe { CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("Pilune test"), WS_OVERLAPPEDWINDOW, 0, 0, 400, 300, None, None, None, None) }.unwrap();
+            let id = h.0 as WindowId;
+            cloak::STUCK.lock().unwrap().push(id);
+            Self(id)
+        }
+
+        fn free(&self) {
+            cloak::STUCK.lock().unwrap().retain(|&id| id != self.0);
+        }
+    }
+
+    impl Drop for Stuck {
+        fn drop(&mut self) {
+            self.free();
+            // SAFETY: Made by this thread.
+            unsafe {
+                let _ = DestroyWindow(hwnd(self.0));
+            }
+        }
+    }
+
+    #[test]
+    fn a_window_that_cannot_be_shown_yet_stays_on_file_until_it_is() {
+        let dir = std::env::temp_dir().join(format!("pilune-owed-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = journal_path(&dir);
+        let w = Stuck::new();
+        let listed = vec![(w.0, std::process::id())];
+        Journal { hidden: listed.clone(), ..Journal::default() }.write(&path).unwrap();
+        assert!(!restore(&path));
+        assert!(!restore_within(&path, Duration::from_millis(300)));
+        assert_eq!(on_file(&path).hidden, listed);
+
+        // The next run writes the file for its own windows. The old one must not get lost.
+        let mut s = State::new(path.clone(), Options::default(), Box::new(|_| {}), Box::new(|_| {}));
+        assert!(s.save([].iter()));
+        s.show_owed();
+        s.show_all();
+        assert_eq!(on_file(&path).hidden, listed);
+
+        w.free();
+        s.show_owed();
+        assert!(s.owed.is_empty() && on_file(&path).hidden.is_empty());
+        assert!(restore(&path));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_is_not_overwritten() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = std::env::temp_dir().join(format!("pilune-unread-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = journal_path(&dir);
+        let w = Stuck::new();
+        let listed = vec![(w.0, std::process::id())];
+        Journal { hidden: listed.clone(), ..Journal::default() }.write(&path).unwrap();
+        let held = fs::OpenOptions::new().read(true).share_mode(0).open(&path).unwrap();
+        assert!(!restore(&path));
+        let mut s = State::new(path.clone(), Options::default(), Box::new(|_| {}), Box::new(|_| {}));
+        drop(held);
+        assert!(!s.save([].iter()));
+        s.show_all();
+        assert_eq!(on_file(&path).hidden, listed);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Runs an engine that takes no window by itself.
+    fn live(path: &Path) -> (Live, Sender<Cmd>, JoinHandle<()>) {
+        let (tx, rx) = mpsc::channel();
+        let (ready, id) = mpsc::channel();
+        let (running, done) = mpsc::channel::<()>();
+        let quit = Arc::new(AtomicBool::new(false));
+        let (asked, file) = (quit.clone(), path.to_owned());
+        let thread = thread::spawn(move || {
+            let _running = running;
+            let mut s = State::new(file, Options::default(), Box::new(|_| {}), Box::new(|_| {}));
+            s.broken = true;
+            // SAFETY: Makes this thread's message queue.
+            unsafe {
+                let _ = PeekMessageW(&mut MSG::default(), None, 0, 0, PM_NOREMOVE);
+                ready.send(GetCurrentThreadId()).unwrap();
+            }
+            s.run(&rx, &asked);
+            cloak::disconnect();
+        });
+        (Live { thread_id: id.recv().unwrap(), path: path.to_owned(), quit, done }, tx, thread)
+    }
+
+    #[test]
+    fn the_engine_ends_and_writes_the_file_when_the_process_has_to_leave() {
+        let dir = std::env::temp_dir().join(format!("pilune-leave-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = journal_path(&dir);
+        let w = Stuck::new();
+        Journal { hidden: vec![(w.0, std::process::id())], ..Journal::default() }.write(&path).unwrap();
+        let (live, _tx, thread) = live(&path);
+        w.free();
+        // The sender is still there, as in a process that ends without dropping its `Engine`.
+        live.leave(Duration::from_secs(5));
+        thread.join().unwrap();
+        assert!(on_file(&path).hidden.is_empty());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// The guard was killed, and `taskbar` ends this process. Only this test's own window, which cannot be seen, is hidden.
+    #[test]
+    #[ignore = "real desktop"]
+    fn a_process_that_has_to_leave_shows_its_windows_first() {
+        let dir = std::env::temp_dir().join(format!("pilune-left-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = journal_path(&dir);
+        let (all, tid, ui) = frames(1);
+        let (live, _tx, thread) = live(&path);
+        cloak::set(all[0], true).unwrap();
+        wait("hidden", || cloak::is_hidden(all[0]));
+        let at = Instant::now();
+        live.leave(Duration::from_secs(5));
+        println!("left in {:?}", at.elapsed());
+        wait("shown", || !cloak::is_hidden(all[0]));
+        thread.join().unwrap();
+
+        // An engine that hangs: the file is enough.
+        cloak::set(all[0], true).unwrap();
+        wait("hidden again", || cloak::is_hidden(all[0]));
+        Journal { hidden: vec![(all[0], std::process::id())], ..Journal::default() }.write(&path).unwrap();
+        let (_running, done) = mpsc::channel::<()>();
+        // SAFETY: Only asks for the number of this thread.
+        let thread_id = unsafe { GetCurrentThreadId() };
+        Live { thread_id, path, quit: Arc::default(), done }.leave(Duration::from_millis(700));
+        wait("shown from the file", || !cloak::is_hidden(all[0]));
+        // SAFETY: Ends the loop of the windows' thread.
+        unsafe { PostThreadMessageW(tid, WM_WAKE, WPARAM(0), LPARAM(0)).unwrap() };
+        ui.join().unwrap();
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn a_damaged_or_missing_file_restores_nothing_and_stays_readable() {
@@ -1455,11 +1731,11 @@ mod tests {
         assert!(!path.exists());
         fs::write(&path, b"{ half").unwrap();
         restore(&path);
-        assert!(Journal::read(&path).hidden.is_empty());
+        assert!(Journal::read(&path).unwrap().is_none() && path.with_extension("broken").exists(), "set aside");
         // A window number that no longer exists, or belongs to another process now, is dropped.
         Journal { desks: Desks::default(), hidden: vec![(1, 4)], painted: vec![Changed { id: 1, pid: 4, alpha: true, no_title: true }] }.write(&path).unwrap();
         restore(&path);
-        let left = Journal::read(&path);
+        let left = on_file(&path);
         assert!(left.hidden.is_empty() && left.painted.is_empty());
         fs::remove_dir_all(dir).unwrap();
     }
@@ -1714,11 +1990,11 @@ mod tests {
         // The same for both, because the one back from the tray may have the keyboard.
         s.set_options(Options { borders: [Some(color); 2], ..s.options.clone() });
         assert_eq!(s.painted, all.iter().map(|&id| (id, Dress { color: Some(0x0027_49f5), ..Dress::default() })).collect());
-        assert_eq!(Journal::read(&s.path).painted.len(), all.len(), "a start after a crash gives the color back");
+        assert_eq!(on_file(&s.path).painted.len(), all.len(), "a start after a crash gives the color back");
         s.set_options(Options { borders: [None; 2], ..s.options.clone() });
         assert!(s.painted.is_empty());
         s.set_options(Options { no_titles: true, corners: WindowCorners::Square, ..s.options.clone() });
-        assert!(all.iter().all(|&id| !dress::has_title(hwnd(id))) && Journal::read(&s.path).painted.iter().all(|c| c.no_title));
+        assert!(all.iter().all(|&id| !dress::has_title(hwnd(id))) && on_file(&s.path).painted.iter().all(|c| c.no_title));
         check(&mut s, "without title bars");
         s.set_options(Options { no_titles: false, corners: WindowCorners::Auto, ..s.options.clone() });
         assert!(all.iter().all(|&id| dress::has_title(hwnd(id))) && s.painted.is_empty());

@@ -1652,6 +1652,11 @@ impl Leftover {
     }
 }
 
+/// How long the guard keeps trying to show the windows of a Pilune that ended. Explorer may be starting again.
+const SHOW_AGAIN: Duration = Duration::from_secs(3);
+/// How long Pilune's workspaces get to show their windows before this process ends. The guard waits 1.5 seconds.
+const LEAVE: Duration = Duration::from_millis(700);
+
 enum ExitMode {
     LocalDrop,
     ParentExited,
@@ -2007,6 +2012,11 @@ fn run_hidden_thread(
         }
     };
 
+    // This process ends below without its other threads cleaning up, and the guard that would show the windows
+    // Pilune hides may be gone. Before the taskbar: a window left hidden is the worse loss.
+    if !matches!(exit_mode, ExitMode::LocalDrop) {
+        crate::desks::leave(LEAVE);
+    }
     // Luôn gỡ hook và AppBar trước khi khôi phục taskbar.
     drop(hook);
     drop(bars);
@@ -2147,7 +2157,7 @@ fn guard_inner(bar_args: &[&str]) -> Result<u8, String> {
     }
     let path = state_path()?;
     let spaces = crate::desks::journal_path(path.parent().unwrap_or(&path));
-    crate::desks::restore(&spaces);
+    crate::desks::restore_within(&spaces, SHOW_AGAIN);
     // Never race an outgoing worker. A failed recovery leaves the file for the child's retry.
     if let Some(_worker) = acquire_mutex(WORKER_NAME, 3000)? {
         let _ = restore_with_stats(&path, false);
@@ -2187,7 +2197,7 @@ fn guard_inner(bar_args: &[&str]) -> Result<u8, String> {
         };
         let status = child.wait().map_err(|e| format!("wait: {e}"))?;
         // Before the taskbar, which may fail: a window left hidden is the worse loss.
-        crate::desks::restore(&spaces);
+        crate::desks::restore_within(&spaces, SHOW_AGAIN);
         if wait == WAIT_FAILED {
             let _ = restore_with_stats(&path, false);
             return Err(t!("WaitForMultipleObjects thất bại", "WaitForMultipleObjects failed").into());
@@ -2243,7 +2253,7 @@ fn restore_inner() -> Result<(), String> {
     };
     drop(_worker_lock);
     let path = state_path()?;
-    crate::desks::restore(&crate::desks::journal_path(path.parent().unwrap_or(&path)));
+    crate::desks::restore_within(&crate::desks::journal_path(path.parent().unwrap_or(&path)), SHOW_AGAIN);
     restore_with_stats(&path, true)
 }
 

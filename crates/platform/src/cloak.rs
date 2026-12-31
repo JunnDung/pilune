@@ -88,6 +88,15 @@ pub(crate) fn ours() -> Vec<WindowId> {
     ours_with(|o| o.iter().copied().collect())
 }
 
+/// Windows that count as hidden and that the shell refuses to show, as while Explorer starts.
+#[cfg(test)]
+pub(crate) static STUCK: Mutex<Vec<WindowId>> = Mutex::new(Vec::new());
+
+#[cfg(test)]
+fn is_stuck(id: WindowId) -> bool {
+    STUCK.lock().unwrap_or_else(|e| e.into_inner()).contains(&id)
+}
+
 /// The window is gone, or something else drew it again.
 pub(crate) fn forget(id: WindowId) {
     ours_with(|o| o.remove(&id));
@@ -141,6 +150,10 @@ pub(crate) fn disconnect() {
 
 /// Hide or show one top-level window. The caller keeps COM's message queue running or returns soon.
 pub(crate) fn set(id: WindowId, on: bool) -> Result<()> {
+    #[cfg(test)]
+    if is_stuck(id) {
+        return Err(windows::core::Error::empty());
+    }
     let done = SHELL.with_borrow_mut(|s| {
         let s = s.get_or_insert_with(|| Shell {
             views: None,
@@ -166,6 +179,10 @@ pub(crate) fn set(id: WindowId, on: bool) -> Result<()> {
 
 /// The shell hides this window, for Pilune or for a virtual desktop. Still true for a moment after Pilune shows it, see [`is_coming`].
 pub(crate) fn is_hidden(id: WindowId) -> bool {
+    #[cfg(test)]
+    if is_stuck(id) {
+        return true;
+    }
     let mut cloak = 0u32;
     // SAFETY: The attribute is one `u32`. A closed window gives an error.
     let read = unsafe {
