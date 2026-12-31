@@ -8,7 +8,7 @@ Everything that ships inside `pilune.exe` and `pilune-clean.exe`. Mockup artwork
 
 ## Window tiling
 
-- The tiling rules in `crates/core/src/tiling.rs` and `crates/core/src/desks.rs`, the commands in `crates/core/src/binds.rs`, the sample rules in `crates/core/src/glaze.rs`, and the list in `crates/platform/src/ignore.rs`, follow [GlazeWM](https://github.com/glzr-io/glazewm) by the GlazeWM contributors ([GPL-3.0](https://github.com/glzr-io/glazewm/blob/main/LICENSE.md)).
+- The tiling rules in `crates/core/src/tiling.rs` and `crates/core/src/desks.rs`, the commands in `crates/core/src/binds.rs`, the sample rules in `crates/core/src/glaze.rs`, the list in `crates/platform/src/ignore.rs`, and the way `crates/platform/src/cloak.rs` asks the shell to hide a window, follow [GlazeWM](https://github.com/glzr-io/glazewm) by the GlazeWM contributors ([GPL-3.0](https://github.com/glzr-io/glazewm/blob/main/LICENSE.md)).
 
 ## Device protocols
 
