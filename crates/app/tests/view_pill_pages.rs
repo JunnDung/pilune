@@ -152,3 +152,30 @@ fn pages_and_swipe() {
         assert_eq!(closed, 0);
     }
 }
+
+#[test]
+fn paged_panels_share_the_viewport_background() {
+    use pilune_ui::node::{Key, Motion};
+    let ink = Ink::new().unwrap();
+    let mut app = example(&ink);
+    app.config.music.album_background = pilune_core::config::AlbumBackground::Off;
+    use pilune_core::look::{Brightness, Material};
+    let theme = app.themes[0].clone();
+    for (i, brightness, material) in [
+        (0, Brightness::Dark, Material::Wallpaper),
+        (1, Brightness::Light, Material::Wallpaper),
+        (2, Brightness::Dark, Material::LiquidGlass),
+    ] {
+        app.config.appearance.brightness = brightness;
+        app.config.appearance.material = material;
+        app.themes[0] = theme.with(&app.look());
+        let f = frame(&mut app, &ink, i);
+        let l = layout(&ink, &f.content, f.rect.w, f.rect.h);
+        let tree = pilune_ui::layer::extract(f.id, &f.content, &l);
+        let panel = tree.layers.iter().position(|s| s.key == Key::of("panel")).unwrap();
+        let body = tree.layers.iter().position(|s| s.key == Key::at("panel-page", "home")).unwrap();
+        assert!(panel < body);
+        assert_eq!(tree.layers[panel].motion, Motion::PageShell);
+        assert_eq!(tree.layers[body].motion, Motion::PageBack);
+    }
+}

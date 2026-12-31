@@ -208,7 +208,7 @@ fn parse(text: &str) -> Result<Config, String> {
     {
         *id = local(id);
     }
-    for id in &mut config.start.hidden {
+    for id in config.start.hidden.iter_mut().chain(config.start.folders.iter_mut().flat_map(|g| &mut g.apps)) {
         *id = local(id);
     }
     if !config.apps.icons.is_empty() {
@@ -537,6 +537,13 @@ impl Shared {
             Edit::HiddenApps(ids) => Some(Edit::HiddenApps(ids.iter().map(|id| portable(id)).collect())),
             Edit::AppIcon(id, file) => Some(Edit::AppIcon(portable(id), file.clone())),
             Edit::StartPins(ids) => Some(Edit::StartPins(ids.iter().map(|id| portable(id)).collect())),
+            Edit::StartFolders { pins, folders } => {
+                let mut folders = folders.clone();
+                for id in folders.iter_mut().flat_map(|g| &mut g.apps) {
+                    *id = portable(id);
+                }
+                Some(Edit::StartFolders { pins: pins.iter().map(|id| portable(id)).collect(), folders })
+            }
             Edit::StartHidden(ids) => Some(Edit::StartHidden(ids.iter().map(|id| portable(id)).collect())),
             _ => None,
         };

@@ -857,8 +857,14 @@ pub const MAX_PAGES: usize = 6;
 pub struct PillPage {
     pub name: String,
     pub tiles: Vec<String>,
-    /// Rỗng là lưới ô thông thường, "loi" dành cho lời bài hát.
+    /// Rỗng là lưới ô thông thường, "lyrics" hay "app:…" dành cho trang đặc biệt.
     pub id: String,
+}
+
+impl PillPage {
+    pub fn app(&self) -> Option<&str> {
+        self.id.strip_prefix("app:")
+    }
 }
 
 fn default_hide() -> u8 {
@@ -1164,6 +1170,7 @@ pub struct StartConfig {
     pub terminal: String,
     /// `None` là chưa chạy lần nào: chép từ Start của Windows.
     pub pinned: Option<Vec<String>>,
+    pub folders: Vec<AppGroup>,
     /// App ẩn khỏi danh sách "Tất cả" và tìm kiếm trong Start.
     pub hidden: Vec<String>,
     /// Trang chính của Start chỉ hiện app đã ghim, bỏ dự án và file gần đây.
@@ -1221,6 +1228,7 @@ impl Default for StartConfig {
         Self {
             terminal: "windows".into(),
             pinned: None,
+            folders: vec![],
             hidden: vec![],
             pinned_only: false,
             project_folders: vec![],
@@ -1399,6 +1407,7 @@ pub enum Edit {
     HiddenApps(Vec<String>),
     AppIcon(String, Option<String>),
     StartPins(Vec<String>),
+    StartFolders { pins: Vec<String>, folders: Vec<AppGroup> },
     StartHidden(Vec<String>),
     Tray { pinned: Vec<String>, order: Vec<String> },
     CleanZones(Vec<u8>),
@@ -1922,7 +1931,13 @@ pub fn parse(text: &str) -> Result<Config, String> {
     cfg.bar.slide = cfg.bar.slide.min(300);
     cfg.pill.pages.truncate(MAX_PAGES - 1);
     let mut lyrics = false;
-    cfg.pill.pages.retain(|p| p.id.is_empty() || (p.id == "lyrics" && !std::mem::replace(&mut lyrics, true)));
+    let mut app_pages = std::collections::HashSet::new();
+    cfg.pill.pages.retain(|p| {
+        if let Some(app_id) = p.app() {
+            return !app_id.is_empty() && app_pages.insert(app_id.to_string());
+        }
+        p.id.is_empty() || (p.id == "lyrics" && !std::mem::replace(&mut lyrics, true))
+    });
     if lyrics {
         cfg.pill.lyrics_page_removed = false;
     } else if !cfg.pill.lyrics_page_removed && cfg.pill.pages.len() < MAX_PAGES - 1 {
@@ -1937,6 +1952,12 @@ pub fn parse(text: &str) -> Result<Config, String> {
         cfg.appearance.material = Material::FrostedGlass;
     }
     cfg.apps.sanitize_groups();
+    let pins = cfg.start.pinned.as_deref().unwrap_or_default();
+    let mut seen = std::collections::HashSet::new();
+    cfg.start.folders.retain_mut(|g| {
+        g.apps.retain(|id| pins.contains(id) && seen.insert(id.clone()));
+        g.apps.len() >= 2
+    });
     Ok(cfg)
 }
 
@@ -2014,16 +2035,21 @@ pub fn edit(text: &str, e: &Edit) -> Result<String, String> {
             let t = table_mut(&mut doc, "apps")?;
             set_value(t, "order", str_array(order));
         }
-        Edit::AppGroups { groups, order } => {
+        Edit::AppGroups { groups, order } | Edit::StartFolders { folders: groups, pins: order } => {
             let rows = groups.iter().map(|g| {
                 let mut row = toml_edit::InlineTable::new();
                 row.insert("name", g.name.as_str().into());
                 row.insert("apps", str_array(&g.apps));
                 row
             });
-            let t = table_mut(&mut doc, "apps")?;
-            set_value(t, "groups", toml_edit::Value::Array(toml_edit::Array::from_iter(rows)));
-            set_value(t, "order", str_array(order));
+            let (section, groups_key, order_key) = if matches!(e, Edit::StartFolders { .. }) {
+                ("start", "folders", "pinned")
+            } else {
+                ("apps", "groups", "order")
+            };
+            let t = table_mut(&mut doc, section)?;
+            set_value(t, groups_key, toml_edit::Value::Array(toml_edit::Array::from_iter(rows)));
+            set_value(t, order_key, str_array(order));
         }
         Edit::HiddenApps(hidden) => {
             let t = table_mut(&mut doc, "apps")?;
@@ -2331,6 +2357,12 @@ fn u8_array(items: &[u8]) -> toml_edit::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn folder_members_must_be_unique_pins() {
+        let c = parse("[start]\npinned=['a','b']\nfolders=[{name='Work',apps=['a','a','old','b']}]").unwrap();
+        assert_eq!(c.start.folders[0].apps, ["a", "b"]);
+    }
 
     #[test]
     fn uncommented_examples_load_together() {

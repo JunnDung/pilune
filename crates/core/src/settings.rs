@@ -156,6 +156,7 @@ pub struct Settings {
     pub side_width: Option<u8>,
     pub bar_style: Option<(bool, u8)>,
     pub switch_slider: Option<(bool, u8)>,
+    pub window: Option<(f32, f32)>,
     /// Chữ đang gõ trong ô "Tìm cài đặt" ở đầu cột trái.
     pub find: String,
     /// Dòng cài đặt vừa nhảy tới từ kết quả tìm, đang sáng lên một nhịp.
@@ -166,6 +167,8 @@ pub struct Settings {
     pub diagnostics_note: Option<&'static str>,
     /// Trang Thanh và trang Pill: đang xem phần sắp xếp (`false` là "Kiểu dáng").
     pub arrange: bool,
+    /// Right column lists apps to add as pill pages.
+    pub app_pick: bool,
     pub delete_page: bool,
     /// Ô vừa được thêm hoặc chọn từ pill thật, để pill giả lập cuộn tới đúng ô đó.
     pub pill_reveal: Option<(WidgetId, u32)>,
@@ -426,6 +429,10 @@ pub enum Do {
     Tile(WidgetId, bool),
     PillPage(usize),
     AddPage(bool),
+    /// Add a pill page that holds this app (`app:<id>`).
+    AddAppPage(String),
+    /// Open the app list in the pill Arrange editor.
+    AppPages,
     DeletePage(bool),
     /// Một bước kéo ô có mã `id` trong bảng chính, ở pill thật hay trong Cài đặt.
     TileSort { id: u64, step: Sorted },
@@ -449,6 +456,8 @@ pub enum Do {
     /// `Esc`: thôi gõ, thôi xem chi tiết, rồi mới đóng cửa sổ.
     Escape,
     Minimize,
+    /// Fill the screen, or go back.
+    Maximize,
     Tool(Tool, bool),
     PluginFolder,
     PluginReload,
@@ -559,6 +568,8 @@ pub enum Ask {
     Folder,
     Reload,
     Minimize,
+    /// Fill the screen, or go back.
+    Maximize,
     CopyDiagnostics,
     ExportConfig,
     ImportConfig,
@@ -776,6 +787,7 @@ impl App {
                 self.set_open(None, fx);
                 let old = self.settings.take();
                 let hello = old.as_ref().is_some_and(|s| s.hello);
+                let window = old.as_ref().and_then(|s| s.window);
                 let turn = old.as_ref().map_or(0, |s| s.turn.wrapping_add(1));
                 self.settings = Some(Settings {
                     monitor: old.as_ref().map_or(mon, |s| s.monitor),
@@ -784,6 +796,7 @@ impl App {
                     tab,
                     arrange: matches!(tab, Tab::Tiles | Tab::Widgets),
                     hello,
+                    window,
                     turn,
                     ..Settings::default()
                 });
@@ -983,6 +996,14 @@ impl App {
             Do::TileSort { id, step } => self.sort_tile(id, step, fx),
             Do::PillPage(page) => self.select_page(page),
             Do::AddPage(lyrics) => self.add_page(lyrics, fx),
+            Do::AddAppPage(id) => self.drawer_add_app_page(&id, fx),
+            Do::AppPages => {
+                if let Some(s) = &mut self.settings {
+                    s.arrange = true;
+                    s.app_pick = !s.app_pick;
+                    s.picked = None;
+                }
+            }
             Do::DeletePage(confirm) => self.delete_page(confirm, fx),
             Do::Tiles(id) => {
                 if let Some(page) = id.and_then(|id| self.tile_page(id)) {
@@ -1124,6 +1145,7 @@ impl App {
                 }
             }
             Do::Minimize => fx.push(Effect::Settings(Ask::Minimize)),
+            Do::Maximize => fx.push(Effect::Settings(Ask::Maximize)),
             Do::Typed(text) => {
                 if let Some(s) = &mut self.settings
                     && matches!(&s.editing, Some(Slot::Text(section, key)) if section == "chat" && key == "codex_model")

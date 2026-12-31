@@ -398,6 +398,7 @@ impl Plugins {
             }
             Ask::Mcp(..) | Ask::Mail(..) | Ask::CancelMail(_)
             | Ask::Minimize
+            | Ask::Maximize
             | Ask::KeyPage
             | Ask::UseKey
             | Ask::ExportConfig

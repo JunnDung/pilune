@@ -11,14 +11,14 @@ pub(super) fn hello(cx: &Cx, s: &Settings) -> Vec<N> {
     let jump_row = |id, label: &str| {
         let r = spec(id);
         row([ellipsis(label, 13., 600).grow(), icon("f-chevron-right", 13.)])
-            .size((W - GAP) * 0.5 - 20., 28.)
+            .size((full_w() - GAP) * 0.5 - 20., 28.)
             .radius(6.)
             .hover(HOVER)
             .button(label, act(Do::Jump { tab: r.tab, row: (r.title)().into() }))
             .tip(r.tab.path())
     };
     let tile = |id, label: &str, control: N| {
-        col([jump_row(id, label), control]).size((W - GAP) * 0.5, 78.).pad(10., 5., 10., 8.).radius(12.).bg(TILE)
+        col([jump_row(id, label), control]).size((full_w() - GAP) * 0.5, 78.).pad(10., 5., 10., 8.).radius(12.).bg(TILE)
     };
     let lang_tile = {
         let label = Tab::Language.name();
@@ -26,12 +26,12 @@ pub(super) fn hello(cx: &Cx, s: &Settings) -> Vec<N> {
         let trigger = language_trigger(label, c.appearance.language, s.language_menu);
         if s.language_menu {
             col([jump, trigger, language_menu_items(cx, label, c.appearance.language).pad(0., 6., 0., 2.)])
-                .w(Len::Px((W - GAP) * 0.5))
+                .w(Len::Px((full_w() - GAP) * 0.5))
                 .pad(10., 5., 10., 8.)
                 .radius(12.)
                 .bg(TILE)
         } else {
-            col([jump, trigger]).size((W - GAP) * 0.5, 78.).pad(10., 5., 10., 8.).radius(12.).bg(TILE)
+            col([jump, trigger]).size((full_w() - GAP) * 0.5, 78.).pad(10., 5., 10., 8.).radius(12.).bg(TILE)
         }
     };
     let compact = |label, options: &[(&str, bool, Action)]| {
@@ -147,7 +147,7 @@ pub(super) fn hello(cx: &Cx, s: &Settings) -> Vec<N> {
         out.push(note(&tf!("Đã đổi so với mặc định: {}", "Changed from default: {}", count)));
     }
     if s.hello {
-        out.push(row([done]).w(Len::Px(W)).justify(Align::End));
+        out.push(row([done]).w(Len::Px(full_w())).justify(Align::End));
     }
     out
 }
@@ -192,7 +192,7 @@ fn screen_map(cx: &Cx) -> N {
             part("k-puzzle-piece", t!("Chỉnh tiện ích trên thanh", "Edit widgets on the bar"), Do::Widgets),
             part("k-calendar", t!("Chỉnh đồng hồ và lịch", "Edit the clock and calendar"), Do::Open(Tab::Clock)),
         ]).align(Align::Center).size(38., H).pad(0., edge, 0., edge).bg(theme.deep)
-    } else { row([left, space(), right]).align(Align::Center).size(W, BAR + edge * 2.0).pad(edge, 0.0, edge, 0.0) };
+    } else { row([left, space(), right]).align(Align::Center).size(full_w(), BAR + edge * 2.0).pad(edge, 0.0, edge, 0.0) };
     let ends = if floating {
         ends
     } else {
@@ -211,11 +211,11 @@ fn screen_map(cx: &Cx) -> N {
         stack([cap, pill.bg(BLACK).radius(13.0)])
     };
     let middle =
-        row([part("k-image", t!("Hình nền", "Wallpaper"), t!("Đổi hình nền", "Change the wallpaper"), Do::Open(Tab::Walls)).bg(BLACK.alpha(0.45))])
-            .size(W, H)
+        row([part("k-image", t!("Hình nền", "Wallpaper"), t!("Đổi hình nền", "Change the wallpaper"), Do::Open(Tab::Walls)).bg(theme.deep)])
+            .size(full_w(), H)
             .center();
-    let map = screen(cx, W, H, middle, ends, pill);
-    col([map.size(W, H).radius(16.0)]).pad(0.0, 0.0, 0.0, 18.0)
+    let map = screen(cx, full_w(), H, middle, ends, pill);
+    col([map.size(full_w(), H).radius(16.0)]).pad(0.0, 0.0, 0.0, 18.0)
 }
 
 // Both views use the actual wallpaper and the independent bar and pill edges.

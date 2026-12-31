@@ -303,13 +303,6 @@ fn refresh_calendars(shared: &Arc<Mutex<CalShared>>, dead: &Arc<AtomicBool>, emi
         (names, forced)
     };
 
-    if names.is_empty() {
-        if !dead.load(Ordering::Acquire) {
-            emit(Event::Widget(Data::Time(time::Data::Calendar { events: Vec::new(), failed: false })));
-        }
-        return;
-    }
-
     let today = today_day_host();
     let mut failed = false;
     let mut updates: Vec<(String, CachedFeed)> = Vec::new();
@@ -376,12 +369,18 @@ fn refresh_calendars(shared: &Arc<Mutex<CalShared>>, dead: &Arc<AtomicBool>, emi
 }
 
 struct CalendarSource {
+    worker: Worker,
+    emit: Emit,
+    active: Option<ActiveCalendar>,
+}
+
+struct ActiveCalendar {
     shared: Arc<Mutex<CalShared>>,
     dead: Arc<AtomicBool>,
     _poll: PollHandle,
 }
 
-impl Drop for CalendarSource {
+impl Drop for ActiveCalendar {
     fn drop(&mut self) {
         self.dead.store(true, Ordering::Release);
     }
@@ -389,23 +388,45 @@ impl Drop for CalendarSource {
 
 impl Source for CalendarSource {
     fn config(&mut self, config: &Config) {
-        let mut st = self.shared.lock().unwrap();
-        if st.names != config.calendar.sources {
-            st.names = config.calendar.sources.clone();
-            st.dirty = true;
+        let names = &config.calendar.sources;
+        if names.is_empty() {
+            if self.active.take().is_some() {
+                clear_calendar(&self.emit);
+            }
+        } else if let Some(active) = &self.active {
+            let mut st = active.shared.lock().unwrap();
+            if st.names != *names {
+                st.names.clone_from(names);
+                st.dirty = true;
+            }
+        } else {
+            self.active = Some(poll_calendar(&self.worker, self.emit.clone(), names.clone()));
         }
     }
 
     fn secret(&mut self, owner: &str) {
-        if owner == settings::CALENDARS {
-            self.shared.lock().unwrap().dirty = true;
+        if owner == settings::CALENDARS && let Some(active) = &self.active {
+            active.shared.lock().unwrap().dirty = true;
         }
     }
 }
 
+fn clear_calendar(emit: &Emit) {
+    emit(Event::Widget(Data::Time(time::Data::Calendar { events: Vec::new(), failed: false })));
+}
+
 pub fn start_calendar(ctx: &Ctx) -> Box<dyn Source> {
+    let mut source = CalendarSource { worker: ctx.worker.clone(), emit: ctx.emit.clone(), active: None };
+    source.config(&ctx.config);
+    if source.active.is_none() {
+        clear_calendar(&source.emit);
+    }
+    Box::new(source)
+}
+
+fn poll_calendar(worker: &Worker, emit: Emit, names: Vec<String>) -> ActiveCalendar {
     let shared = Arc::new(Mutex::new(CalShared {
-        names: ctx.config.calendar.sources.clone(),
+        names,
         cache: HashMap::new(),
         dirty: true,
         failed: false,
@@ -415,11 +436,10 @@ pub fn start_calendar(ctx: &Ctx) -> Box<dyn Source> {
 
     let s = shared.clone();
     let d = dead.clone();
-    let emit = ctx.emit.clone();
     let mut last_tick: Option<Instant> = None;
     let mut last_fetch: Option<Instant> = None;
 
-    let poll = ctx.worker.every(1, move || {
+    let poll = worker.every(1, move || {
         if d.load(Ordering::Acquire) {
             return;
         }
@@ -448,12 +468,58 @@ pub fn start_calendar(ctx: &Ctx) -> Box<dyn Source> {
         });
     });
 
-    Box::new(CalendarSource { shared, dead, _poll: poll })
+    ActiveCalendar { shared, dead, _poll: poll }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn calendar_only_polls_while_subscribed() {
+        let worker = Worker::start();
+        worker.pause(true);
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut source = CalendarSource { worker, emit: Arc::new(move |_| tx.send(()).unwrap()), active: None };
+        let mut config = Config::default();
+        for _ in 0..2 {
+            config.calendar.sources.push("sample".into());
+            source.config(&config);
+            assert!(source.active.is_some());
+            config.calendar.sources.clear();
+            source.config(&config);
+            assert!(source.active.is_none());
+            assert!(rx.try_recv().is_ok());
+            source.config(&config);
+            assert!(rx.try_recv().is_err());
+        }
+    }
+
+    #[test]
+    fn empty_calendar_needs_no_periodic_wakeups() {
+        std::thread::spawn(|| {
+            use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+            let name = windows::core::HSTRING::from(format!("PiluneIdleTest{}", std::process::id()));
+            // SAFETY: This new thread has no windows and never switches the input desktop.
+            unsafe {
+                let desk = CreateDesktopW(&name, None, None, Default::default(), 0x1ff, None).unwrap();
+                SetThreadDesktop(desk).unwrap();
+            }
+            let ctx = Ctx {
+                worker: worker::Worker::start(),
+                emit: Arc::new(|_| {}),
+                local: Default::default(),
+                config: Config::default(),
+            };
+            assert!(ctx.config.calendar.sources.is_empty());
+            let _calendar = start_calendar(&ctx);
+            let (tx, rx) = std::sync::mpsc::channel();
+            ctx.worker.run(move || tx.send(()).unwrap());
+            rx.recv_timeout(Duration::from_secs(10)).unwrap();
+            std::thread::sleep(Duration::from_millis(4500));
+            assert_eq!(ctx.worker.timed_waits(), 0);
+        }).join().unwrap();
+    }
     use pilune_core::widget::zones;
     use std::io::{Read, Write};
     use std::net::TcpListener;

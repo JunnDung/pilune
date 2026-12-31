@@ -21,6 +21,9 @@ use windows::Win32::System::WinRT::{RO_INIT_MULTITHREADED, RoInitialize, RoUnini
 const COALESCE: Duration = Duration::from_millis(150);
 /// Sai lệch vị trí tối thiểu để phát lại `Event::Media` khi nhạc đang phát.
 const POSITION_DRIFT_MS: Ms = 45;
+// SMTC recommends a timeline update about every five seconds. Allow one such
+// interval plus delivery jitter, then extrapolate again if reports stop.
+const STALL_HOLD_MS: Ms = 5_500;
 /// App nhạc cần chừng này để nhảy tới chỗ vừa tua rồi mới báo số mới.
 const SETTLE_MS: Ms = 1_000;
 /// Nhạc vừa tạm dừng vẫn giữ chỗ chừng này trước khi nhường cho video đang phát.
@@ -880,6 +883,8 @@ struct MediaState {
     settle: Option<Ms>,
     // A repeated timeline is not a new sample, even on a playback-state event.
     timeline: Option<(Ms, i64)>,
+    // Start of the current run of equal positions while Playing, in local ticks.
+    stationary_since: Ms,
     /// Lúc bài đang hiện bị tạm dừng trong khi còn nguồn phát khác.
     paused_since: Option<Ms>,
 }
@@ -902,6 +907,7 @@ impl MediaState {
         if let Some(m) = &mut self.emitted {
             (m.position, m.at) = (at, now);
             self.settle = Some(now + SETTLE_MS);
+            self.stationary_since = now;
         }
     }
 
@@ -1006,8 +1012,27 @@ impl MediaState {
         } else {
             r.last_updated_ft
         };
+        // Re-reading a cached timeline tells us nothing about buffering. Only trust a
+        // newer timestamp for the same position after at least one media second.
+        // Output silence is shared across players and can also mean mute or a quiet intro.
+        let continuous = r.playing && !settling && self.emitted.as_ref().is_some_and(|m|
+            m.playing && m.length == r.length && m.rate_milli == r.rate_milli)
+            && previous.is_some_and(|(pos, _)| pos == r.raw_pos_ms);
+        if !continuous {
+            self.stationary_since = now_tick;
+        }
+        let still_ms = now_tick.saturating_sub(self.stationary_since);
+        let stalled = continuous && previous.is_some_and(|(_, old)| old > 0 && old < stamp)
+            && (0..=10_000_000).contains(&now_ft.saturating_sub(stamp))
+            && still_ms >= 1_000 && still_ms.saturating_mul(u64::from(r.rate_milli)) >= 1_000_000;
+        let mut at = now_tick;
         let position = match &self.emitted {
+            _ if stalled => {
+                at = now_tick.saturating_add(STALL_HOLD_MS);
+                r.raw_pos_ms
+            }
             Some(p) if settling || unchanged || missing => {
+                if r.playing && !settling { at = at.max(p.at); }
                 pilune_core::lyrics::media_position(p, now_tick)
             }
             _ => resolve_position(r.raw_pos_ms, stamp, r.rate_milli, now_ft, r.playing, r.length),
@@ -1021,7 +1046,7 @@ impl MediaState {
             playing: r.playing,
             rate_milli: r.rate_milli,
             position,
-            at: now_tick,
+            at,
             length: r.length,
             can_prev: r.can_prev,
             can_next: r.can_next,
@@ -1045,7 +1070,13 @@ impl MediaState {
             if same_meta {
                 if next.playing {
                     let expected = pilune_core::lyrics::media_position(prev, now_tick);
-                    if next.position.abs_diff(expected) < POSITION_DRIFT_MS {
+                    // Even a tiny forward step must release a hold. Avoid sending the
+                    // same picture for every report while the hold still has ample time.
+                    let held = prev.at > now_tick;
+                    let same_clock = if next.at > now_tick {
+                        held && (next.at == prev.at || prev.at - now_tick > STALL_HOLD_MS / 2)
+                    } else { !held };
+                    if same_clock && next.position.abs_diff(expected) < POSITION_DRIFT_MS {
                         return None;
                     }
                 } else if next.position == prev.position {
@@ -1643,5 +1674,54 @@ mod tests {
             state.apply(None, 4_000, ft + 20_000_000, 65, || None, counting_decode),
             None
         );
+    }
+
+    fn report(st: &mut MediaState, pos: Ms, stamp: i64, now: Ms, playing: bool) -> Media {
+        let mut raw = sample_raw("Track", pos, stamp * 10_000, false);
+        raw.playing = playing;
+        st.apply(Some(raw), now, now as i64 * 10_000, 65, || None, counting_decode);
+        st.emitted.clone().unwrap()
+    }
+
+    #[test]
+    fn only_fresh_stationary_reports_hold_playing_lyrics() {
+        use pilune_core::lyrics::media_position;
+        for pos in [0, 42_000] {
+            let mut st = MediaState::default();
+            if pos != 0 {
+                report(&mut st, pos - 1000, 0, 0, true);
+            }
+            report(&mut st, pos, 1000, 1000, true);
+            report(&mut st, pos, 1500, 1500, true);
+            let held = report(&mut st, pos, 2500, 2500, true);
+            assert!(held.playing);
+            assert_eq!(media_position(&held, 3200), pos);
+            let repeated = report(&mut st, pos, 3500, 3500, true);
+            assert_eq!(repeated.at, held.at);
+            assert_eq!(media_position(&repeated, 4700), pos);
+            assert!(media_position(&repeated, 10_000) > pos);
+            let moving = report(&mut st, pos + 20, 3700, 3700, true);
+            assert_eq!(media_position(&moving, 4200), pos + 520);
+        }
+    }
+
+    #[test]
+    fn sparse_or_muted_playback_seek_pause_and_resume() {
+        use pilune_core::lyrics::media_position;
+        let mut st = MediaState::default();
+        // No peak input, just like muted output. Re-reading the same snapshot is not evidence.
+        let first = report(&mut st, 0, 1000, 1000, true);
+        assert_eq!(media_position(&first, 31_000), 30_000);
+        let cached = report(&mut st, 0, 1000, 4000, true);
+        assert_eq!(media_position(&cached, 6000), 5000);
+        let sparse = report(&mut st, 5000, 6000, 6000, true);
+        assert_eq!(media_position(&sparse, 8000), 7000);
+        let paused = report(&mut st, 5000, 8000, 8000, false);
+        assert_eq!(media_position(&paused, 12_000), 5000);
+        let resumed = report(&mut st, 5000, 12_000, 12_000, true);
+        assert_eq!(media_position(&resumed, 13_000), 6000);
+        st.seeked(60_000, 13_000);
+        let seek = report(&mut st, 5000, 13_200, 13_200, true);
+        assert_eq!(media_position(&seek, 13_600), 60_600);
     }
 }

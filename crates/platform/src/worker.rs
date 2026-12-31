@@ -68,6 +68,11 @@ pub fn aside(job: impl FnOnce() + Send + 'static) {
 }
 
 impl Worker {
+    #[cfg(test)]
+    pub(crate) fn timed_waits(&self) -> u32 {
+        self.0.queue.waits.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
     pub fn start() -> Self {
         let shared = Arc::new(Shared::default());
         let s = shared.clone();

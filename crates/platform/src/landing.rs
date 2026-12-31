@@ -46,7 +46,7 @@ impl Landing {
         let spots = Spots::default();
         let (tx, rx) = mpsc::sync_channel(1);
         let shared = spots.clone();
-        let thread = thread::Builder::new().name("test-window".into()).spawn(move || run(shared, tx)).ok();
+        let thread = thread::Builder::new().name("shell-landing".into()).spawn(move || run(shared, tx)).ok();
         let (tid, _hwnd) = rx.recv().unwrap_or_default();
         Self {
             spots,

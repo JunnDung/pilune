@@ -666,3 +666,107 @@ fn dock_cycles() {
         }
     }
 }
+
+#[test]
+#[ignore = "real-time private desktop music replay"]
+fn idle_music() {
+    use std::collections::BTreeMap;
+    use windows::Win32::UI::WindowsAndMessaging::GetMessageW;
+    let name = windows::core::HSTRING::from(format!("PiluneIdle{}", std::process::id()));
+    // SAFETY: This test thread has no windows yet. Never switch the input desktop.
+    unsafe {
+        let desk = CreateDesktopW(&name, None, None, Default::default(), 0x1ff, None).unwrap();
+        SetThreadDesktop(desk).unwrap();
+    }
+    let ui = Ui::new().unwrap();
+    for mode in ["title", "lines", "words", "silence"] {
+        let mut app = super::wake_measure::fixture();
+        app.config.music.lyrics = matches!(mode, "lines" | "words");
+        let mut media = app.media.take().unwrap();
+        media.position = 0;
+        media.at = 0;
+        let key = lyrics::track_key(&media).unwrap();
+        app.on(0, Msg::Event(Event::Media(Some(media))));
+        if app.config.music.lyrics {
+            let raw: String = (0..8).map(|i| format!("[00:0{i}]Sample line {i}\n")).collect();
+            let mut lrc = lyrics::parse_lrc(&raw);
+            if mode == "words" {
+                for line in &mut lrc.lines {
+                    line.words = lyrics::guess_words(&line.text, line.at, line.at + 1000);
+                    assert!(!line.words.is_empty());
+                }
+            }
+            app.on(0, Msg::Event(Event::Lyrics(key, Some(lrc))));
+        }
+        let mut view = Pair { bar: Display::new(&ui), pill: Display::new(&ui), room: LYRIC_W };
+        view.draw(Cx::new(&app, 0, ui.ink()), false);
+        view.bar.win.visible(true);
+        view.pill.win.visible(true);
+        commit(&ui);
+        let hwnd = host_window().unwrap();
+        let mut stats = BTreeMap::<(u32, usize, bool), (usize, Duration)>::new();
+        let mut wave = [0.; 4];
+        let mut step = 0;
+        let mut updates = 0;
+        let mut msg = MSG::default();
+        let queue = Queue::default();
+        take();
+        let start = Instant::now();
+        let before = cycles();
+        // SAFETY: Only our private window and its thread's message queue.
+        unsafe {
+            assert_ne!(SetTimer(Some(hwnd), TIMER_WAVE, WAVE_MS, None), 0);
+            let arm_line = |app: &App| {
+                if let Some(at) = app.wake_deadlines(app.now)[0] {
+                    let wait = at.saturating_sub(start.elapsed().as_millis() as u64).max(10);
+                    assert_ne!(SetTimer(Some(hwnd), TIMER_WAKE, wait as u32, None), 0);
+                }
+            };
+            arm_line(&app);
+            while start.elapsed() < Duration::from_secs(5) {
+                assert!(GetMessageW(&mut msg, None, 0, 0).0 > 0);
+                let t = Instant::now();
+                let id = if msg.message == WM_TIMER { msg.wParam.0 } else { 0 };
+                match (msg.hwnd == hwnd, id) {
+                    (true, TIMER_WAVE) => {
+                        assert!(wave_visible(&app, 0, true));
+                        step += 1;
+                        let peak = if mode == "silence" { 0. } else { (step % 29) as f32 / 29. };
+                        let next = wave_levels(step, peak);
+                        if next != wave {
+                            wave = next;
+                            updates += 1;
+                            if !view.pill.win.centered_heights(Key::of("pill"), &wave_heights(wave)) {
+                                view.draw(Cx { wave, lyric_room: view.room, ..Cx::new(&app, 0, ui.ink()) }, true);
+                            }
+                        }
+                    }
+                    (true, TIMER_WAKE) => {
+                        KillTimer(Some(hwnd), TIMER_WAKE).unwrap();
+                        let old = app.current_lyric().map(str::to_owned);
+                        queue.push(Item::Msg(Msg::Event(Event::Wake)));
+                        for item in queue.take() {
+                            let Item::Msg(event) = item else { unreachable!() };
+                            app.on(start.elapsed().as_millis() as u64, event);
+                        }
+                        arm_line(&app);
+                        if app.current_lyric() != old.as_deref() {
+                            view.draw(Cx { wave, lyric_room: view.room, ..Cx::new(&app, 0, ui.ink()) }, true);
+                        }
+                    }
+                    _ => { DispatchMessageW(&msg); }
+                }
+                let cost = stats.entry((msg.message, id, msg.hwnd == hwnd)).or_default();
+                cost.0 += 1;
+                cost.1 += t.elapsed();
+            }
+            let _ = KillTimer(Some(hwnd), TIMER_WAVE);
+            let _ = KillTimer(Some(hwnd), TIMER_WAKE);
+            windows::Win32::UI::WindowsAndMessaging::DestroyWindow(hwnd).unwrap();
+        }
+        if mode == "silence" { assert_eq!(updates, 1); }
+        if app.config.music.lyrics { assert!(app.now >= 4000); }
+        eprintln!("{mode} {:?} cycles={} writes={updates} messages={stats:?} spans={:?}",
+            start.elapsed(), cycles() - before, take());
+    }
+}

@@ -31,10 +31,12 @@ impl App {
     /// Mọi cửa sổ khớp bộ lọc, dùng gần nhất đứng trước.
     fn switch_windows(&self, monitor: MonitorId, filter: &str) -> Vec<WindowId> {
         let filter = bare(filter);
+        let skip = self.drawer.skip_windows();
         let mut all: Vec<_> = self
             .apps
             .iter()
             .flat_map(|a| a.windows.iter().map(move |w| (a, w)))
+            .filter(|(_, w)| !skip.contains(&w.id))
             .filter(|(_, w)| !self.config.start.alt_tab_this_screen || w.monitor == monitor)
             .filter(|(a, w)| filter.is_empty() || bare(&w.title).contains(&filter) || bare(&a.name).contains(&filter))
             .map(|(_, w)| (w.used, w.id))

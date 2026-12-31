@@ -220,6 +220,7 @@ pub struct Media {
     pub playing: bool,
     /// Vị trí tại thời điểm `at`. Đang phát thì vị trí hiện tại là `position + (now - at)`.
     pub position: Ms,
+    /// A future anchor holds a confirmed stationary timeline until extrapolation resumes.
     pub at: Ms,
     /// 0 là không biết.
     pub length: Ms,
@@ -632,6 +633,7 @@ impl std::fmt::Debug for Secret {
 pub struct Radios {
     pub wifi: Option<bool>,
     pub bluetooth: Option<bool>,
+    pub mobile: Option<bool>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1138,6 +1140,9 @@ pub struct Saved {
     pub notices_read_ids: Vec<u32>,
     /// Vị trí lần mở gần nhất của cửa sổ Trình quản lý tác vụ (pixel màn hình).
     pub taskmgr_pos: Option<(i32, i32)>,
+    /// Last normal Settings rectangle in physical screen pixels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings_rect: Option<[i32; 4]>,
 }
 
 impl Saved {
@@ -1222,6 +1227,7 @@ impl Saved {
         if time.break_every == default.break_every { time.break_every = old.widgets.time.break_every; }
         self.timer = self.timer.take().or(old.timer);
         self.taskmgr_pos = self.taskmgr_pos.or(old.taskmgr_pos);
+        self.settings_rect = self.settings_rect.or(old.settings_rect);
         self.cleaned = self.cleaned.take().into_iter().chain(old.cleaned).max_by_key(|c| c.at);
         self.notices_read = self.notices_read.max(old.notices_read);
         self.recovered = true;

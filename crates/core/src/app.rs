@@ -288,6 +288,8 @@ pub struct App {
     pub power_saver: bool,
     /// Windows shows its own bar in light colors.
     windows_light: bool,
+    /// Windows has hibernation turned on.
+    pub can_hibernate: bool,
     /// Thứ đang ngăn Windows hiện kính mờ.
     pub glass_block: Option<crate::data::GlassBlock>,
     pub away: bool,
@@ -380,6 +382,7 @@ pub struct App {
     pub layout: crate::layout::State,
     /// Lời bài hát đang đệm trong RAM.
     pub lyrics: LyricsState,
+    pub drawer: crate::drawer::State,
     /// Trạng thái bìa album động đang đệm trong RAM.
     pub artwork: ArtworkState,
     /// Cửa sổ Cài đặt đang mở.
@@ -451,9 +454,9 @@ pub(crate) struct State {
     has_clock: bool,
     timer_restored: bool,
     has_volume: bool,
-    pill_hovered: Option<MonitorId>,
+    pub(crate) pill_hovered: Option<MonitorId>,
     hover_open: Option<(MonitorId, Ms)>,
-    hover_close: Option<Ms>,
+    pub(crate) hover_close: Option<Ms>,
     /// Đang kéo thanh tua: lúc này thì gửi chỗ mới cho app nhạc.
     seek_send: Option<Ms>,
     /// Trước lúc này thì số của app nhạc có thể còn là chỗ cũ.
@@ -478,7 +481,7 @@ pub(crate) struct State {
     settled_icons: Vec<Option<Pic>>,
     icon_deadline: Option<Ms>,
     icon_colors: VecDeque<(Pic, Option<Theme>)>,
-    raw_apps: Vec<AppEntry>,
+    pub(crate) raw_apps: Vec<AppEntry>,
     known_apps: HashMap<String, (String, Option<Pic>)>,
     app_cycle: Option<AppCycle>,
     /// Cửa sổ vừa được bấm đưa lên trước (`true`) hay thu nhỏ, và lúc bấm.
@@ -526,6 +529,7 @@ impl App {
             reduced_motion: false,
             power_saver: false,
             windows_light: false,
+            can_hibernate: false,
             glass_block: None,
             away: false,
             idle: false,
@@ -593,6 +597,7 @@ impl App {
             new_todo: None,
             layout: Default::default(),
             lyrics: LyricsState::default(),
+            drawer: crate::drawer::State::default(),
             artwork: ArtworkState::default(),
             settings: None,
             recent_settings: Vec::new(),
@@ -701,6 +706,8 @@ impl App {
             }
             Msg::Event(Event::Away(true)) => {
                 self.away = true;
+                self.control.hide_hotspot_key();
+                self.control.sharing.name = None;
                 self.focus_front(&mut fx);
                 self.control.bt.leave(&mut fx);
                 self.code_save(&mut fx);
@@ -748,7 +755,7 @@ impl App {
                 if self.config.pill.edge != cfg.pill.edge || self.config.bar.position != cfg.bar.position {
                     self.reveal_hidden_pill();
                 }
-                self.on_config(now, *cfg);
+                self.on_config(now, *cfg, &mut fx);
                 self.sync_open_group(&mut fx);
                 self.advance_timers(now, &mut fx);
             }
@@ -794,6 +801,7 @@ impl App {
             fx.push(Effect::Wake(next));
         }
 
+        self.drawer_end_of_turn(&mut fx);
         fx
     }
 
@@ -851,11 +859,11 @@ impl App {
     }
 
     /// Mọi màn hình đều có app toàn màn hình, tức là không còn chỗ nào thấy pill.
-    fn pill_hidden(&self) -> bool {
+    pub(crate) fn pill_hidden(&self) -> bool {
         !self.fullscreen.is_empty() && self.fullscreen.iter().all(|&f| f)
     }
 
-    fn panel_open(&self) -> bool {
+    pub(crate) fn panel_open(&self) -> bool {
         matches!(self.open, Some(Open { place: Place::Panel(_), .. }))
     }
 
@@ -1184,13 +1192,15 @@ impl App {
         let page = page && self.lyrics.preview.is_none();
         if !pill && !page { return None; }
         let m = self.media.as_ref().filter(|m| m.playing)?;
+        // Restart the compositor sweep when a temporary SMTC hold expires.
+        if page && now < m.at { return Some(m.at); }
         let key = lyrics::track_key(m)?;
         let lyr = self.lyrics.get(&key)?.as_ref()?;
         if lyr.plain { return None; }
         let pos = lyrics::media_position(m, now);
         let idx = lyr.lines.partition_point(|l| l.at <= pos);
         let at = lyr.lines.get(idx)?.at;
-        (m.length == 0 || at <= m.length).then(|| now.saturating_add((at - pos).saturating_mul(1000).div_ceil(u64::from(m.rate_milli.max(1)))))
+        (m.length == 0 || at <= m.length).then(|| now.max(m.at).saturating_add((at - pos).saturating_mul(1000).div_ceil(u64::from(m.rate_milli.max(1)))))
     }
 
     fn lyric_action(&mut self, action: lyrics::LyricDo, fx: &mut Vec<Effect>) {
@@ -1631,7 +1641,7 @@ impl App {
                 let position = lyrics::media_position(m, now);
                 if position < m.length {
                     let remaining = 1000 - position % 1000;
-                    consider(now.saturating_add((remaining * 1000).div_ceil(u64::from(m.rate_milli.max(1)))));
+                    consider(now.max(m.at).saturating_add((remaining * 1000).div_ceil(u64::from(m.rate_milli.max(1)))));
                 }
             }
             if let Some(at) = self.lyrics.resume && self.lyric_views().1 { consider(at); }
@@ -1758,7 +1768,8 @@ impl App {
         fx.push(Effect::Chime);
     }
 
-    fn on_config(&mut self, now: Ms, cfg: Config) {
+    fn on_config(&mut self, now: Ms, cfg: Config, fx: &mut Vec<Effect>) {
+        let old_pages = self.config.pill.pages.clone();
         let motion_changed = cfg.appearance.motion != self.config.appearance.motion
             || cfg.appearance.motion_speed != self.config.appearance.motion_speed;
         if cfg.bar != self.config.bar || cfg.pill.shape != self.config.pill.shape {
@@ -1773,7 +1784,13 @@ impl App {
         if self.config.pill.pages != cfg.pill.pages && let Some(s) = &mut self.settings {
             s.delete_page = false;
         }
+        if let Some(i) = self.start.folder
+            && self.config.start.folders.get(i) != cfg.start.folders.get(i)
+        {
+            self.start.leave_folder();
+        }
         self.config = cfg;
+        self.drawer_config_pages(&old_pages, fx);
         self.pill_page = self.page_index();
         self.config.apps.sanitize_groups();
         if motion_changed {
@@ -2018,6 +2035,8 @@ impl App {
             Event::WifiTried(name, how) => self.wifi_tried(&name, how),
             Event::WifiKey(key) => self.wifi_key(key, fx),
             Event::Radios(_)
+            | Event::Sharing(_)
+            | Event::HotspotKey(..)
             | Event::Bluetooth(_)
             | Event::Sound(_)
             | Event::Displays(_)
@@ -2117,6 +2136,18 @@ impl App {
             }
             Event::Mcp(id, data) => crate::settings::mcp_result(self, id, data, fx),
             Event::Chat(u) => self.chat.update(u),
+            Event::DrawerMoveBegin { .. }
+            | Event::DrawerMoveStart { .. }
+            | Event::DrawerMoveEnd
+            | Event::DrawerOverPill(_)
+            | Event::DrawerOverPanel(_)
+            | Event::DrawerLeftPill
+            | Event::DrawerForeground { .. }
+            | Event::DrawerDropped { .. }
+            | Event::DrawerPlaced { .. }
+            | Event::DrawerRefused { .. }
+            | Event::DrawerClosed(_)
+            | Event::DrawerDockedFullscreen { .. } => self.drawer_on_event(ev, fx),
             Event::Snap(ev) => self.on_snap_event(now, ev, fx),
             Event::Copied(code, true) => {
                 let shown = self.state.pill.code() == Some(code.as_str());
@@ -2203,6 +2234,7 @@ impl App {
                 let before: Vec<_> = self.apps.iter().flat_map(|a| &a.windows).map(|w| w.id).collect();
                 let changed = self.focus.is_some() && front_key(&list) != front_key(&self.state.raw_apps);
                 self.on_apps(list, fx);
+                self.drawer_after_apps(fx);
                 if changed {
                     self.focus_front(fx);
                 }
@@ -2252,6 +2284,13 @@ impl App {
                 fx.push(Effect::EditConfig(Edit::AppIcon(id, Some(file))));
             }
             Event::Net(net) => {
+                let away = |n| matches!(n, Net::Offline | Net::Airplane);
+                if away(self.net) && !away(net)
+                    && let Some(key) = self.media.as_ref().and_then(lyrics::track_key)
+                    && self.lyrics.failed(&key)
+                {
+                    self.lyrics.retry(&key);
+                }
                 self.net = net;
             }
             Event::BarWindows(list) => {
@@ -2482,6 +2521,7 @@ impl App {
     /// Giữ bảng mở trong lúc kéo một ô. Thôi giữ khi chuột đã ở ngoài thì bảng đóng như khi rời pill.
     pub(crate) fn keep_panel(&mut self, keep: bool) {
         let away = self.state.pill_hovered.is_none()
+            && !self.drawer.pointer_on_app
             && matches!(self.open, Some(Open { place: Place::Panel(_), held: false, .. }));
         self.state.hover_close = (!keep && away).then(|| self.now.saturating_add(HOVER_CLOSE_MS));
     }
@@ -2540,11 +2580,20 @@ impl App {
                 if self.reply_id().is_none() { self.state.pill.resume_active(now); }
                 // Kéo một ô ra ngoài để bỏ thì bảng vẫn phải mở tới lúc thả tay.
                 if self.tile_sorting.is_none()
+                    && !self.drawer.drag_keep()
+                    && !self.drawer.pointer_on_app
                     && matches!(self.open, Some(Open { monitor: m, place: Place::Panel(_), held: false }) if m == mon)
                 {
                     self.state.hover_close = Some(now.saturating_add(HOVER_CLOSE_MS));
                 }
             }
+            Action::DrawerBody(_, _)
+            | Action::DrawerAppHover(_)
+            | Action::DrawerReturn
+            | Action::DrawerPickWindow(_)
+            | Action::DrawerOpenApp
+            | Action::DrawerRestack => self.drawer_on_action(mon, action, fx),
+            Action::AppPageSort(carried, step) => self.sort_app_page(carried, step, fx),
             Action::BlankBar(middle) => {
                 use crate::config::BlankAction;
                 let bar = &self.config.bar;
@@ -2756,6 +2805,14 @@ impl App {
             Action::BarNew(target) => {
                 let Some(entry) = self.bar_target(&target) else { return };
                 self.on_action(now, mon, Action::AppNew(entry.id.clone()), fx);
+            }
+            Action::DismissFocusLost => {
+                if self.drawer_blocks_focus_dismiss() {
+                    return;
+                }
+                self.state.hover_open = None;
+                self.state.hover_close = None;
+                self.set_open(None, fx);
             }
             Action::AppClick(id) => {
                 self.state.app_cycle = None;
@@ -3125,6 +3182,7 @@ impl App {
             | Action::StartPin(..)
             | Action::StartHide(..)
             | Action::StartMove(..)
+            | Action::StartFolder(_)
             | Action::AppOpen(_)
             | Action::AppVerb(..)
             | Action::RepoOpen(..)
@@ -3596,6 +3654,7 @@ impl App {
             }
             Action::Term(_) => {}, // Trao cho cửa sổ terminal trong shell.
             Action::Quit => {
+                self.drawer_release_all(fx);
                 self.code_save(fx);
                 fx.push(Effect::Quit);
             }
@@ -3751,6 +3810,7 @@ impl App {
         self.back = page_rank(&next) < page_rank(&self.open);
         let old_reply = self.reply_id();
         let before = std::mem::replace(&mut self.open, next);
+        self.drawer_on_set_open(&before);
         if let Some(id) = self.reply_id() {
             self.direct = Some(Page::Reply(id));
         }
@@ -4469,7 +4529,8 @@ impl App {
         }
     }
 
-    fn rebuild_apps(&mut self) {
+    pub(crate) fn rebuild_apps(&mut self) {
+        let skip = self.drawer.skip_windows();
         let mut base = Vec::new();
         let mut used = Vec::new();
         let configured = self
@@ -4484,8 +4545,9 @@ impl App {
                 continue;
             }
             used.push(id.clone());
-            let entry = if let Some(entry) = self.state.raw_apps.iter().find(|a| a.id == *id) {
-                entry.clone()
+            let entry = if let Some(mut entry) = self.state.raw_apps.iter().find(|a| a.id == *id).cloned() {
+                entry.windows.retain(|w| !skip.contains(&w.id));
+                entry
             } else if let Some((name, icon)) = self.state.known_apps.get(id) {
                 AppEntry { id: id.clone(), name: name.clone(), icon: icon.clone(), windows: Vec::new() }
             } else if let Some(inst) = self.start.apps.iter().find(|a| a.id == *id) {
@@ -4503,7 +4565,9 @@ impl App {
         for entry in &self.state.raw_apps {
             if !used.iter().any(|u| u == &entry.id) {
                 used.push(entry.id.clone());
-                base.push(entry.clone());
+                let mut entry = entry.clone();
+                entry.windows.retain(|w| !skip.contains(&w.id));
+                base.push(entry);
             }
         }
         for entry in &mut base {
@@ -4531,6 +4595,24 @@ impl App {
             if !placed[idx] {
                 out.push(entry);
             }
+        }
+        for app_id in self.drawer_docked_app_ids() {
+            if out.iter().any(|e| e.id == *app_id) {
+                continue;
+            }
+            let (name, icon) = self
+                .drawer_entry_for(app_id)
+                .unwrap_or_else(|| (fallback_app_name(app_id), None));
+            let mut entry = AppEntry {
+                id: app_id.clone(),
+                name,
+                icon,
+                windows: Vec::new(),
+            };
+            if let Some(custom) = self.custom_icons.get(&entry.id) {
+                entry.icon = Some(custom.clone());
+            }
+            out.push(entry);
         }
         self.apps = out;
     }

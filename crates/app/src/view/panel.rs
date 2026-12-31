@@ -359,13 +359,25 @@ fn wrap_panel(cx: &Cx, page: Page, content: Node<Action>, max_h: f32) -> Node<Ac
     } else {
         Motion::PageForward
     };
+    let pw = if page == Page::Home {
+        super::drawer::panel_width(cx)
+    } else {
+        PANEL_W
+    };
     let page_node = content
-        .w(Len::Px(PANEL_W))
+        .w(Len::Px(pw))
         .key(Key::at("panel-page", page_slug(page)), page_motion);
     let aura = if matches!(page, Page::Home | Page::Lyrics) { home_art_aura(cx) } else { None };
-    let root = panel_shell_with(cx, page_node, aura, PANEL_W, max_h, 1.0, !cx.glass())
-        .key(Key::of("panel"), Motion::Slide)
+    // The wallpaper, fades and notch cap belong to the viewport. Only page_node slides.
+    let shell = if page == Page::Home && !cx.app.config.pill.pages.is_empty() {
+        Motion::PageShell
+    } else { Motion::Slide };
+    let mut root = panel_shell_with(cx, page_node, aura, pw, max_h, 1.0, !cx.glass())
+        .key(Key::of("panel"), shell)
         .on(Gesture::Right, Action::Open(Place::Menu(Menu::Pill)));
+    if let Some(overlay) = super::drawer::panel_drop_overlay(cx) {
+        root = stack([root, overlay]).w(Len::Px(pw));
+    }
     if page == Page::Clips && cx.app.coding.clip_ui.preview.is_some() {
         root.on_keys(|n| Some(Action::Clip(pilune_core::coding::ClipDo::Nav(n))))
     } else {
@@ -422,6 +434,9 @@ fn page_home(cx: &Cx, max_h: f32) -> Node<Action> {
     let page = cx.app.page_index();
     let count = cx.app.config.pill.pages.len() + 1;
     let footer = if count > 1 { 38.0 } else { 0.0 };
+    if cx.app.extra_page().is_some_and(|p| p.app().is_some()) {
+        return super::drawer::page_app(cx, max_h);
+    }
     let lyrics = cx.app.extra_page().is_some_and(|p| p.id == "lyrics");
     let mut kids = if lyrics { vec![super::lyrics(cx, PANEL_W, max_h - footer)] } else {
         let mut body = home_grid(cx)
@@ -776,7 +791,7 @@ pub(super) fn home_media(cx: &Cx, media: &Media, lyrics: bool) -> Node<Action> {
         let elapsed = pilune_core::lyrics::media_position(media, cx.app.now);
         let frac = elapsed as f32 / media.length as f32;
         let remaining = lyrics.then(|| {
-            if media.playing && super::lyrics::animating(cx) && !cx.app.seeking() {
+            if media.playing && cx.app.now >= media.at && super::lyrics::animating(cx) && !cx.app.seeking() {
                 (media.length - elapsed).min(u32::MAX as u64) as u32
             } else { 0 }
         });

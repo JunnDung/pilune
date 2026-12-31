@@ -667,6 +667,19 @@ jump!(f32, CreateScalarKeyFrameAnimation);
 jump!(Vector2, CreateVector2KeyFrameAnimation);
 jump!(Vector3, CreateVector3KeyFrameAnimation);
 
+fn selection_animation(comp: &Compositor, end: Vector3, elapsed: Duration, reduced: bool) -> windows::core::Result<KeyFrameAnimation> {
+    let ms = (90. * crate::spring::tune().1).round() as u64;
+    if reduced || elapsed < Duration::from_millis(ms) {
+        return end.anim(comp);
+    }
+    // The compositor moves the ring. Selection and Alt release never wait for it.
+    let anim = comp.CreateVector3KeyFrameAnimation()?;
+    anim.SetDuration(ticks_ms(ms))?;
+    let ease = comp.CreateCubicBezierEasingFunction(Vector2 { x: 0.2, y: 0.8 }, Vector2 { x: 0.4, y: 1. })?;
+    anim.InsertKeyFrameWithEasingFunction(1., end, &ease)?;
+    anim.cast()
+}
+
 pub(crate) fn jump_to(
     comp: &Compositor,
     on: &impl Interface,
@@ -1431,7 +1444,7 @@ impl LayerSet {
     /// Đặt nền trang nguồn theo khung nhìn, bù độ trượt ngang hoặc dọc của gốc.
     /// Nền trang kề chỉ hiện sau khi thay gốc, tránh hai mép video gặp nhau.
     pub(crate) fn page_backdrop(&self, (x, y): (f32, f32), height: f32, visible: bool) {
-        let Some(last) = self.tree.layers.iter().position(|l| l.motion == Motion::PageBackdrop) else { return };
+        let Some(last) = self.backdrop_end() else { return };
         for spec in &self.tree.layers[..=last] {
             let Some(live) = self.layers.get(&spec.key) else { continue };
             let _ = live.holder.SetIsVisible(visible);
@@ -1442,7 +1455,7 @@ impl LayerSet {
                 });
                 // Chỉ kéo nền đặc. Bìa và lớp phủ có thể tình cờ cao đúng bằng bảng.
                 if (spec.rect.h * self.scale - self.height_px).abs() < 2.
-                    && (matches!(live.body, LayerBody::Stretch(_)) || spec.key == self.root_key)
+                    && (matches!(live.body, LayerBody::Stretch(_)) || spec.key == self.root_key || spec.motion == Motion::PageShell)
                 {
                     let y = height / spec.rect.h.max(1.);
                     let _ = live.holder.SetScale(Vector3 { x: 1., y, z: 1. });
@@ -1451,8 +1464,10 @@ impl LayerSet {
         }
     }
 
-    pub(crate) fn has_page_backdrop(&self) -> bool {
-        self.tree.layers.iter().any(|l| l.motion == Motion::PageBackdrop)
+    fn backdrop_end(&self) -> Option<usize> {
+        // Artwork can extend the fixed background above the shell, up to the page body.
+        self.tree.layers.iter().take_while(|l| l.motion != Motion::PageBack)
+            .enumerate().filter_map(|(i, l)| matches!(l.motion, Motion::PageShell | Motion::PageBackdrop).then_some(i)).last()
     }
 
     /// Windows giữ mặt vẽ một lúc sau khi ẩn. Không để vòng lặp chạy trong thời gian đó.
@@ -1543,7 +1558,9 @@ impl LayerSet {
         // Khung cuộn vừa xuất hiện hoặc biến mất thì nó và các lớp trong nó đổi cha. Dựng lại ngay tại chỗ, không mờ.
         let mut moved = HashSet::new();
         for spec in &new_tree.layers {
-            let stays = |l: &LiveLayer| l.parent_key == spec.parent && l.scroll_inner.is_some() == spec.scroll;
+            // Positions, spring targets, clips and zoom pivots are stored in pixels.
+            // A repaint alone leaves them at the previous DPI even for unchanged logical bounds.
+            let stays = |l: &LiveLayer| !scale_changed && l.parent_key == spec.parent && l.scroll_inner.is_some() == spec.scroll;
             if self.layers.get(&spec.key).is_some_and(|l| !stays(l))
                 && let Some(live) = self.layers.remove(&spec.key)
             {
@@ -1553,23 +1570,7 @@ impl LayerSet {
             }
         }
 
-        let mut ops = if scale_changed {
-            // Đổi tỉ lệ DPI: vẽ lại mọi lớp hiện có ở DPI mới.
-            let mut all = diff(&self.tree, &new_tree);
-            for spec in &new_tree.layers {
-                if self.layers.contains_key(&spec.key)
-                    && !all.iter().any(|op| matches!(op, LayerOp::Repaint { key, .. } if *key == spec.key))
-                {
-                    all.push(LayerOp::Repaint {
-                        key: spec.key,
-                        motion: Motion::Jump,
-                    });
-                }
-            }
-            all
-        } else {
-            diff(&self.tree, &new_tree)
-        };
+        let mut ops = diff(&self.tree, &new_tree);
         ops.retain(|op| match op {
             LayerOp::Move { key, .. } | LayerOp::Repaint { key, .. } | LayerOp::Zoom { key, .. } => !moved.contains(key),
             LayerOp::FadeIn { .. } | LayerOp::FadeOut { .. } => true,
@@ -1733,6 +1734,12 @@ impl LayerSet {
                         live.opacity_until = Some(now + Duration::from_millis(160));
                     }
                 }
+                // A scroll area that draws nothing itself is never painted again, but the holder's size is what clips it.
+                let size = ((spec.rect.w * scale).ceil().max(1.0), (spec.rect.h * scale).ceil().max(1.0));
+                if spec.scroll && live.size_px != size {
+                    live.size_px = size;
+                    live.holder.SetSize(Vector2 { x: size.0, y: size.1 })?;
+                }
                 let py = -(scrolls.get(&spec.key).copied().unwrap_or(0.0) * scale).round();
                 if spec.scroll && let Some(n) = node_refs.get(&spec.key) {
                     let max = crate::hit::scroll_limit(n.node, n.laid);
@@ -1878,6 +1885,12 @@ impl LayerSet {
         Ok(dropped)
     }
 
+    #[cfg(test)]
+    pub(crate) fn holder_size(&self, key: Key) -> Option<(f32, f32)> {
+        let size = self.layers.get(&key)?.holder.Size().ok()?;
+        Some((size.x, size.y))
+    }
+
     pub(crate) fn light_grip(&self, key: Key, lit: bool) {
         if let Some((grip, ..)) = self.layers.get(&key).and_then(|l| l.grip.as_ref()) {
             let _ = grip.SetOpacity(if lit { 0.48 } else { 0.15 });
@@ -1976,6 +1989,12 @@ impl LayerSet {
             if b.holder.cast::<Visual>().is_ok_and(|v| v == child) { return true; }
         }
         false
+    }
+
+    #[cfg(test)]
+    pub(crate) fn layer_bounds(&self, key: Key) -> (Vector2, (f32, f32)) {
+        let layer = &self.layers[&key];
+        (layer.pos_track.target, layer.size_px)
     }
 
     #[cfg(test)]
@@ -2729,6 +2748,14 @@ impl LayerSet {
             x: (to.x * scale).round(),
             y: (to.y * scale).round(),
         };
+        if motion == Motion::Selection {
+            let elapsed = now.saturating_duration_since(live.pos_track.started);
+            live.pos_track.started = now;
+            live.pos_track.snap(target);
+            let end = Vector3 { x: target.x, y: target.y, z: 0. };
+            let anim = selection_animation(comp, end, elapsed, reduced_motion)?;
+            return live.holder.StartAnimation(h!("Offset"), &anim);
+        }
         if reduced_motion || motion == Motion::Jump {
             live.pos_track.snap(target);
             jump_to(comp, &live.holder, h!("Offset.X"), target.x)?;
@@ -3245,6 +3272,7 @@ mod tests {
         let ui = crate::win::Ui::new().unwrap();
         let (comp, painter, ink) = (ui.compositor(), ui.painter(), ui.ink());
         let n = stack::<()>([
+            space().size(110., 110.).fill(Fill::Fade(vec![(0., WHITE), (1., WARN)])).key(Key(6), Motion::PageShell),
             space().size(110., 110.).bg(WHITE).key(Key(2), Motion::Jump),
             space().size(110., 110.).bg(WHITE).key(Key(3), Motion::Cover { playing: false }),
             space().size(110., 110.).bg(WARN).key(Key(4), Motion::PageBackdrop),
@@ -3254,15 +3282,55 @@ mod tests {
         let set = LayerSet::new(comp, painter, ink, Key(1), &n, &l, 1., &HashMap::new()).unwrap();
         for (x, y) in [(24., 0.), (0., -30.)] {
             set.page_backdrop((x, y), 165., true);
-            for key in [Key(2), Key(3), Key(4)] {
+            for key in [Key(6), Key(2), Key(3), Key(4)] {
                 let v = &set.layers[&key].holder;
                 let offset = v.Offset().unwrap();
                 assert_eq!((offset.x, offset.y), (-x, -y));
-                assert_eq!(v.Scale().unwrap().y, if key == Key(2) { 1.5 } else { 1. });
+                assert_eq!(v.Scale().unwrap().y, if key == Key(2) || key == Key(6) { 1.5 } else { 1. });
             }
             assert_eq!(set.layers[&Key(5)].holder.Offset().unwrap(), Vector3::zero());
         }
+        set.page_backdrop((0., 0.), 110., false);
+        assert!(!set.layers[&Key(6)].holder.IsVisible().unwrap());
+        assert!(set.layers[&Key(5)].holder.IsVisible().unwrap());
+        set.page_backdrop((0., 0.), 110., true);
+        assert!(set.layers[&Key(6)].holder.IsVisible().unwrap());
+        assert_eq!(set.layers[&Key(6)].holder.Scale().unwrap().y, 1.);
         set.close(&comp.CreateContainerVisual().unwrap());
+    }
+
+    #[test]
+    fn selection_moves_on_the_compositor_without_repainting() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: Only this test thread attaches to the new desktop.
+        unsafe {
+            let desk = CreateDesktopW(windows::core::w!("PiluneSelection"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+        use crate::painter::PAINTS;
+        let ui = crate::win::Ui::new().unwrap();
+        let (comp, painter, ink) = (ui.compositor(), ui.painter(), ui.ink());
+        let scrolls = HashMap::new();
+        for (ms, reduced, keys) in [(200, false, 1), (32, false, 2), (200, true, 2)] {
+            let anim = selection_animation(comp, Vector3::zero(), Duration::from_millis(ms), reduced).unwrap();
+            assert_eq!(anim.KeyFrameCount().unwrap(), keys);
+        }
+        let ring = |x| row([space::<()>().bg(WHITE).size(40., 40.).key(Key(7), Motion::Selection)])
+            .pad(x, 0., 0., 0.).size(160., 40.);
+        let n = ring(0.);
+        let l = layout(ink, &n, 160., 40.);
+        let mut layers = LayerSet::new(comp, painter, ink, Key(1), &n, &l, 1., &scrolls).unwrap();
+        PAINTS.set(0);
+        for (x, reduced) in [(44., false), (88., false), (0., true)] {
+            let n = ring(x);
+            let l = layout(ink, &n, 160., 40.);
+            layers.sync(comp, painter, ink, &n, &l, 1., &scrolls, reduced, false).unwrap();
+            let live = &layers.layers[&Key(7)];
+            assert_eq!(live.pos_track.target.x, x);
+            assert!(live.holder.TryGetAnimationController(h!("Offset")).is_ok());
+        }
+        assert_eq!(PAINTS.get(), 0);
+        layers.close(&comp.CreateContainerVisual().unwrap());
     }
 
     #[test]

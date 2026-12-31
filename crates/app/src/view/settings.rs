@@ -23,16 +23,50 @@ mod mail;
 mod overview;
 use pilune_core::settings::mail::Step as MailStep;
 
-/// Cỡ cửa sổ mặc định, chưa nhân tỉ lệ hiển thị.
+thread_local! {
+    /// Width right of the side list while a page is being built.
+    static PAGE_W: std::cell::Cell<f32> = const { std::cell::Cell::new(SIZE.0 - SIDE_W) };
+}
+
+/// Puts [`PAGE_W`] back when the page is done.
+struct PageWidth(f32);
+
+impl PageWidth {
+    fn set(w: f32) -> Self {
+        Self(PAGE_W.replace(w))
+    }
+}
+
+impl Drop for PageWidth {
+    fn drop(&mut self) {
+        PAGE_W.set(self.0);
+    }
+}
+
+pub(super) fn page_w() -> f32 {
+    PAGE_W.get()
+}
+
+/// Width of the content on the right.
+fn full_w() -> f32 {
+    (page_w() - PAD * 2.0).min(MAX_W)
+}
+
+/// Space on both sides of the content.
+pub(super) fn side_pad() -> f32 {
+    (page_w() - full_w()) * 0.5
+}
+
 pub const SIZE: (f32, f32) = (900.0, 640.0);
 const SIDE_W: f32 = 216.0;
 const PAD: f32 = 26.0;
 const HEAD_H: f32 = 60.0;
 /// Bề rộng phần nội dung bên phải.
-const W: f32 = SIZE.0 - SIDE_W - PAD * 2.0;
+const MAX_W: f32 = 1040.;
 
 /// Cỡ cửa sổ Cài đặt vừa vặn màn hình hiện tại (khi DPI cao kèm cỡ Rất lớn thì hạ chiều cao để không tràn).
 pub fn window_size(cx: &Cx) -> (f32, f32) {
+    if let Some(size) = cx.app.settings.as_ref().and_then(|s| s.window) { return size; }
     let max_h = (cx.screen_h() - 56.0).max(400.0);
     (SIZE.0, SIZE.1.min(max_h))
 }
@@ -48,6 +82,13 @@ pub fn window_scale(room: Rect, base_scale: f32, size: (f32, f32)) -> f32 {
 }
 
 /// Vị trí (pixel thật) và tỉ lệ riêng của cửa sổ Cài đặt đặt giữa vùng khả dụng.
+pub fn fit_window(px: (i32, i32), base_scale: f32) -> ((f32, f32), f32) {
+    const MIN_H: f32 = 400.0;
+    let (w, h) = (px.0.max(1) as f32, px.1.max(1) as f32);
+    let scale = base_scale.min(w / SIZE.0).min(h / MIN_H).max(0.25);
+    ((w / scale, h / scale), scale)
+}
+
 pub fn window_placement(room: Rect, base_scale: f32, size: (f32, f32)) -> (i32, i32, f32) {
     let scale = window_scale(room, base_scale, size);
     let w_px = (size.0 * scale).ceil() as i32;
@@ -83,6 +124,7 @@ pub fn settings(cx: &Cx, s: &Settings) -> N {
         s
     };
     let (win_w, win_h) = window_size(cx);
+    let _page = PageWidth::set(win_w - SIDE_W);
     let theme = cx.theme();
     let searching = !s.find.trim().is_empty();
     let changes = if searching || s.mail.step != MailStep::List || s.catalog_open {
@@ -124,7 +166,7 @@ pub fn settings(cx: &Cx, s: &Settings) -> N {
                 let target = spec(id);
                 links.push(button(target.tab.name(), act(Do::Jump { tab: target.tab, row: (target.title)().into() })).tip(target.tab.path()));
             }
-            out.push(row(links).gap(10.).align(Align::Center).pad(PAD, 0., PAD, 0.).h(Len::Px(48.)));
+            out.push(row(links).gap(10.).align(Align::Center).pad(side_pad(), 0., side_pad(), 0.).h(Len::Px(48.)));
         }
         out
     } else if !searching && s.tab == Tab::Look && s.catalog_open {
@@ -138,7 +180,7 @@ pub fn settings(cx: &Cx, s: &Settings) -> N {
             }
             Tab::Apps if !searching => {
                 // Thanh ở dưới thì ô app cao hơn hẳn để icon nở lên trên, tràn khỏi ô xem trước này.
-                let demo = Cx { apps_cap: Some(8), preview_width: Some(W), pointer: None, edge: Edge::Top, ..*cx };
+                let demo = Cx { apps_cap: Some(8), preview_width: Some(full_w()), pointer: None, edge: Edge::Top, ..*cx };
                 let apps = super::cluster(&demo, super::Cluster::Apps).inert();
                 (Some(row([apps]).center().size(win_w - SIDE_W, 66.)), 66.)
             }
@@ -146,8 +188,8 @@ pub fn settings(cx: &Cx, s: &Settings) -> N {
                 let date = ellipsis(cx.app.bar_date(), 13., 500).color(MUTED).max_w(160.);
                 let time = text(cx.app.bar_time(), 14., 600).color(WHITE);
                 let clock = if cx.app.config.clock.two_lines { col([time, date]).center() } else { row([date, time]).gap(8.).center() };
-                let sample = row([icon("f-wifi-1", 14.), clock]).gap(10.).center().size(W, 52.).radius(16.).bg(cx.theme().surface.notch);
-                (Some(row([sample]).pad(PAD, 0., PAD, 10.)), 62.)
+                let sample = row([icon("f-wifi-1", 14.), clock]).gap(10.).center().size(full_w(), 52.).radius(16.).bg(cx.theme().surface.notch);
+                (Some(row([sample]).pad(side_pad(), 0., side_pad(), 10.)), 62.)
             }
             _ => (None, 0.0),
         };
@@ -170,7 +212,7 @@ pub fn settings(cx: &Cx, s: &Settings) -> N {
             }
         }
         let body = col(rows)
-            .pad(PAD, 8.0, PAD, PAD)
+            .pad(side_pad(), 8.0, side_pad(), PAD)
             .w(Len::Px(win_w - SIDE_W))
             .h(Len::Px(win_h - HEAD_H - model_h))
             .scroll()
@@ -342,8 +384,9 @@ fn head(cx: &Cx, s: &Settings, changed: bool) -> N {
         }
     }
     kids.push(round("f-subtract", t!("Thu nhỏ", "Minimize"), act(Do::Minimize)));
+    kids.push(round("f-arrow-maximize", t!("Phóng to hoặc khôi phục", "Maximize or restore"), act(Do::Maximize)));
     kids.push(round("f-dismiss", t!("Đóng", "Close"), act(Do::Close)));
-    row(kids).gap(8.0).h(Len::Px(HEAD_H)).pad(PAD, 0.0, 16.0, 0.0).w(Len::Px(SIZE.0 - SIDE_W))
+    row(kids).gap(8.0).h(Len::Px(HEAD_H)).pad(side_pad(), 0.0, 16.0, 0.0).w(Len::Px(page_w()))
 }
 
 struct SettingHit {
@@ -490,7 +533,7 @@ fn mark_changes(nodes: &mut [N], changes: &[pilune_core::config::page::Field], a
 fn advanced(s: &Settings, rows: &mut Vec<N>, extra: impl FnOnce() -> Vec<N>) {
     let name = t!("Nâng cao", "Advanced");
     let bar = row([icon(if s.advanced { "f-chevron-down" } else { "f-chevron-right" }, 14.), text(name, 14., 600)])
-        .gap(10.).pad(14., 0., 14., 0.).size(W, 40.).radius(10.).bg(CHIP).hover(CHIP_HOVER)
+        .gap(10.).pad(14., 0., 14., 0.).size(full_w(), 40.).radius(10.).bg(CHIP).hover(CHIP_HOVER)
         .button(name, act(Do::Advanced));
     rows.push(col([bar]).pad(0., 0., 0., if s.advanced { 16. } else { 20. }));
     if s.advanced {
@@ -555,7 +598,7 @@ fn body(cx: &Cx, s: &Settings) -> Vec<N> {
 
 /// Một nhóm dòng trong cùng một ô bo góc, có tên ở trên.
 fn group(name: &str, rows: Vec<N>) -> N {
-    let boxed = col(rows).pad(0.0, 5.0, 0.0, 5.0).bg(TILE).radius(15.0).w(Len::Px(W));
+    let boxed = col(rows).pad(0.0, 5.0, 0.0, 5.0).bg(TILE).radius(15.0).w(Len::Px(full_w()));
     let mut kids = vec![];
     if !name.is_empty() {
         kids.push(title(name).pad(4.0, 0.0, 0.0, 8.0));
@@ -566,12 +609,12 @@ fn group(name: &str, rows: Vec<N>) -> N {
 
 fn note(s: impl Into<String>) -> N {
     let style = TextStyle { lines: 6, line: 1.4, ..TextStyle::new(13.0, 500) };
-    Node::new(Kind::Text(s.into(), style)).color(MUTED).w(Len::Px(W - 8.0)).pad(4.0, 0.0, 4.0, 0.0)
+    Node::new(Kind::Text(s.into(), style)).color(MUTED).w(Len::Px(full_w() - 8.0)).pad(4.0, 0.0, 4.0, 0.0)
 }
 
 /// Ghi chú nằm trong ô, thẳng hàng với tên cài đặt.
 fn card_note(s: impl Into<String>) -> N {
-    note(s).w(Len::Px(W)).pad(15.0, 2.0, 15.0, 10.0)
+    note(s).w(Len::Px(full_w())).pad(15.0, 2.0, 15.0, 10.0)
 }
 
 fn words(name: &str, sub: &str) -> N {
@@ -583,7 +626,7 @@ fn words(name: &str, sub: &str) -> N {
 }
 
 fn line(kids: Vec<N>) -> N {
-    row(kids).gap(12.0).pad(15.0, 7.0, 13.0, 7.0).w(Len::Px(W))
+    row(kids).gap(12.0).pad(15.0, 7.0, 13.0, 7.0).w(Len::Px(full_w()))
 }
 
 fn setting(name: &str, sub: &str, right: N) -> N {
@@ -632,7 +675,7 @@ fn monitor_options(cx: &Cx, s: &Settings) -> Option<N> {
     let top = monitors.iter().map(|m| m.rect.y).min()?;
     let width = (monitors.iter().map(|m| m.rect.x + m.rect.w).max()? - left).max(1) as f32;
     let height = (monitors.iter().map(|m| m.rect.y + m.rect.h).max()? - top).max(1) as f32;
-    let k = (100. / height).min((W - 48.) / width).min(0.06);
+    let k = (100. / height).min((full_w() - 48.) / width).min(0.06);
     let mut screens = vec![];
     for (j, m) in monitors.iter().enumerate() {
         let r = m.rect;
@@ -645,7 +688,7 @@ fn monitor_options(cx: &Cx, s: &Settings) -> Option<N> {
             .button(tf!("Màn hình {}", "Display {}", j + 1), act(Do::Display(j)));
         screens.push(row([tile]).pad((r.x - left) as f32 * k, (r.y - top) as f32 * k, 0., 0.));
     }
-    rows.push(row([stack(screens).size(width * k, height * k)]).center().size(W, height * k + 16.));
+    rows.push(row([stack(screens).size(width * k, height * k)]).center().size(full_w(), height * k + 16.));
     let toggle_item = |key: &str, items: &[String], suffix: &str| {
         let old = format!("{}{suffix}", i + 1);
         let stable = cx.app.monitor_key(i);
@@ -691,7 +734,7 @@ fn monitor_options(cx: &Cx, s: &Settings) -> Option<N> {
             let (on, action) = toggle_item("hidden_clusters", &b.hidden_clusters, &format!(":{id}"));
             chips.push(
                 row([cluster_icon(cx, id, 16.), ellipsis(label, 13., 500).grow()])
-                    .size((W - 44.) / 3., 32.)
+                    .size((full_w() - 44.) / 3., 32.)
                     .gap(7.)
                     .pad(9., 0., 9., 0.)
                     .radius(9.)
@@ -835,7 +878,7 @@ fn list(cx: &Cx, s: &Settings, items: &[(String, String, Action)], add: &str, hi
             row([plus])
                 .h(Len::Px(40.0))
                 .pad(15.0, 0.0, 15.0, 0.0)
-                .w(Len::Px(W))
+                .w(Len::Px(full_w()))
                 .radius(10.0)
                 .hover(HOVER)
                 .button(add, act(Do::Edit(Some(slot)))),
@@ -922,7 +965,7 @@ fn model(cx: &Cx, s: &Settings) -> N {
     let out = usize::from(cx.app.sorting.as_ref().is_some_and(|x| x.away));
     let count = (left.len() + right.len() + out + usize::from(walls)).max(1) as f32;
     let empty = if left.is_empty() || right.is_empty() { DROP } else { 0.0 };
-    let cell = ((W - 20.0 - PILL - STATUS - empty) / count).clamp(30.0, 84.0);
+    let cell = ((full_w() - 20.0 - PILL - STATUS - empty) / count).clamp(30.0, 84.0);
     let missing = missing(cx, &left, &right);
 
     let chip = |id: WidgetId| {
@@ -999,9 +1042,9 @@ fn model(cx: &Cx, s: &Settings) -> N {
     kids.extend(right.iter().map(|&id| drag(id)));
     kids.push(blank(Len::Fill(1.0), 1.0));
     kids.push(corner_slot);
-    let strip = row(kids).gap(0.0).align(Align::Center).size(W, 74.0).pad(10.0, 0.0, 6.0, 0.0).radius(18.0).bg(TILE);
+    let strip = row(kids).gap(0.0).align(Align::Center).size(full_w(), 74.0).pad(10.0, 0.0, 6.0, 0.0).radius(18.0).bg(TILE);
     let strip = if cx.app.config.bar.wheel { strip.wheel(|n| act(Do::PreviewWheel(n))) } else { strip };
-    col([strip, about_picked(cx, s, &missing)]).pad(PAD, 2.0, PAD, 0.0).w(Len::Px(SIZE.0 - SIDE_W)).h(Len::Px(MODEL_H))
+    col([strip, about_picked(cx, s, &missing)]).pad(side_pad(), 2.0, side_pad(), 0.0).w(Len::Px(page_w())).h(Len::Px(MODEL_H))
 }
 
 /// Các cụm có trong hàng mà thanh không hiện, kèm lý do.
@@ -1026,7 +1069,7 @@ fn missing(cx: &Cx, left: &[WidgetId], right: &[WidgetId]) -> Vec<(WidgetId, &'s
 
 /// Dòng dưới mô hình: việc làm được với cụm đang chọn, cụm nào đang ẩn, hoặc cách dùng.
 fn about_picked(cx: &Cx, s: &Settings, missing: &[(WidgetId, &'static str)]) -> N {
-    let base = |kids: Vec<N>| row(kids).gap(8.0).align(Align::Center).h(Len::Px(52.0)).pad(4.0, 0.0, 0.0, 0.0).w(Len::Px(W));
+    let base = |kids: Vec<N>| row(kids).gap(8.0).align(Align::Center).h(Len::Px(52.0)).pad(4.0, 0.0, 0.0, 0.0).w(Len::Px(full_w()));
     let picked_side = s
         .picked
         .and_then(|id| if id == settings::STATUS_ID { Some((id, cx.app.side_of(id))) } else { cx.app.side_of(id).map(|side| (id, Some(side))) });
@@ -1135,7 +1178,7 @@ fn store_head(s: &Settings) -> (N, f32) {
         .pad(11.0, 0.0, 11.0, 0.0)
         .bg(BLACK.alpha(0.35))
         .radius(10.0);
-    let mut kids = vec![row([text(t!("Kho tiện ích", "Widget gallery"), 16.0, 600).grow(), field]).align(Align::Center).size(W, 40.0).pad(4.0, 0.0, 0.0, 0.0)];
+    let mut kids = vec![row([text(t!("Kho tiện ích", "Widget gallery"), 16.0, 600).grow(), field]).align(Align::Center).size(full_w(), 40.0).pad(4.0, 0.0, 0.0, 0.0)];
     let mut h = 40.0 + 10.0;
     if s.query.trim().is_empty() {
         let chip = |label: &str, g: Option<Group>| {
@@ -1154,7 +1197,7 @@ fn store_head(s: &Settings) -> (N, f32) {
         kids.push(row(chips).gap(4.0).pad(0.0, 6.0, 0.0, 0.0).h(Len::Px(36.0)));
         h += 36.0;
     }
-    (col(kids).pad(PAD, 0.0, PAD, 0.0).w(Len::Px(SIZE.0 - SIDE_W)).h(Len::Px(h)), h)
+    (col(kids).pad(side_pad(), 0.0, side_pad(), 0.0).w(Len::Px(page_w())).h(Len::Px(h)), h)
 }
 
 fn bar(cx: &Cx, s: &Settings) -> Vec<N> {
@@ -1169,7 +1212,7 @@ fn bar(cx: &Cx, s: &Settings) -> Vec<N> {
                 row([words, button(t!("Tuỳ chỉnh pill", "Customize pill"), act(Do::Tiles(None)))])
                     .gap(12.0)
                     .align(Align::Center)
-                    .size(W, 46.0)
+                    .size(full_w(), 46.0)
                     .pad(14.0, 0.0, 8.0, 0.0)
                     .radius(13.0)
                     .bg(WHITE.alpha(0.04)),
@@ -1264,7 +1307,7 @@ fn tile(cx: &Cx, side: Side, id: WidgetId, name: &str, about: &str) -> N {
     row([cluster_icon(cx, id, 25.0), words, mark])
         .gap(12.0)
         .align(Align::Center)
-        .size((W - GAP) * 0.5, 72.0)
+        .size((full_w() - GAP) * 0.5, 72.0)
         .pad(14.0, 0.0, 12.0, 0.0)
         .radius(15.0)
         .bg(if on { accent.alpha(0.15) } else { TILE })
@@ -1509,7 +1552,7 @@ fn push_blank_choice(
                     .button(format!("{name}: {}", a.name()), act(Do::SetBlank(middle, a)))
             })
             .collect();
-        rows.push(col(items).gap(2.0).pad(12.0, 4.0, 12.0, 8.0).w(Len::Px(W)));
+        rows.push(col(items).gap(2.0).pad(12.0, 4.0, 12.0, 8.0).w(Len::Px(full_w())));
     }
 }
 
@@ -1610,7 +1653,7 @@ fn theme_presets_group(cx: &Cx) -> N {
     let raw = cx.app.raw_theme(cx.monitor).unwrap_or(live);
     const INNER_PAD: f32 = 12.0;
     const CARD_GAP: f32 = 8.0;
-    let card_w = ((W - 2.0 * INNER_PAD - 3.0 * CARD_GAP) / 4.0).floor();
+    let card_w = ((full_w() - 2.0 * INNER_PAD - 3.0 * CARD_GAP) / 4.0).floor();
 
     let cards: Vec<N> = PRESETS
         .iter()
@@ -1642,7 +1685,7 @@ fn theme_presets_group(cx: &Cx) -> N {
         .gap(10.0)
         .h(Len::Px(54.0))
         .pad(15.0, 0.0, 15.0, 0.0)
-        .w(Len::Px(W))
+        .w(Len::Px(full_w()))
         .radius(12.0)
         .hover(HOVER)
         .button(more.as_str(), act(Do::CatalogOpen(true)));
@@ -1661,8 +1704,8 @@ fn theme_presets_group(cx: &Cx) -> N {
                 .button(t!("Hoàn tác chủ đề", "Undo theme"), act(Do::UndoTheme)),
         );
     }
-    let header = row(head_kids).align(Align::Center).pad(4.0, 0.0, 0.0, 8.0).w(Len::Px(W));
-    let boxed = col([grid, open_catalog]).pad(0.0, 4.0, 0.0, 6.0).bg(TILE).radius(15.0).w(Len::Px(W));
+    let header = row(head_kids).align(Align::Center).pad(4.0, 0.0, 0.0, 8.0).w(Len::Px(full_w()));
+    let boxed = col([grid, open_catalog]).pad(0.0, 4.0, 0.0, 6.0).bg(TILE).radius(15.0).w(Len::Px(full_w()));
     col([header, boxed]).pad(0.0, 0.0, 0.0, 20.0)
 }
 
@@ -1716,7 +1759,7 @@ fn material_group(cx: &Cx, s: &Settings) -> N {
                     .button(tf!("Chọn chất liệu {}", "Select {}", m.name()), act(Do::SetMaterial(m)))
             })
             .collect();
-        rows.push(col(items).gap(2.0).pad(12.0, 4.0, 12.0, 8.0).w(Len::Px(W)));
+        rows.push(col(items).gap(2.0).pad(12.0, 4.0, 12.0, 8.0).w(Len::Px(full_w())));
     }
 
     if matches!(mat, Material::FrostedGlass | Material::LiquidGlass) {
@@ -1959,7 +2002,7 @@ fn language_group(cx: &Cx, s: &Settings) -> N {
         language_trigger(label, current, s.language_menu),
     )];
     if s.language_menu {
-        rows.push(language_menu_items(cx, label, current).pad(12.0, 4.0, 12.0, 8.0).w(Len::Px(W)));
+        rows.push(language_menu_items(cx, label, current).pad(12.0, 4.0, 12.0, 8.0).w(Len::Px(full_w())));
     }
     group("", rows)
 }
@@ -2191,9 +2234,9 @@ fn theme_catalog_page(cx: &Cx, s: &Settings, avail_h: f32) -> N {
         .radius(10.0)
         .grow();
     let count_lbl = text(format!("{}/{}", fmt_count(shown), fmt_count(total)), 12.5, 600).color(MUTED);
-    let top_row = row([search_box, count_lbl]).gap(10.0).h(Len::Px(38.0)).w(Len::Px(W));
+    let top_row = row([search_box, count_lbl]).gap(10.0).h(Len::Px(38.0)).w(Len::Px(full_w()));
 
-    // Hàng lọc nhanh chia 2 hàng gọn gàng để không tràn bề rộng W.
+    // Hàng lọc nhanh chia 2 hàng gọn gàng để không tràn bề rộng full_w().
     let filter_chip = |label: &str, q: &str| {
         let on = s.catalog_query.eq_ignore_ascii_case(q) || (q.is_empty() && s.catalog_query.trim().is_empty());
         row([text(label, 12.0, 600).color(if on { WHITE } else { MUTED })])
@@ -2208,14 +2251,14 @@ fn theme_catalog_page(cx: &Cx, s: &Settings, avail_h: f32) -> N {
     let mut r1 = vec![filter_chip(t!("Tất cả", "All"), "")];
     r1.extend(CATALOG_FILTERS[..6].iter().map(|&f| filter_chip(f, f)));
     let r2: Vec<N> = CATALOG_FILTERS[6..].iter().map(|&f| filter_chip(f, f)).collect();
-    let filters = col([row(r1).gap(5.0), row(r2).gap(5.0)]).gap(5.0).w(Len::Px(W));
+    let filters = col([row(r1).gap(5.0), row(r2).gap(5.0)]).gap(5.0).w(Len::Px(full_w()));
 
     let grid_h = (avail_h - 38.0 - 66.0 - 24.0).max(200.0);
     let vis_rows = ((grid_h + ROW_GAP) / (CARD_H + ROW_GAP)).floor().max(2.0) as usize;
     let total_rows = shown.div_ceil(3);
     let start_row = s.catalog_scroll.min(total_rows.saturating_sub(vis_rows));
     let end_row = (start_row + vis_rows).min(total_rows);
-    let grid_w = W - SCROLLBAR_W - 8.0;
+    let grid_w = full_w() - SCROLLBAR_W - 8.0;
     let card_w = ((grid_w - 2.0 * GRID_GAP) / 3.0).floor();
 
     let grid_body = if let Some(list) = &s.catalog {
@@ -2275,13 +2318,13 @@ fn theme_catalog_page(cx: &Cx, s: &Settings, avail_h: f32) -> N {
     .align(Align::Center);
     let body_row = row([grid_body, scrollbar])
         .gap(8.0)
-        .size(W, grid_h)
+        .size(full_w(), grid_h)
         .wheel(|delta| act(Do::CatalogScroll(delta * 2)));
 
     col([top_row, filters, body_row])
         .gap(10.0)
-        .pad(PAD, 4.0, PAD, 14.0)
-        .size(SIZE.0 - SIDE_W, avail_h)
+        .pad(side_pad(), 4.0, side_pad(), 14.0)
+        .size(page_w(), avail_h)
 }
 
 fn edges() -> [(&'static str, Edge, &'static str); 4] {
@@ -2611,7 +2654,7 @@ fn wall_screens(cx: &Cx, s: &Settings) -> N {
     let top = monitors.iter().map(|m| m.rect.y).min().unwrap_or(0);
     let width = (monitors.iter().map(|m| m.rect.x + m.rect.w).max().unwrap_or(1) - left).max(1) as f32;
     let height = (monitors.iter().map(|m| m.rect.y + m.rect.h).max().unwrap_or(1) - top).max(1) as f32;
-    let k = (150.0 / height).min((W - 30.0) / width);
+    let k = (150.0 / height).min((full_w() - 30.0) / width);
     let screens: Vec<N> = monitors.iter().enumerate().map(|(i, m)| {
         let r = m.rect;
         let (w, h) = ((r.w as f32 * k - 10.0).max(28.0), (r.h as f32 * k - 10.0).max(28.0));
@@ -2643,7 +2686,7 @@ fn wall_screens(cx: &Cx, s: &Settings) -> N {
         t!("Chọn một ảnh, hoặc lấy từ kho bên dưới", "Choose a file, or pick from the gallery below")
     };
     group("", vec![
-        row([stack(screens).size(width * k, height * k)]).center().size(W, height * k + 16.0),
+        row([stack(screens).size(width * k, height * k)]).center().size(full_w(), height * k + 16.0),
         setting(&name, sub, row([
             button(t!("Trả ảnh cũ", "Restore"), wall(Action::WallUndo)),
             button(t!("Chọn file", "Choose file"), wall(Action::WallPick)),
@@ -2658,7 +2701,7 @@ fn wall(what: Action) -> Action {
 /// Kho ảnh, bốn nhóm giống thẻ hình nền trên thanh.
 fn wall_store(cx: &Cx, s: &Settings) -> N {
     const GAP: f32 = 12.0;
-    const CELL: f32 = (W - 30.0 - 2.0 * GAP) / 3.0;
+    let cell: f32 = (full_w() - 30.0 - 2.0 * GAP) / 3.0;
     let tab = |name, tab| (name, s.wall == tab, act(Do::WallTab(tab)));
     let tabs = segments(
         cx,
@@ -2679,19 +2722,19 @@ fn wall_store(cx: &Cx, s: &Settings) -> N {
         _ => None,
     };
     if let Some(m) = message {
-        kids.push(row([text(m, 13.0, 500).color(MUTED)]).center().size(W - 30.0, 120.0));
+        kids.push(row([text(m, 13.0, 500).color(MUTED)]).center().size(full_w() - 30.0, 120.0));
     } else {
         // Màn hình đang chọn dùng ảnh nào thì ảnh đó có vòng màu nhấn.
         let current = data.and_then(|w| w.current.get(s.wall_on.unwrap_or(0))?.as_deref());
         let busy = data.and_then(|w| w.busy.as_deref());
         let cells: Vec<N> = if list.is_empty() {
             kids.push(note(t!("Đang tải ảnh… Bạn cũng có thể chọn ảnh trên máy.", "Loading pictures… You can also choose a local file.")));
-            (0..6).map(|_| library::wall_placeholder(CELL)).collect()
+            (0..6).map(|_| library::wall_placeholder(cell)).collect()
         } else {
             list.iter()
                 .map(|w| {
                     let id = Some(w.id.as_str());
-                    library::wall_cell(cx, w, current == id, busy == id, CELL, wall(Action::WallSet(w.id.clone())))
+                    library::wall_cell(cx, w, current == id, busy == id, cell, wall(Action::WallSet(w.id.clone())))
                 })
                 .collect()
         };
@@ -2715,18 +2758,18 @@ fn wall_store(cx: &Cx, s: &Settings) -> N {
 /// Hai dáng của thanh, mỗi dáng là một màn hình thu nhỏ có thanh nằm đúng mép đang chọn. Bấm vào hình để chọn.
 fn shapes(cx: &Cx) -> N {
     const SIDE: f32 = 15.0;
-    const WIDE: f32 = (W - 2.0 * SIDE - 12.0) * 0.5;
+    let wide: f32 = (full_w() - 2.0 * SIDE - 12.0) * 0.5;
     let tile = |name: &str, sub: &str, value: BarShape, key: &str| {
         let on = cx.app.config.pill.shape == value;
         let ring = if on { cx.theme().accent } else { WHITE.alpha(0.0) };
-        let screen = row([tiny_screen(cx, value, WIDE - 6.0)]).pad(3.0, 3.0, 3.0, 3.0).bg(ring).radius(13.0);
+        let screen = row([tiny_screen(cx, value, wide - 6.0)]).pad(3.0, 3.0, 3.0, 3.0).bg(ring).radius(13.0);
         let name_color = if on { WHITE } else { MUTED };
         let words = col([
-            row([text(name, 13.5, 600).color(name_color)]).justify(Align::Center).w(Len::Px(WIDE)),
-            row([text(sub, 12.0, 500).color(MUTED)]).justify(Align::Center).w(Len::Px(WIDE)),
+            row([text(name, 13.5, 600).color(name_color)]).justify(Align::Center).w(Len::Px(wide)),
+            row([text(sub, 12.0, 500).color(MUTED)]).justify(Align::Center).w(Len::Px(wide)),
         ])
         .gap(1.0);
-        col([screen, words]).gap(6.0).w(Len::Px(WIDE)).radius(13.0).button(tf!("Dáng {name}", "{name} shape"), choose("pill", "shape", key))
+        col([screen, words]).gap(6.0).w(Len::Px(wide)).radius(13.0).button(tf!("Dáng {name}", "{name} shape"), choose("pill", "shape", key))
     };
     let tiles = row([
         tile(t!("Nổi", "Floating"), t!("Tách khỏi mép màn hình", "Float away from edge"), BarShape::Floating, "floating"),
@@ -2791,7 +2834,7 @@ fn tiny_screen(cx: &Cx, shape: BarShape, w: f32) -> N {
 
 const PREVIEW_W: f32 = 289.0;
 const PILL_COL_GAP: f32 = 20.0;
-const SPARE_W: f32 = W - PREVIEW_W - PILL_COL_GAP;
+const SPARE_W: f32 = SIZE.0 - SIDE_W - 2.0 * PAD - PREVIEW_W - PILL_COL_GAP;
 const PREVIEW_SCALE: f32 = PREVIEW_W / super::panel::PANEL_W;
 const PREVIEW_TILE_RAD: f32 = 17.0 * PREVIEW_SCALE;
 /// Nửa đường qua khe giữa pill giả lập và cột kho để kéo trong kho không tự nhảy vào pill.
@@ -2901,6 +2944,8 @@ fn pill_preview(cx: &Cx, s: &Settings, col_h: f32) -> N {
         .key(Key::of("pill-preview-head"), Motion::Slide);
     let grid = if cx.app.extra_page().is_some_and(|p| p.id == "lyrics") {
         col([row([text(t!("Lời bài hát", "Lyrics"), 13.0, 500).color(MUTED)]).center().h(Len::Px(72.0))])
+    } else if let Some(app_id) = cx.app.extra_page().and_then(|p| p.app()) {
+        col([super::drawer::app_page_preview(cx, app_id)]).center().pad(12.0, 0.0, 12.0, 0.0)
     } else if ids.is_empty() {
         let empty = stack([
             row([text(t!("Kéo một mục vào đây", "Drop an item here"), 12.5, 500).color(MUTED)])
@@ -2966,6 +3011,68 @@ fn spare_cell(cx: &Cx, id: WidgetId) -> N {
     .sort_away(PREVIEW_AWAY)
 }
 
+fn app_spare_cell(cx: &Cx, id: &str, name: &str) -> N {
+    let label = tf!("Thêm {name} vào pill", "Add {name} to pill");
+    let code = settings::code(id);
+    row([
+        cx.app_pic(cx.app.apps.iter().find(|a| a.id == id).unwrap_or(&pilune_core::data::AppEntry {
+            id: id.to_string(),
+            name: name.to_string(),
+            icon: None,
+            windows: vec![],
+        }), 17.0)
+        .unwrap_or_else(|| icon("f-apps", 17.0)),
+        ellipsis(name, 13.0, 600).grow(),
+        icon("f-add", 12.0).color(MUTED),
+    ])
+    .gap(8.0)
+    .align(Align::Center)
+    .size(SPARE_CELL.0, SPARE_CELL.1)
+    .pad(11.0, 0.0, 10.0, 0.0)
+    .radius(11.0)
+    .bg(WHITE.alpha(0.05))
+    .hover(HOVER)
+    .button(label.clone(), act(Do::AddAppPage(id.to_string())))
+    .tip(label)
+    .sort_in(
+        super::panel::TILES,
+        code,
+        Some(Action::AppPageSort),
+    )
+    .sort_source()
+    .sort_away(PREVIEW_AWAY)
+}
+
+fn pill_app_spare(cx: &Cx, col_h: f32) -> N {
+    let skip = cx.app.drawer.skip_windows();
+    let mut rows = vec![];
+    let mut items = cx
+        .app
+        .apps
+        .iter()
+        .filter(|a| a.windows.iter().any(|w| !skip.contains(&w.id)))
+        .map(|a| app_spare_cell(cx, &a.id, &a.name))
+        .peekable();
+    while items.peek().is_some() {
+        rows.push(row(items.by_ref().take(2).collect::<Vec<_>>()).gap(SPARE_GAP));
+    }
+    if rows.is_empty() {
+        rows.push(text(t!("Mở một ứng dụng để thêm vào pill.", "Open an app to add it to the pill."), 13.0, 500).color(MUTED));
+    }
+    let grid = col(rows)
+        .gap(SPARE_GAP)
+        .pad(0.0, 0.0, 0.0, 6.0)
+        .w(Len::Px(SPARE_W))
+        .h(Len::Px((col_h - SPARE_HEAD_H).max(0.0)))
+        .scroll()
+        .key(Key::of("pill-app-spare-scroll"), Motion::Slide);
+    let head = row([title(t!("Ứng dụng đang mở", "Open apps"))])
+        .h(Len::Px(SPARE_HEAD_H))
+        .pad(2.0, 2.0, 0.0, 6.0)
+        .align(Align::Start);
+    col([head, grid]).w(Len::Px(SPARE_W)).h(Len::Px(col_h))
+}
+
 /// Cột phải: các mục chưa có trong pill xếp 2 cột và nút Thêm từ plugin, tự cuộn riêng.
 fn pill_spare(cx: &Cx, col_h: f32) -> N {
     let extra = row([icon("f-plug-connected", 15.0), text(t!("Thêm từ plugin", "Add plugin"), 13.0, 600)])
@@ -2999,7 +3106,7 @@ fn pill_spare(cx: &Cx, col_h: f32) -> N {
 fn page_strip(cx: &Cx, s: &Settings) -> N {
     let page = cx.app.page_index();
     let pages = &cx.app.config.pill.pages;
-    let line = |kids| row(kids).align(Align::Center).gap(6.0).size(W, 44.0);
+    let line = |kids| row(kids).align(Align::Center).gap(6.0).size(full_w(), 44.0);
     if s.delete_page {
         return line(vec![
             ellipsis(t!("Xoá trang và trả các ô về kho?", "Delete this page and return its tiles?"), 14.0, 500).grow(),
@@ -3027,6 +3134,9 @@ fn page_strip(cx: &Cx, s: &Settings) -> N {
         if !pages.iter().any(|p| p.id == "lyrics") {
             kids.push(button(t!("+ Lời bài hát", "+ Lyrics"), act(Do::AddPage(true))));
         }
+        kids.push(button(if s.app_pick { t!("Các ô", "Tiles") } else { t!("+ Ứng dụng", "+ App") }, act(Do::AppPages)));
+    } else if s.app_pick {
+        kids.push(button(t!("Các ô", "Tiles"), act(Do::AppPages)));
     }
     kids.push(space().grow());
     kids.push(button(t!("Đổi tên", "Rename"), act(Do::Edit(Some(Slot::PageName)))));
@@ -3044,21 +3154,28 @@ fn pill_editor(cx: &Cx, s: &Settings, avail_h: f32) -> N {
     let col_h = (avail_h - TOP_PAD - BOT_PAD - FOOT_GAP * 2.0 - ABOUT_TILE_H - 44.0).max(120.0);
     let ids = cx.app.tiles();
     let lyrics = cx.app.extra_page().is_some_and(|p| p.id == "lyrics");
-    let right = if lyrics { space().grow() } else { pill_spare(cx, col_h) };
+    let app_page = cx.app.extra_page().is_some_and(|p| p.app().is_some());
+    let right = if s.app_pick {
+        pill_app_spare(cx, col_h)
+    } else if lyrics || app_page {
+        space().grow()
+    } else {
+        pill_spare(cx, col_h)
+    };
     let cols = row([pill_preview(cx, s, col_h), right])
         .gap(PILL_COL_GAP)
         .align(Align::Start)
-        .size(W, col_h);
+        .size(full_w(), col_h);
     let about = about_tile(cx, s.picked.filter(|id| ids.contains(id)));
-    col([page_strip(cx, s), cols, if lyrics { space() } else { about }])
+    col([page_strip(cx, s), cols, if lyrics || app_page { space() } else { about }])
         .gap(FOOT_GAP)
-        .pad(PAD, TOP_PAD, PAD, BOT_PAD)
-        .size(SIZE.0 - SIDE_W, avail_h)
+        .pad(side_pad(), TOP_PAD, side_pad(), BOT_PAD)
+        .size(page_w(), avail_h)
 }
 
 /// Dòng dưới cùng: việc làm được với ô đang chọn, hoặc hướng dẫn kéo thả.
 fn about_tile(cx: &Cx, picked: Option<WidgetId>) -> N {
-    let base = |kids: Vec<N>| row(kids).gap(8.0).align(Align::Center).h(Len::Px(ABOUT_TILE_H)).pad(4.0, 0.0, 0.0, 0.0).w(Len::Px(W));
+    let base = |kids: Vec<N>| row(kids).gap(8.0).align(Align::Center).h(Len::Px(ABOUT_TILE_H)).pad(4.0, 0.0, 0.0, 0.0).w(Len::Px(full_w()));
     let Some(id) = picked else {
         let how = t!("Kéo ô lên số trang để chuyển, kéo ra ngoài để bỏ.", "Drag to a page number to move a tile, or outside to remove it.");
         return base(vec![ellipsis(how, 13.0, 500).color(MUTED)]);
@@ -3390,7 +3507,7 @@ fn plugins(cx: &Cx) -> Vec<N> {
             .radius(10.0)
             .hover(HOVER)
             .button(&p.name, act(Do::Plugin(Some(p.id))));
-        row([open, placed(cx, side, p.id)]).gap(10.0).pad(7.0, 0.0, 13.0, 0.0).h(Len::Px(56.0)).w(Len::Px(W))
+        row([open, placed(cx, side, p.id)]).gap(10.0).pad(7.0, 0.0, 13.0, 0.0).h(Len::Px(56.0)).w(Len::Px(full_w()))
     };
     let mine: Vec<N> = list.iter().filter(|p| !p.bundled).map(line_of).collect();
     let mut out = vec![];
@@ -3718,7 +3835,7 @@ fn switch_group(cx: &Cx, s: &Settings) -> Vec<N> {
         let mut options = super::switch::Options::new(c);
         options.size = f32::from(size) / 100.;
         options.dim = f32::from(dim) / 100.;
-        rows.push(row([super::switch::sample(options)]).center().w(Len::Px(W)));
+        rows.push(row([super::switch::sample(options)]).center().w(Len::Px(full_w())));
     }
     rows.push(switch_slider(cx, false, size));
     rows.extend([setting(
@@ -4081,7 +4198,7 @@ fn switch_settings_sample() {
     let app = pilune_core::sample::app(&|name| sample_pic(&ink, name));
     let cx = Cx::new(&app, 0, &ink);
     let node = col(switch_group(&cx, &Settings::default())).pad(16., 16., 16., 0.).bg(cx.theme().deep);
-    let laid = layout(&ink, &node, W + 32., 900.);
+    let laid = layout(&ink, &node, full_w() + 32., 900.);
     assert!(laid.rect.h < 700.);
     if let Some(dir) = std::env::var_os("PILUNE_SWITCH_IMAGES") {
         save_png(&paint(&ink, &node, &laid, 1.), &std::path::Path::new(&dir).join("settings.png")).unwrap();
@@ -4136,12 +4253,12 @@ fn ai(cx: &Cx, _s: &Settings) -> Vec<N> {
     out
 }
 fn mcp_profile_picks(picks: Vec<(&str, bool, Action)>) -> N {
-    const ROOM: f32 = W - 30.0;
+    let room: f32 = full_w() - 30.0;
     let mut lines: Vec<Vec<N>> = vec![vec![]];
     let mut used = 0.0;
     for (label, on, action) in picks {
         let w = (label.chars().count() as f32 * 8.5 + 24.0).min(200.0);
-        if used > 0.0 && used + w > ROOM {
+        if used > 0.0 && used + w > room {
             lines.push(vec![]);
             used = 0.0;
         }
@@ -4157,7 +4274,7 @@ fn mcp_profile_picks(picks: Vec<(&str, bool, Action)>) -> N {
                 .button(label, action),
         );
     }
-    col(lines.into_iter().map(|l| row(l).gap(6.0)).collect::<Vec<_>>()).gap(6.0).pad(15.0, 2.0, 13.0, 6.0).w(Len::Px(W))
+    col(lines.into_iter().map(|l| row(l).gap(6.0)).collect::<Vec<_>>()).gap(6.0).pad(15.0, 2.0, 13.0, 6.0).w(Len::Px(full_w()))
 }
 
 fn chat_mcp_rows(cx: &Cx, s: &Settings, chat: &pilune_core::config::ChatConfig) -> Vec<N> {
@@ -4808,7 +4925,7 @@ fn backup(cx: &Cx, s: &Settings) -> Vec<N> {
         transfer.push(
             Node::new(Kind::Text(msg.clone(), TextStyle { lines: 5, line: 1.4, ..TextStyle::new(13.0, 500) }))
                 .color(if *is_err { WARN } else { MUTED })
-                .w(Len::Px(W - 30.0))
+                .w(Len::Px(full_w() - 30.0))
                 .pad(15.0, 4.0, 15.0, 8.0),
         );
     }
@@ -5025,7 +5142,7 @@ fn style_slider_and_search_at_both_edges() {
         let cx = Cx::new(&app, 0, &ink);
         let sliders = group("Kích thước và tự ẩn", vec![style_slider(&cx, true), style_slider(&cx, false)]);
         let node = col([search_engines(&cx, &Settings::default(), false), search_engines(&cx, &Settings::default(), true), sliders]).gap(12.).bg(cx.theme().deep);
-        let laid = layout(&ink, &node, W, 900.);
+        let laid = layout(&ink, &node, full_w(), 900.);
         assert!(laid.rect.h > 450.);
         if let Some(dir) = std::env::var_os("PILUNE_31") {
             for pct in [100, 150] {
@@ -5069,13 +5186,13 @@ fn ask_ai_pictures() {
                 ..Default::default()
             };
             let node = col(chat(&cx, &s)).gap(12.).pad(20., 16., 20., 16.).bg(cx.theme().deep).color(WHITE);
-            let laid = layout(&ink, &node, W + 40., 1800.);
+            let laid = layout(&ink, &node, full_w() + 40., 1800.);
             save_png(&paint(&ink, &node, &laid, 1.), &dir.join(format!("{name}-{lang}.png"))).unwrap();
             if provider == Provider::ClaudeCode {
                 s.mcp_draft.add_open = true;
                 s.mcp_draft.secret_names.push("Authorization".into());
                 let node = col(chat_mcp_rows(&cx, &s, &app.config.chat)).pad(20., 16., 20., 16.).bg(cx.theme().deep).color(WHITE);
-                let laid = layout(&ink, &node, W + 40., 1200.);
+                let laid = layout(&ink, &node, full_w() + 40., 1200.);
                 save_png(&paint(&ink, &node, &laid, 1.), &dir.join(format!("mcp-{lang}.png"))).unwrap();
             }
             let panel = super::ask::panel(&cx);
@@ -5108,7 +5225,7 @@ fn terminal_pictures() {
         pilune_core::lang::set_english(en);
         let cx = Cx::new(&app, 0, &ink);
         let node = col(terminal(&cx, &Settings { advanced: true, ..Default::default() })).pad(20., 16., 20., 0.).bg(cx.theme().deep).color(WHITE);
-        let laid = layout(&ink, &node, W + 40., 900.);
+        let laid = layout(&ink, &node, full_w() + 40., 900.);
         let lang = if en { "en" } else { "vi" };
         save_png(&paint(&ink, &node, &laid, 1.), &std::path::Path::new(&dir).join(format!("settings-{lang}.png"))).unwrap();
         // Cuộn khung nội dung đến nhóm Terminal, giữ nguyên đầu trang và thanh bên.

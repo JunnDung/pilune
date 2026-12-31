@@ -357,3 +357,92 @@ fn dot6_search_mixed_detail_and_pinned_only_render_cleanly() {
         save_png(&paint(&ink, &snode, &slaid, 1.0), &std::path::Path::new(&dir).join("dot6-settings-start.png")).unwrap();
     }
 }
+
+#[test]
+fn folder_icon_groups_while_tile_edge_reorders() {
+    use pilune_core::start::Folder;
+    use pilune_ui::hit;
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    app.config.start.pinned = Some(app.start.pinned.clone());
+    let (node, laid) = view(&ink, &app);
+    let tree = hit::build(&node, &laid, (0., 0.), &Default::default());
+    let tile = tree.targets.iter().find(|t| t.carry == Some(1)).unwrap();
+    let drop_at = |x| {
+        let spec = hit::at_accept(&tree, tile.rect.x + x, tile.rect.y + 28.).unwrap().accept.as_ref().unwrap();
+        (spec.make)(0, spec.slot)
+    };
+    assert_eq!(drop_at(3.), Action::StartMove(0, 1));
+    let join = drop_at(tile.rect.w / 2.);
+    assert_eq!(join, Action::StartFolder(Folder::Join(0, 1)));
+    act(&mut app, join);
+    let (n, l) = view(&ink, &app);
+    assert!(all(&n, &l).iter().any(|(n, _)| n.label.as_ref().is_some_and(|v| v.contains('2'))
+        && n.on.contains(&(Gesture::Click, Action::StartFolder(Folder::Open(0))))));
+    act(&mut app, Action::StartFolder(Folder::Open(0)));
+    let (n, l) = view(&ink, &app);
+    assert!(n.on.contains(&(Gesture::Click, Action::Back)));
+    assert_eq!(all(&n, &l).iter().filter(|(n, _)| n.carry.is_some()).count(), 2);
+}
+
+#[test]
+#[ignore = "Render the Start folder matrix with process-wide language selection"]
+fn render_start_folders() {
+    use pilune_core::{look::{Brightness, Material}, settings::Do, start::Folder};
+    let dir = std::path::PathBuf::from(std::env::var_os("PILUNE_OUT").unwrap());
+    std::fs::create_dir_all(&dir).unwrap();
+    let ink = Ink::new().unwrap();
+    for lang in ["vi", "en"] {
+        pilune_core::lang::set_english(lang == "en");
+        for (mode, material) in [(Brightness::Dark, Material::Solid), (Brightness::Light, Material::Solid),
+            (Brightness::Dark, Material::LiquidGlass)] {
+            for width in [600, 1920] {
+                let mut a = app(&ink);
+                a.monitors[0].rect.w = width;
+                a.monitors[0].scale = 1.;
+                a.start.room = if width == 600 { 550. } else { 1080. };
+                a.config.start.pinned = Some(a.start.pinned.clone());
+                act(&mut a, Action::Settings(Do::SetBrightness(mode)));
+                act(&mut a, Action::Settings(Do::SetMaterial(material)));
+                for _ in 0..3 { act(&mut a, Action::StartFolder(Folder::Join(1, 0))); }
+                act(&mut a, Action::StartFolder(Folder::Open(0)));
+                act(&mut a, Action::StartFolder(Folder::Rename));
+                let name = if lang == "vi" { "Công việc" } else { "Work" };
+                act(&mut a, Action::StartFolder(Folder::Draft(name.into())));
+                act(&mut a, Action::StartFolder(Folder::Save));
+                for state in ["open", "closed"] {
+                    if state == "closed" { act(&mut a, Action::Back); }
+                    let cx = Cx::new(&a, 0, &ink);
+                    let f = frames::pill(&cx, width as f32).remove(0);
+                    let mut node = f.content;
+                    node.fill = Some(f.fill);
+                    node.radius = f.radius[0];
+                    let laid = layout(&ink, &node, f.rect.w, f.rect.h);
+                    assert!(words(&node, &laid).contains(name));
+                    assert!(laid.rect.w <= width as f32 && laid.rect.h <= a.start.room);
+                    let path = dir.join(format!("{lang}-{mode:?}-{material:?}-{width}-{state}.png"));
+                    save_png(&paint(&ink, &node, &laid, 1.), &path).unwrap();
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn white_folder_icons_have_contrast_on_light_surfaces() {
+    use pilune_core::{look::Brightness, settings::Do, start::Folder};
+    let ink = Ink::new().unwrap();
+    let mut a = app(&ink);
+    a.config.start.pinned = Some(a.start.pinned.clone());
+    act(&mut a, Action::Settings(Do::SetBrightness(Brightness::Light)));
+    act(&mut a, Action::StartFolder(Folder::Join(7, 0)));
+    for size in [14., 34.] {
+        let (n, l) = view(&ink, &a);
+        let github = &a.start.icons["m-github"];
+        let (icon, _) = all(&n, &l).into_iter().find(|(node, r)| {
+            r.w == size && matches!(&node.kind, Kind::Pic(p) if p == github)
+        }).unwrap();
+        assert!(icon.fill.is_some());
+        act(&mut a, Action::StartFolder(Folder::Open(0)));
+    }
+}

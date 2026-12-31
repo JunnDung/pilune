@@ -80,6 +80,7 @@ enum BtChange {
 #[derive(Default)]
 struct Memory {
     airplane: Airplane,
+    mobile_denied: bool,
     last_radios: Option<Radios>,
     last_wifi: Option<Option<Wifi>>,
     last_bt: Option<Vec<BtDevice>>,
@@ -111,7 +112,7 @@ impl Radio {
         Self { emit, tx: Arc::default(), memory: Arc::default(), headsets }
     }
     pub fn watch(&self, page: Option<ControlPage>) {
-        let page = page.filter(|p| matches!(p, ControlPage::Main | ControlPage::Bluetooth | ControlPage::Wifi));
+        let page = page.filter(|p| matches!(p, ControlPage::Main | ControlPage::Bluetooth | ControlPage::Wifi | ControlPage::Hotspot));
         if page.is_none() {
             if let Some(tx) = self.tx.lock().unwrap().take() { let _ = tx.send(Job::Page(None)); }
             return;
@@ -119,7 +120,7 @@ impl Radio {
         send_job(&self.emit, &self.tx, &self.memory, Job::Page(page), true);
     }
     pub fn set(&self, set: Set) {
-        if !matches!(set, Set::Wifi(_) | Set::Bluetooth(_) | Set::Airplane(_) | Set::WifiJoin(..) | Set::WifiLeave | Set::BtConnect(..) | Set::Pairing(_)) {
+        if !matches!(set, Set::Hotspot(_) | Set::HotspotKey(_) | Set::Wifi(_) | Set::Mobile(_) | Set::Bluetooth(_) | Set::Airplane(_) | Set::WifiJoin(..) | Set::WifiLeave | Set::BtConnect(..) | Set::Pairing(_)) {
             return;
         }
         if let Set::WifiJoin(name, key) = set {
@@ -132,7 +133,8 @@ impl Radio {
             });
             return;
         }
-        if matches!(set, Set::Wifi(_) | Set::Bluetooth(_) | Set::Airplane(_)) {
+        if matches!(set, Set::Wifi(_) | Set::Mobile(_) | Set::Bluetooth(_) | Set::Airplane(_)) {
+            let mobile = matches!(set, Set::Mobile(_));
             let (emit, slot, mem) = (self.emit.clone(), self.tx.clone(), self.memory.clone());
             // RequestAccessAsync phải gọi từ luồng giao diện và hoàn tất bằng `.when(...)`, không `.join()` ở luồng khác.
             let queued = Switch::RequestAccessAsync().and_then(|op| {
@@ -140,11 +142,11 @@ impl Radio {
                     if res == Ok(RadioAccessStatus::Allowed) {
                         send_job(&emit, &slot, &mem, Job::Set(set), false);
                     } else {
-                        deny_radio(&emit, &slot, &mem);
+                        deny_radio(&emit, &slot, &mem, mobile);
                     }
                 })
             });
-            if queued.is_err() { deny_radio(&self.emit, &self.tx, &self.memory); }
+            if queued.is_err() { deny_radio(&self.emit, &self.tx, &self.memory, mobile); }
             return;
         }
         send_job(&self.emit, &self.tx, &self.memory, Job::Set(set), false);
@@ -175,7 +177,8 @@ fn report_radio_failure(emit: &Emit) {
     emit(Event::Say(pilune_core::t!("Windows không cho đổi trạng thái sóng", "Windows blocked the radio change").into()));
 }
 
-fn deny_radio(emit: &Emit, slot: &Mutex<Option<Sender<Job>>>, memory: &Arc<Mutex<Memory>>) {
+fn deny_radio(emit: &Emit, slot: &Mutex<Option<Sender<Job>>>, memory: &Arc<Mutex<Memory>>, mobile: bool) {
+    if mobile { memory.lock().unwrap().mobile_denied = true; }
     report_radio_failure(emit);
     memory.lock().unwrap().last_radios = None;
     if let Some(tx) = slot.lock().unwrap().as_ref() { let _ = tx.send(Job::Denied); }
@@ -242,6 +245,12 @@ impl Session {
         self.w.wifi_on = state.wifi;
         if self.w.page.is_none() { return; }
         self.emit_changed(|m| &mut m.last_radios, state, Event::Radios);
+        if matches!(self.w.page, Some(ControlPage::Main | ControlPage::Hotspot)) {
+            let details = self.w.page == Some(ControlPage::Hotspot);
+            let mut sharing = super::sharing::read(state.mobile, details);
+            sharing.mobile_allowed &= !self.memory.lock().unwrap().mobile_denied;
+            (self.emit)(Event::Sharing(sharing));
+        }
         self.scan(self.w.page == Some(ControlPage::Bluetooth) && state.bluetooth == Some(true));
         self.send_wifi();
     }
@@ -272,7 +281,7 @@ impl Session {
         self.publish(state);
     }
     fn open(&mut self, page: Option<ControlPage>) {
-        let page = page.filter(|p| matches!(p, ControlPage::Main | ControlPage::Bluetooth | ControlPage::Wifi));
+        let page = page.filter(|p| matches!(p, ControlPage::Main | ControlPage::Bluetooth | ControlPage::Wifi | ControlPage::Hotspot));
         if page == self.w.page {
             if page.is_none() { self.tx = None; }
             return;
@@ -310,7 +319,7 @@ impl Session {
         self.w.wifi_sample = Sample::default();
         self.publish(state);
 
-        if target == ControlPage::Wifi {
+        if matches!(target, ControlPage::Wifi | ControlPage::Hotspot) {
             for w in self.w.subs.bluetooth.drain(..) { let _ = w.Stop(); }
             (self.w.bt_active, self.w.bt_seq, self.w.bt_batch) = (false, self.w.bt_seq.wrapping_add(1), BtBatch::default());
             self.w.bt_devices.clear();
@@ -341,13 +350,32 @@ impl Session {
                 if !audio(&id, on).unwrap_or(false) { (self.emit)(Event::Pairing(Update::AudioFailed)); }
                 return self.refresh();
             }
-            Set::Wifi(on) | Set::Bluetooth(on) => {
-                let kind = if matches!(set, Set::Wifi(_)) { RadioKind::WiFi } else { RadioKind::Bluetooth };
+            Set::HotspotKey(ticket) => {
+                if self.w.page == Some(ControlPage::Hotspot) {
+                    (self.emit)(Event::HotspotKey(ticket, super::sharing::key()));
+                }
+                return;
+            }
+            Set::Hotspot(on) => {
+                if let Err(reason) = super::sharing::set(on) {
+                    let mut state = super::sharing::read(states(&radios()).mobile, false);
+                    state.mobile_allowed &= !self.memory.lock().unwrap().mobile_denied;
+                    state.hotspot = reason;
+                    (self.emit)(Event::Sharing(state));
+                    return;
+                }
+                return self.refresh();
+            }
+            Set::Wifi(on) | Set::Bluetooth(on) | Set::Mobile(on) => {
+                let kind = match set { Set::Wifi(_) => RadioKind::WiFi, Set::Mobile(_) => RadioKind::MobileBroadband, _ => RadioKind::Bluetooth };
                 let mut mem = self.memory.lock().unwrap();
                 mem.airplane.set_radio(kind, on);
                 mem.last_radios = None;
                 drop(mem);
-                change(&self.emit, radios().into_iter().filter(|s| s.Kind() == Ok(kind)), on);
+                let ok = change(&self.emit, radios().into_iter().filter(|s| s.Kind() == Ok(kind)), on);
+                if !ok && kind == RadioKind::MobileBroadband {
+                    self.memory.lock().unwrap().mobile_denied = true;
+                }
             }
             Set::Airplane(on) => {
                 let list = radios();
@@ -480,7 +508,7 @@ impl Airplane {
         target
     }
     fn set_radio(&mut self, kind: RadioKind, on: bool) {
-        if on && (kind == RadioKind::WiFi || kind == RadioKind::Bluetooth) { self.saved = None; }
+        if on && matches!(kind, RadioKind::WiFi | RadioKind::Bluetooth | RadioKind::MobileBroadband) { self.saved = None; }
         self.changing = true;
     }
     fn finish_change(&mut self, observed: Radios) { (self.changing, self.last) = (false, observed); }
@@ -488,6 +516,7 @@ impl Airplane {
         if self.changing { return; }
         // Chỉ xoá điều đang nhớ khi Wi-Fi hoặc Bluetooth chuyển sang bật từ bên ngoài.
         if (observed.wifi == Some(true) && self.last.wifi != Some(true))
+            || (observed.mobile == Some(true) && self.last.mobile != Some(true))
             || (observed.bluetooth == Some(true) && self.last.bluetooth != Some(true))
         {
             self.saved = None;
@@ -499,12 +528,12 @@ impl Airplane {
 fn fold_radios(items: impl IntoIterator<Item = (RadioKind, bool)>) -> Radios {
     let mut out = Radios::default();
     for (kind, on) in items {
-        let field = match kind { RadioKind::WiFi => &mut out.wifi, RadioKind::Bluetooth => &mut out.bluetooth, _ => continue };
+        let field = match kind { RadioKind::WiFi => &mut out.wifi, RadioKind::Bluetooth => &mut out.bluetooth, RadioKind::MobileBroadband => &mut out.mobile, _ => continue };
         *field = Some(*field == Some(true) || on);
     }
     out
 }
-fn change(emit: &Emit, list: impl Iterator<Item = Switch>, on: bool) {
+fn change(emit: &Emit, list: impl Iterator<Item = Switch>, on: bool) -> bool {
     let mut found = false;
     let mut failed = false;
     for s in list {
@@ -513,6 +542,7 @@ fn change(emit: &Emit, list: impl Iterator<Item = Switch>, on: bool) {
             .and_then(|op| op.join()) != Ok(RadioAccessStatus::Allowed);
     }
     if !found || failed { report_radio_failure(emit); }
+    found && !failed
 }
 fn radios() -> Vec<Switch> {
     Switch::GetRadiosAsync().and_then(|op| op.join()).into_iter().flatten().collect()
@@ -1424,23 +1454,37 @@ mod tests {
         assert_eq!(rate(10, 90, 2.), 40);
     }
     #[test]
+    fn airplane_restores_only_previously_enabled_mobile_data() {
+        use RadioKind as K;
+        let mut ap = Airplane::default();
+        for mobile in [false, true] {
+            let before = [(K::WiFi, true), (K::MobileBroadband, mobile)];
+            assert_eq!(fold_radios(before).mobile, Some(mobile));
+            let off = ap.toggle(true, &before);
+            assert_eq!(off.contains(&K::MobileBroadband), mobile);
+            ap.finish_change(fold_radios([(K::WiFi, false), (K::MobileBroadband, false)]));
+            assert_eq!(ap.toggle(false, &[(K::WiFi, false), (K::MobileBroadband, false)]), off);
+        }
+    }
+
+    #[test]
     fn airplane_case_a_user_enables_bt_then_airplane_again() {
         let mut ap = Airplane::default();
-        ap.observe(Radios { wifi: Some(true), bluetooth: Some(true) });
+        ap.observe(Radios { wifi: Some(true), bluetooth: Some(true), mobile: None });
         assert_eq!(
             ap.toggle(true, &[(RadioKind::WiFi, true), (RadioKind::Bluetooth, true)]),
             [RadioKind::WiFi, RadioKind::Bluetooth]
         );
-        ap.finish_change(Radios { wifi: Some(false), bluetooth: Some(false) });
+        ap.finish_change(Radios { wifi: Some(false), bluetooth: Some(false), mobile: None });
 
         // Người dùng bật Bluetooth từ Pilune -> xoá bộ nhớ cũ, bấm Máy bay lần nữa phải tắt được Bluetooth.
         ap.set_radio(RadioKind::Bluetooth, true);
-        ap.finish_change(Radios { wifi: Some(false), bluetooth: Some(true) });
+        ap.finish_change(Radios { wifi: Some(false), bluetooth: Some(true), mobile: None });
         assert_eq!(
             ap.toggle(true, &[(RadioKind::WiFi, false), (RadioKind::Bluetooth, true)]),
             [RadioKind::Bluetooth]
         );
-        ap.finish_change(Radios { wifi: Some(false), bluetooth: Some(false) });
+        ap.finish_change(Radios { wifi: Some(false), bluetooth: Some(false), mobile: None });
         assert_eq!(
             ap.toggle(false, &[(RadioKind::WiFi, false), (RadioKind::Bluetooth, false)]),
             [RadioKind::Bluetooth]
@@ -1449,16 +1493,16 @@ mod tests {
     #[test]
     fn airplane_case_b_manual_wifi_on_off_does_not_restore_bt() {
         let mut ap = Airplane::default();
-        ap.observe(Radios { wifi: Some(true), bluetooth: Some(true) });
+        ap.observe(Radios { wifi: Some(true), bluetooth: Some(true), mobile: None });
         assert_eq!(
             ap.toggle(true, &[(RadioKind::WiFi, true), (RadioKind::Bluetooth, true)]),
             [RadioKind::WiFi, RadioKind::Bluetooth]
         );
-        ap.finish_change(Radios { wifi: Some(false), bluetooth: Some(false) });
+        ap.finish_change(Radios { wifi: Some(false), bluetooth: Some(false), mobile: None });
 
         // Người dùng bật Wi-Fi từ Windows rồi tắt đi -> đã xoá bộ nhớ cũ, tắt máy bay chỉ bật Wi-Fi.
-        ap.observe(Radios { wifi: Some(true), bluetooth: Some(false) });
-        ap.observe(Radios { wifi: Some(false), bluetooth: Some(false) });
+        ap.observe(Radios { wifi: Some(true), bluetooth: Some(false), mobile: None });
+        ap.observe(Radios { wifi: Some(false), bluetooth: Some(false), mobile: None });
         assert_eq!(
             ap.toggle(false, &[(RadioKind::WiFi, false), (RadioKind::Bluetooth, false)]),
             [RadioKind::WiFi]
@@ -1479,24 +1523,24 @@ mod tests {
             ap.toggle(true, &[(RadioKind::WiFi, true), (RadioKind::Bluetooth, false)]),
             [RadioKind::WiFi]
         );
-        ap.finish_change(Radios { wifi: Some(false), bluetooth: Some(false) });
+        ap.finish_change(Radios { wifi: Some(false), bluetooth: Some(false), mobile: None });
         assert_eq!(ap.toggle(false, &[(RadioKind::Bluetooth, false)]), [RadioKind::Bluetooth]);
     }
     #[test]
     fn airplane_ignores_pilune_own_changes_and_empty_repress() {
         let mut ap = Airplane::default();
-        ap.observe(Radios { wifi: Some(true), bluetooth: Some(true) });
+        ap.observe(Radios { wifi: Some(true), bluetooth: Some(true), mobile: None });
         assert_eq!(
             ap.toggle(true, &[(RadioKind::WiFi, true), (RadioKind::Bluetooth, true)]),
             [RadioKind::WiFi, RadioKind::Bluetooth]
         );
         // Trong lúc Pilune mới tắt xong Wi-Fi mà Bluetooth vẫn đang bật, StateChanged tới giữa chừng không được xoá bộ nhớ.
-        ap.observe(Radios { wifi: Some(false), bluetooth: Some(true) });
-        ap.finish_change(Radios { wifi: Some(false), bluetooth: Some(false) });
+        ap.observe(Radios { wifi: Some(false), bluetooth: Some(true), mobile: None });
+        ap.finish_change(Radios { wifi: Some(false), bluetooth: Some(false), mobile: None });
         // Không sóng nào đang bật mà gọi Airplane(true) lần nữa thì giữ nguyên bộ nhớ.
         assert!(ap.toggle(true, &[(RadioKind::WiFi, false), (RadioKind::Bluetooth, false)]).is_empty());
         // Thay đổi tắt sóng không được xoá bộ nhớ.
-        ap.observe(Radios { wifi: Some(false), bluetooth: Some(false) });
+        ap.observe(Radios { wifi: Some(false), bluetooth: Some(false), mobile: None });
         assert_eq!(
             ap.toggle(false, &[(RadioKind::WiFi, false), (RadioKind::Bluetooth, false)]),
             [RadioKind::WiFi, RadioKind::Bluetooth]
@@ -1574,7 +1618,7 @@ mod tests {
         let (tx, rx) = mpsc::channel();
         let emit: Emit = Arc::new(move |ev| { let _ = tx.send(ev); });
         let s = Session { emit, memory: Arc::default(), tx: None, w: Watch::default() };
-        s.emit_changed(|m| &mut m.last_radios, Radios { wifi: Some(true), bluetooth: Some(false) }, Event::Radios);
+        s.emit_changed(|m| &mut m.last_radios, Radios { wifi: Some(true), bluetooth: Some(false), mobile: None }, Event::Radios);
         s.emit_changed(|m| &mut m.last_wifi, Some(Wifi::default()), Event::Wifi);
         s.emit_changed(|m| &mut m.last_bt, vec![], Event::Bluetooth);
         assert!(rx.try_recv().is_err());

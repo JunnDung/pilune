@@ -2,7 +2,7 @@
 
 use pilune_core::{t, tf};
 use pilune_core::color::{BLACK, Color, MUTED, OK, TILE, WARN, WHITE};
-use pilune_core::control::Awake;
+use pilune_core::control::{Awake, Hotspot};
 use pilune_core::data::{BtDevice, DeviceKind, Display, Layout, Net, PowerMode, Secret, Wifi, WifiAbout, WifiIssue, WifiNet};
 use pilune_core::fmt;
 use pilune_core::msg::{Action, Card, ControlPage, Nav, Place, Set, Sys};
@@ -34,6 +34,7 @@ const HOVER: Color = WHITE.alpha(0.07);
 pub fn control(cx: &Cx, page: ControlPage) -> Node<Action> {
     let kids = match page {
         ControlPage::Main => main(cx),
+        ControlPage::Hotspot => hotspot(cx),
         ControlPage::Wifi => wifi(cx),
         ControlPage::Bluetooth => bluetooth(cx),
         ControlPage::Batteries => batteries_page(cx),
@@ -261,10 +262,90 @@ fn main(cx: &Cx) -> Vec<Node<Action>> {
     rows.push(volume(cx));
     rows.extend(power(cx));
     rows.push(actions(cx));
+    if let Some(sharing) = sharing(cx) {
+        rows.push(sharing);
+    }
     let mut out: Vec<Node<Action>> = Vec::with_capacity(rows.len());
     for (i, n) in rows.into_iter().enumerate() {
         out.push(if i == 0 { n } else { below(n, GAP) });
     }
+    out
+}
+
+fn hotspot_status(state: Hotspot) -> String {
+    match state {
+        Hotspot::Loading => t!("Đang kiểm tra…", "Checking…"),
+        Hotspot::Starting => t!("Đang bật…", "Starting…"),
+        Hotspot::Stopping => t!("Đang tắt…", "Stopping…"),
+        Hotspot::Off => t!("Đang tắt", "Off"),
+        Hotspot::On(None) => t!("Đang bật", "On"),
+        Hotspot::On(Some(n)) => return tf!("Bật · {n} thiết bị", "On · {n} connected"),
+        Hotspot::Blocked => t!("Windows chặn quyền", "Windows denied access"),
+        Hotspot::Policy => t!("Bị giới hạn bởi chính sách", "Blocked by policy"),
+        Hotspot::Offline => t!("Cần kết nối mạng", "No connection"),
+        Hotspot::Hardware => t!("Không hỗ trợ", "Unsupported"),
+        Hotspot::Unavailable => t!("Không khả dụng", "Unavailable"),
+    }.into()
+}
+
+fn sharing(cx: &Cx) -> Option<Node<Action>> {
+    let c = &cx.app.control;
+    let s = &c.sharing;
+    let name = t!("Điểm phát", "Hotspot");
+    let toggle = match s.hotspot {
+        Hotspot::On(_) => Action::Set(Set::Hotspot(false)),
+        Hotspot::Off => Action::Set(Set::Hotspot(true)),
+        Hotspot::Starting | Hotspot::Stopping | Hotspot::Loading => go(ControlPage::Hotspot),
+        _ => Action::Sys(Sys::SettingsHotspot),
+    };
+    let tile = |n: Node<Action>| col([n]).pad(12., 8., 12., 8.).bg(TILE).radius(18.).grow();
+    let mut items = vec![];
+    if !matches!(s.hotspot, Hotspot::Loading | Hotspot::Hardware) {
+        items.push(tile(radio(cx, name, &hotspot_status(s.hotspot), "f-router",
+            matches!(s.hotspot, Hotspot::On(_)), toggle, Some(ControlPage::Hotspot))));
+    }
+    if let Some(on) = c.radios.mobile {
+        let name = t!("Di động", "Mobile data");
+        let mut parts = vec![];
+        if on {
+            if let Some(carrier) = &s.carrier { parts.push(carrier.clone()); }
+            if let Some(generation) = s.generation { parts.push(generation.into()); }
+            if let Some(bars) = s.signal { parts.push(format!("{bars}/5")); }
+        }
+        if parts.is_empty() { parts.push(if on { t!("Đang bật", "On") } else { t!("Đang tắt", "Off") }.into()); }
+        let action = if s.mobile_allowed { Action::Set(Set::Mobile(!on)) } else { Action::Sys(Sys::SettingsCellular) };
+        let mut status = parts.join(" · ");
+        if !s.mobile_allowed { status = format!("{} · {status}", t!("Windows chặn", "Restricted")); }
+        let row = row([round(cx, Key::of("mobile"), "f-cellular-data-1", on),
+            col([tight(name), subtitle(&status)]).grow()])
+            .gap(10.).h(Len::Px(44.)).hover(HOVER).radius(10.).button(name, action).tip(status);
+        items.push(tile(row));
+    }
+    (!items.is_empty()).then(|| row(items).gap(GAP))
+}
+
+fn hotspot(cx: &Cx) -> Vec<Node<Action>> {
+    let c = &cx.app.control;
+    let s = &c.sharing;
+    let name = t!("Điểm phát sóng di động", "Mobile hotspot");
+    let toggle = matches!(s.hotspot, Hotspot::Off | Hotspot::On(_)).then(|| {
+        let on = matches!(s.hotspot, Hotspot::On(_));
+        switch(cx, name, on, Action::Set(Set::Hotspot(!on)))
+    });
+    let mut out = vec![back(name, toggle), below(note(&hotspot_status(s.hotspot)), 8.)];
+    if let Some(ssid) = &s.name {
+        out.push(heading(t!("Tên mạng", "Network name"), 8.));
+        out.push(tile(vec![ellipsis(ssid, 14., 600)]));
+        let reveal = c.hotspot_key.is_none();
+        let label = if reveal { t!("Hiện", "Show") } else { t!("Ẩn", "Hide") };
+        let mut fields = vec![row([tight(t!("Mật khẩu", "Password")).grow(),
+            small_button(label, Action::Set(Set::HotspotKey(c.key_request)))])];
+        if let Some(secret) = &c.hotspot_key {
+            fields.push(below(Node::new(Kind::Text(secret.0.clone(), TextStyle { lines: 4, ..TextStyle::new(14., 500) })), 6.));
+        }
+        out.push(below(tile(fields), 10.));
+    }
+    out.push(below(small_button(t!("Mở cài đặt điểm phát", "Open hotspot settings"), Action::Sys(Sys::SettingsHotspot)), 14.));
     out
 }
 
@@ -327,7 +408,7 @@ fn top(cx: &Cx) -> Node<Action> {
         };
         nets.push(radio(cx, "Bluetooth", &sub, "f-bluetooth", on, Action::Set(Set::Bluetooth(!on)), Some(ControlPage::Bluetooth)));
     }
-    if nets.is_empty() {
+    if nets.is_empty() && c.radios.mobile.is_none() {
         let (name, sub) = match cx.app.net {
             Net::Offline | Net::Airplane => (t!("Mạng", "Network"), t!("Mất kết nối", "Disconnected")),
             _ => (t!("Mạng dây", "Ethernet"), t!("Đã kết nối", "Connected")),
@@ -335,7 +416,7 @@ fn top(cx: &Cx) -> Node<Action> {
         let image = wifi_icon(cx.app.net);
         nets.push(radio(cx, name, sub, image, !matches!(cx.app.net, Net::Offline | Net::Airplane), Action::Sys(Sys::SettingsWifi), None));
     } else if !connected_without_radio || c.radios.bluetooth.is_some() {
-        let flying = !connected_without_radio && c.radios.wifi != Some(true) && c.radios.bluetooth != Some(true);
+        let flying = !connected_without_radio && c.radios.wifi != Some(true) && c.radios.bluetooth != Some(true) && c.radios.mobile != Some(true);
         let sub = if flying { t!("Đang bật", "On") } else { t!("Đang tắt", "Off") };
         nets.push(radio(cx, t!("Máy bay", "Airplane"), sub, "f-airplane", flying, Action::Set(Set::Airplane(!flying)), None));
     }

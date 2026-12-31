@@ -1489,42 +1489,79 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
             }
             (kids, Some(272.0))
         }
+        Menu::StartApp(id) if cx.app.start.folder.is_none() && cx.app.start.query.is_empty()
+            && cx.app.start.view == pilune_core::start::View::Home && cx.app.start.folder_of(id).is_some() => {
+            use pilune_core::start::Folder;
+            let i = cx.app.start.folder_of(id).unwrap();
+            (vec![
+                item(t!("Mở thư mục", "Open folder"), Some("f-folder-open"), Action::StartFolder(Folder::Open(i))),
+                item(t!("Chọn vị trí mới", "Choose a destination"), Some("f-apps"), Action::StartFolder(Folder::Pick(id.clone()))),
+            ], None)
+        }
         Menu::StartApp(id) => {
+            use pilune_core::start::{Folder, View};
+            let s = &cx.app.start;
             let in_start = cx.app.start.pinned.contains(id);
             let on_bar = cx.app.config.apps.pinned.iter().flatten().any(|p| p == id);
             let pin = |on: bool| Some(if on { "f-pin-off" } else { "f-pin" });
             let start = if in_start { t!("Bỏ ghim khỏi Start", "Unpin from Start") } else { t!("Ghim vào Start", "Pin to Start") };
             let bar = if on_bar { t!("Bỏ ghim khỏi thanh", "Unpin from bar") } else { t!("Ghim vào thanh", "Pin to bar") };
-            (
-                vec![
-                    item(t!("Mở", "Open"), Some("f-open"), Action::AppOpen(id.clone())),
-                    item(t!("Mở bằng quyền quản trị", "Run as administrator"), Some("f-shield-checkmark"), Action::AppVerb(id.clone(), Verb::Admin)),
-                    rule(),
-                    item(start, pin(in_start), Action::StartPin(id.clone(), !in_start)),
-                    item(bar, pin(on_bar), Action::AppPin(id.clone(), !on_bar)),
-                    rule(),
-                    item(t!("Mở vị trí file", "Open file location"), Some("f-folder-open"), Action::AppVerb(id.clone(), Verb::Location)),
-                    item(t!("Ẩn khỏi Start", "Hide from Start"), Some("f-dismiss"), Action::StartHide(id.clone(), true)),
-                    item(t!("Gỡ cài đặt", "Uninstall"), Some("f-delete"), Action::AppVerb(id.clone(), Verb::Uninstall)),
-                ],
-                None,
-            )
+            let mut kids = vec![
+                item(t!("Mở", "Open"), Some("f-open"), Action::AppOpen(id.clone())),
+                item(t!("Mở bằng quyền quản trị", "Run as administrator"), Some("f-shield-checkmark"), Action::AppVerb(id.clone(), Verb::Admin)),
+                rule(),
+                item(start, pin(in_start), Action::StartPin(id.clone(), !in_start)),
+                item(bar, pin(on_bar), Action::AppPin(id.clone(), !on_bar)),
+                rule(),
+                item(t!("Mở vị trí file", "Open file location"), Some("f-folder-open"), Action::AppVerb(id.clone(), Verb::Location)),
+                item(t!("Ẩn khỏi Start", "Hide from Start"), Some("f-dismiss"), Action::StartHide(id.clone(), true)),
+                item(t!("Gỡ cài đặt", "Uninstall"), Some("f-delete"), Action::AppVerb(id.clone(), Verb::Uninstall)),
+            ];
+            if s.folder_of(id).is_some() {
+                kids.insert(3, item(t!("Đưa ra khỏi thư mục", "Take out of folder"), Some("f-folder-open"),
+                    Action::StartFolder(Folder::Take(id.clone()))));
+            } else if in_start && s.view == View::Home && s.query.is_empty() && s.tiles().len() > 1 {
+                kids.insert(3, item(t!("Tạo hoặc thêm vào thư mục", "Create or add to folder"), Some("f-folder"),
+                    Action::StartFolder(Folder::Pick(id.clone()))));
+            }
+            (kids, None)
         }
         Menu::Windows => {
             let go = |name: &str, image, what: Sys| item(name, image, Action::Sys(what));
-            (
-                vec![
-                    go("Terminal", Some("f-window-console"), Sys::Terminal),
-                    go(t!("Terminal (quyền quản trị)", "Terminal (admin)"), Some("f-shield-checkmark"), Sys::TerminalAdmin),
-                    rule(),
-                    go("File Explorer", Some("f-folder"), Sys::Explorer),
-                    item(t!("Cài đặt Pilune", "Pilune settings"), Some("f-settings"), Action::Settings(settings::Do::Open(settings::Tab::Hello))),
-                    go(t!("Trình quản lý tác vụ", "Task manager"), Some("f-pulse"), Sys::TaskManager),
-                    go(t!("Quản lý ổ đĩa", "Disk management"), Some("f-hard-drive"), Sys::Disks),
-                    go(t!("Quản lý thiết bị", "Device manager"), Some("f-developer-board"), Sys::Devices),
-                ],
-                None,
-            )
+            // Whatever closes apps asks in place, and the second press does it.
+            let power = |name: &str, question: &str, image: &'static str, what: Sys| {
+                if cx.app.control.confirm != Some(what) {
+                    return go(name, Some(image), what);
+                }
+                row([icon(image, 16.0).color(WARN), text(question, 14.0, 600).color(WARN)])
+                    .h(Len::Px(34.0))
+                    .gap(10.0)
+                    .pad(10.0, 0.0, 10.0, 0.0)
+                    .radius(10.0)
+                    .bg(WARN.alpha(0.16))
+                    .button(question, Action::Sys(what))
+            };
+            let mut kids = vec![
+                go("Terminal", Some("f-window-console"), Sys::Terminal),
+                go(t!("Terminal (quyền quản trị)", "Terminal (admin)"), Some("f-shield-checkmark"), Sys::TerminalAdmin),
+                rule(),
+                go("File Explorer", Some("f-folder"), Sys::Explorer),
+                item(t!("Cài đặt Pilune", "Pilune settings"), Some("f-settings"), Action::Settings(settings::Do::Open(settings::Tab::Hello))),
+                go(t!("Trình quản lý tác vụ", "Task manager"), Some("f-pulse"), Sys::TaskManager),
+                go(t!("Quản lý ổ đĩa", "Disk management"), Some("f-hard-drive"), Sys::Disks),
+                go(t!("Quản lý thiết bị", "Device manager"), Some("f-developer-board"), Sys::Devices),
+                rule(),
+                go(t!("Ngủ", "Sleep"), Some("f-sleep"), Sys::Sleep),
+            ];
+            if cx.app.can_hibernate {
+                kids.push(go(t!("Ngủ đông", "Hibernate"), Some("f-weather-moon"), Sys::Hibernate));
+            }
+            kids.extend([
+                power(t!("Đăng xuất", "Sign out"), t!("Đăng xuất?", "Sign out?"), "f-person", Sys::SignOut),
+                power(t!("Khởi động lại", "Restart"), t!("Khởi động lại?", "Restart?"), "f-arrow-clockwise", Sys::Restart),
+                power(t!("Tắt máy", "Shut down"), t!("Tắt máy?", "Shut down?"), "f-power", Sys::ShutDown),
+            ]);
+            (kids, None)
         }
         Menu::StatusIcon(id) => (
             vec![

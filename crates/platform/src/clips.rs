@@ -195,9 +195,30 @@ impl Payload {
 }
 
 struct Entry {
+    pixels: Option<u64>,
     clip: Clip,
     payload: Payload,
     bytes: usize,
+}
+
+impl Entry {
+    fn matches(&self, other: &Payload, pixels: Option<u64>) -> bool {
+        match (&self.payload, other) {
+            (Payload::Text(a), Payload::Text(b)) =>
+                a == b || a.ends_with('\n') == b.ends_with('\n') && a.lines().eq(b.lines()),
+            (Payload::Files(a), Payload::Files(b)) if a.len() == b.len() => {
+                let sorted = |paths: &[String]| {
+                    let mut indices: Vec<_> = (0..paths.len()).collect();
+                    indices.sort_unstable_by_key(|&i| &paths[i]);
+                    indices
+                };
+                sorted(a).into_iter().zip(sorted(b)).all(|(i, j)| a[i] == b[j])
+            }
+            (Payload::Image { w, h, .. }, Payload::Image { w: x, h: y, .. }) if pixels.is_some() && self.pixels.is_some() =>
+                (w, h) == (x, y) && self.pixels == pixels,
+            _ => self.payload == *other,
+        }
+    }
 }
 
 struct Deleted {
@@ -249,14 +270,16 @@ impl Store {
             return false;
         }
         // Mục đã ghim không đổi chỗ và không nhân đôi khi người dùng chép lại đúng nội dung đó.
-        if let Some(e) = self.pinned.iter_mut().find(|e| e.payload == payload) {
+        if payload.is_image() && bytes > MAX_IMAGE_BYTES { return false; }
+        let pixels = pixel_hash(&payload);
+        if let Some(e) = self.pinned.iter_mut().find(|e| e.matches(&payload, pixels)) {
             if e.clip.at == at {
                 return false;
             }
             e.clip.at = at;
             return true;
         }
-        if let Some(pos) = self.recent.iter().position(|e| e.payload == payload) {
+        if let Some(pos) = self.recent.iter().position(|e| e.matches(&payload, pixels)) {
             if pos == 0 && self.recent[0].clip.at == at {
                 return false;
             }
@@ -268,9 +291,6 @@ impl Store {
         }
         let Some((kind, line)) = describe(&payload) else { return false };
         if payload.is_image() {
-            if bytes > MAX_IMAGE_BYTES {
-                return false;
-            }
             while self.image_bytes().saturating_add(bytes) > MAX_IMAGE_BYTES {
                 // Bỏ ảnh cũ nhất chưa ghim trước.
                 let Some(pos) = self.recent.iter().rposition(|e| !e.clip.pinned && e.payload.is_image()) else {
@@ -297,6 +317,7 @@ impl Store {
         }
         let id = self.alloc_id();
         self.recent.push_front(Entry {
+            pixels,
             clip: Clip { id, kind, line, thumb, at, pinned: false },
             payload,
             bytes,
@@ -368,7 +389,7 @@ impl Store {
                     }
                     // Keep a newer copy until the restored pin is safely on disk.
                     if let Some(pin) = self.pinned.iter().find(|e| e.clip.id == id) {
-                        self.recent.retain(|e| e.payload != pin.payload);
+                        self.recent.retain(|e| !e.matches(&pin.payload, None));
                     }
                 }
                 Ok(true)
@@ -402,7 +423,7 @@ impl Store {
         if !matches!(self.recent[pos].payload, Payload::Text(_)) {
             return Err(t!("Chỉ ghim được đoạn chữ", "Only text can be pinned"));
         }
-        if self.pinned.iter().any(|e| e.payload == self.recent[pos].payload) {
+        if self.pinned.iter().any(|e| e.matches(&self.recent[pos].payload, None)) {
             self.recent.remove(pos);
             return Ok(true);
         }
@@ -439,8 +460,8 @@ impl Store {
     /// Khôi phục mục vừa xoá; trả về `Some(was_pinned)` nếu khôi phục được.
     fn undo_remove(&mut self) -> Option<bool> {
         let Deleted { entry, index } = self.undo.take()?;
-        if self.pinned.iter().any(|e| e.payload == entry.payload)
-            || (!entry.clip.pinned && self.recent.iter().any(|e| e.payload == entry.payload))
+        if self.pinned.iter().any(|e| e.matches(&entry.payload, entry.pixels))
+            || (!entry.clip.pinned && self.recent.iter().any(|e| e.matches(&entry.payload, entry.pixels)))
         {
             return None;
         }
@@ -529,13 +550,14 @@ impl Store {
                 continue;
             }
             let payload = Payload::Text(item.text);
-            if self.pinned.iter().any(|e| e.payload == payload) {
+            if self.pinned.iter().any(|e| e.matches(&payload, None)) {
                 continue;
             }
             let Some((kind, line)) = describe(&payload) else { continue };
             let bytes = payload.byte_len();
             let id = self.alloc_id();
             self.pinned.push(Entry {
+                pixels: None,
                 clip: Clip { id, kind, line, thumb: None, at: item.at, pinned: true },
                 payload,
                 bytes,
@@ -788,7 +810,7 @@ pub(crate) fn is_self_elevated() -> bool {
     res
 }
 
-fn is_window_elevated(hwnd: HWND) -> bool {
+pub(crate) fn is_window_elevated(hwnd: HWND) -> bool {
     let mut pid = 0u32;
     // SAFETY: Chỉ đọc PID của cửa sổ đích.
     unsafe {
@@ -1317,7 +1339,7 @@ fn decode_image(fmt: ImageFmt, raw: &[u8]) -> Option<(u32, u32, Pic)> {
     image_at(fmt, raw, THUMB_SIDE).filter(|(w, h, _)| *w >= 3 && *h >= 3)
 }
 
-fn image_at(fmt: ImageFmt, raw: &[u8], side: u32) -> Option<(u32, u32, Pic)> {
+fn image_frame(fmt: ImageFmt, raw: &[u8]) -> Option<(IWICImagingFactory, IWICBitmapFrameDecode, u32, u32)> {
     let owned_bmp;
     let data = match fmt {
         ImageFmt::Png => raw,
@@ -1340,6 +1362,42 @@ fn image_at(fmt: ImageFmt, raw: &[u8], side: u32) -> Option<(u32, u32, Pic)> {
         if w == 0 || h == 0 {
             return None;
         }
+        Some((factory, frame, w, h))
+    }
+}
+
+// Called once per incoming image on the clipboard worker. Strip decoding avoids
+// retaining full-size pixels and ignores row padding and file metadata.
+fn pixel_hash(payload: &Payload) -> Option<u64> {
+    use std::hash::{DefaultHasher, Hasher};
+    let Payload::Image { fmt, raw, .. } = payload else { return None };
+    let (factory, frame, w, h) = image_frame(*fmt, raw)?;
+    // Keep exact-byte matching for unusually large compressed images.
+    if u64::from(w) * u64::from(h) > 64 * 1024 * 1024 || w > 65536 { return None; }
+    let stride = w * 4;
+    let rows = (256 * 1024 / stride).min(h);
+    let mut buf = vec![0; (stride * rows) as usize];
+    let mut hash = DefaultHasher::new();
+    // SAFETY: Each rectangle is inside the frame and the slice holds exactly its rows.
+    unsafe {
+        let conv = factory.CreateFormatConverter().ok()?;
+        conv.Initialize(&frame, &GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone,
+            None, 0., WICBitmapPaletteTypeCustom).ok()?;
+        for y in (0..h).step_by(rows as usize) {
+            let n = rows.min(h - y);
+            let rect = WICRect { X: 0, Y: y as i32, Width: w as i32, Height: n as i32 };
+            let pixels = &mut buf[..(stride * n) as usize];
+            conv.CopyPixels(&rect, stride, pixels).ok()?;
+            hash.write(pixels);
+        }
+    }
+    Some(hash.finish())
+}
+
+fn image_at(fmt: ImageFmt, raw: &[u8], side: u32) -> Option<(u32, u32, Pic)> {
+    let (factory, frame, w, h) = image_frame(fmt, raw)?;
+    // SAFETY: The caller initialized COM and holds the frame throughout conversion.
+    unsafe {
         let long = w.max(h).max(side);
         let fit = |v: u32| ((u64::from(v) * u64::from(side) / u64::from(long)) as u32).max(1);
         let (tw, th) = (fit(w), fit(h));
@@ -1933,6 +1991,63 @@ mod tests {
         assert_eq!(decide_paste(true, true, true), PastePlan::SendCtrlV);
         assert_eq!(decide_paste(false, false, false), PastePlan::CopyOnly);
         assert_eq!(decide_paste(false, true, false), PastePlan::CopyOnly);
+    }
+
+    #[test]
+    fn equivalent_copies_preserve_the_original_payload() {
+        let mut store = Store::default();
+        let first = Payload::Text("A\r\n B\r\n".into());
+        store.push(first.clone(), None, 1);
+        let id = store.recent[0].clip.id;
+        for other in ["a\n B\n", "A\nB\n", "A\n B", "A\n\tB\n"] {
+            store.push(Payload::Text(other.into()), None, 2);
+        }
+        store.push(Payload::Text("A\n B\n".into()), None, 3);
+        assert_eq!(store.recent.len(), 5);
+        assert_eq!(store.recent[0].clip.id, id);
+        assert_eq!(store.payload(id), Some(first));
+        store.toggle_pin(id).unwrap();
+        store.push(Payload::Text("A\n B\n".into()), None, 4);
+        assert_eq!(store.pinned[0].clip.id, id);
+        assert_eq!(store.recent.len(), 4);
+        let files = Payload::Files(vec!["b".into(), "a".into()]);
+        store.push(files.clone(), None, 5);
+        store.push(Payload::Files(vec!["a".into(), "b".into()]), None, 6);
+        assert_eq!(store.recent.len(), 5);
+        assert_eq!(store.recent[0].payload, files);
+    }
+
+    #[test]
+    fn equivalent_image_copies_ignore_encoding_padding_and_headers() {
+        let _com = ComGuard::init();
+        let mut store = Store::default();
+        let image = |fmt, raw| Payload::Image { fmt, w: 3, h: 3, raw };
+        // Solid 3x3 RGB, also encoded below as bottom-up 24-bit DIBs with row padding.
+        let png = image(ImageFmt::Png, vec![
+            137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,3,0,0,0,3,8,2,0,0,0,217,74,34,232,
+            0,0,0,16,73,68,65,84,120,156,99,56,161,33,2,65,12,88,88,0,143,142,9,37,78,208,252,97,
+            0,0,0,0,73,69,78,68,174,66,96,130,
+        ]);
+        store.push(png.clone(), None, 1);
+        let id = store.recent[0].clip.id;
+        store.push(Payload::Text("between".into()), None, 2);
+        for (hdr, fmt) in [(40u32, ImageFmt::Dib), (124, ImageFmt::DibV5)] {
+            let mut dib = vec![0; hdr as usize];
+            dib[..4].copy_from_slice(&hdr.to_le_bytes());
+            dib[4] = 3;
+            dib[8] = 3;
+            dib[12] = 1;
+            dib[14] = 24;
+            for pad in 0..3 {
+                dib.extend_from_slice(&[20,40,200,20,40,200,20,40,200,pad,pad,pad]);
+            }
+            store.push(image(fmt, dib.clone()), None, 3);
+            assert_eq!(store.recent[0].clip.id, id);
+            assert_eq!(store.payload(id), Some(png.clone()));
+            dib[hdr as usize] += 1;
+            store.push(image(fmt, dib), None, 4);
+            assert_eq!(store.recent.len(), 3);
+        }
     }
 
     #[test]

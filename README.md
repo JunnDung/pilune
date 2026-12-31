@@ -75,6 +75,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - Hover or click to open the panel. Scroll, drag, use the arrow keys or the dots to change pages.
 - Build your own pages: add, rename and delete pages, drag tiles between them, choose from every widget and plugin.
 - Drop a file on the pill to keep it on the shelf.
+- Add an open app in Settings > Pill > Arrange tiles > + App. Pick a window on its page or drag it onto the open panel. Choose Return to desktop to undo.
 - Type “dentist at 15:00” to add an event, or anything else to add a task.
 
 #### Music and lyrics
@@ -320,7 +321,7 @@ Services that support it offer browser sign-in or reuse the official command-lin
 | Win+V | Clipboard |
 | Win+B | System tray |
 | Win+T | Focus app icons. Use the arrow keys to move, Enter to open, Shift+F10 for the menu and Esc to leave |
-| Win+X | Quick menu |
+| Win+X | Quick menu, with sleep, hibernate, sign out, restart and shut down |
 | Win+1…9 | Open or switch to an app. Add Shift for a new window |
 | Win+Ctrl+1…9 | Switch to the last active window of an app or group |
 | Win+Alt+1…9 | Open an app or group menu |

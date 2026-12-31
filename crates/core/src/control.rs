@@ -2,7 +2,7 @@
 
 use crate::app::{App, Open, is_finished};
 use crate::data::{BtDevice, Displays, MonitorId, Ms, Power, PowerPlan, Radios, Sound, Unix, Volume, Wifi};
-use crate::msg::{Action, Card, ControlPage, Effect, Event, Place, Set, Sys};
+use crate::msg::{Action, Card, ControlPage, Effect, Event, Menu, Place, Set, Sys};
 
 /// Màn hình rời trả lời chậm, gửi dày hơn thì lệnh dồn lại và thanh bị trễ.
 const BRIGHTNESS_GAP_MS: Ms = 100;
@@ -25,8 +25,43 @@ pub enum Awake {
     Always,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Hotspot {
+    #[default]
+    Loading,
+    Off,
+    Starting,
+    Stopping,
+    On(Option<u32>),
+    Blocked,
+    Offline,
+    Hardware,
+    Policy,
+    Unavailable,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Sharing {
+    pub hotspot: Hotspot,
+    pub name: Option<String>,
+    pub carrier: Option<String>,
+    pub generation: Option<&'static str>,
+    pub signal: Option<u8>,
+    pub mobile_allowed: bool,
+}
+
+impl Control {
+    pub(crate) fn hide_hotspot_key(&mut self) {
+        self.key_request = self.key_request.wrapping_add(1);
+        self.hotspot_key = None;
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Control {
+    pub sharing: Sharing,
+    pub hotspot_key: Option<crate::data::Secret>,
+    pub key_request: u64,
     pub radios: Radios,
     pub wifi: Option<Wifi>,
     pub wifi_ui: crate::wifi::State,
@@ -104,6 +139,18 @@ impl App {
     fn control_set(&mut self, set: Set, fx: &mut Vec<Effect>) {
         let c = &mut self.control;
         match &set {
+            Set::HotspotKey(request) => {
+                if *request != c.key_request || self.away || page(self.open.as_ref()) != Some(ControlPage::Hotspot) { return; }
+                if c.hotspot_key.is_some() {
+                    c.hide_hotspot_key();
+                    return;
+                }
+            }
+            Set::Hotspot(on) => {
+                c.hide_hotspot_key();
+                c.sharing.hotspot = if *on { Hotspot::Starting } else { Hotspot::Stopping };
+            }
+            Set::Mobile(_) => {}
             Set::Wifi(on) => c.radios.wifi = c.radios.wifi.and(Some(*on)),
             Set::Bluetooth(on) => {
                 c.radios.bluetooth = c.radios.bluetooth.and(Some(*on));
@@ -196,9 +243,9 @@ impl App {
         page(self.open.as_ref())
     }
 
-    /// Khởi động lại và tắt máy phải bấm hai lần trong 3 giây.
+    /// Đăng xuất, khởi động lại và tắt máy phải bấm hai lần trong 3 giây.
     fn system(&mut self, mon: MonitorId, what: Sys, fx: &mut Vec<Effect>) {
-        if matches!(what, Sys::Restart | Sys::ShutDown) {
+        if what.closes_apps() {
             let in_start = matches!(self.open, Some(Open { place: Place::Start, .. }));
             let slot = if in_start { &mut self.start.confirm } else { &mut self.control.confirm };
             let until = self.control.private.confirm_until.unwrap_or_default();
@@ -309,6 +356,23 @@ impl App {
         let c = &mut self.control;
         let held = &mut c.private.held;
         match ev {
+            Event::HotspotKey(ticket, key) => {
+                if !self.away && ticket == c.key_request && page(self.open.as_ref()) == Some(ControlPage::Hotspot) {
+                    c.hotspot_key = key;
+                    if c.hotspot_key.is_none() {
+                        self.coding_event(self.now, Event::Say(crate::t!("Không đọc được mật khẩu điểm phát", "Could not read the hotspot password").into()));
+                    }
+                }
+            }
+            Event::Sharing(mut sharing) => {
+                if self.away || page(self.open.as_ref()) != Some(ControlPage::Hotspot) {
+                    sharing.name = None;
+                }
+                if sharing.name != c.sharing.name || sharing.hotspot != c.sharing.hotspot {
+                    c.hide_hotspot_key();
+                }
+                c.sharing = sharing;
+            }
             Event::Radios(radios) => {
                 c.radios = radios;
                 if radios.bluetooth != Some(true) { c.bt.leave(fx); }
@@ -345,11 +409,20 @@ impl App {
     /// `open` vừa đổi, `before` là nơi mở trước đó.
     pub(crate) fn control_moved(&mut self, before: Option<&Open>, fx: &mut Vec<Effect>) {
         let now = page(self.open.as_ref());
+        // A question asked in the quick menu ends with it.
+        let quick = |o: Option<&Open>| matches!(o, Some(Open { place: Place::Menu(Menu::Windows), .. }));
+        if quick(before) && !quick(self.open.as_ref()) && self.control.confirm.is_some() {
+            self.drop_confirm();
+        }
         if page(before) != now {
             if self.control.confirm.is_some() {
                 self.drop_confirm();
             }
             if page(before) == Some(ControlPage::Bluetooth) { self.control.bt.leave(fx); }
+            if page(before) == Some(ControlPage::Hotspot) {
+                self.control.hide_hotspot_key();
+                self.control.sharing.name = None;
+            }
             if page(before) == Some(ControlPage::Wifi) {
                 self.wifi_left();
             }
@@ -434,6 +507,53 @@ mod tests {
 
     fn set(app: &mut App, at: Ms, set: Set) -> Vec<Effect> {
         act(app, at, Action::Set(set))
+    }
+
+    #[test]
+    fn hotspot_name_expires_on_lock_and_exit_even_with_late_updates() {
+        let mut a = app();
+        let update = || Msg::Event(Event::Sharing(Sharing { name: Some("Studio".into()), ..Default::default() }));
+        act(&mut a, 1, Action::Open(Place::Card(Card::Control(ControlPage::Hotspot))));
+        a.on(2, update());
+        assert!(a.control.sharing.name.is_some());
+        a.on(3, Msg::Event(Event::Away(true)));
+        a.on(4, update());
+        assert!(a.control.sharing.name.is_none());
+        a.on(5, Msg::Event(Event::Away(false)));
+        a.on(6, update());
+        act(&mut a, 7, Action::Back);
+        a.on(8, update());
+        assert!(a.control.sharing.name.is_none());
+    }
+
+    #[test]
+    fn hotspot_key_failure_keeps_the_off_switch_available() {
+        let mut a = app();
+        act(&mut a, 1, Action::Open(Place::Card(Card::Control(ControlPage::Hotspot))));
+        a.on(2, Msg::Event(Event::Sharing(Sharing { hotspot: Hotspot::On(None), name: Some("Studio".into()), ..Default::default() })));
+        let ticket = a.control.key_request;
+        set(&mut a, 3, Set::HotspotKey(ticket));
+        a.on(4, Msg::Event(Event::HotspotKey(ticket, None)));
+        assert_eq!(a.control.sharing.hotspot, Hotspot::On(None));
+    }
+
+    #[test]
+    fn hotspot_password_expires_on_exit_and_lock() {
+        let mut a = app();
+        let open = || Action::Open(Place::Card(Card::Control(ControlPage::Hotspot)));
+        act(&mut a, 1, open());
+        let ticket = a.control.key_request;
+        assert!(set(&mut a, 2, Set::HotspotKey(ticket)).contains(&Effect::Set(Set::HotspotKey(ticket))));
+        let reply = |ticket| Msg::Event(Event::HotspotKey(ticket, Some(crate::data::Secret("fake".into()))));
+        a.on(3, reply(ticket));
+        assert!(a.control.hotspot_key.is_some());
+        act(&mut a, 4, Action::Back);
+        act(&mut a, 5, open());
+        a.on(6, reply(ticket));
+        assert!(a.control.hotspot_key.is_none());
+        a.on(7, reply(a.control.key_request));
+        a.on(8, Msg::Event(Event::Away(true)));
+        assert!(a.control.hotspot_key.is_none());
     }
 
     fn brightness(app: &App) -> u8 {
@@ -598,6 +718,31 @@ mod tests {
     }
 
     #[test]
+    fn the_quick_menu_asks_again_before_closing_apps() {
+        for what in [Sys::SignOut, Sys::Restart, Sys::ShutDown] {
+            let mut app = app();
+            let did = |app: &mut App, at| act(app, at, Action::Sys(what)).contains(&Effect::Sys(what));
+            let menu = Place::Menu(Menu::Windows);
+            act(&mut app, 100, Action::Open(menu.clone()));
+            assert!(!did(&mut app, 200));
+            assert!(app.control.confirm == Some(what) && app.open.as_ref().is_some_and(|o| o.place == menu), "the menu stays to ask");
+            assert!(!did(&mut app, 300), "a double click is one press");
+            // Closed and opened again, it starts over.
+            act(&mut app, 700, Action::Dismiss);
+            assert_eq!(app.control.confirm, None);
+            act(&mut app, 800, Action::Open(menu.clone()));
+            assert!(!did(&mut app, 900));
+            assert!(did(&mut app, 1_400));
+            assert_eq!(app.open, None);
+        }
+        for what in [Sys::Sleep, Sys::Hibernate] {
+            let mut app = app();
+            act(&mut app, 100, Action::Open(Place::Menu(Menu::Windows)));
+            assert!(act(&mut app, 200, Action::Sys(what)).contains(&Effect::Sys(what)), "keeps every app, so it asks nothing");
+        }
+    }
+
+    #[test]
     fn sleep_cancels_power_confirmation_and_double_clicks_are_ignored() {
         for (start, power) in [(true, Sys::Restart), (true, Sys::ShutDown), (false, Sys::ShutDown)] {
             for delay in [0, 399, 400, 2_999, 3_000] {
@@ -710,9 +855,9 @@ mod tests {
         let fx = set(&mut app, 3, Set::Quiet(true));
         assert!(fx.contains(&Effect::Sys(Sys::SettingsQuiet)) && !fx.contains(&Effect::Set(Set::Quiet(true))));
         // Máy không có Bluetooth thì máy bay không tạo ra nó.
-        app.control.radios = Radios { wifi: Some(true), bluetooth: None };
+        app.control.radios = Radios { wifi: Some(true), bluetooth: None, mobile: None };
         set(&mut app, 4, Set::Airplane(true));
-        assert_eq!(app.control.radios, Radios { wifi: Some(false), bluetooth: None });
+        assert_eq!(app.control.radios, Radios { wifi: Some(false), bluetooth: None, mobile: None });
     }
 
     #[test]

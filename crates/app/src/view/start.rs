@@ -7,7 +7,7 @@ use pilune_core::fmt;
 use pilune_core::msg::{Action, RepoIn, Sys, Verb};
 use pilune_core::search::{self, Found, SETTINGS, Setting};
 use pilune_core::settings;
-use pilune_core::start::{Cell, View, cells, home_counts, is_new, letter};
+use pilune_core::start::{Cell, Folder, View, cells, home_counts, is_new, letter};
 use pilune_core::widget::{self, Glyph};
 use pilune_core::windows_pages::{self, Kind as WinKind};
 use pilune_ui::layout;
@@ -39,37 +39,53 @@ const CHIP: Color = WHITE.alpha(0.12);
 
 /// Bề rộng hiện tại của Start: giữ nguyên [`START_W`] ở trang chính và Tất cả, nới sang [`START_SEARCH_W`] khi tìm.
 pub fn start_width(cx: &Cx) -> f32 {
-    if cx.app.start.found.is_empty() { START_W } else { START_SEARCH_W }
+    let width = if cx.app.start.found.is_empty() { START_W } else { START_SEARCH_W };
+    width.min((cx.screen_w() - 24.).max(1.))
 }
 
 /// Nội dung Start. Trang nào đang hiện thì đọc trong `cx.app.start`.
 pub fn start(cx: &Cx) -> Node<Action> {
     let s = &cx.app.start;
-    let w = start_width(cx);
+    let w = if s.found.is_empty() { START_W } else { START_SEARCH_W };
     if let Some(view) = super::panel::file_preview(cx, w, LIST_H) { return view; }
-    let motion = if s.view == View::All { Motion::PageForward } else { Motion::PageBack };
+    let motion = if s.folder.is_some() || s.view == View::All { Motion::PageForward } else { Motion::PageBack };
     let (name, body, foot) = if !s.found.is_empty() {
         ("start/found", found(cx), 14.0)
     } else if s.view == View::All {
         ("start/all", every_app(cx), 0.0)
     } else {
-        ("start/home", home(cx), 0.0)
+        (if s.folder.is_some() { "start/folder" } else { "start/home" }, home(cx), 0.0)
     };
     // Đang gõ thì danh sách đổi liên tục: mờ chéo, không trượt ngang.
     let motion = if foot > 0.0 { Motion::Slide } else { motion };
     let mut kids = vec![search_box(cx), col([body]).w(Len::Px(w)).key(Key::of(name), motion)];
     if foot > 0.0 {
         kids.push(blank(1.0, foot));
+    } else if s.folder.is_some() || s.moving.is_some() {
+        let help = if s.moving.is_some() && s.folder.is_none() {
+            t!("Enter để gộp  ·  Ctrl+Enter để di chuyển", "Enter to group  ·  Ctrl+Enter to move")
+        } else if s.moving.is_some() {
+            t!("Enter để di chuyển", "Enter to move")
+        } else {
+            t!("Ctrl+P di chuyển  ·  Del đưa ra  ·  Shift+Enter đổi tên",
+               "Ctrl+P move  ·  Del take out  ·  Shift+Enter rename")
+        };
+        kids.push(row([text(help, 12., 500).color(MUTED)]).center().h(Len::Px(52.)));
     } else {
         kids.push(footer(cx));
     }
     let mut page = col(kids).w(Len::Px(w));
     super::button_feedback(&mut page, None);
     // Menu của một app nằm ở cửa sổ khác, nên bấm vào chỗ trống của Start phải tự đóng nó.
-    if s.menu.is_none() {
-        return page;
+    if s.menu.is_some() {
+        page.label = Some(t!("Đóng menu", "Close menu").into());
+        page = page.on(Gesture::Click, Action::StartMenu(None));
+    } else if s.folder.is_some() || s.moving.is_some() {
+        page.label = Some(t!("Quay lại", "Back").into());
+        page = page.on(Gesture::Click, Action::Back);
     }
-    Node { label: Some(t!("Đóng menu", "Close menu").into()), ..page.on(Gesture::Click, Action::StartMenu(None)) }
+    let scale = start_width(cx) / w;
+    if scale < 1. { page.shrink(scale) } else { page }
 }
 
 fn blank(w: f32, h: f32) -> Node<Action> {
@@ -77,17 +93,29 @@ fn blank(w: f32, h: f32) -> Node<Action> {
 }
 
 fn search_box(cx: &Cx) -> Node<Action> {
-    let field = Node::new(Kind::Input {
-        hint: t!("Tìm app, dự án, file, hoặc gõ lệnh", "Find apps, projects, files or commands").into(),
+    use pilune_core::msg::Nav;
+    let s = &cx.app.start;
+    let editing = s.rename.is_some();
+    let hint = if editing {
+        t!("Tên thư mục", "Folder name")
+    } else {
+        t!("Tìm app, dự án, file, hoặc gõ lệnh", "Find apps, projects, files or commands")
+    };
+    let mut field = Node::new(Kind::Input {
+        hint: hint.into(),
         style: TextStyle::new(15.0, 500),
         make: Action::StartType,
         live: Some(Live {
-            value: cx.app.start.query.clone(),
+            value: s.rename.as_ref().unwrap_or(&s.query).clone(),
             turn: cx.app.start.refill,
-            typed: Action::StartType,
-            nav: |n| {
-                matches!(n, pilune_core::msg::Nav::Up | pilune_core::msg::Nav::Down | pilune_core::msg::Nav::Left | pilune_core::msg::Nav::Right | pilune_core::msg::Nav::Enter { .. })
+            typed: if editing { |v| Action::StartFolder(Folder::Draft(v)) } else { Action::StartType },
+            nav: if editing {
+                |n| matches!(n, Nav::Enter { .. }).then_some(Action::StartFolder(Folder::Save))
+            } else if s.view == View::Home && s.query.is_empty() {
+                |n| matches!(n, Nav::Up | Nav::Down | Nav::Left | Nav::Right | Nav::Enter { .. } | Nav::Pin | Nav::Delete)
                     .then_some(Action::StartNav(n))
+            } else {
+                |n| matches!(n, Nav::Up | Nav::Down | Nav::Left | Nav::Right | Nav::Enter { .. }).then_some(Action::StartNav(n))
             },
         }),
         secret: false,
@@ -96,7 +124,9 @@ fn search_box(cx: &Cx) -> Node<Action> {
     .grow()
     .h(Len::Px(44.0))
     .align(Align::Center);
-    row([icon("f-search", 17.0).color(MUTED), field, kbd("esc")]).h(Len::Px(54.0)).gap(11.0).pad(PAD, 0.0, PAD, 0.0)
+    field.label = Some(hint.into());
+    let glyph = if editing { "f-text-t" } else { "f-search" };
+    row([icon(glyph, 17.0).color(MUTED), field, kbd("esc")]).h(Len::Px(54.0)).gap(11.0).pad(PAD, 0.0, PAD, 0.0)
 }
 
 fn kbd(s: &str) -> Node<Action> {
@@ -149,7 +179,25 @@ fn home(cx: &Cx) -> Node<Action> {
         .button(t!("Tất cả ứng dụng", "All apps"), Action::StartGo(View::All));
     let head = row([heading(t!("Đã ghim", "Pinned")), space(), all]).h(Len::Px(16.25)).pad(0.0, 0.0, 2.0, 0.0);
 
-    let pins = s.pinned.iter().enumerate().map(|(i, id)| pinned(cx, i, id, hot(Some(i)))).collect::<Vec<_>>();
+    let head = if s.folder.is_some() || s.moving.is_some() {
+        let back = row([icon("f-chevron-left", 16.)]).size(32., 32.).center().radius(10.).hover(CHIP)
+            .button(t!("Quay lại", "Back"), Action::Back);
+        let mut kids = vec![back];
+        if s.moving.is_some() {
+            kids.push(text(t!("Chọn vị trí mới", "Choose a destination"), 15., 600));
+        } else if let Some(i) = s.folder {
+            let g = &s.folders[i];
+            let (label, op) = if s.rename.is_some() {
+                (t!("Lưu", "Save"), Folder::Save)
+            } else { (t!("Đổi tên", "Rename"), Folder::Rename) };
+            kids.push(ellipsis(&g.name, 16., 600).grow());
+            kids.push(row([text(label, 13., 600)]).h(Len::Px(32.)).pad(12., 0., 12., 0.)
+                .radius(10.).bg(CHIP).hover(HOT).button(label, Action::StartFolder(op)));
+        }
+        row(kids).h(Len::Px(36.)).gap(10.)
+    } else { head };
+
+    let pins = s.tiles().into_iter().enumerate().map(|(i, id)| pinned(cx, i, id, hot(Some(i)))).collect::<Vec<_>>();
     let pins = pins.chunks(6).map(|line| row(line.to_vec()).align(Align::Start)).collect::<Vec<_>>();
     let mut kids = vec![inset(0.0, head), col(pins).pad((START_W - GRID) / 2.0, 8.0, 0.0, 0.0)];
     if repos > 0 {
@@ -187,20 +235,50 @@ fn two_columns(cells: Vec<Node<Action>>) -> Node<Action> {
     col(cells.chunks(2).map(|line| row(line.to_vec()).gap(8.0)).collect::<Vec<_>>()).gap(8.0)
 }
 
+fn pin_icon(cx: &Cx, id: &str, size: f32) -> Node<Action> {
+    let icon = app_icon(cx, id, size);
+    if cx.theme().surface.light && let Kind::Pic(p) = &icon.kind {
+        // Transparent white glyphs disappear against a light Start surface.
+        let mut pixels = p.0.px.as_chunks::<4>().0.iter().filter(|px| px[3] >= 192);
+        if pixels.clone().next().is_some() && pixels.all(|px| px[..3].iter().all(|&c| c >= px[3] - 32)) {
+            return icon.bg(Color::rgb(0x465266)).radius(size * 0.25);
+        }
+    }
+    icon
+}
+
 fn pinned(cx: &Cx, i: usize, id: &str, hot: bool) -> Node<Action> {
-    let name = app_name(cx, id);
+    let s = &cx.app.start;
+    let folder = s.folder_of(id).filter(|_| s.folder.is_none());
+    let (name, image, action, spoken) = if let Some(index) = folder {
+        let g = &s.folders[index];
+        let tiles = g.apps.iter().take(4).map(|a| pin_icon(cx, a, 14.)).collect::<Vec<_>>();
+        let rows = tiles.chunks(2).map(|icons| row(icons.to_vec()).gap(2.)).collect::<Vec<_>>();
+        let image = col(rows).gap(2.).pad(2., 2., 2., 2.).size(34., 34.).radius(9.).bg(WHITE.alpha(0.16));
+        let spoken = tf!("Thư mục {}, {} ứng dụng", "Folder {}, {} apps", g.name, g.apps.len());
+        (g.name.as_str(), image, Action::StartFolder(Folder::Open(index)), spoken)
+    } else {
+        let name = app_name(cx, id);
+        (name, pin_icon(cx, id, 34.), Action::AppOpen(id.into()), name.to_string())
+    };
+    let action = if let Some(from) = s.moving.as_ref().and_then(|p| s.tiles().iter().position(|t| *t == p)) {
+        Action::StartFolder(Folder::Join(from, i))
+    } else { action };
+    let image = if s.folder.is_none() {
+        image.accept(i as u64, |a, b| Action::StartFolder(Folder::Join(a as usize, b as usize)))
+    } else { image };
     let label = Node::new(Kind::Text(super::single_line(name), TextStyle { lines: 2, ..TextStyle::new(12.0, 500) }));
     // Khoá để trượt khi đổi chỗ, và để menu biết mọc ra từ đâu.
-    col([app_icon(cx, id, 34.0), label.max_w(GRID / 6.0 - 8.0).justify(Align::Center)])
+    col([image, label.max_w(GRID / 6.0 - 8.0).justify(Align::Center)])
         .size(GRID / 6.0, 88.0)
         .align(Align::Center)
         .gap(7.0)
         .pad(4.0, 11.0, 4.0, 0.0)
         .radius(15.0)
-        .bg(if hot { HOT } else { WHITE.alpha(0.0) })
+        .bg(if s.moving.as_deref() == Some(id) { cx.theme().accent.alpha(0.25) } else if hot { HOT } else { WHITE.alpha(0.0) })
         .hover(HOT)
         .key(Key::at("start-app", id), Motion::Slide)
-        .button(name, Action::AppOpen(id.into()))
+        .button(spoken, action)
         .on(Gesture::Right, Action::StartMenu(Some(id.into())))
         .carry(i as u64)
         .accept(i as u64, |from, to| Action::StartMove(from as usize, to as usize))
