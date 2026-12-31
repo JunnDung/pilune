@@ -2689,8 +2689,13 @@ impl Shell {
         let art_surf = self.art_surface_for(i);
         let mut cx = self.cx(i);
         cx.art = art_surf.as_ref();
+        cx.pill_slot = self.monitors[i].clusters.iter()
+            .find(|p| p.0.id() == settings::PILL_ID).map(|p| p.1);
+        let shared = !cx.apart() && !cx.edge.vertical() && !cx.app.config.bar.locked
+            && !matches!(cx.app.open, Some(Open { monitor, place: Place::Panel(_) | Place::Chat | Place::Start, .. }) if monitor == i);
         let pill = frames::pill(&cx, self.logical_width(i));
         let m = &mut self.monitors[i];
+        m.pill.share_sort_row(&m.bar, shared);
         m.pill_rect = pill[0].rect;
         if m.pill_frames != pill {
             m.pill_frames.clone_from(&pill);

@@ -46,6 +46,82 @@ fn cards_grow_from_their_cluster_and_stay_on_screen() {
 }
 
 #[test]
+fn pill_and_weather_can_trade_places_on_the_bar_and_in_settings() {
+    use pilune_core::msg::{Msg, Sorted};
+    use pilune_core::settings::{Do, PILL_ID, code};
+    use pilune_core::config::{PillAlignment, AppAlignment};
+    let ink = Ink::new().unwrap();
+    let mut a = app(&ink);
+    a.config.bar.position = Edge::Bottom;
+    a.config.pill.edge = PillEdge::Bar;
+    a.config.pill.alignment = PillAlignment::Left;
+    a.config.bar.left_edge = vec!["weather".into()];
+    a.config.bar.left = vec!["apps".into()];
+    a.config.bar.right.clear();
+    a.config.bar.right_edge = vec!["quota".into()];
+    a.config.bar.app_alignment = Some(AppAlignment::Center);
+    a.config.bar.locked = false;
+    let step = |a: &mut App, id: &str, bar, step| {
+        a.on(a.now + 1, Msg::Do(0, Action::Settings(Do::Sort { id: code(id), step, bar })));
+    };
+    let check = |a: &App, first: bool| {
+        let cx = Cx::new(a, 0, &ink);
+        let p = &frames::pill(&cx, W)[0];
+        assert_eq!(p.content.sort.as_ref().unwrap().id, code(PILL_ID));
+        let (_, slots) = frames::bar(&cx, W);
+        let weather = slots.iter().find(|p| p.0.id() == "weather").unwrap().1;
+        assert!(if first { p.rect.x + p.rect.w <= weather.x } else { weather.x + weather.w <= p.rect.x });
+        assert!(slots.windows(2).all(|p| p[0].1.x + p[0].1.w <= p[1].1.x + 0.01));
+    };
+    check(&a, true);
+    for bar in [true, false] {
+        for (id, target, after) in [("weather", PILL_ID, false), (PILL_ID, "weather", false)] {
+            step(&mut a, id, bar, Sorted::Start);
+            step(&mut a, id, bar, Sorted::Near(code(target), after));
+            step(&mut a, id, bar, Sorted::Drop);
+            check(&a, id == PILL_ID);
+        }
+        for end in [Sorted::Cancel, Sorted::Away, Sorted::Drop] {
+            step(&mut a, PILL_ID, bar, Sorted::Start);
+            step(&mut a, PILL_ID, bar, Sorted::Near(code("quota"), true));
+            if end == Sorted::Away { step(&mut a, PILL_ID, bar, end); }
+            step(&mut a, PILL_ID, bar, if end == Sorted::Cancel { end } else { Sorted::Drop });
+            if end == Sorted::Drop {
+                assert_eq!(a.config.bar.right_edge, ["quota", PILL_ID]);
+                step(&mut a, PILL_ID, bar, Sorted::Start);
+                step(&mut a, PILL_ID, bar, Sorted::Near(code("weather"), false));
+                step(&mut a, PILL_ID, bar, Sorted::Drop);
+            }
+            check(&a, true);
+        }
+    }
+    for zone in pilune_core::settings::Zone::ALL {
+        a.config.bar.take(PILL_ID);
+        a.config.bar.zone_mut(zone).push(PILL_ID.into());
+        for width in [800., 1024., 1366., 1920.] {
+            for open in [false, true] {
+                a.open = open.then_some(Open { monitor: 0, place: Place::Panel(Page::Home), held: false });
+                let cx = Cx::new(&a, 0, &ink);
+                let pill = frames::pill(&cx, width)[0].rect;
+                let (_, places) = frames::bar(&cx, width);
+                assert!(pill.x >= 0. && pill.x + pill.w <= width);
+                for (c, r) in places {
+                    if c.id() != PILL_ID {
+                        assert!(r.x + r.w <= pill.x || r.x >= pill.x + pill.w, "{zone:?} {width} {c:?} {r:?} {pill:?}");
+                    }
+                }
+            }
+        }
+    }
+    a.open = None;
+    a.config.bar.locked = true;
+    assert!(frames::pill(&Cx::new(&a, 0, &ink), W)[0].content.sort.is_none());
+    a.config.bar.locked = false;
+    a.config.pill.edge = PillEdge::Top;
+    assert!(frames::pill(&Cx::new(&a, 0, &ink), W)[0].content.sort.is_none());
+}
+
+#[test]
 fn pill_alignment_tracks_the_handle_and_panel_without_covering_bar_items() {
     use pilune_core::config::{AppAlignment, PillAlignment};
     let ink = Ink::new().unwrap();

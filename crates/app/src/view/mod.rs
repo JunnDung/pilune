@@ -61,6 +61,9 @@ pub struct Cx<'a> {
     /// Số ô app tối đa trên thanh cho bề rộng hiện tại; `None` thì tự tính từ bề rộng màn hình.
     pub apps_cap: Option<usize>,
     pub preview_width: Option<f32>,
+    /// Width reserved in the widget order and its resulting position on the bar.
+    pub inline_width: Option<f32>,
+    pub pill_slot: Option<pilune_ui::RectF>,
     /// Too little room for every cluster: the corner shows only the time.
     /// See [`bar::make_room`].
     pub tight: bool,
@@ -84,7 +87,7 @@ static FALLBACK_THEME: Theme = Theme {
 
 impl<'a> Cx<'a> {
     pub fn new(app: &'a App, monitor: MonitorId, ink: &'a Ink) -> Self {
-        Self { app, monitor, ink, wave: [1.0; 4], pointer: None, zoom: f32::INFINITY, lyric_room: LYRIC_W, apps_cap: None, preview_width: None, tight: false, edge: app.bar_edge(monitor), video: None, art: None }
+        Self { app, monitor, ink, wave: [1.0; 4], pointer: None, zoom: f32::INFINITY, lyric_room: LYRIC_W, apps_cap: None, preview_width: None, inline_width: None, pill_slot: None, tight: false, edge: app.bar_edge(monitor), video: None, art: None }
     }
 
     pub fn thickness(&self) -> f32 {
@@ -121,7 +124,7 @@ impl<'a> Cx<'a> {
 
     /// A side-aligned pill leaves one continuous row for bar clusters.
     pub fn joined_row(&self) -> bool {
-        self.apart() || self.app.config.pill.alignment != pilune_core::config::PillAlignment::Center
+        self.apart() || self.inline_width.is_some() || self.app.config.pill.alignment != pilune_core::config::PillAlignment::Center
     }
 
     /// The app's icon at `size`, drawn from the source that stays sharp on this display.

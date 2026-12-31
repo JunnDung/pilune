@@ -2589,7 +2589,17 @@ fn sort_near<A>(st: &WinState<A>, id: u64, group: u64, x: f32, y: f32, bounded_x
         };
         Some((s.id, rect))
     });
-    let marks: Vec<(u64, RectF)> = marks.filter(|m| !exclude_self || m.0 != id).collect();
+    let mut marks: Vec<(u64, RectF)> = marks.filter(|m| !exclude_self || m.0 != id).collect();
+    if group == 0 && let Some(other) = st.sort_sibling.upgrade()
+        && let Ok(peer) = other.state.try_borrow()
+        && peer.origin == st.origin && peer.scale == st.scale
+    {
+        for t in peer.frames.iter().flat_map(|f| &f.hit.targets) {
+            if let Some(s) = &t.sort && s.group == group && !s.source && s.id != id {
+                marks.push((s.id, t.rect));
+            }
+        }
+    }
     let result = if st.bar_edge.vertical() {
         let marks: Vec<_> = marks.iter().map(|&(id, r)| (id, RectF { x: r.y, y: r.x, w: r.h, h: r.w })).collect();
         nearest(&marks, y, x, bounded_x, sp.away, sp.nest)
@@ -3593,6 +3603,7 @@ struct SortPeer<A> {
 
 struct WinState<A> {
     sort_peer: Option<SortPeer<A>>,
+    sort_sibling: std::rc::Weak<WinInner<A>>,
     pages: Option<paging::Pages<A>>,
     origin: (i32, i32),
     scale: f32,
@@ -3849,6 +3860,7 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
             popup_drag: Default::default(),
             state: RefCell::new(WinState {
                 sort_peer: None,
+                sort_sibling: std::rc::Weak::new(),
                 pages: None,
                 origin: (0, 0),
                 scale: 1.0,
@@ -4155,6 +4167,14 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
             && let Some(other) = link.window.upgrade()
         {
             other.state.borrow_mut().sort_peer = None;
+        }
+    }
+
+    /// Two overlays sharing the same monitor coordinates form one sortable row.
+    pub fn share_sort_row(&self, other: &Self, enabled: bool) {
+        for (source, target) in [(self, other), (other, self)] {
+            source.inner.state.borrow_mut().sort_sibling =
+                if enabled { Rc::downgrade(&target.inner) } else { std::rc::Weak::new() };
         }
     }
 
@@ -8990,6 +9010,32 @@ mod tests {
         }
         win.inner.handle_lbutton_up(0, 0);
         assert_eq!(win.inner.state.borrow().hwnd_rect.top, start.top);
+    }
+
+    #[test]
+    fn bar_and_pill_share_sort_targets_in_both_directions() {
+        use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+        // SAFETY: Both overlays belong to this test thread's private desktop.
+        unsafe {
+            let desk = CreateDesktopW(w!("PilunePillSort"), None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+        let ui = Ui::new().unwrap();
+        let bar = Win::new(&ui, false, |_| {}).unwrap();
+        let pill = Win::new(&ui, false, |_| {}).unwrap();
+        for (win, x, id) in [(&bar, 80., 1), (&pill, 10., 2)] {
+            win.origin(-1920, -400, 1.5);
+            let content = row([]).size(60., 40.).bg(OK).sort(id, Some(Row::Sort));
+            win.set(vec![Frame { rect: RectF { x, y: 200., w: 60., h: 40. }, ..at_origin(content, 60., 40.) }]);
+            win.visible(true);
+        }
+        pill.share_sort_row(&bar, true);
+        for (source, start, end, id, target, after) in [(&pill, 60, 190, 2, 1, true), (&bar, 165, 30, 1, 2, false)] {
+            source.inner.handle_lbutton_down(start, 330);
+            let events = source.inner.handle_mouse_move(end, 330);
+            assert!(events.contains(&Input::Do(Row::Sort(id, Sorted::Near(target, after)))), "{events:?}");
+            assert!(source.inner.handle_lbutton_up(end, 330).contains(&Input::Do(Row::Sort(id, Sorted::Drop))));
+        }
     }
 
     #[test]
