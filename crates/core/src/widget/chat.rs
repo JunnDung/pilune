@@ -180,6 +180,8 @@ fn dock_identity(name: &str, id: &str) -> Option<ChatApp> {
         || name.eq_ignore_ascii_case("LINE Desktop")).then_some(chat)
 }
 
+pub(crate) const WHATSAPP_DESKTOP: &str = "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App";
+
 /// Classify unread notices once for the entire dock, including groups and overflow.
 #[derive(Default)]
 pub struct Marks<'a> {
@@ -199,6 +201,9 @@ impl<'a> Marks<'a> {
         let mut marks = Self::default();
         for n in app.notices.iter().filter(|n| app.is_unread(n)) {
             let Some((chat, web)) = source(n) else { continue };
+            if n.app_id.eq_ignore_ascii_case(WHATSAPP_DESKTOP) && app.state.whatsapp_dock_seen.contains(&(n.id, n.at)) {
+                continue;
+            }
             let (id, browser) = (n.app_id.as_str(), web.then_some(n.app.as_str()));
             match marks.sources.iter_mut().find(|s| s.id == id && s.browser == browser && s.chat == chat) {
                 Some(s) => s.count += 1,
@@ -494,6 +499,38 @@ mod tests {
         assert!(Marks::new(&app).count([&app.apps[2]]) == 0);
         app.apps[0].windows[0].active = true;
         assert!(Marks::new(&app).count([&app.apps[0]]) == 0);
+    }
+
+    #[test]
+    fn whatsapp_dock_does_not_restore_old_toasts_after_switching_away() {
+        use crate::msg::Event;
+
+        let id = "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App";
+        let mut app = App::new(Config::default(), Saved::default());
+        let windows = |active| Msg::Event(Event::Apps(vec![AppEntry {
+            id: id.into(), name: "WhatsApp".into(), icon: None,
+            windows: vec![crate::data::AppWindow {
+                id: 1, title: "WhatsApp".into(), monitor: 0, minimized: false, active, attention: false, used: 0,
+            }],
+        }]));
+        let count = |app: &App| Marks::new(app).count(&app.apps);
+        let list = vec![
+            notice(1, "WhatsApp", id, "A", "one", 50, None),
+            notice(2, "WhatsApp", id, "B", "two", 51, None),
+            notice(3, "Chrome", "Chrome", "web.whatsapp.com", "three", 52, None),
+        ];
+        app.on(0, Msg::Event(Event::Notices(list.clone())));
+        app.on(1, windows(false));
+        assert_eq!(count(&app), 2);
+        app.on(2, windows(true));
+        app.on(3, windows(false));
+        app.on(4, Msg::Event(Event::Notices(list)));
+        assert_eq!(count(&app), 0);
+        assert_eq!(chat_unread_count(&app), 3);
+        let chrome = AppEntry { id: "Chrome".into(), name: "Chrome".into(), windows: vec![], icon: None };
+        assert_eq!(Marks::new(&app).count([&chrome]), 1);
+        app.on(5, Msg::Event(Event::Notice(notice(1, "WhatsApp", id, "A", "new", 53, None))));
+        assert_eq!(count(&app), 1);
     }
 
     #[test]
