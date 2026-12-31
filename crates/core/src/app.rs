@@ -2811,7 +2811,13 @@ impl App {
                 // Đang giữ mở thẻ, menu hay bảng thì lướt qua pill không được đóng mất nó.
                 if self.config.pill.open_by == OpenBy::Hover && !self.open.as_ref().is_some_and(|o| o.held) {
                     // Chạm mép để gọi pill ra thì chỉ hiện pill, ở lại lâu hơn mới bung bảng.
-                    let wait = if tucked { PEEK_OPEN_MS } else { HOVER_OPEN_MS };
+                    let detached_top = self.apart_on(mon) && self.config.pill_at(self.bar_edge(mon)) == crate::config::Edge::Top;
+                    let wait = match (detached_top, tucked) {
+                        (true, true) => 350,
+                        (true, false) => 150,
+                        (false, true) => PEEK_OPEN_MS,
+                        (false, false) => HOVER_OPEN_MS,
+                    };
                     self.state.hover_open = Some((mon, now.saturating_add(wait)));
                 }
             }
@@ -6483,6 +6489,24 @@ mod tests {
     }
 
     #[test]
+    fn detached_top_panel_hover_timing() {
+        for (tucked, delay) in [(false, 150), (true, 350)] {
+            let mut app = mk_app();
+            app.config.bar.position = crate::config::Edge::Bottom;
+            app.config.pill.edge = crate::config::PillEdge::Top;
+            app.on(0, Msg::Event(Event::Wake));
+            let start = if tucked { 5000 } else { 10 };
+            app.on(start, Msg::Event(Event::Wake));
+            assert_eq!(app.pill_tucked(0), tucked);
+            app.on(start, Msg::Do(0, Action::PillEnter));
+            app.on(start + delay - 1, Msg::Event(Event::Wake));
+            assert!(app.open.is_none());
+            app.on(start + delay, Msg::Event(Event::Wake));
+            assert!(app.panel_open());
+        }
+    }
+
+    #[test]
     fn hover_opens_at_250_and_cancels_on_early_leave() {
         let mut app = mk_app();
         let fx = app.on(0, Msg::Do(0, Action::PillEnter));
@@ -6740,10 +6764,10 @@ mod tests {
         assert!(!app.tucked);
         app.on(40_300, wake.clone());
         assert_eq!(app.open, None, "vừa chạm mép thì chưa bung bảng");
-        app.on(40_400, Msg::Do(0, Action::PillLeave));
-        app.on(45_399, wake.clone());
+        app.on(40_349, Msg::Do(0, Action::PillLeave));
+        app.on(45_348, wake.clone());
         assert!(!app.tucked);
-        app.on(45_400, wake.clone());
+        app.on(45_349, wake.clone());
         assert!(app.tucked);
 
         // Đổi dáng thì hiện ra cho thấy.
