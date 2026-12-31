@@ -1957,6 +1957,9 @@ impl App {
         }
         self.fullscreen[mon] = on;
         if on {
+            // A previous Win+T should not keep the bar above a new fullscreen window.
+            // A fresh Win+T while already fullscreen can still reveal it.
+            if self.bar_focus == Some(mon) { self.bar_focus = None; }
             self.clear_hidden_hover(|m| m == mon);
         }
         if on && self.open.as_ref().is_some_and(|o| o.monitor == mon) {
@@ -7310,6 +7313,21 @@ mod tests {
             assert_eq!(fx, [Effect::Launch("one".into())]);
         }
         assert!(app.on(2, Msg::Do(0, Action::BarNew(BarTarget::Window(99)))).is_empty());
+    }
+
+    #[test]
+    fn fullscreen_reentry_clears_only_preexisting_bar_focus() {
+        let mut app = mk_app();
+        for i in 0..4 {
+            let t = i * 10;
+            app.on(t, Msg::Do(0, Action::Hot(Hot::Bar)));
+            app.on(t + 1, Msg::Event(Event::Fullscreen(0, true)));
+            assert_eq!(app.bar_focus, None);
+            app.on(t + 2, Msg::Do(0, Action::Hot(Hot::Bar)));
+            app.on(t + 3, Msg::Event(Event::Fullscreen(0, true)));
+            assert_eq!(app.bar_focus, Some(0));
+            app.on(t + 4, Msg::Event(Event::Fullscreen(0, false)));
+        }
     }
 
     #[test]

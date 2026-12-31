@@ -88,6 +88,9 @@ const ICON_PX: u32 = 48;
 const LARGE_ICON_PX: u32 = 96;
 const TIMER_REFRESH: usize = 1;
 const TIMER_FRAME: usize = 2;
+const TIMER_FULLSCREEN: usize = 3;
+// Chromium may change its style and DWM bounds in separate compositor frames.
+const FULLSCREEN_SETTLE_MS: [u32; 2] = [150, 450];
 /// Nhịp xem khung cửa sổ đang dùng trong lúc chuột di chuyển.
 const FRAME_MS: u32 = 150;
 /// Con trỏ đứng yên chừng này nhịp thì nghe sự kiện trở lại.
@@ -192,6 +195,7 @@ struct Inner {
     last_bounds: Vec<(MonitorId, bool, Rect)>,
     last_fullscreen: Vec<bool>,
     exclusive_probe: Option<(WindowId, Frame, bool)>,
+    fullscreen_checks: usize,
     fg_hwnd: WindowId,
     fg_hook: Option<HWINEVENTHOOK>,
     fg_hook_target: (u32, u32),
@@ -318,6 +322,7 @@ impl Apps {
             last_bounds: vec![],
             last_fullscreen: initial_fs,
             exclusive_probe: None,
+            fullscreen_checks: 0,
             fg_hwnd: 0,
             fg_hook: None,
             fg_hook_target: (0, 0),
@@ -381,7 +386,7 @@ impl Apps {
         // SAFETY: Read the current foreground again after unlock, even if activation was missed.
         let fg = if away { HWND::default() } else { unsafe { GetForegroundWindow() } };
         st.sync_fg_location_hook(fg, &Rc::downgrade(&self.inner));
-        if !away { st.schedule_refresh(RefreshKind::Fast); }
+        if away { st.arm_fullscreen_check(0); } else { st.schedule_refresh(RefreshKind::Fast); }
     }
 
     pub fn watch_bounds(&self, on: bool) {
@@ -493,6 +498,7 @@ impl Drop for Apps {
             unsafe {
                 let _ = KillTimer(Some(hwnd), TIMER_REFRESH);
                 let _ = KillTimer(Some(hwnd), TIMER_FRAME);
+                let _ = KillTimer(Some(hwnd), TIMER_FULLSCREEN);
                 let _ = DeregisterShellHookWindow(hwnd);
                 if IsWindow(Some(hwnd)).as_bool() {
                     let _ = DestroyWindow(hwnd);
@@ -599,6 +605,8 @@ impl Inner {
         // SAFETY: helper_hwnd thuộc luồng này. Hook được gỡ ở nhịp đầu, không gỡ ngay trong lời gọi của chính nó.
         if unsafe { SetTimer(Some(self.helper_hwnd), TIMER_FRAME, interval, None) } != 0 {
             self.frame_watch = Some(FrameWatch { frame: frame_of(self.fg_hwnd), cursor: cursor_at(), still: 0 });
+            // The first sample may already include a resize whose hook was missed.
+            self.arm_fullscreen_check(0);
         }
     }
 
@@ -1024,6 +1032,7 @@ impl Inner {
 
         self.update_fullscreen(&all_own);
         self.sync_docked_fullscreen();
+        self.arm_fullscreen_check(0);
     }
 
     fn sync_docked_fullscreen(&mut self) {
@@ -1053,6 +1062,33 @@ impl Inner {
             (self.emit)(Event::DrawerDockedFullscreen { window: wid, on });
         }
         self.drawer_docked_fs.retain(|w| self.drawer_docked.contains(w));
+    }
+
+    // A new transition replaces the previous deadline. No periodic idle polling.
+    fn arm_fullscreen_check(&mut self, step: usize) {
+        let hwnd = self.helper_hwnd;
+        if hwnd.is_invalid() { return; }
+        self.fullscreen_checks = 0;
+        // SAFETY: This thread owns the helper window and the timer has no callback.
+        unsafe {
+            if !self.away && let Some(&delay) = FULLSCREEN_SETTLE_MS.get(step) {
+                if SetTimer(Some(hwnd), TIMER_FULLSCREEN, delay, None) != 0 {
+                    self.fullscreen_checks = step + 1;
+                }
+            } else {
+                let _ = KillTimer(Some(hwnd), TIMER_FULLSCREEN);
+            }
+        }
+    }
+
+    fn recheck_fullscreen(&mut self) {
+        if self.fullscreen_checks == 0 { return; }
+        self.arm_fullscreen_check(self.fullscreen_checks);
+        if self.away { return; }
+        let mut own = self.own_hwnds.clone();
+        own.push(self.helper_hwnd.0 as isize);
+        self.update_fullscreen(&own);
+        self.sync_docked_fullscreen();
     }
 
     fn update_fullscreen(&mut self, all_own: &[WindowId]) {
@@ -1167,9 +1203,9 @@ impl Inner {
             let hwnd = HWND(wid as *mut c_void);
             self.sync_fg_location_hook(hwnd, weak);
             self.mark_used(wid);
-            if self.attention.remove(&wid) {
-                self.schedule_refresh(RefreshKind::Fast);
-            }
+            self.attention.remove(&wid);
+            // A fullscreen activation can be the only notification after a rapid F11 toggle.
+            self.schedule_refresh(RefreshKind::Fast);
         }
     }
 
@@ -1346,6 +1382,10 @@ unsafe extern "system" fn helper_wnd_proc(
         if let Ok(mut st) = rc.try_borrow_mut() {
             if msg == WM_TIMER && wparam.0 == TIMER_REFRESH {
                 st.on_timer();
+                return LRESULT(0);
+            }
+            if msg == WM_TIMER && wparam.0 == TIMER_FULLSCREEN {
+                st.recheck_fullscreen();
                 return LRESULT(0);
             }
             if msg == WM_TIMER && wparam.0 == TIMER_FRAME {
@@ -3973,6 +4013,49 @@ pub(crate) mod tests {
                 EVENT_OBJECT_LOCATIONCHANGE, win, OBJID_CURSOR.0, 0,
             )
         };
+    }
+
+    #[test]
+    fn fullscreen_rechecks_settled_bounds_after_rapid_browser_transitions() {
+        std::thread::spawn(|| {
+            use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+            use windows::Win32::UI::WindowsAndMessaging::{SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos};
+            let name = windows::core::HSTRING::from(format!("PiluneFsTest{}", std::process::id()));
+            // SAFETY: Only the test thread uses this desktop, which never receives input.
+            unsafe {
+                let desk = CreateDesktopW(&name, None, None, Default::default(), 0x1ff, None).unwrap();
+                SetThreadDesktop(desk).unwrap();
+            }
+            let rect = Rect { x: 0, y: 0, w: 640, h: 400 };
+            let win = TestWindow::create(WS_EX_TOPMOST, WS_POPUP, "video", Rect { h: 350, ..rect }, None);
+            let worker = Worker::start();
+            let apps = Apps::start(&worker, Arc::new(|_| {}));
+            apps.screens(&[Screen {
+                info: MonitorInfo { rect, scale: 1., hz: 60 },
+                work: rect, handle: 0, adapter: (0, 0), device: "TEST".into(), key: String::new(),
+            }]);
+            let mut st = apps.inner.borrow_mut();
+            assert_eq!(st.last_fullscreen, [false]);
+            // Withhold location callbacks: only the follow-up probes see the final bounds.
+            for full in [true, false, true, false] {
+                st.scan_and_emit();
+                st.recheck_fullscreen();
+                assert_eq!(st.last_fullscreen, [!full]);
+                // SAFETY: Only resize the private window owned by this test.
+                unsafe {
+                    SetWindowPos(win.0, None, 0, 0, 640, if full { 400 } else { 350 }, SWP_NOACTIVATE | SWP_NOZORDER).unwrap();
+                }
+                st.recheck_fullscreen();
+                assert_eq!(st.last_fullscreen, [full]);
+                assert_eq!(st.fullscreen_checks, 0);
+            }
+            st.on_shell_hook(HSHELL_RUDEAPPACTIVATED, win.0.0 as isize, &Rc::downgrade(&apps.inner));
+            assert_eq!(st.pending_refresh, Some(RefreshKind::Fast));
+            st.on_timer();
+            st.away = true;
+            st.arm_fullscreen_check(0);
+            assert_eq!(st.fullscreen_checks, 0);
+        }).join().unwrap();
     }
 
     #[test]
