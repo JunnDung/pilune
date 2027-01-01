@@ -3835,3 +3835,7 @@ Add Clock, Weather and Music	時計、天気、音楽を追加
 Start background	スタートの背景
 Phone Link	スマートフォン連携
 Show recent phone notification titles in Start	最近のスマートフォン通知のタイトルをスタートに表示
+Video preview	動画のプレビュー
+Show the entire playing window in the music tile	音楽タイルに再生中のウィンドウ全体を表示
+Live video previews	動画のライブプレビュー
+Refresh the playing video window while Alt+Tab is open	Alt+Tab を開いている間、再生中の動画ウィンドウを更新

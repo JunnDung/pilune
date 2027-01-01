@@ -3835,3 +3835,7 @@ Add Clock, Weather and Music	Добавить часы, погоду и музы
 Start background	Фон меню «Пуск»
 Phone Link	Связь с телефоном
 Show recent phone notification titles in Start	Показывать заголовки последних уведомлений телефона в меню «Пуск»
+Video preview	Предпросмотр видео
+Show the entire playing window in the music tile	Показывать всё окно проигрывателя на плитке музыки
+Live video previews	Предпросмотр видео в реальном времени
+Refresh the playing video window while Alt+Tab is open	Обновлять окно видео, пока открыто меню Alt+Tab
