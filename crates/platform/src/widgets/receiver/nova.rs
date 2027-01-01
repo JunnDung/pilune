@@ -73,6 +73,21 @@ mod tests {
     }
 
     #[test]
+    fn nova_five_checks_report_lengths_and_full_charge_boundary() {
+        for (input, output) in [(5, 65), (130, 65), (65, 1), (65, 130)] {
+            assert!(Receiver::identify(0x2232, Shape { input, output, ..SHAPE }).is_none());
+        }
+        for (input, output) in [(6, 2), (129, 129)] {
+            let rx = Receiver::identify(0x2232, Shape { input, output, ..SHAPE }).unwrap();
+            let mut frame = vec![0; usize::from(input)];
+            frame[..6].copy_from_slice(&[0, 0xb0, 1, 3, 100, 3]);
+            assert_eq!(rx.parse(&frame), Some(Some((100, false))));
+            frame[4] = 101;
+            assert_eq!(rx.parse(&frame), None);
+        }
+    }
+
+    #[test]
     fn nova_five_rejects_unrelated_invalid_and_offline_reports() {
         for pid in [0x2232, 0x2253] {
             let rx = Receiver::identify(pid, SHAPE).unwrap();
