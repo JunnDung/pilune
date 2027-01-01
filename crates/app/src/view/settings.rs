@@ -624,38 +624,201 @@ fn body(cx: &Cx, s: &Settings) -> Vec<N> {
 
 /// Một nhóm dòng trong cùng một ô bo góc, có tên ở trên.
 fn desktop_gallery(cx: &Cx) -> Vec<N> {
-    use pilune_core::desktop::{Do as D, Size};
+    use pilune_core::desktop::{Backing, CORNERS, Do as D, Hover, Ink, Set, Size, ZOOM, faces};
+    use super::desktop::preview;
     let app = cx.app;
-    let drag = t!("Kéo tiện ích ra màn hình nền", "Drag widgets to the desktop");
-    let sub = t!("Thả lên hình nền thay vì bỏ tiện ích", "Drop on the wallpaper instead of removing them");
+    let accent = cx.theme().accent;
     let action = |d| act(Do::Desktop(d));
-    let preview = |id| super::desktop::face(cx, id, Size::Small).inert().bg(cx.theme().deep);
-    let mut out = vec![group("", vec![setting(drag, sub, onoff(cx, drag, app.saved.drag_to_desktop, action(D::ToggleDrag)))])];
+    let set = |s| act(Do::Desktop(D::Set(s)));
+    let look = app.saved.desktop_look;
+    let edited = app.desktop_edited();
+    let style = edited.map_or(look.style, |id| app.desktop_style(id));
     // Everyday widgets first, the ones for developers last.
     let mut own: Vec<_> = pilune_core::widget::PILL_ONLY.iter().chain(pilune_core::widget::ALL.iter()).collect();
     own.sort_by_key(|i| i.group == pilune_core::widget::Group::Code);
     let ids = own.iter().map(|i| i.id).chain(app.widgets.plugins.iter().map(|p| p.id)).filter_map(|id| app.desktop_id(id));
     let (placed, rest): (Vec<_>, Vec<_>) = ids.partition(|id| app.saved.desktop.contains_key(*id));
-    for id in placed {
-        let size = app.saved.desktop[id].size;
-        let mut actions = super::desktop::actions(id).map(|(title, d)| {
-            let b = button(title, action(d));
-            if d == D::Resize(id, size) { b.bg(cx.theme().accent).color(BLACK) } else { b }
-        }).into_iter();
-        let mut controls = vec![ellipsis(app.cluster_name(id), 16., 600)];
-        controls.extend([3, 2, 2].map(|n| row(actions.by_ref().take(n).collect::<Vec<_>>()).gap(6.)));
-        out.push(group("", vec![line(vec![preview(id), col(controls).gap(8.).grow()])]));
+    let wall = |id, size| preview(cx, id, size, [40., 40.], [1280., 720.]);
+
+    // The stage: a part of the wallpaper with the widgets being dressed.
+    let stage_h = 228.;
+    let shown: Vec<_> = match edited {
+        Some(id) => vec![(id, app.saved.desktop[id].size)],
+        None => placed.iter().copied().chain(["weather", "clock", "music"].into_iter().filter(|id| !placed.contains(id)))
+            .take(2).zip([Size::Medium, Size::Small]).collect(),
+    };
+    let wide: f32 = shown.iter().map(|(_, s)| s.dimensions()[0] as f32 + 20.).sum::<f32>() - 20.;
+    let screen = [full_w(), full_w() * cx.screen_h() / cx.screen_w().max(1.)];
+    let mut x = (full_w() - wide) / 2.;
+    let mut kids = vec![];
+    if let Some(thumb) = &cx.theme().thumb {
+        kids.push(space().size(full_w(), stage_h).radius(18.).fill(Fill::Mica(thumb.clone(), [0., (stage_h - screen[1]) / 2., screen[0], screen[1]])));
+    } else {
+        kids.push(space().size(full_w(), stage_h).radius(18.).fill(Fill::Fade(vec![(0., cx.theme().top), (1., cx.theme().deep)])));
     }
+    for (id, size) in shown {
+        let [w, h] = size.dimensions().map(|v| v as f32);
+        let fit = ((stage_h - 36.) / h).min(1.);
+        let y = (stage_h - h * fit) / 2.;
+        let at = [x + w * (1. - fit) / 2., y + (screen[1] - stage_h).max(0.) / 2.];
+        let node = preview(cx, id, size, at.map(|v| v / fit), screen.map(|v| v / fit)).shrink(fit);
+        kids.push(row([node]).pad(at[0], y, 0., 0.));
+        x += w + 20.;
+    }
+    let mut out = vec![stack(kids).size(full_w(), stage_h), space().h(Len::Px(14.))];
+
+    // Which widget the page is about.
+    let tab = |name: &str, on: bool, a| {
+        row([text(name, 13., 600)]).h(Len::Px(32.)).pad(14., 0., 14., 0.).center().radius(16.)
+            .bg(if on { accent } else { CHIP }).color(if on { BLACK } else { WHITE }).hover(CHIP_HOVER).button(name, a)
+    };
+    if !placed.is_empty() {
+        let mut tabs = vec![tab(t!("Mọi tiện ích", "All widgets"), edited.is_none(), action(D::Edit(None)))];
+        tabs.extend(placed.iter().map(|&id| tab(app.cluster_name(id), edited == Some(id), action(D::Edit(Some(id))))));
+        out.push(wrapped_row(cx, tabs, full_w()).pad(0., 0., 0., 16.));
+    }
+
+    if let Some(id) = edited {
+        let size = app.saved.desktop[id].size;
+        let sizes = [(t!("Nhỏ", "Small"), Size::Small), (t!("Vừa", "Medium"), Size::Medium), (t!("Lớn", "Large"), Size::Large)]
+            .map(|(name, s)| (name, s == size, action(D::Resize(id, s))));
+        let mut rows = vec![setting(t!("Cỡ", "Size"), "", segments(cx, "desktop-size", &sizes))];
+        let all = faces(id);
+        if !all.is_empty() && (id != "music" || size != Size::Small) && (id != "machine" || size != Size::Large) {
+            let face = app.saved.desktop[id].face;
+            let all: Vec<_> = all.into_iter().enumerate().map(|(i, name)| (name, i == usize::from(face), set(Set::Face(id, i as u8)))).collect();
+            rows.push(setting(t!("Mặt", "Face"), "", segments(cx, "desktop-face", &all)));
+        }
+        rows.push(line(vec![row(super::desktop::actions(id).into_iter().skip(4).map(|(name, d)| button(name, action(d))).collect::<Vec<_>>()).gap(8.)]).h(Len::Px(50.)));
+        out.push(group(app.cluster_name(id), rows));
+    }
+
+    // Backgrounds as pictures of the same clock.
+    let card_w = ((full_w() - 24. - 5. * 8.) / 6.).floor();
+    let cards = Backing::ALL.map(|b| {
+        let mut one = pilune_core::desktop::Style { backing: b, ..style };
+        one.corners = 14;
+        let on = b == style.backing;
+        let (plate_w, plate_h) = (card_w - 20., 46.);
+        let (fill, dark, bare) = super::desktop::surface(cx, "clock", &one, [0.1, 0.1, 0.2, 0.2]);
+        let mut kids = vec![];
+        if let Some(thumb) = &cx.theme().thumb {
+            kids.push(space().size(card_w, 70.).radius(12.).fill(Fill::Mica(thumb.clone(), [-40., -30., 300., 170.])));
+            if let Some((Some(lens), _)) = fill.glass() {
+                let under = pilune_ui::paint::material_sample(thumb, lens.kind, cx.theme().surface.light);
+                kids.push(row([space().size(plate_w, plate_h).radius(14.).fill(Fill::Mica(under, [-50., -42., 300., 170.]))]).pad(10., 12., 0., 0.));
+            }
+        }
+        let mut words = text("14:05", 19., 600).color(if dark { pilune_core::color::LIGHT_INK } else { WHITE });
+        words.outline = bare && !dark;
+        kids.push(row([row([words]).size(plate_w, plate_h).center().radius(14.).fill(fill)]).pad(10., 12., 0., 0.));
+        let rim = shape(Shape::Edge { width: 2., value: 1., color: if on { accent } else { WHITE.alpha(0.) } }, Len::Px(card_w), Len::Px(70.)).radius(12.);
+        kids.push(rim);
+        col([stack(kids).size(card_w, 70.), row([ellipsis(b.name(), 12.5, 600).color(if on { WHITE } else { MUTED })]).w(Len::Px(card_w)).center()])
+            .gap(6.).button(b.name(), set(Set::Backing(b)))
+    });
+    let mut rows = vec![row(cards).gap(8.).pad(12., 8., 12., 10.)];
+    let glass = style.backing.glass().is_some();
+    if glass { rows.extend(app.glass_block.map(glass_help)); }
+    let tinted = glass || style.backing == Backing::Solid;
+    if tinted {
+        let swatch = |c: Option<u32>| {
+            let on = style.color == c;
+            let fill = c.map_or(Fill::Fade(vec![(0., cx.theme().top), (1., cx.theme().deep)]), |c| Fill::Color(Color::rgb(c)));
+            let rim = if on { accent } else { WHITE.alpha(0.22) };
+            let name = c.map_or(t!("Tự động", "Automatic").into(), |c| format!("#{c:06x}"));
+            stack([
+                row([space().size(20., 20.).radius(10.).fill(fill)]).pad(4., 4., 0., 0.),
+                shape(Shape::Edge { width: if on { 2. } else { 1. }, value: 1., color: rim }, Len::Px(28.), Len::Px(28.)).radius(14.),
+            ]).size(28., 28.).button(name, set(Set::Color(c)))
+        };
+        let colors = [0xffffff, 0x101216, 0x2f6fde, 0x6a4be0, 0xc2458f, 0xd1483f, 0xd9822b, 0x2f9461];
+        let all: Vec<_> = std::iter::once(swatch(None)).chain(colors.map(|c| swatch(Some(c)))).collect();
+        rows.push(setting(t!("Màu", "Color"), "", row(all).gap(6.)));
+    }
+    if glass {
+        rows.push(setting(t!("Độ mờ kính", "Glass blur"), "", desktop_slider(71, t!("Độ mờ kính", "Glass blur"), style.blur, (0, 100), "%", accent, |_, f| {
+            act(Do::Desktop(D::Set(Set::Blur((f * 100.).round() as u8))))
+        })));
+        rows.push(setting(t!("Độ phủ màu", "Opacity"), t!("Tự tăng khi chữ khó đọc", "Rises by itself when text is hard to read"),
+            desktop_slider(72, t!("Độ phủ màu", "Opacity"), style.tint, (0, 100), "%", accent, |_, f| act(Do::Desktop(D::Set(Set::Tint((f * 100.).round() as u8)))))));
+    }
+    let inks = [(t!("Tự động", "Automatic"), Ink::Auto), (t!("Sáng", "Light"), Ink::Light), (t!("Tối", "Dark"), Ink::Dark)]
+        .map(|(name, i)| (name, i == style.ink, set(Set::Ink(i))));
+    if style.backing != Backing::Theme {
+        rows.push(setting(t!("Màu chữ", "Text color"), "", segments(cx, "desktop-ink", &inks)));
+    }
+    if style.backing != Backing::Clear {
+        rows.push(setting(t!("Bo góc", "Corners"), "", desktop_slider(73, t!("Bo góc", "Corners"), style.corners, (0, CORNERS), " px", accent, |_, f| {
+            act(Do::Desktop(D::Set(Set::Corners((f * f32::from(CORNERS)).round() as u8))))
+        })));
+        let flip = |name: &str, sub: &str, on, s| setting(name, sub, onoff(cx, name, on, set(s)));
+        if style.backing != Backing::Liquid {
+            rows.push(flip(t!("Viền mảnh", "Thin border"), "", style.border, Set::Border));
+        }
+        rows.push(flip(t!("Bóng đổ", "Shadow"), "", style.shadow, Set::Shadow));
+        if edited.is_none_or(|id| matches!(id, "weather" | "music")) {
+            rows.push(flip(t!("Màu theo nội dung", "Colors from the content"),
+                t!("Bầu trời cho thời tiết, bìa nhạc cho bài đang phát", "The sky for weather, the cover for music"), style.scene, Set::Scene));
+        }
+    }
+    let first_look = match edited {
+        Some(id) => app.saved.desktop[id].style.is_some().then_some(t!("Dùng kiểu chung", "Use the shared look")),
+        None => (look.style != Default::default()).then_some(t!("Về mặc định", "Reset")),
+    };
+    if let Some(name) = first_look {
+        rows.push(line(vec![row([button(name, set(Set::Reset))])]).h(Len::Px(48.)));
+    }
+    out.push(group(t!("Nền", "Background"), rows));
+
+    if edited.is_none() {
+        let hovers = [(t!("Tắt", "Off"), Hover::Off), (t!("Nổi lên", "Lift"), Hover::Lift), (t!("Nghiêng theo chuột", "Tilt"), Hover::Tilt)]
+            .map(|(name, h)| (name, h == look.hover, set(Set::Hover(h))));
+        let drag = t!("Kéo tiện ích ra màn hình nền", "Drag widgets to the desktop");
+        let titles = t!("Hiện tên tiện ích", "Show widget names");
+        let lock = t!("Khoá vị trí", "Lock positions");
+        out.push(group(t!("Mọi tiện ích", "All widgets"), vec![
+            setting(t!("Khi rê chuột", "Under the pointer"), "", segments(cx, "desktop-hover", &hovers)),
+            setting(t!("Cỡ", "Size"), "", desktop_slider(74, t!("Cỡ", "Size"), look.zoom, ZOOM, "%", accent, |_, f| {
+                let (low, high) = (f32::from(ZOOM.0), f32::from(ZOOM.1));
+                act(Do::Desktop(D::Set(Set::Zoom(((low + f * (high - low)) / 5.).round() as u8 * 5))))
+            })),
+            setting(titles, "", onoff(cx, titles, look.titles, set(Set::Titles))),
+            setting(lock, "", onoff(cx, lock, look.locked, set(Set::Locked))),
+            setting(drag, t!("Thả lên hình nền thay vì bỏ tiện ích", "Drop on the wallpaper instead of removing them"),
+                onoff(cx, drag, app.saved.drag_to_desktop, action(D::ToggleDrag))),
+        ]));
+    }
+
     // A wall of previews: a click puts one on the desktop.
     let [w, _] = Size::Small.dimensions().map(|v| v as f32);
     let columns = ((full_w() + 16.) / (w + 16.)).floor().max(1.) as usize;
     let rows = rest.chunks(columns).map(|ids| row(ids.iter().map(|&id| {
         let name = app.cluster_name(id);
-        col([preview(id), row([ellipsis(name, 14., 500)]).w(Len::Px(w)).center()]).gap(8.)
+        col([wall(id, Size::Small), row([ellipsis(name, 14., 500)]).w(Len::Px(w)).center()]).gap(8.)
             .button(name, action(D::Add(id))).tip(t!("Đặt trên màn hình nền", "Put on desktop"))
     }).collect::<Vec<_>>()).gap(16.).w(Len::Px(full_w())).center());
     out.push(col([title(t!("Thêm tiện ích", "Add widget")).pad(4., 0., 0., 10.), col(rows.collect::<Vec<_>>()).gap(18.)]));
     out
+}
+
+fn desktop_slider(slot: u64, name: &str, value: u8, (min, max): (u8, u8), unit: &str, accent: Color, moved: fn(u64, f32) -> Action) -> N {
+    let value = value.clamp(min, max);
+    let bar = track(name, value, min, max, accent).drag(slot, 10., moved);
+    row([bar, row([text(format!("{value}{unit}"), 12.5, 600).color(MUTED)]).w(Len::Px(44.)).justify(Align::End)]).gap(6.).align(Align::Center)
+}
+
+/// Chips in a row, on the next line when the row is full.
+fn wrapped_row(cx: &Cx, items: Vec<N>, width: f32) -> N {
+    let mut rows: Vec<Vec<N>> = vec![vec![]];
+    let mut used = 0.;
+    for n in items {
+        let w = pilune_ui::layout(cx.ink, &n, width, 100.).rect.w;
+        if used > 0. && used + 8. + w > width { rows.push(vec![]); used = 0.; }
+        used += w + 8.;
+        rows.last_mut().unwrap().push(n);
+    }
+    col(rows.into_iter().map(|r| row(r).gap(8.)).collect::<Vec<_>>()).gap(8.)
 }
 
 fn group(name: &str, rows: Vec<N>) -> N {

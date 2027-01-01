@@ -34,13 +34,15 @@ fn desktop_faces_keep_text_inside_the_grid() {
         }
     }
     let ink = Ink::new().unwrap();
-    let app = app(&ink);
-    let cx = Cx::new(&app, 0, &ink);
-    for id in pilune_core::widget::ALL.iter().chain(pilune_core::widget::PILL_ONLY.iter()).filter_map(|i| app.desktop_id(i.id)) {
+    let mut app = app(&ink);
+    let ids: Vec<_> = pilune_core::widget::ALL.iter().chain(pilune_core::widget::PILL_ONLY.iter()).filter_map(|i| app.desktop_id(i.id)).collect();
+    for (id, face) in ids.into_iter().flat_map(|id| (0..pilune_core::desktop::faces(id).len().max(1)).map(move |face| (id, face as u8))) {
+        app.saved.desktop.entry(id.into()).or_default().face = face;
+        let cx = Cx::new(&app, 0, &ink);
         for size in [Size::Small, Size::Medium, Size::Large] {
             // The other large faces are cards that scroll.
             if size == Size::Large && !matches!(id, "clock" | "music") { continue; }
-            let f = frames::desktop(&cx, id, size);
+            let f = frames::desktop(&cx, id, size, [0.; 2]);
             let [w, h] = size.dimensions().map(|v| v as f32);
             let laid = layout(&ink, &f.content, w, h);
             assert_eq!(laid.rect, f.rect);

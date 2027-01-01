@@ -121,6 +121,8 @@ impl ShortcutRecording {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Settings {
+    /// The desktop widget whose look is being edited.
+    pub desktop: Option<crate::widget::WidgetId>,
     pub glaze: Option<Option<crate::glaze::Import>>,
     pub release_notes: bool,
     pub recording: Option<ShortcutRecording>,

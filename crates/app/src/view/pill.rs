@@ -43,9 +43,7 @@ const CODE_DURATION_MS: f32 = 60_000.0;
 const CONFIG_ERR_PREFIX: &str = "File cấu hình sai";
 
 pub(crate) fn album_colors(cx: &Cx) -> Option<(Color, Color)> {
-    use pilune_core::color::{adjust_chroma, mix_color, theme};
     use pilune_core::config::AlbumBackground;
-    use std::sync::Weak;
 
     let app = cx.app;
     if app.terminal_alert.is_some() || !matches!(app.pill, Pill::Media(_))
@@ -54,7 +52,13 @@ pub(crate) fn album_colors(cx: &Cx) -> Option<(Color, Color)> {
     {
         return None;
     }
-    let cover = app.current_cover()?;
+    Some(cover_colors(app.current_cover()?))
+}
+
+/// Two dark shades of a cover, for white text on top.
+pub(crate) fn cover_colors(cover: &pilune_core::data::Pic) -> (Color, Color) {
+    use pilune_core::color::{adjust_chroma, mix_color, theme};
+    use std::sync::Weak;
     // Sample once per image, including artwork that arrived after playback began.
     type Palette = (Weak<Bitmap>, (Color, Color));
     thread_local! {
@@ -62,7 +66,7 @@ pub(crate) fn album_colors(cx: &Cx) -> Option<(Color, Color)> {
     }
     LAST.with_borrow_mut(|last| {
         if let Some((source, colors)) = last && source.as_ptr() == Arc::as_ptr(&cover.0) {
-            return Some(*colors);
+            return *colors;
         }
         let palette = theme(&cover.0, None);
         let top = if palette.top.r == palette.top.g && palette.top.g == palette.top.b {
@@ -72,7 +76,7 @@ pub(crate) fn album_colors(cx: &Cx) -> Option<(Color, Color)> {
         };
         let colors = (top, mix_color(top, palette.deep, 0.65));
         *last = Some((Arc::downgrade(&cover.0), colors));
-        Some(colors)
+        colors
     })
 }
 

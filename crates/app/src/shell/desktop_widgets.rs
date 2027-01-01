@@ -25,14 +25,15 @@ pub(super) struct Drag {
     cancel: bool,
 }
 
-fn room(screen: &Screen) -> [i32; 2] {
+// Widget units: logical pixels times the size chosen for all widgets.
+fn room(screen: &Screen, zoom: f32) -> [i32; 2] {
     let r = usable_rect(screen);
-    [r.w, r.h].map(|v| (v as f32 / screen.info.scale).floor() as i32)
+    [r.w, r.h].map(|v| (v as f32 / (screen.info.scale * zoom)).floor() as i32)
 }
 
-fn logical(screen: &Screen, at: [i32; 2]) -> [i32; 2] {
+fn logical(screen: &Screen, zoom: f32, at: [i32; 2]) -> [i32; 2] {
     let r = usable_rect(screen);
-    [at[0] - r.x, at[1] - r.y].map(|v| (v as f32 / screen.info.scale).round() as i32)
+    [at[0] - r.x, at[1] - r.y].map(|v| (v as f32 / (screen.info.scale * zoom)).round() as i32)
 }
 
 impl Window {
@@ -52,9 +53,9 @@ impl Window {
         Ok(Self { id, win, front: None, spot, frame: None, moving: false })
     }
 
-    fn place(&self, screen: &Screen, mon: MonitorId, pos: [i32; 2]) {
+    fn place(&self, screen: &Screen, zoom: f32, mon: MonitorId, pos: [i32; 2]) {
         let r = usable_rect(screen);
-        let scale = screen.info.scale;
+        let scale = screen.info.scale * zoom;
         let [x, y] = pos.map(|v| (v as f32 * scale).round() as i32);
         self.spot.monitor.set(mon);
         self.spot.at.set([r.x + x, r.y + y]);
@@ -88,6 +89,9 @@ impl Shell {
             return;
         }
         let old = self.desktop.len();
+        let zoom = self.app.desktop_zoom();
+        let look = self.app.saved.desktop_look;
+        let locked = look.locked || self.app.config.bar.locked;
         self.desktop.retain(|v| self.app.saved.desktop.contains_key(v.id) && self.app.desktop_id(v.id).is_some());
         let removed = self.desktop.len() != old;
         for (key, widget) in &self.app.saved.desktop {
@@ -119,17 +123,24 @@ impl Shell {
             if self.desktop[i].moving {
                 continue;
             }
-            let frame = frames::desktop(&self.cx(mon), id, widget.size);
+            let at = widget.position(room(&m.screen, zoom));
+            let (work, full) = (usable_rect(&m.screen), m.screen.info.rect);
+            let unit = m.screen.info.scale * zoom;
+            let on_screen = [at[0] as f32 + (work.x - full.x) as f32 / unit, at[1] as f32 + (work.y - full.y) as f32 / unit];
+            let frame = frames::desktop(&self.cx(mon), id, widget.size, on_screen);
             let v = &mut self.desktop[i];
-            v.spot.locked.set(self.app.config.bar.locked);
-            v.place(&m.screen, mon, widget.position(room(&m.screen)));
+            v.spot.locked.set(locked);
+            v.place(&m.screen, zoom, mon, at);
             if v.frame.as_ref() != Some(&frame) {
                 v.win.set(vec![frame.clone()]);
                 v.frame = Some(frame);
             }
+            v.win.hover_effect(look.hover);
             v.win.visible(true);
             v.level(self.app.desktop_front);
         }
+        let lenses: Vec<_> = self.desktop.iter().filter_map(|v| v.frame.as_ref()?.fill.glass()?.0).collect();
+        self.ui.keep_lenses(&lenses);
         if removed || self.desktop.len() != old {
             self.src.apps.own(&self.own_hwnds());
         }
@@ -137,9 +148,11 @@ impl Shell {
 
     pub(super) fn drag_desktop(&mut self, drag: Drag, effects: &mut Vec<Effect>) {
         let id = drag.id;
+        let zoom = self.app.desktop_zoom();
         let Some(v) = self.desktop.iter_mut().find(|v| v.id == id) else { return };
+        if v.moving == drag.done { v.win.held(!drag.done); }
         v.moving = !drag.done;
-        if drag.cancel || self.app.config.bar.locked {
+        if drag.cancel || self.app.config.bar.locked || self.app.saved.desktop_look.locked {
             v.moving = false;
             return;
         }
@@ -159,9 +172,9 @@ impl Shell {
         let inside = |f: RectF| px >= f.x && px < f.x + f.w && py >= f.y && py < f.y + f.h;
         // SAFETY: Read only the modifier for this input message.
         let snap = unsafe { GetKeyState(VK_MENU.0 as i32) } >= 0;
-        let at = self.app.desktop_position(mon, id, room(screen), logical(screen, drag.at), snap);
+        let at = self.app.desktop_position(mon, id, room(screen, zoom), logical(screen, zoom, drag.at), snap);
         if !drag.done {
-            v.place(screen, mon, at);
+            v.place(screen, zoom, mon, at);
             return;
         }
         let action = if m.pill.is_visible() && (inside(m.pill_rect) || m.pill_frames.iter().any(|f| inside(f.rect))) {
@@ -169,7 +182,7 @@ impl Shell {
         } else if m.bar.is_visible() && m.bar_frames.iter().any(|f| inside(f.rect)) {
             Do::Bar(id)
         } else {
-            Do::Place(id, room(screen), at)
+            Do::Place(id, room(screen, zoom), at)
         };
         self.feed(Msg::Do(mon, Action::Settings(settings::Do::Desktop(action))), effects);
     }
@@ -193,8 +206,9 @@ impl Shell {
         }
         let mon = self.cursor_monitor();
         let screen = &self.monitors.get(mon)?.screen;
-        let [x, y] = logical(screen, [x, y]);
+        let zoom = self.app.desktop_zoom();
+        let [x, y] = logical(screen, zoom, [x, y]);
         let [w, h] = self.app.saved.desktop.get(id).map_or(Size::Medium, |w| w.size).dimensions();
-        Some((mon, Do::Drop(id, room(screen), [x - w / 2, y - h / 2])))
+        Some((mon, Do::Drop(id, room(screen, zoom), [x - w / 2, y - h / 2])))
     }
 }

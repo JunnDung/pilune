@@ -1700,7 +1700,7 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
         Menu::Desktop(id) => {
             let kids = super::desktop::actions(id).into_iter().map(|(title, d)| {
                 let selected = cx.app.saved.desktop.get(*id).is_some_and(|w| d == pilune_core::desktop::Do::Resize(id, w.size));
-                item(title, selected.then_some("f-checkmark"), Action::Settings(settings::Do::Desktop(d)))
+                item(title, if selected { Some("f-checkmark") } else { matches!(d, pilune_core::desktop::Do::Edit(_)).then_some("f-color") }, Action::Settings(settings::Do::Desktop(d)))
             }).collect();
             (kids, None)
         }

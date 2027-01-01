@@ -117,7 +117,7 @@ pub(crate) fn glass_tint(t: &pilune_core::color::Theme, fill: Fill, album: Optio
             (1.0, deep_c.alpha(base_a)),
         ]),
         Fill::Color(_) | Fill::Pic(_) => Fill::Color(deep_c.alpha(base_a)),
-        Fill::Glass(_) | Fill::Mica(..) => return fill,
+        Fill::Glass(_) | Fill::Lens(..) | Fill::Mica(..) => return fill,
     };
     Fill::Glass(Box::new(tint))
 }
@@ -180,7 +180,7 @@ pub(crate) fn light_content<A>(node: &mut Node<A>) {
 
 // Transparent bars can also request dark ink in the dark theme.
 // Preserve their existing wallpaper-dependent palette.
-fn dark_ink<A>(node: &mut Node<A>, light_theme: bool, accent: Color) {
+pub(crate) fn dark_ink<A>(node: &mut Node<A>, light_theme: bool, accent: Color) {
     use pilune_core::color::{BAD, INFO, LIGHT_INK, OK, WARN};
 
     fn ink(c: Color, light_theme: bool) -> Color {
@@ -731,6 +731,21 @@ fn side_bar(cx: &Cx) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>) {
     (out, places)
 }
 
+/// Text and glyphs with a soft shadow, for content right on a wallpaper.
+pub(crate) fn outlined(node: &mut Node<Action>) {
+    match &mut node.kind {
+        // Words on a colored patch and small app icons read well without it.
+        _ if matches!(node.fill, Some(Fill::Color(c)) if c.a > 0.5) => {}
+        Kind::Row(kids) | Kind::Col(kids) | Kind::Stack(kids) => kids.iter_mut().for_each(outlined),
+        Kind::Icon(_, size) if *size < 13. => {}
+        Kind::Text(..) | Kind::Icon(..) => {
+            node.outline = true;
+            if let Some(c) = &mut node.color && (0.6..0.9).contains(&c.a) { c.a = 0.9; }
+        }
+        _ => {}
+    }
+}
+
 fn bar_contrast(node: &mut Node<Action>) {
     match &mut node.kind {
         Kind::Row(kids) | Kind::Col(kids) | Kind::Stack(kids) => kids.iter_mut().for_each(bar_contrast),
@@ -1009,17 +1024,27 @@ pub fn voice_float(cx: &Cx) -> Frame<Action> {
     decorate(cx, Frame { fill, radius: [radius; 4], shadow: Shadow::Small, ..frame(Key::of("voice-float"), rect, content) }, true)
 }
 
-pub fn desktop(cx: &Cx, id: pilune_core::widget::WidgetId, size: pilune_core::desktop::Size) -> Frame<Action> {
+/// `at`: where it stands, in units of the widget from the corner of the screen.
+pub fn desktop(cx: &Cx, id: pilune_core::widget::WidgetId, size: pilune_core::desktop::Size, at: [f32; 2]) -> Frame<Action> {
     let cx = &cx.for_pill();
     let [w, h] = size.dimensions().map(|v| v as f32);
-    let content = view::desktop::face(cx, id, size);
+    let screen = [cx.screen_w(), cx.screen_h()].map(|v| v.max(1.) / cx.app.desktop_zoom());
+    let (content, fill, style) = view::desktop::dressed(cx, id, size, [at[0] / screen[0], at[1] / screen[1], w / screen[0], h / screen[1]]);
     let rect = RectF { x: 0., y: 0., w, h };
-    decorate_overlay(cx, Frame {
-        fill: glass_fill(cx, Fill::Color(cx.theme().deep)),
-        radius: [22.; 4],
-        shadow: Shadow::Small,
+    let mut f = Frame {
+        radius: [f32::from(style.corners); 4],
+        shadow: if style.shadow && !is_clear(&fill) { Shadow::Tile } else { Shadow::None },
+        // It grows out of its middle the first time.
+        from: Some(RectF { x: w * 0.08, y: h * 0.08, w: w * 0.84, h: h * 0.84 }),
+        fill,
         ..frame(Key::at("desktop", id), rect, content)
-    }, false)
+    };
+    if style.backing == pilune_core::desktop::Backing::Theme && !matches!(f.fill, Fill::Fade(_)) {
+        f.fill = glass_fill(cx, f.fill);
+        apply_mica(cx, &mut f);
+        if let Fill::Mica(_, bounds) = &mut f.fill { *bounds = [-at[0], -at[1], screen[0], screen[1]]; }
+    }
+    f
 }
 
 pub fn pinned_todo(cx: &Cx, pin: TodoPin, width: f32, max_h: f32) -> Option<Frame<Action>> {

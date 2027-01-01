@@ -3808,3 +3808,26 @@ Automatic location	自动定位
 Current location	当前位置
 Location unavailable. Choose a city.	无法获取位置。请选择城市。
 Send approximate Windows location to Open-Meteo. Fall back to your saved city.	将 Windows 提供的大致位置发送给 Open-Meteo。无法定位时使用已保存的城市。
+All widgets	所有小组件
+Analog	指针
+Automatic	自动
+Bars	条形
+Colors from the content	取自内容的颜色
+Cover	封面
+Customize look	自定义外观
+Digital	数字
+Face	样式
+Full cover	全幅封面
+Lift	浮起
+Lock positions	锁定位置
+Minute ring	分钟圆环
+Rings	圆环
+Rises by itself when text is hard to read	文字难以辨认时自动提高
+Show widget names	显示小组件名称
+Stacked	上下叠放
+Text color	文字颜色
+The sky for weather, the cover for music	天气用天空，音乐用封面
+Thin border	细边框
+Tilt	倾斜
+Under the pointer	指针悬停时
+Use the shared look	使用共用外观

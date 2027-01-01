@@ -4,18 +4,21 @@ use pilune_core::color::{MUTED, WHITE};
 use pilune_core::data::{MediaKey, TimerKind};
 use pilune_core::widget::{self, Bit, Block, Tone, WidgetId, days, machine, online, time};
 use pilune_core::{
-    desktop::{Do, Size},
+    color::{BLACK, Color, mix_color},
+    desktop::{Backing, Do, Ink, Size, Style},
+    look::{blend_over, contrast_ratio, luminance},
     msg::{Action, Menu, Place},
     t,
 };
 use pilune_ui::node::{
-    Align, Gesture, Key, Kind, Len, Motion, Node, Shape, TextStyle, col, icon, pic, row, shape, stack, text,
+    Align, Fill, Gesture, Lens, Key, Kind, Len, Motion, Node, Shape, TextStyle, col, icon, pic, row, shape, stack, text,
 };
 
 type N = Node<Action>;
 
-pub(super) fn actions(id: WidgetId) -> [(&'static str, Do); 7] {
+pub(super) fn actions(id: WidgetId) -> [(&'static str, Do); 8] {
     [
+        (t!("Tuỳ chỉnh giao diện", "Customize look"), Do::Edit(Some(id))),
         (t!("Nhỏ", "Small"), Do::Resize(id, Size::Small)),
         (t!("Vừa", "Medium"), Do::Resize(id, Size::Medium)),
         (t!("Lớn", "Large"), Do::Resize(id, Size::Large)),
@@ -46,6 +49,140 @@ fn editor_links(n: &mut N, open: &Place) {
     }
 }
 
+/// Darkest, usual and lightest shade of the wallpaper in a part of the screen, given in fractions of it.
+fn ground(cx: &Cx, [x, y, w, h]: [f32; 4]) -> Option<[Color; 3]> {
+    let pic = &cx.theme().thumb.as_ref()?.0;
+    let (pw, ph) = (pic.w as usize, pic.h as usize);
+    if pw == 0 || ph == 0 || pic.px.len() < pw * ph * 4 {
+        return None;
+    }
+    let at = |v: f32, n: usize| ((v.clamp(0., 1.) * n as f32) as usize).min(n - 1);
+    let mut seen = Vec::with_capacity(48);
+    for i in 0..48 {
+        let (px, py) = (at(x + w * ((i % 8) as f32 + 0.5) / 8., pw), at(y + h * ((i / 8) as f32 + 0.5) / 6., ph));
+        let p = &pic.px[(py * pw + px) * 4..];
+        seen.push(Color::rgb(u32::from(p[2]) << 16 | u32::from(p[1]) << 8 | u32::from(p[0])));
+    }
+    seen.sort_by(|a, b| luminance(*a).total_cmp(&luminance(*b)));
+    // The blur evens out small spots, so the very ends do not count.
+    Some([seen[4], seen[24], seen[43]])
+}
+
+/// The colors behind a widget that come from what it shows: top and bottom, for white text.
+fn scene(cx: &Cx, id: WidgetId) -> Option<(Color, Color)> {
+    if id == "music" {
+        cx.app.media.as_ref()?;
+        return cx.app.current_cover().map(super::pill::cover_colors);
+    }
+    if id != "weather" {
+        return None;
+    }
+    let now = cx.app.widgets.online.weather.as_ref()?.forecast.as_ref()?;
+    let (top, low) = match (now.code, now.is_day) {
+        (95.., _) => (0x2a2740, 0x4a4668),
+        (51..=67 | 80..=82, true) => (0x35506b, 0x56748f),
+        (71..=77 | 85 | 86, true) => (0x4a6785, 0x6b86a1),
+        (2.., true) => (0x3b5f86, 0x5f82a5),
+        (_, true) => (0x1b5aa6, 0x3f86c9),
+        (2.., false) => (0x1a2333, 0x36435a),
+        (_, false) => (0x0d1838, 0x2b3a6b),
+    };
+    Some((Color::rgb(top), Color::rgb(low)))
+}
+
+/// Background, whether the text is dark, and whether the text stands right on the wallpaper.
+pub(crate) fn surface(cx: &Cx, id: WidgetId, style: &Style, at: [f32; 4]) -> (Fill, bool, bool) {
+    let t = cx.theme();
+    let backing = if style.backing.glass().is_some() && cx.app.glass_block.is_some() { Backing::Theme } else { style.backing };
+    let under = ground(cx, at).unwrap_or([t.deep; 3]);
+    let scene = style.scene.then(|| scene(cx, id)).flatten();
+    let forced = match style.ink { Ink::Auto => None, Ink::Light => Some(false), Ink::Dark => Some(true) };
+    if backing == Backing::Theme && scene.is_none() {
+        // Nothing of the wallpaper shows through, so the theme decides.
+        return (Fill::Color(t.deep), t.surface.light, false);
+    }
+    let own = style.color.map(Color::rgb);
+    let clear = backing == Backing::Clear;
+    let strength = f32::from(style.tint) / 100.;
+    let dark = forced.unwrap_or_else(|| match (scene, own) {
+        (Some(_), _) if !clear => false,
+        (_, Some(c)) if backing == Backing::Solid => luminance(c) > 0.30,
+        (_, Some(c)) if !clear => luminance(blend_over(c.alpha(strength), under[1])) > 0.30,
+        _ if backing == Backing::Solid => t.surface.light,
+        _ => luminance(under[1]) > 0.30,
+    });
+    if clear {
+        return (Fill::Color(BLACK.alpha(0.)), dark, true);
+    }
+    let (top, low) = scene.or(own.map(|c| (c, c))).unwrap_or_else(|| {
+        if dark { (WHITE, WHITE) } else if backing == Backing::Solid { (t.top, t.deep) } else { (mix_color(t.deep, BLACK, 0.35), mix_color(t.deep, BLACK, 0.35)) }
+    });
+    let Some(kind) = backing.glass() else {
+        return (Fill::Fade(vec![(0., top), (1., if own.is_some() { mix_color(low, BLACK, 0.16) } else { low })]), dark, false);
+    };
+    // Add tint until the text reads on the hardest part below.
+    let ink = if dark { pilune_core::color::LIGHT_INK } else { WHITE };
+    let hard = mix_color(under[1], under[if dark { 0 } else { 2 }], 0.7);
+    let mut a = if scene.is_some() { strength.max(0.35) } else { strength };
+    while a < 0.95 && contrast_ratio(ink, blend_over(low.alpha(a), hard)) < 4. {
+        a += 0.03;
+    }
+    let lens = Lens { kind, blur: 2 + (f32::from(style.blur) * 0.46) as u8 };
+    (Fill::Lens(lens, Box::new(Fill::Fade(vec![(0., top.alpha(a)), (1., low.alpha(a))]))), dark, false)
+}
+
+/// Whether the song cover takes the whole widget, with its own shade under white words.
+fn full_cover(cx: &Cx, id: WidgetId, size: Size) -> bool {
+    let app = cx.app;
+    id == "music" && size != Size::Small && app.media.is_some() && app.current_cover().is_some()
+        && app.saved.desktop.get(id).is_some_and(|w| w.face == 1)
+}
+
+/// The face with its text color and rim, for the window on the desktop and for previews.
+pub(crate) fn dressed(cx: &Cx, id: WidgetId, size: Size, at: [f32; 4]) -> (N, Fill, Style) {
+    let style = cx.app.desktop_style(id);
+    let (fill, dark, bare) = surface(cx, id, &style, at);
+    let (dark, bare) = if full_cover(cx, id, size) { (false, false) } else { (dark, bare) };
+    let [w, h] = size.dimensions().map(|v| v as f32);
+    let mut node = face(cx, id, size, f32::from(style.corners));
+    if style.border && !bare && style.backing != Backing::Liquid {
+        let rim = shape(Shape::Edge { width: 1., value: 1., color: WHITE.alpha(if dark { 0.34 } else { 0.16 }) }, Len::Px(w), Len::Px(h));
+        node = stack([node, rim.radius(f32::from(style.corners))]).size(w, h);
+    }
+    if dark {
+        crate::frames::dark_ink(&mut node, true, cx.theme().accent);
+    }
+    if bare && !dark {
+        crate::frames::outlined(&mut node);
+    }
+    (node, fill, style)
+}
+
+/// A still picture of a widget on a part of the wallpaper: `at` and `screen` are in the units of the widget.
+pub(super) fn preview(cx: &Cx, id: WidgetId, size: Size, at: [f32; 2], screen: [f32; 2]) -> N {
+    let [w, h] = size.dimensions().map(|v| v as f32);
+    let (mut node, fill, style) = dressed(cx, id, size, [at[0] / screen[0], at[1] / screen[1], w / screen[0], h / screen[1]]);
+    still(&mut node);
+    let radius = f32::from(style.corners);
+    let plate = || Node::new(Kind::Space).size(w, h).radius(radius);
+    let mut kids = vec![];
+    if let (Some((Some(lens), _)), Some(thumb)) = (fill.glass(), &cx.theme().thumb) {
+        let under = pilune_ui::paint::material_sample(thumb, lens.kind, cx.theme().surface.light);
+        kids.push(plate().fill(Fill::Mica(under, [-at[0], -at[1], screen[0], screen[1]])));
+    }
+    kids.push(plate().fill(fill));
+    kids.push(node);
+    stack(kids).size(w, h).inert()
+}
+
+/// Previews repeat the keys of the real widget, which must stay unique in a window.
+fn still(n: &mut N) {
+    n.key = None;
+    if let Kind::Row(kids) | Kind::Col(kids) | Kind::Stack(kids) = &mut n.kind {
+        kids.iter_mut().for_each(still);
+    }
+}
+
 fn wrapped(s: &str, size: f32, lines: u32) -> N {
     Node::new(Kind::Text(s.into(), TextStyle { lines, ..TextStyle::new(size, 600) }))
 }
@@ -53,6 +190,7 @@ fn wrapped(s: &str, size: f32, lines: u32) -> N {
 fn meter(cx: &Cx, value: f32) -> N {
     let (color, track) = (cx.theme().accent_light, WHITE.alpha(0.12));
     shape(Shape::Ring { radius: 40., width: 7., value, color, track }, Len::Px(90.), Len::Px(90.))
+        .key(Key::of("desktop-meter"), Motion::Value)
 }
 
 /// The main fact of a widget, a few words about it, and how full it is. Without a fact yet, only the words.
@@ -97,8 +235,10 @@ fn facts(cx: &Cx, id: WidgetId) -> (String, String, Option<f32>) {
     (value, label.join(" "), ring)
 }
 
-pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
+pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
     let app = cx.app;
+    let look = app.saved.desktop_look;
+    let variant = app.saved.desktop.get(id).map_or(0, |w| w.face);
     let [w, h] = size.dimensions().map(|v| v as f32);
     let open = widget::place(id);
     let small = size == Size::Small;
@@ -119,19 +259,76 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
     let headed = |header: N, content: N| {
         col([header.h(Len::Px(22.)), content]).size(w, h).pad(18., 16., 18., 16.).justify(Align::Between)
     };
-    let summary = |content| headed(header(), content);
+    let summary = |content| if look.titles { headed(header(), content) } else { inset(content) };
     let empty = || summary(caption(t!("Mở để xem", "Open to view")));
     let body = match id {
         "clock" => {
-            let time = col([fact(&app.bar_time(), &app.bar_date()).align(Align::Center)]).center();
-            if large {
-                inset(
-                    col([super::widget::clock(cx, app.clock.hour, app.clock.minute), time])
+            let (hour, minute) = (app.clock.hour, app.clock.minute);
+            let now = app.bar_time();
+            let time = |width: f32, most: f32| {
+                let font = (width / (now.chars().count() as f32 * 0.58)).min(most);
+                col([super::digits("desktop-time", &now, font, 600, WHITE), caption(&app.bar_date())])
+                    .gap(4.)
+                    .align(Align::Center)
+            };
+            let hour_text = now.split(':').next().unwrap_or_default().to_string();
+            let minute_text = format!("{minute:02}");
+            let beside = |left: N| {
+                if small { inset(left).align(Align::Center) }
+                else if large { inset(col([left, time(w - 36., 64.)]).gap(20.).align(Align::Center)) }
+                else { inset(row([left, row([time(w - 200., 46.)]).grow().center()]).gap(18.)).pad(14., 0., 18., 0.) }
+            };
+            match variant {
+                1 => {
+                    let dial = super::widget::clock(cx, hour, minute, true);
+                    beside(if large { dial.shrink(1.2) } else { dial.shrink(0.9) })
+                }
+                2 => {
+                    let font = if large { 150. } else { 74. };
+                    let line = |key: &str, s: &str, c| {
+                        let mut n = super::digits(key, s, font, 700, c);
+                        // Two rows of big digits sit close together.
+                        if let Kind::Row(kids) = &mut n.kind {
+                            for kid in kids {
+                                if let Kind::Text(_, style) = &mut kid.kind { style.line = 0.92; }
+                            }
+                        }
+                        n
+                    };
+                    let pair = [line("desktop-hour", &hour_text, WHITE), line("desktop-minute", &minute_text, accent)];
+                    let pair = if small || large { col(pair).align(Align::Center) } else { row(pair).gap(18.) };
+                    inset(if small { pair } else { col([pair, caption(&app.bar_date())]).gap(8.).align(Align::Center) })
+                }
+                3 => {
+                    let side = if large { 236. } else { 128. };
+                    let ring = shape(
+                        Shape::Ring {
+                            radius: side / 2. - 5., width: 7., value: f32::from(minute) / 60., color: accent, track: WHITE.alpha(0.14),
+                        },
+                        Len::Px(side),
+                        Len::Px(side),
+                    ).key(Key::of("desktop-minutes"), Motion::Value);
+                    let inner = if small || large { side * 0.21 } else { side * 0.25 };
+                    let inner = col([
+                        text(format!("{hour_text}:{minute_text}"), inner, 600).color(WHITE),
+                    ]).size(side, side).center();
+                    let ring = stack([ring, inner]).size(side, side);
+                    if small {
+                        inset(ring).align(Align::Center)
+                    } else if large {
+                        inset(col([ring, caption(&app.bar_date())]).gap(20.).align(Align::Center))
+                    } else {
+                        // The time is in the ring, so the other half is for the day.
+                        let day = col([text(app.clock.day.to_string(), 54., 600).color(WHITE), caption(&app.bar_date())]);
+                        inset(row([ring, row([day.align(Align::Center)]).grow().center()]).gap(18.)).pad(14., 0., 18., 0.)
+                    }
+                }
+                _ if large => inset(
+                    col([super::widget::clock(cx, hour, minute, style_is_glass(cx, id)), time(w - 36., 64.)])
                         .gap(20.)
                         .align(Align::Center),
-                )
-            } else {
-                inset(time)
+                ),
+                _ => inset(time(w - 36., if small { 48. } else { 68. })),
             }
         }
         "music" => match &app.media {
@@ -146,8 +343,9 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
                 };
                 let cover = app.current_cover().map_or_else(
                     || row([text("♪", 48., 600).color(accent)]).size(side, side).center(),
-                    |p| pic(p, side, side).radius(if small { 22. } else { 15. }),
+                    |p| pic(p, side, side).radius(if small { radius } else { (radius * 0.66).min(20.) }),
                 );
+                let full = full_cover(cx, id, size);
                 if small {
                     cover
                 } else {
@@ -163,7 +361,13 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
                     ])
                     .gap(8.);
                     let info = col([ellipsis(&m.title, 17., 600), caption(&m.artist), controls]).gap(5.);
-                    if large {
+                    if let Some(p) = app.current_cover().filter(|_| full) {
+                        // The cover fills the widget. A shade keeps the words readable on any picture.
+                        let shade = Node::new(Kind::Space).size(w, h).radius(radius)
+                            .fill(Fill::Fade(vec![(0., BLACK.alpha(0.05)), (0.35, BLACK.alpha(0.30)), (1., BLACK.alpha(0.78))]));
+                        let art = Node::new(Kind::Space).size(w, h).radius(radius).fill(Fill::Pic(p.clone()));
+                        stack([art, shade, inset(info).justify(Align::End)]).size(w, h)
+                    } else if large {
                         inset(col([cover, info.align(Align::Center)]).gap(12.).align(Align::Center))
                     } else {
                         inset(row([cover, info.grow()]).gap(16.))
@@ -279,6 +483,21 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
         "machine" => {
             let s = app.sample;
             let meters = [("CPU", Some(s.cpu)), ("RAM", Some(s.ram.percent().min(100))), ("GPU", s.gpu)];
+            if variant == 1 {
+                let bars = meters.into_iter().filter_map(|(label, v)| {
+                    let v = v?;
+                    let bar = shape(
+                        Shape::Bar { value: f32::from(v) / 100., color: accent, track: WHITE.alpha(0.14) },
+                        Len::Px(w - 36.),
+                        Len::Px(7.),
+                    );
+                    Some(col([
+                        row([caption(label).grow(), text(format!("{v}%"), 15., 600)]).w(Len::Px(w - 36.)),
+                        bar.key(Key::at("desktop-bar", label), Motion::Value),
+                    ]).gap(5.))
+                });
+                return root(inset(col(bars.collect::<Vec<_>>()).gap(13.)), w, h, radius, name, open, id);
+            }
             let rings = meters
                 .into_iter()
                 .filter_map(|(label, v)| {
@@ -294,7 +513,8 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
                         },
                         Len::Px(side),
                         Len::Px(side),
-                    );
+                    )
+                    .key(Key::at("desktop-ring", label), Motion::Value);
                     let value = row([text(format!("{v}%"), 18., 600)]).size(side, side).center();
                     Some(
                         col([stack([ring, value]).size(side, side), caption(label)])
@@ -430,9 +650,18 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
             }
         }
     };
+    root(body, w, h, radius, name, open, id)
+}
+
+/// The dial follows the glass: a white disc suits only a plain background.
+fn style_is_glass(cx: &Cx, id: WidgetId) -> bool {
+    !matches!(cx.app.desktop_style(id).backing, Backing::Theme | Backing::Solid)
+}
+
+fn root(body: N, w: f32, h: f32, radius: f32, name: &str, open: Place, id: WidgetId) -> N {
     col([body])
         .size(w, h)
-        .radius(22.)
+        .radius(radius)
         .button(name, Action::Open(open))
         .on(Gesture::Right, Action::Open(Place::Menu(Menu::Desktop(id))))
 }

@@ -273,7 +273,7 @@ fn desktop_widget_menu_round_trip() {
     scene.click(&mut app, 2, "Large");
     let size = app.saved.desktop["machine"].size;
     assert_eq!(size, Size::Large);
-    scene.save("desktop-machine", vec![frames::desktop(&Cx::new(&app, 0, &ink), "machine", size)]);
+    scene.save("desktop-machine", vec![frames::desktop(&Cx::new(&app, 0, &ink), "machine", size, [0.; 2])]);
     menu(&mut app, Menu::Desktop("machine"));
     scene.click(&mut app, 3, "Move to pill");
     assert!(app.saved.desktop.is_empty() && app.tile_page("machine").is_some());

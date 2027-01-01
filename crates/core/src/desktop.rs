@@ -2,6 +2,7 @@
 use crate::{
     app::App,
     data::MonitorId,
+    look::Material,
     msg::Effect,
     settings::{self, Side},
     widget::{self, WidgetId},
@@ -33,6 +34,10 @@ pub struct Widget {
     pub size: Size,
     far: [bool; 2],
     inset: [i32; 2],
+    /// Its own look instead of the shared one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub style: Option<Style>,
+    pub face: u8,
 }
 
 impl Widget {
@@ -54,8 +59,147 @@ impl Widget {
     }
 }
 
+/// What stands behind a widget.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Backing {
+    #[default]
+    Frosted,
+    Liquid,
+    Acrylic,
+    /// The same background as the bar and its panels.
+    Theme,
+    Solid,
+    /// Only the content, right on the wallpaper.
+    Clear,
+}
+
+impl Backing {
+    pub const ALL: [Self; 6] = [Self::Frosted, Self::Liquid, Self::Acrylic, Self::Solid, Self::Clear, Self::Theme];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Frosted => crate::t!("Kính mờ", "Frosted glass"),
+            Self::Liquid => crate::t!("Kính lỏng", "Liquid glass"),
+            Self::Acrylic => "Acrylic",
+            Self::Theme => crate::t!("Theo chủ đề", "Theme"),
+            Self::Solid => crate::t!("Màu đơn", "Solid"),
+            Self::Clear => crate::t!("Trong suốt", "Clear"),
+        }
+    }
+
+    pub fn glass(self) -> Option<Material> {
+        match self {
+            Self::Frosted => Some(Material::FrostedGlass),
+            Self::Liquid => Some(Material::LiquidGlass),
+            Self::Acrylic => Some(Material::Acrylic),
+            _ => None,
+        }
+    }
+}
+
+/// The color of the text.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Ink {
+    /// Whichever reads better on the wallpaper below.
+    #[default]
+    Auto,
+    Light,
+    Dark,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Hover {
+    Off,
+    Lift,
+    #[default]
+    Tilt,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Style {
+    pub backing: Backing,
+    pub ink: Ink,
+    /// 0 to 100.
+    pub blur: u8,
+    /// How much of `color` covers the glass, 0 to 100.
+    pub tint: u8,
+    /// `0xRRGGBB`, or none for a shade that suits the text.
+    pub color: Option<u32>,
+    pub corners: u8,
+    pub border: bool,
+    pub shadow: bool,
+    /// Sky colors behind the weather, and the colors of the cover behind the music.
+    pub scene: bool,
+}
+
+pub const CORNERS: u8 = 40;
+
+impl Default for Style {
+    fn default() -> Self {
+        Self {
+            backing: Backing::Frosted, ink: Ink::Auto, blur: 50, tint: 25, color: None, corners: 24,
+            border: true, shadow: true, scene: true,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Look {
+    pub style: Style,
+    pub hover: Hover,
+    /// Percent of the normal size.
+    pub zoom: u8,
+    pub titles: bool,
+    pub locked: bool,
+}
+
+pub const ZOOM: (u8, u8) = (70, 150);
+
+impl Default for Look {
+    fn default() -> Self {
+        Self { style: Style::default(), hover: Hover::default(), zoom: 100, titles: true, locked: false }
+    }
+}
+
+/// One change on the page of the desktop widgets. It goes to the widget being edited, or to all of them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Set {
+    Backing(Backing),
+    Ink(Ink),
+    Color(Option<u32>),
+    Blur(u8),
+    Tint(u8),
+    Corners(u8),
+    Border,
+    Shadow,
+    Scene,
+    /// Drop the own style of this widget, or put the shared one back to the first look.
+    Reset,
+    Hover(Hover),
+    Zoom(u8),
+    Titles,
+    Locked,
+    Face(WidgetId, u8),
+}
+
+/// The other faces of a widget, the usual one first.
+pub fn faces(id: &str) -> Vec<&'static str> {
+    match id {
+        "clock" => vec![
+            crate::t!("Số", "Digital"), crate::t!("Kim", "Analog"), crate::t!("Hai tầng", "Stacked"), crate::t!("Vòng phút", "Minute ring"),
+        ],
+        "machine" => vec![crate::t!("Vòng", "Rings"), crate::t!("Thanh", "Bars")],
+        "music" => vec![crate::t!("Bìa", "Cover"), crate::t!("Bìa tràn khung", "Full cover")],
+        _ => vec![],
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Do {
+    Edit(Option<WidgetId>),
+    Set(Set),
     ToggleDrag,
     Add(WidgetId),
     Place(WidgetId, [i32; 2], [i32; 2]),
@@ -68,6 +212,60 @@ pub enum Do {
 }
 
 impl App {
+    pub fn desktop_style(&self, id: &str) -> Style {
+        self.saved.desktop.get(id).and_then(|w| w.style).unwrap_or(self.saved.desktop_look.style)
+    }
+
+    pub fn desktop_zoom(&self) -> f32 {
+        f32::from(self.saved.desktop_look.zoom.clamp(ZOOM.0, ZOOM.1)) / 100.
+    }
+
+    /// The widget whose look is being edited. None: all of them.
+    pub fn desktop_edited(&self) -> Option<WidgetId> {
+        let id = self.settings.as_ref()?.desktop?;
+        self.saved.desktop.contains_key(id).then_some(id)
+    }
+
+    fn desktop_set(&mut self, set: Set) {
+        let target = self.desktop_edited();
+        let shared = self.saved.desktop_look.style;
+        let look = &mut self.saved.desktop_look;
+        match set {
+            Set::Hover(v) => return look.hover = v,
+            Set::Zoom(v) => return look.zoom = v.clamp(ZOOM.0, ZOOM.1),
+            Set::Titles => return look.titles ^= true,
+            Set::Locked => return look.locked ^= true,
+            Set::Face(id, face) => {
+                if let Some(w) = self.saved.desktop.get_mut(id) { w.face = face; }
+                return;
+            }
+            Set::Reset => {
+                match target.and_then(|id| self.saved.desktop.get_mut(id)) {
+                    Some(w) => w.style = None,
+                    None => look.style = Style::default(),
+                }
+                return;
+            }
+            _ => {}
+        }
+        let s = match target.and_then(|id| self.saved.desktop.get_mut(id)) {
+            Some(w) => w.style.get_or_insert(shared),
+            None => &mut self.saved.desktop_look.style,
+        };
+        match set {
+            Set::Backing(v) => s.backing = v,
+            Set::Ink(v) => s.ink = v,
+            Set::Color(v) => s.color = v,
+            Set::Blur(v) => s.blur = v.min(100),
+            Set::Tint(v) => s.tint = v.min(100),
+            Set::Corners(v) => s.corners = v.min(CORNERS),
+            Set::Border => s.border ^= true,
+            Set::Shadow => s.shadow ^= true,
+            Set::Scene => s.scene ^= true,
+            _ => {}
+        }
+    }
+
     pub fn desktop_id(&self, id: &str) -> Option<WidgetId> {
         if matches!(id, "apps" | "wallpaper" | "workspaces") {
             return None;
@@ -121,7 +319,7 @@ impl App {
         let [width, height] = self
             .monitors
             .get(mon)
-            .map_or([1280, 720], |m| [m.rect.w, m.rect.h].map(|v| (v as f32 / m.scale.max(0.5)) as i32));
+            .map_or([1280, 720], |m| [m.rect.w, m.rect.h].map(|v| (v as f32 / m.scale.max(0.5) / self.desktop_zoom()) as i32));
         let room = [width, height];
         let mut w = Widget { far: [true, false], inset: [16, 16], ..Widget::default() };
         for x in (16..(width - 343).max(17)).step_by(360) {
@@ -145,10 +343,26 @@ impl App {
 
     pub(crate) fn desktop_do(&mut self, mon: MonitorId, action: Do, fx: &mut Vec<Effect>) {
         use settings::Do as S;
+        match action {
+            Do::Edit(id) => {
+                if id.is_some() || self.settings.is_none() {
+                    self.settings_do(mon, S::Open(settings::Tab::Desktop), fx);
+                }
+                if let Some(s) = &mut self.settings { s.desktop = id; }
+                return;
+            }
+            Do::Set(set) => {
+                self.desktop_set(set);
+                fx.push(Effect::Save(Box::new(self.saved.clone())));
+                return;
+            }
+            _ => {}
+        }
         if self.open.is_some() {
             self.set_open(None, fx);
         }
         match action {
+            Do::Edit(_) | Do::Set(_) => return,
             Do::ToggleDrag => self.saved.drag_to_desktop ^= true,
             Do::Settings(id) => {
                 if self.widgets.plugins.iter().any(|p| p.id == id) {
@@ -211,6 +425,27 @@ impl App {
 mod tests {
     use super::*;
     use crate::data::Saved;
+
+    #[test]
+    fn a_widget_keeps_its_own_look_apart_from_the_shared_one() {
+        let mut app = App::new(Default::default(), serde_json::from_str::<Saved>("{}").unwrap());
+        assert_eq!(app.saved.desktop_look, Look::default());
+        let set = |app: &mut App, d| app.desktop_do(0, d, &mut vec![]);
+        for id in ["clock", "weather"] { set(&mut app, Do::Add(id)); }
+        set(&mut app, Do::Set(Set::Backing(Backing::Liquid)));
+        set(&mut app, Do::Edit(Some("clock")));
+        assert_eq!(app.settings.as_ref().unwrap().tab, settings::Tab::Desktop);
+        set(&mut app, Do::Set(Set::Color(Some(0x3366ff))));
+        set(&mut app, Do::Set(Set::Zoom(3)));
+        assert_eq!((app.desktop_style("clock").backing, app.desktop_style("clock").color), (Backing::Liquid, Some(0x3366ff)));
+        assert_eq!((app.desktop_style("weather").color, app.saved.desktop_look.zoom), (None, ZOOM.0));
+        let saved: Saved = serde_json::from_str(&serde_json::to_string(&app.saved).unwrap()).unwrap();
+        assert_eq!((&saved.desktop, saved.desktop_look), (&app.saved.desktop, app.saved.desktop_look));
+        set(&mut app, Do::Set(Set::Reset));
+        assert!(app.saved.desktop["clock"].style.is_none() && app.saved.desktop_look.style.backing == Backing::Liquid);
+        set(&mut app, Do::Remove("clock"));
+        assert!(app.desktop_edited().is_none());
+    }
 
     #[test]
     fn corners_survive_resize_and_disconnect() {

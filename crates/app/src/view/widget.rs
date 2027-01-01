@@ -377,7 +377,7 @@ fn block(cx: &Cx, id: WidgetId, i: usize, b: &Block) -> Node<Action> {
         Block::Heat(days) => super::library::heat(cx, days),
         Block::Strip(cells) => strip(cx, cells),
         Block::Month(m) => month(cx, &at, m),
-        Block::Clock(h, m) => row([clock(cx, *h, *m)]).w(Len::Px(W)).justify(Align::Center),
+        Block::Clock(h, m) => row([clock(cx, *h, *m, false)]).w(Len::Px(W)).justify(Align::Center),
         Block::Picture(p) => pic(p, W, W * p.0.h as f32 / p.0.w.max(1) as f32).radius(14.0),
         Block::Note(s) => wrapped(s),
         Block::Buttons(b) => buttons(cx, b),
@@ -734,7 +734,8 @@ fn month(cx: &Cx, at: &str, m: &Month) -> Node<Action> {
     col([head, names, grid]).w(Len::Px(W))
 }
 
-pub(super) fn clock(cx: &Cx, h: u8, m: u8) -> Node<Action> {
+/// `glass`: light hands on a clear dial, instead of dark ones on a white dial.
+pub(super) fn clock(cx: &Cx, h: u8, m: u8, glass: bool) -> Node<Action> {
     const SIZE: f32 = 150.0;
     let mid = SIZE * 0.5;
     let at = |turn: f32, r: f32| {
@@ -744,8 +745,8 @@ pub(super) fn clock(cx: &Cx, h: u8, m: u8) -> Node<Action> {
     let dot = |(x, y): (f32, f32), size: f32, c: Color| {
         row([blank(Len::Px(size), size).bg(c).radius(size * 0.5)]).pad(x - size * 0.5, y - size * 0.5, 0.0, 0.0)
     };
-    let mut kids = vec![blank(Len::Px(SIZE), SIZE).bg(WHITE.alpha(0.94)).radius(mid)];
-    let dark = Color::rgb(0x1a1a1a);
+    let mut kids = vec![blank(Len::Px(SIZE), SIZE).bg(WHITE.alpha(if glass { 0.10 } else { 0.94 })).radius(mid)];
+    let dark = if glass { WHITE } else { Color::rgb(0x1a1a1a) };
     kids.extend((0..12).map(|i| {
         let big = i % 3 == 0;
         dot(at(i as f32 / 12.0, mid - 12.0), if big { 7.0 } else { 4.0 }, if big { dark } else { dark.alpha(0.35) })

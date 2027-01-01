@@ -3808,3 +3808,26 @@ Automatic location	位置情報の自動取得
 Current location	現在地
 Location unavailable. Choose a city.	位置情報を取得できません。都市を選択してください。
 Send approximate Windows location to Open-Meteo. Fall back to your saved city.	Windows のおおよその位置を Open-Meteo に送信します。取得できない場合は保存した都市を使用します。
+All widgets	すべてのウィジェット
+Analog	アナログ
+Automatic	自動
+Bars	バー表示
+Colors from the content	内容に合わせた色
+Cover	ジャケット
+Customize look	見た目をカスタマイズ
+Digital	デジタル
+Face	文字盤
+Full cover	全面ジャケット
+Lift	浮き上がる
+Lock positions	位置をロック
+Minute ring	分のリング
+Rings	リング
+Rises by itself when text is hard to read	文字が読みにくいときは自動で上がります
+Show widget names	ウィジェット名を表示
+Stacked	2段
+Text color	文字の色
+The sky for weather, the cover for music	天気は空、音楽はジャケットの色
+Thin border	細い枠線
+Tilt	傾く
+Under the pointer	ポインターを重ねたとき
+Use the shared look	共通の見た目を使う
