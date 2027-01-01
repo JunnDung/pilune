@@ -845,10 +845,15 @@ impl Default for MusicConfig {
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct WeatherConfig {
+    pub auto_location: bool,
     /// Tên nơi xem thời tiết, để hiện. Trống là chưa chọn.
     pub place: String,
     pub latitude: f64,
     pub longitude: f64,
+}
+
+impl WeatherConfig {
+    pub fn enabled(&self) -> bool { self.auto_location || !self.place.trim().is_empty() }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]

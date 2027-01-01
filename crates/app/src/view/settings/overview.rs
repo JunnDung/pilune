@@ -92,7 +92,7 @@ pub(super) fn hello(cx: &Cx, s: &Settings) -> Vec<N> {
         tile(
             135,
             (spec(135).title)(),
-            button(if c.weather.place.is_empty() { t!("Chọn", "Choose") } else { &c.weather.place }, act(Do::Open(Tab::Weather))),
+            button(if c.weather.enabled() { pilune_core::widget::online::weather_place(cx.app) } else { t!("Chọn", "Choose") }, act(Do::Open(Tab::Weather))),
         ),
     ];
     let done = row([text(t!("Xong", "Done"), 14.0, 600).color(BLACK)])

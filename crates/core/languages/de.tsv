@@ -3794,3 +3794,7 @@ After you exit, the pill shows the unread count and app names	Nach dem Verlassen
 Power timer missed and cancelled	Zeit verpasst – Energieaktion abgebrochen
 Click an app with several windows	App mit mehreren Fenstern anklicken
 An app with one window always minimizes or restores	Eine App mit einem Fenster wird immer minimiert oder wiederhergestellt
+Automatic location	Automatischer Standort
+Current location	Aktueller Standort
+Location unavailable. Choose a city.	Standort nicht verfügbar. Stadt auswählen.
+Send approximate Windows location to Open-Meteo. Fall back to your saved city.	Ungefähren Windows-Standort an Open-Meteo senden. Sonst die gespeicherte Stadt verwenden.

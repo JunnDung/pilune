@@ -320,7 +320,7 @@ impl Tab {
             about: || crate::t!("Chọn thành phố xem thời tiết và quản lý danh sách nguồn đọc tin RSS", "Choose your weather city and manage RSS or Atom news feeds"),
             parent: None, related: &[24, 44],
             @fields
-            weather { latitude, longitude, place }
+            weather { latitude, longitude, place, auto_location }
             news { sources }
         },
         Memory {

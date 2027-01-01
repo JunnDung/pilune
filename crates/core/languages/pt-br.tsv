@@ -3794,3 +3794,7 @@ After you exit, the pill shows the unread count and app names	Ao sair, a pílula
 Power timer missed and cancelled	Horário ultrapassado, ação de energia cancelada
 Click an app with several windows	Clicar em um app com várias janelas
 An app with one window always minimizes or restores	Um app com uma só janela sempre é minimizado ou restaurado
+Automatic location	Localização automática
+Current location	Localização atual
+Location unavailable. Choose a city.	Localização indisponível. Escolha uma cidade.
+Send approximate Windows location to Open-Meteo. Fall back to your saved city.	Enviar a localização aproximada do Windows ao Open-Meteo. Se indisponível, usar a cidade salva.

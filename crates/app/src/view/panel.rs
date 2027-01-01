@@ -525,7 +525,7 @@ fn add_tile() -> Node<Action> {
 fn home_weather(cx: &Cx) -> Node<Action> {
     let open = Action::Open(Place::Card(Card::Widget(intern("weather"))));
     let Some(w) = online::home_weather(cx.app) else {
-        let city = cx.app.config.weather.place.trim();
+        let city = online::weather_place(cx.app);
         let sub = if cx.app.widgets.online.weather_err.is_some() {
             t!("Không đọc được thời tiết", "Weather unavailable")
         } else {
@@ -974,7 +974,7 @@ pub(super) fn tile_span(cx: &Cx, id: WidgetId) -> Option<bool> {
     };
     match id {
         "music" => full(app.media.is_some()),
-        "weather" => full(!app.config.weather.place.trim().is_empty()),
+        "weather" => full(app.config.weather.enabled()),
         "agent" => full(app.agents.is_some() || !app.coding.hooks.is_empty()),
         "calendar" | "subscriptions" => Some(true),
         "project" => half(app.coding.project.is_some()),

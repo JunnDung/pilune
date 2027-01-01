@@ -3794,3 +3794,7 @@ After you exit, the pill shows the unread count and app names	退出全屏后，
 Power timer missed and cancelled	已错过预定时间，电源操作已取消
 Click an app with several windows	点击有多个窗口的应用
 An app with one window always minimizes or restores	只有一个窗口的应用始终最小化或还原
+Automatic location	自动定位
+Current location	当前位置
+Location unavailable. Choose a city.	无法获取位置。请选择城市。
+Send approximate Windows location to Open-Meteo. Fall back to your saved city.	将 Windows 提供的大致位置发送给 Open-Meteo。无法定位时使用已保存的城市。

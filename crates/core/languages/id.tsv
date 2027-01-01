@@ -3794,3 +3794,7 @@ After you exit, the pill shows the unread count and app names	Setelah keluar, pi
 Power timer missed and cancelled	Waktu terlewat, tindakan daya dibatalkan
 Click an app with several windows	Klik aplikasi dengan beberapa jendela
 An app with one window always minimizes or restores	Aplikasi dengan satu jendela selalu diminimalkan atau dipulihkan
+Automatic location	Lokasi otomatis
+Current location	Lokasi saat ini
+Location unavailable. Choose a city.	Lokasi tidak tersedia. Pilih kota.
+Send approximate Windows location to Open-Meteo. Fall back to your saved city.	Kirim perkiraan lokasi Windows ke Open-Meteo. Jika tidak tersedia, gunakan kota tersimpan.
