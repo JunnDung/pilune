@@ -199,6 +199,7 @@ struct Inner {
     large_icons: HashMap<String, Pic>,
     watch_bounds: bool,
     desktop_widgets: bool,
+    widget_hwnds: Vec<WindowId>,
     /// Tells when Explorer moves the desktop in the window order, and its process.
     order_hook: Option<(HWINEVENTHOOK, u32)>,
     last_bounds: Vec<(MonitorId, bool, Rect)>,
@@ -331,6 +332,7 @@ impl Apps {
             large_icons: HashMap::new(),
             watch_bounds: false,
             desktop_widgets: false,
+            widget_hwnds: Vec::new(),
             order_hook: None,
             last_bounds: vec![],
             last_fullscreen: initial_fs,
@@ -428,6 +430,11 @@ impl Apps {
         st.last_fullscreen.resize(s.len(), false);
         st.exclusive_probe = None;
         st.scan_and_emit();
+    }
+
+    /// The windows that have to stay right above the desktop.
+    pub fn widget_windows(&self, hwnds: Vec<isize>) {
+        self.inner.borrow_mut().widget_hwnds = hwnds;
     }
 
     pub fn own(&self, hwnds: &[isize]) {
@@ -685,12 +692,17 @@ impl Inner {
         }
     }
 
-    /// Something else than a widget is right above the desktop.
+    /// Asks for new places unless every widget stands right above the desktop. Explorer may lift the desktop
+    /// between two widgets, so the one next to it says nothing about the others.
     fn on_reorder(&self) {
         // SAFETY: Only reads the window order.
-        let (above, fg) = unsafe { (GetWindow(desktop_window(), GW_HWNDPREV), GetForegroundWindow()) };
-        if above.is_ok_and(|h| !self.is_own(h.0 as isize)) {
-            (self.emit)(Event::DesktopFront(is_desktop(fg)));
+        let above = |h: WindowId| unsafe { GetWindow(HWND(h as *mut c_void), GW_HWNDPREV) }.ok().map(|p| p.0 as WindowId);
+        let seated = seated(desktop_window().0 as WindowId, &self.widget_hwnds, above);
+        // SAFETY: Only reads the state of our own windows.
+        let shown = self.widget_hwnds.iter().filter(|h| unsafe { IsWindowVisible(HWND(**h as *mut c_void)) }.as_bool()).count();
+        if seated < shown.max(1) {
+            // SAFETY: Only reads which window is in front.
+            (self.emit)(Event::DesktopFront(is_desktop(unsafe { GetForegroundWindow() })));
         }
     }
 
@@ -3513,6 +3525,25 @@ pub(crate) fn is_class(hwnd: HWND, expected: &str) -> bool {
     // SAFETY: Đọc tên lớp cửa sổ vào bộ đệm stack.
     let len = unsafe { GetClassNameW(hwnd, &mut buf) };
     len > 0 && String::from_utf16_lossy(&buf[..len as usize]) == expected
+}
+
+/// How many widgets stand on the desktop without a window of someone else between them.
+fn seated(desktop: WindowId, widgets: &[WindowId], above: impl Fn(WindowId) -> Option<WindowId>) -> usize {
+    let next = |h: WindowId| above(h).filter(|p| widgets.contains(p));
+    std::iter::successors(next(desktop), |h| next(*h)).take(widgets.len()).count()
+}
+
+#[test]
+fn a_desktop_lifted_between_two_widgets_leaves_some_behind() {
+    let (bar, app, desktop, widgets) = (1, 2, 3, [10, 11, 12]);
+    let count = |order: &[WindowId]| {
+        seated(desktop, &widgets, |h| order.iter().position(|o| *o == h).and_then(|i| i.checked_sub(1)).map(|i| order[i]))
+    };
+    assert_eq!(count(&[bar, 11, 10, 12, desktop, app]), 3);
+    assert_eq!(count(&[bar, 12, desktop, app, 10, 11]), 1);
+    assert_eq!(count(&[bar, 10, app, 11, 12, desktop]), 2);
+    assert_eq!(count(&[bar, desktop, app, 10, 11, 12]), 0);
+    assert_eq!(count(&[desktop, app]), 0);
 }
 
 #[test]

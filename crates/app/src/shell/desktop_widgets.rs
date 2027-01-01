@@ -144,6 +144,7 @@ impl Shell {
             v.level();
         }
         if removed || self.desktop.len() != old {
+            self.src.apps.widget_windows(self.desktop.iter().map(|v| v.win.hwnd().0 as isize).collect());
             self.src.apps.own(&self.own_hwnds());
         }
     }
