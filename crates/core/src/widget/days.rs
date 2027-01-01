@@ -844,6 +844,23 @@ mod tests {
     }
 
     #[test]
+    fn hiding_the_secondary_bar_date_restores_the_custom_clock_pattern() {
+        use crate::config::CalendarMode;
+        let mut app = test_app();
+        app.config.clock.pattern = "%Y-%m-%d".into();
+        for mode in [CalendarMode::Both, CalendarMode::HijriBoth] {
+            app.config.calendar.mode = mode;
+            app.config.calendar.secondary_on_bar = true;
+            let both = app.calendar_date();
+            assert_eq!(app.bar_date(), both);
+            app.config.calendar.secondary_on_bar = false;
+            assert_eq!(app.bar_date(), "2026-12-25");
+            assert_eq!(app.calendar_date(), both);
+            assert_ne!(both, app.bar_date());
+        }
+    }
+
+    #[test]
     fn hijri_month_grid_navigation_and_dates_beside_gregorian() {
         use crate::config::CalendarMode;
         let mut app = test_app();
