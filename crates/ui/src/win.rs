@@ -3669,6 +3669,7 @@ struct PopupDrag {
 }
 
 struct WinInner<A> {
+    desktop: bool,
     raw: std::cell::OnceCell<RawInput>,
     popup_drag: std::cell::OnceCell<PopupDrag>,
     ui: Rc<Ui>,
@@ -3762,18 +3763,23 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         takes_keys: bool,
         on: impl Fn(Input<A>) + 'static,
     ) -> windows::core::Result<Self> {
-        Self::build(ui, takes_keys, None, false, on)
+        Self::build(ui, takes_keys, None, false, false, on)
+    }
+
+    /// An unowned, non-activating tool window whose Z order is managed by the desktop host.
+    pub fn desktop(ui: &Rc<Ui>, on: impl Fn(Input<A>) + 'static) -> windows::core::Result<Self> {
+        Self::build(ui, false, None, false, true, on)
     }
 
     /// Cửa sổ thường của app, ví dụ Cài đặt. Bóng và góc bo do Windows vẽ, 52 px trên cùng dùng để kéo.
     pub fn window(ui: &Rc<Ui>, title: &str, on: impl Fn(Input<A>) + 'static) -> windows::core::Result<Self> {
-        Self::build(ui, true, Some(title), false, on)
+        Self::build(ui, true, Some(title), false, false, on)
     }
 
     /// Like [`Self::window`], and the user or a tiling window manager decides its size once it is open.
     /// Lay the frame out for [`Self::client_size`] after every `WM_SIZE`.
     pub fn resizable(ui: &Rc<Ui>, title: &str, on: impl Fn(Input<A>) + 'static) -> windows::core::Result<Self> {
-        Self::build(ui, true, Some(title), true, on)
+        Self::build(ui, true, Some(title), true, false, on)
     }
 
     fn build(
@@ -3781,6 +3787,7 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         takes_keys: bool,
         title: Option<&str>,
         resizable: bool,
+        desktop: bool,
         on: impl Fn(Input<A>) + 'static,
     ) -> windows::core::Result<Self> {
         let hinstance = ensure_window_classes()?;
@@ -3791,6 +3798,7 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         } else {
             (WS_POPUP, WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOOLWINDOW | WS_EX_TOPMOST)
         };
+        if desktop { ex_style &= !WS_EX_TOPMOST; }
         if !takes_keys {
             ex_style |= WS_EX_NOACTIVATE;
         }
@@ -3845,6 +3853,7 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         };
 
         let inner = Rc::new(WinInner {
+            desktop,
             ui: Rc::clone(ui),
             hwnd,
             takes_keys: Cell::new(takes_keys),
@@ -4906,7 +4915,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             let flags = SWP_NOACTIVATE | SWP_NOZORDER;
             // SAFETY: Đổi vị trí/cỡ cửa sổ thuộc tiến trình hiện tại mà không cướp tiêu điểm.
             unsafe {
-                let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), left, top, w, h, flags);
+                let _ = SetWindowPos(self.hwnd, None, left, top, w, h, flags);
             }
         }
         if !st.thumbs.is_empty() {
@@ -6062,7 +6071,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             if (lx - down.0).hypot(ly - down.1) < CARRY_THRESHOLD_PX {
                 return None;
             }
-            if st.sort_peer.as_ref().is_some_and(|p| p.group == group && p.into_list) {
+            if !self.desktop && st.sort_peer.as_ref().is_some_and(|p| p.group == group && p.into_list) {
                 // SAFETY: Raise only this overlay during capture, without taking focus from the card.
                 unsafe { let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE); }
             }
@@ -8392,6 +8401,12 @@ mod tests {
             SetThreadDesktop(desk).unwrap();
         }
         let ui = Ui::new().unwrap();
+        let widget: Win<()> = Win::desktop(&ui, |_| {}).unwrap();
+        // SAFETY: Read the extended styles of our own window on this private desktop.
+        let style = unsafe { GetWindowLongPtrW(widget.hwnd(), windows::Win32::UI::WindowsAndMessaging::GWL_EXSTYLE) } as u32;
+        assert_eq!(style & WS_EX_TOPMOST.0, 0);
+        assert_ne!(style & WS_EX_NOACTIVATE.0, 0);
+        assert_ne!(style & WS_EX_TOOLWINDOW.0, 0);
         // Give this desktop a known active window before showing the overlay.
         let owner: Win<()> = Win::new(&ui, true, |_| {}).unwrap();
         owner.visible(true);

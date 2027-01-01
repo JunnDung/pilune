@@ -198,6 +198,7 @@ struct Inner {
     front_icons: Vec<Option<Pic>>,
     large_icons: HashMap<String, Pic>,
     watch_bounds: bool,
+    desktop_widgets: bool,
     last_bounds: Vec<(MonitorId, bool, Rect)>,
     last_fullscreen: Vec<bool>,
     exclusive_probe: Option<(WindowId, Frame, bool)>,
@@ -327,6 +328,7 @@ impl Apps {
             front_icons: Vec::new(),
             large_icons: HashMap::new(),
             watch_bounds: false,
+            desktop_widgets: false,
             last_bounds: vec![],
             last_fullscreen: initial_fs,
             exclusive_probe: None,
@@ -395,6 +397,17 @@ impl Apps {
         let fg = if away { HWND::default() } else { unsafe { GetForegroundWindow() } };
         st.sync_fg_location_hook(fg, &Rc::downgrade(&self.inner));
         if away { st.arm_fullscreen_check(0); } else { st.schedule_refresh(RefreshKind::Fast); }
+    }
+
+    pub fn desktop_widgets(&self, enabled: bool) {
+        let mut st = self.inner.borrow_mut();
+        if st.desktop_widgets != enabled {
+            st.desktop_widgets = enabled;
+            // SAFETY: Query only. Also initialize when the first widget is added on the desktop.
+            let hwnd = unsafe { GetForegroundWindow() };
+            (st.emit)(Event::DesktopFront(enabled && (is_class(hwnd, "Progman") || is_class(hwnd, "WorkerW"))));
+            st.scan_and_emit();
+        }
     }
 
     pub fn watch_bounds(&self, on: bool) {
@@ -938,7 +951,7 @@ impl Inner {
             let active = !minimized && wid == fg_wid;
             let attention = !active && self.attention.contains(&wid);
             let monitor = monitor_index_for(hwnd, &self.screens);
-            if self.watch_bounds && !minimized && let Some(rect) = visible_bounds(hwnd) {
+            if (self.watch_bounds || self.desktop_widgets) && !minimized && let Some(rect) = visible_bounds(hwnd) {
                 // SAFETY: IsZoomed chỉ đọc trạng thái HWND vừa liệt kê.
                 let max = unsafe { windows::Win32::UI::WindowsAndMessaging::IsZoomed(hwnd).as_bool() };
                 bounds.push((monitor, max, rect));
@@ -1262,6 +1275,9 @@ impl Inner {
                 }
             }
             EVENT_SYSTEM_FOREGROUND => {
+                if self.desktop_widgets {
+                    (self.emit)(Event::DesktopFront(is_class(hwnd, "Progman") || is_class(hwnd, "WorkerW")));
+                }
                 self.profiles_dirty |= self.hwnd_cache.get(&wid).is_some_and(|(_, w)| w.profile.is_some());
                 self.sync_fg_location_hook(hwnd, weak);
                 self.mark_used(wid);

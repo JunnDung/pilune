@@ -177,7 +177,7 @@ unsafe extern "system" fn mouse(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
     unsafe { CallNextHookEx(None, code, w, l) }
 }
 
-pub(super) fn blank(at: POINT) -> bool {
+pub fn blank(at: POINT) -> bool {
     // SAFETY: Read-only checks on the engine's COM thread. Fail closed on unknown shell layouts.
     unsafe {
         let h = WindowFromPoint(at);
