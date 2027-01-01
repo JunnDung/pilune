@@ -4,6 +4,20 @@ Open **Settings → Plugins** and select the plugin name. Its switch controls vi
 
 Pilune stores keys in Windows Credential Manager. A connected browser session takes precedence over a manual key. Sign out to switch back. Check where a key will be sent, especially on self-hosted services. Changing a custom server can require re-entering its key. For an installed CLI, **Use session** runs the official tool only after you choose it. Disconnecting stops Pilune using that session and leaves the tool signed in. No cookies or private CLI files are imported.
 
+## Local plugins in this build
+
+On first launch, Pilune installs the CalDAV folder in `%APPDATA%\Pilune\plugin`. Existing folders are preserved. **Settings → Plugins and services → Yours** opens their individual settings. Use **Open plugins folder** to inspect the files and **Reload** after edits. Removing a folder unloads its provider. Restore it from the matching version of [the plugin directory](../crates/platform/plugin) if needed.
+
+Each folder has a `plugin.toml`. The reserved `command = ["pilune:<folder-name>"]` selects a native calendar provider in this build. The provider runs inside Pilune and requires the matching application build. Regular JSON command and HTTP plugins still use the standard loader.
+
+### CalDAV in the calendar
+
+Open **CalDAV**, enter the account's HTTPS DAV URL, username and app password, and select **Check**. An account URL discovers event calendars on the same host and port. A direct collection URL only shows that calendar. Choose calendars in **Calendars to sync** here or in **Calendar and reminders**. All discovered calendars start selected. Turning one off excludes its events from the calendar and skips its REPORT on refresh.
+
+The read-only sync uses a five-minute interval and the same date window as ICS. It feeds the existing calendar, today view, meeting links and reminders. The bar switch controls the optional seven-day preview. Sync continues with the preview hidden. Remove the stored password to disconnect. Changing the server URL or username requires the app password for that account.
+
+The CalDAV reader adapts GPL-3.0-only code from [fursonek/Smooth](https://github.com/fursonek/smooth).
+
 ## Bundled connections
 
 The table covers the data this plugin reads. An account login to a dashboard alone does not authorize API calls. “Key” means the documented route for that data requires a key, a registered application, or both. “Browser” uses a system browser with PKCE and a loopback callback. Pilune registers its own client where the issuer supports dynamic registration. The local-session option appears only when the named program is on PATH. These are documentation and public endpoint checks, not a live test with a personal account.

@@ -182,6 +182,28 @@ pub mod zones {
     }
 }
 
+#[derive(Clone, Debug)]
+pub struct DavCalendar {
+    pub id: String,
+    pub name: String,
+    pub events: Vec<super::ics::CalendarEvent>,
+    pub error: Option<String>,
+}
+
+impl App {
+    pub fn excluded_calendars(&self) -> impl Iterator<Item = &str> {
+        self.config.plugin.get("caldav").and_then(|cfg| cfg.get("excluded")).into_iter().flat_map(|ids| ids.split_whitespace())
+    }
+
+    pub fn selected_calendars(&self) -> impl Iterator<Item = &DavCalendar> {
+        self.widgets.time.caldav.iter().filter(|c| !self.excluded_calendars().any(|id| id == c.id))
+    }
+
+    pub(crate) fn calendar_events(&self) -> impl Iterator<Item = &super::ics::CalendarEvent> {
+        self.widgets.time.events.iter().chain(self.selected_calendars().flat_map(|c| &c.events))
+    }
+}
+
 #[derive(Default)]
 pub struct State {
     pub billing: Option<Box<super::billing::State>>,
@@ -207,6 +229,7 @@ pub struct State {
     picked_city: usize,
     /// Sự kiện lịch đã trải từ các nguồn ICS. Chỉ giữ trong RAM, không ghi file hay log.
     pub(crate) events: Vec<super::ics::CalendarEvent>,
+    pub caldav: Vec<DavCalendar>,
     /// Có nguồn lịch bị lỗi tải gần nhất.
     pub(crate) cal_failed: bool,
 }
@@ -293,6 +316,7 @@ pub enum Data {
     BreakIdle(u32),
     /// Sự kiện từ các nguồn ICS đã trải sẵn (chỉ giữ trong RAM).
     Calendar { events: Vec<super::ics::CalendarEvent>, failed: bool },
+    CalDav(Vec<DavCalendar>),
 }
 
 /// Việc người dùng làm trong thẻ.
@@ -348,6 +372,7 @@ pub(crate) fn event(app: &mut App, now: Ms, data: Data, _fx: &mut Vec<Effect>) {
                 app.widgets.time.break_since = Some(now);
             }
         }
+        Data::CalDav(calendars) => app.widgets.time.caldav = calendars,
         Data::Calendar { events, failed } => {
             app.widgets.time.events = events;
             app.widgets.time.cal_failed = failed;
@@ -593,7 +618,7 @@ pub(crate) fn wake(app: &App, now: Ms) -> Option<Ms> {
                 consider(app.clock_at.saturating_add(delta_ms));
             }
         };
-        for ev in &app.widgets.time.events {
+        for ev in app.calendar_events() {
             consider_ev(ev.start_unix, ev.all_day);
         }
         let offset = i64::from(local_utc_offset(app)) * 60;

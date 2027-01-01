@@ -43,7 +43,7 @@ pub fn event_on_day(ev: &DayEvent, dn: i64) -> bool {
 /// Gộp sự kiện từ các lịch ICS đã nối với sự kiện của chính Pilune.
 pub fn merged_events(app: &App) -> Vec<DayEvent> {
     let mut out = Vec::with_capacity(app.widgets.time.events.len() + app.saved.widgets.time.events.len());
-    for e in &app.widgets.time.events {
+    for e in app.calendar_events() {
         out.push(DayEvent {
             title: e.title.clone(),
             source: e.source.clone(),
@@ -138,20 +138,19 @@ pub fn home_week_picked(app: &App) -> (i64, (i32, u8, u8)) {
 
 /// Tra lại liên kết từ sự kiện hiện tại khi dựng pill.
 pub fn join_url<'a>(app:&'a App,ev:&crate::pill::CalendarPill)->Option<&'a str>{
-    app.widgets.time.events.iter().find(|e| e.start_unix==ev.starts_at && e.title==ev.title)?.meeting.as_deref()
+    app.calendar_events().find(|e| e.start_unix==ev.starts_at && e.title==ev.title)?.meeting.as_deref()
 }
 
 pub(crate) fn reminder(app:&mut App,now:crate::data::Ms,fx:&mut Vec<crate::msg::Effect>){
     let cfg=&app.config.calendar;
-    let time=&mut app.widgets.time;
     let unix=app.clock.unix;
-    if unix<=0 || time.events.is_empty() || time.meeting_minute==Some(unix/60){return}
-    let Some(event)=time.events.iter().find(|e|{
+    if unix<=0 || app.widgets.time.meeting_minute==Some(unix/60){return}
+    let Some(event)=app.calendar_events().find(|e|{
         let left=e.start_unix.saturating_sub(unix);
         !e.all_day && e.meeting.is_some() && left>0 && [cfg.early_reminder,cfg.final_reminder].into_iter().any(|m|m>0&&(left-1)/60==i64::from(m)-1)
     }) else{return};
-    time.meeting_minute=Some(unix/60);
     let ev=crate::pill::CalendarPill{title:event.title.clone(),starts_at:event.start_unix};
+    app.widgets.time.meeting_minute=Some(unix/60);
     app.state.pill.push(now,crate::pill::News::Meeting(ev),false);
     if cfg.chime{fx.push(crate::msg::Effect::Chime);}
 }
@@ -283,7 +282,8 @@ fn calendar(app: &App) -> Face {
         .map(|name| Line::new(name, crate::t!("Ngày lễ", "Holiday")).tone(Tone::Accent))
         .collect();
 
-    let multi_source = app.config.calendar.sources.len() > 1;
+    let sources = app.config.calendar.sources.len() + app.selected_calendars().count();
+    let multi_source = sources > 1;
     for ev in events_on_day(&events, picked_dn) {
         let time_val = if ev.all_day {
             crate::t!("Cả ngày", "All day").to_string()
@@ -314,15 +314,15 @@ fn calendar(app: &App) -> Face {
 
     if !lines.is_empty() {
         card.push(Block::Lines(lines));
-    } else if !app.config.calendar.sources.is_empty() || !app.saved.widgets.time.events.is_empty() {
+    } else if sources > 0 || !app.saved.widgets.time.events.is_empty() {
         card.push(Block::Note(crate::t!("Không có sự kiện trong ngày này.", "No events on this day").into()));
     }
 
-    if app.widgets.time.cal_failed {
+    if app.widgets.time.cal_failed || app.selected_calendars().any(|c| c.error.is_some()) {
         card.push(Block::Note(crate::t!("Không tải được một số lịch đã nối.", "Some calendars could not load").into()));
     }
 
-    if app.config.calendar.sources.is_empty() {
+    if sources == 0 {
         card.push(Block::Buttons(vec![Button::new(
             crate::t!("Nối lịch trong Cài đặt", "Link calendars in Settings"),
             Action::Settings(settings::Do::Open(settings::Tab::Calendar)),
@@ -624,6 +624,32 @@ mod tests {
         // Đã nối lịch thì không hiện nút mở Cài đặt nữa.
         let has_btn = f.card.iter().any(|b| matches!(b, Block::Buttons(_)));
         assert!(!has_btn, "đã nối lịch rồi không nên hiện nút nối lịch");
+    }
+
+    #[test]
+    fn caldav_is_part_of_calendar_and_survives_ics_refresh() {
+        let mut app = test_app();
+        let d = day_number(2026, 12, 25);
+        let u = app.clock.unix + 300;
+        let calendar = |name: &str| time::DavCalendar {
+            id: name.into(), name: name.into(), error: None,
+            events: vec![crate::widget::ics::CalendarEvent {
+                title: name.into(), source: name.into(), location: String::new(), meeting: Some("https://meet.jit.si/test".into()),
+                all_day: false, start_day: d, end_day: d, start_unix: u, end_unix: u + 600, start_hm: (14, 10), end_hm: (14, 20),
+            }],
+        };
+        app.config.plugin.entry("caldav".into()).or_default().insert("excluded".into(), "Home".into());
+        for data in [
+            time::Data::CalDav(vec![calendar("Home"), calendar("Office")]),
+            time::Data::Calendar { events: vec![], failed: false },
+        ] {
+            app.on(1, Msg::Event(Event::Widget(crate::widget::Data::Time(data))));
+        }
+        let items = merged_events(&app);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].source, "Office");
+        assert_eq!(join_url(&app, &pill_event(&app).unwrap()), Some("https://meet.jit.si/test"));
+        assert!(face(&app, "calendar").unwrap().card.iter().any(|b| matches!(b, Block::Lines(ls) if ls.iter().any(|l| l.title == "Office"))));
     }
 
     #[test]

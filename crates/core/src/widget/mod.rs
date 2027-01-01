@@ -760,6 +760,9 @@ impl App {
             on.push("file_sort");
         }
         // Đã nối lịch thì vẫn cần đọc lịch để nhắc trên pill dù cụm Lịch không đặt trên thanh.
+        if !self.away && self.widgets.plugins.iter().any(|p| p.command == "pilune:caldav") {
+            on.push("caldav");
+        }
         if !self.away && !self.config.calendar.sources.is_empty() {
             on.push(intern("calendar"));
         }

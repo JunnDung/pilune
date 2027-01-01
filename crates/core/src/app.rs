@@ -2263,6 +2263,12 @@ impl App {
                     s.key_offer = None;
                     s.key_watch = None;
                 }
+                let dav = |p: &&crate::widget::Plugin| p.command == "pilune:caldav";
+                let old = self.widgets.plugins.iter().find(dav);
+                let current = list.iter().find(dav);
+                if current.is_none() || current.map(|p| &p.fields) != old.map(|p| &p.fields) {
+                    self.widgets.time.caldav.clear();
+                }
                 self.widgets.plugins = list;
             }
             Event::PluginChecked(id, turn, public, result) => {

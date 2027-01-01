@@ -90,6 +90,21 @@ pub const BUNDLED: &[(&str, &str)] = bundled![
     "youtube",
 ];
 
+pub const LOCAL: &[(&str, &str)] = bundled!["caldav"];
+
+fn install_local(folder: &Path) -> io::Result<()> {
+    let marker = folder.join(".pilune-caldav-v1");
+    if marker.exists() { return Ok(()); }
+    fs::create_dir_all(folder)?;
+    for &(id, source) in LOCAL {
+        let dir = folder.join(id);
+        if dir.exists() { continue; }
+        fs::create_dir(&dir)?;
+        fs::write(dir.join("plugin.toml"), source)?;
+    }
+    fs::write(marker, [])
+}
+
 const HTTP_LIMIT: usize = 4 * 1024 * 1024;
 const HTTP_TIMEOUT: Duration = Duration::from_secs(15);
 const CMD_LIMIT: u64 = 1024 * 1024;
@@ -185,6 +200,9 @@ impl Entry {
 
 /// Khoá của plugin tự cài gắn với nơi nó gửi tới và lệnh nó chạy, nên bản khác trùng tên không đọc được khoá cũ.
 fn secret_owner(spec: &Spec, bundled: bool, cfg: &BTreeMap<String, String>) -> String {
+    if spec.native() == Some("caldav") {
+        return caldav::owner(cfg).unwrap_or_default();
+    }
     if bundled && !spec.fields.iter().any(|f| f.is_domain && cfg.get(&f.key).is_some_and(|s| !s.is_empty() && *s != f.default)) {
         return spec.id.clone();
     }
@@ -239,6 +257,9 @@ pub struct Plugins {
 impl Plugins {
     /// `folder` là nơi người dùng đặt plugin của mình, chưa có thì chưa cần tạo.
     pub fn start(_worker: &Worker, folder: PathBuf, config: &Config, emit: Emit, log: Log) -> Self {
+        if let Err(err) = install_local(&folder) {
+            log("plugin", &format!("Local plugins: {:?}", err.kind()));
+        }
         let reader: SecretReader = Arc::new(secrets::get);
         let writer: SecretWriter = Arc::new(|owner, key, value| {
             secrets::set(owner, key, value).map_err(|_| t!("không lưu được khoá vào Credential Manager", "Could not save key in Credential Manager").to_string())
@@ -570,8 +591,9 @@ fn run_loop(
                     let cfg = cfg_for(&st.config, check.id).clone();
                     drop(st);
                     // Không giữ mutex trong khi hỏi mạng hoặc cất khoá.
+                    let mut calendars = None;
                     let result = match entries.iter_mut().find(|e| e.id == check.id) {
-                        Some(e) => check_plugin(e, cfg, &mut check, &read_secret, &write_secret),
+                        Some(e) => check_plugin(e, cfg, &mut check, &read_secret, &write_secret, &mut calendars),
                         None => Err(t!("Plugin đã bị gỡ", "Plugin removed").into()),
                     };
                     st = shared.0.lock().unwrap();
@@ -591,9 +613,13 @@ fn run_loop(
                         changed = true;
                         summary
                     });
+                    let saved = result.is_ok();
                     emit(Event::PluginChecked(check.id, check.turn, check.public, result));
                     if changed {
                         emit_all(&emit, &entries, &st.config, &read_secret);
+                    }
+                    if saved && let Some(data) = calendars {
+                        emit(Event::Widget(widget::Data::Time(data)));
                     }
                     continue;
                 }
@@ -683,6 +709,7 @@ fn run_loop(
 
         let Some((id, spec, dir, cfg, mut secs, sig, hist, history_dir, google_token, owner)) = job else { continue };
         let oauth = account(&spec, &owner).filter(|(k, _)| secs.get(*k).is_some_and(|v| v.starts_with("\0oauth:")));
+        let mut calendars = None;
         let (result, updated_token) = match oauth.map(|(key, flow)| flow.access().map(|token| (key, token))).transpose() {
             Err(why) => (Err(why.into()), None),
             Ok(session) => {
@@ -690,7 +717,7 @@ fn run_loop(
                 if let Some((key, token)) = session {
                     secs.insert(key.into(), token);
                 }
-                execute_plugin_with(&spec, dir.as_deref(), &cfg, &secs, sig, hist, &history_dir, google_token, signed_in, &*log)
+                execute_plugin_with(&spec, dir.as_deref(), &cfg, &secs, sig, hist, &history_dir, google_token, signed_in, &*log, &mut calendars)
             }
         };
         let finished = Instant::now();
@@ -701,7 +728,7 @@ fn run_loop(
             continue;
         }
         if let Some(e) = entries.iter_mut().find(|e| e.id == id) {
-            if e.input_sig != sig {
+            if e.input_sig != sig || (calendars.is_some() && (cfg_for(&st.config, id) != &cfg || !st.pending_secrets.is_empty())) {
                 continue;
             }
             e.google_token = updated_token;
@@ -709,6 +736,9 @@ fn run_loop(
             e.last_attempt = Some(finished);
             match result {
                 Ok((face, history)) => {
+                    if let Some(data) = calendars {
+                        emit(Event::Widget(widget::Data::Time(data)));
+                    }
                     e.face = face;
                     e.history = history;
                     e.last_ok = Some((finished, finished_unix));
@@ -792,6 +822,9 @@ fn input_signature(spec: &Spec, cfg: &BTreeMap<String, String>, secs: &BTreeMap<
         }
         h = (h ^ 0xff).wrapping_mul(0x0100_0000_01b3);
     };
+    if spec.native() == Some("caldav") {
+        mix(cfg.get("excluded").map_or("", String::as_str).as_bytes());
+    }
     for f in &spec.fields {
         mix(f.key.as_bytes());
         let val = if f.secret {
@@ -1224,6 +1257,7 @@ fn check_plugin(
     check: &mut PluginCheck,
     read: &SecretReader,
     write: &SecretWriter,
+    calendars: &mut Option<time::Data>,
 ) -> Result<(String, Face), String> {
     let spec = &e.spec;
     if check.public.keys().any(|k| !spec.fields.iter().any(|f| f.key == *k && !f.secret))
@@ -1271,7 +1305,7 @@ fn check_plugin(
         let raw = secrets.get(&g.key_field).ok_or(t!("Hãy chọn tệp khoá Google", "Choose your Google key file"))?;
         Some(if local { google_session(&spec.id)? } else if signed_in { raw.clone() } else { google::access_token(raw, &g.scopes, 0, None)?.0 })
     } else { None };
-    let data = collect_data(spec, e.dir.as_deref(), &cfg, &secrets, google.as_deref(), signed_in)?;
+    let data = collect_data(spec, e.dir.as_deref(), &cfg, &secrets, google.as_deref(), signed_in, calendars)?;
     if data.is_empty() {
         return Err(t!("Chưa nhận được dữ liệu, hãy thử lại", "No data received. Try again").into());
     }
@@ -1374,7 +1408,7 @@ fn execute_plugin_with_google_token(
     secrets: &BTreeMap<String, String>,
     google_token: Option<&str>,
 ) -> Result<Face, String> {
-    let data = collect_data(spec, dir, cfg, secrets, google_token, false)?;
+    let data = collect_data(spec, dir, cfg, secrets, google_token, false, &mut None)?;
     Ok(spec.render(&data, cfg, local_now()))
 }
 
@@ -1390,6 +1424,7 @@ fn execute_plugin_with(
     mut google_cache: Option<google::CachedToken>,
     signed_in: bool,
     log: &(dyn Fn(&str, &str) + Send),
+    calendars: &mut Option<time::Data>,
 ) -> (Result<(Face, History), String>, Option<google::CachedToken>) {
     let token_str = if let Some(g) = &spec.google {
         let Some(raw) = secrets.get(&g.key_field).filter(|s| !s.is_empty()) else {
@@ -1417,7 +1452,7 @@ fn execute_plugin_with(
         None
     };
 
-    let mut data = match collect_data(spec, dir, cfg, secrets, token_str.as_deref(), signed_in) {
+    let mut data = match collect_data(spec, dir, cfg, secrets, token_str.as_deref(), signed_in, calendars) {
         Ok(d) => d,
         Err(e) => {
             // Token bị từ chối thì bỏ cache trong RAM để lần sau xin token mới.
@@ -1443,6 +1478,8 @@ fn execute_plugin_with(
     (Ok((spec.render(&data, cfg, now), history)), google_cache)
 }
 
+mod caldav;
+
 fn collect_data(
     spec: &Spec,
     dir: Option<&Path>,
@@ -1450,8 +1487,12 @@ fn collect_data(
     secrets: &BTreeMap<String, String>,
     google_token: Option<&str>,
     signed_in: bool,
+    calendars: &mut Option<time::Data>,
 ) -> Result<Map<String, Value>, String> {
     let now = local_now();
+    if spec.native() == Some("caldav") {
+        return caldav::read(cfg, secrets, now.unix, calendars);
+    }
     if dir.is_none() && local_session(spec, secrets) && spec.google.is_none() {
         return local_data(&spec.id, cfg, |args| session_output(&spec.id, args));
     }
@@ -1824,6 +1865,30 @@ mod tests {
     }
 
     #[test]
+    fn local_plugins_install_once_and_load_from_disk() {
+        let dir = Temp::new();
+        install_local(&dir.0).unwrap();
+        let load = || load_all(&dir.0, &dir.0, &Config::default(), &(Arc::new(no_secrets) as SecretReader),
+            false, vec![], &|_, reason| panic!("{reason}"));
+        let entries = load();
+        assert_eq!(entries.len(), LOCAL.len());
+        for entry in &entries {
+            assert_eq!(entry.spec.native(), Some(entry.id));
+            assert_eq!(entry.dir, Some(dir.0.join(entry.id)));
+            assert!(!entry.bundled);
+        }
+        let dav = &entries.iter().find(|e| e.id == "caldav").unwrap().spec;
+        let mut cfg = BTreeMap::from([("server".into(), "https://calendar.example/".into()), ("user".into(), "a".into())]);
+        let sig = input_signature(dav, &cfg, &BTreeMap::new());
+        assert_eq!(secret_owner(dav, false, &cfg), caldav::owner(&cfg).unwrap());
+        cfg.insert("excluded".into(), "test".into());
+        assert_ne!(input_signature(dav, &cfg, &BTreeMap::new()), sig);
+        fs::remove_file(dir.0.join("caldav/plugin.toml")).unwrap();
+        install_local(&dir.0).unwrap();
+        assert!(load().is_empty());
+    }
+
+    #[test]
     fn mcp_handshake_keeps_session_and_streams_result() {
         let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
@@ -1936,7 +2001,7 @@ pieces = [{{number = "{{r.value}}"}}]
                 use_session: false, id: "demo", turn: 1, public: BTreeMap::new(),
                 secrets: BTreeMap::from([("key".into(), "demo-key".into())]),
             };
-            let result = check_plugin(&mut e, BTreeMap::new(), &mut draft, &reader, &writer);
+            let result = check_plugin(&mut e, BTreeMap::new(), &mut draft, &reader, &writer, &mut None);
             server.join().unwrap();
             assert_eq!(result.is_ok(), expected == "42", "{result:?}");
             let msg = result.map(|(summary, _)| summary).unwrap_or_else(|e| e);
