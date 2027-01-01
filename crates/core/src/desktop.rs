@@ -202,6 +202,8 @@ pub enum Do {
     Set(Set),
     ToggleDrag,
     Add(WidgetId),
+    /// A first set for an empty desktop.
+    Starter,
     Place(WidgetId, [i32; 2], [i32; 2]),
     Drop(WidgetId, [i32; 2], [i32; 2]),
     Resize(WidgetId, Size),
@@ -315,30 +317,37 @@ impl App {
         })
     }
 
-    fn free_widget(&self, mon: MonitorId) -> Widget {
-        let [width, height] = self
-            .monitors
+    fn desktop_room(&self, mon: MonitorId) -> [i32; 2] {
+        self.monitors
             .get(mon)
-            .map_or([1280, 720], |m| [m.rect.w, m.rect.h].map(|v| (v as f32 / m.scale.max(0.5) / self.desktop_zoom()) as i32));
-        let room = [width, height];
-        let mut w = Widget { far: [true, false], inset: [16, 16], ..Widget::default() };
-        for x in (16..(width - 343).max(17)).step_by(360) {
-            for y in (16..(height - 163).max(17)).step_by(180) {
-                w.inset = [x, y];
-                let [left, top] = w.position(room);
-                if !self.saved.desktop.iter().any(|(id, other)| {
-                    if self.desktop_monitor(other) != mon || self.desktop_id(id).is_none() {
-                        return false;
-                    }
-                    let [a, b] = other.position(room);
-                    let [ow, oh] = other.size.dimensions();
-                    a < left + 360 && a + ow + 16 > left && b < top + 180 && b + oh + 16 > top
-                }) {
-                    return w;
-                }
+            .map_or([1280, 720], |m| [m.rect.w, m.rect.h].map(|v| (v as f32 / m.scale.max(0.5) / self.desktop_zoom()) as i32))
+    }
+
+    /// Whether `w` keeps `gap` to every widget on this display but `id`.
+    fn desktop_free(&self, mon: MonitorId, id: WidgetId, w: &Widget, gap: i32) -> bool {
+        let room = self.desktop_room(mon);
+        let ([left, top], [width, height]) = (w.position(room), w.size.dimensions());
+        !self.saved.desktop.iter().any(|(other, o)| {
+            if other == id || self.desktop_monitor(o) != mon || self.desktop_id(other).is_none() {
+                return false;
             }
-        }
-        w
+            let ([a, b], [ow, oh]) = (o.position(room), o.size.dimensions());
+            a < left + width + gap && a + ow + gap > left && b < top + height + gap && b + oh + gap > top
+        })
+    }
+
+    /// The first free places from the top right, column by column.
+    fn desktop_places(&self, mon: MonitorId, id: WidgetId, size: Size) -> impl Iterator<Item = Widget> {
+        let ([width, height], [w, h]) = (self.desktop_room(mon), size.dimensions());
+        let step = if size == Size::Small { 180 } else { 360 };
+        (16..(width - w + 1).max(17)).step_by(step).flat_map(move |x| (16..(height - h + 1).max(17)).step_by(180).map(move |y| [x, y]))
+            .map(move |inset| Widget { size, far: [true, false], inset, ..Widget::default() })
+            .filter(move |w| self.desktop_free(mon, id, w, 16))
+    }
+
+    fn free_widget(&self, mon: MonitorId, id: WidgetId) -> Widget {
+        self.desktop_places(mon, id, Size::default()).next()
+            .unwrap_or(Widget { far: [true, false], inset: [16, 16], ..Widget::default() })
     }
 
     pub(crate) fn desktop_do(&mut self, mon: MonitorId, action: Do, fx: &mut Vec<Effect>) {
@@ -373,6 +382,10 @@ impl App {
                 }
                 return;
             }
+            Do::Starter => {
+                for id in ["clock", "weather", "music"] { self.desktop_do(mon, Do::Add(id), fx); }
+                return;
+            }
             Do::Drop(id, room, at) => {
                 if !self.saved.drag_to_desktop || self.config.bar.locked || self.desktop_id(id).is_none() {
                     return;
@@ -394,7 +407,7 @@ impl App {
                 }
                 let display = self.monitor_keys.get(mon).cloned().unwrap_or_default();
                 if !self.saved.desktop.contains_key(id) {
-                    self.saved.desktop.insert(id.into(), self.free_widget(mon));
+                    self.saved.desktop.insert(id.into(), self.free_widget(mon, id));
                 }
                 let Some(w) = self.saved.desktop.get_mut(id) else { return };
                 w.display = display;
@@ -403,8 +416,18 @@ impl App {
                 }
             }
             Do::Resize(id, size) => {
-                let Some(w) = self.saved.desktop.get_mut(id) else { return };
-                w.size = size;
+                let Some(w) = self.saved.desktop.get(id) else { return };
+                let (mon, mut next) = (self.desktop_monitor(w), Widget { size, ..w.clone() });
+                // A larger one moves to the nearest free place instead of covering its neighbors.
+                if self.desktop_free(mon, id, w, 0) && !self.desktop_free(mon, id, &next, 0) {
+                    let room = self.desktop_room(mon);
+                    let [x, y] = w.position(room);
+                    let far = |w: &Widget| { let [a, b] = w.position(room); (a - x).pow(2) + (b - y).pow(2) };
+                    if let Some(spot) = self.desktop_places(mon, id, size).min_by_key(far) {
+                        (next.far, next.inset) = (spot.far, spot.inset);
+                    }
+                }
+                self.saved.desktop.insert(id.into(), next);
             }
             Do::Bar(id) | Do::Pill(id) | Do::Remove(id) => {
                 if self.saved.desktop.remove(id).is_none() {
@@ -445,6 +468,19 @@ mod tests {
         assert!(app.saved.desktop["clock"].style.is_none() && app.saved.desktop_look.style.backing == Backing::Liquid);
         set(&mut app, Do::Remove("clock"));
         assert!(app.desktop_edited().is_none());
+    }
+
+    #[test]
+    fn widgets_find_room_of_their_own() {
+        let mut app = App::new(Default::default(), serde_json::from_str::<Saved>("{}").unwrap());
+        app.desktop_do(0, Do::Starter, &mut vec![]);
+        let places = |app: &App| ["clock", "weather", "music"].map(|id| app.saved.desktop[id].position([1280, 720]));
+        assert_eq!(places(&app), [[920, 16], [920, 196], [920, 376]]);
+        // No room below for a large one: it goes beside the column, the others stay.
+        app.desktop_do(0, Do::Resize("clock", Size::Large), &mut vec![]);
+        assert_eq!(places(&app), [[560, 16], [920, 196], [920, 376]]);
+        app.desktop_do(0, Do::Resize("clock", Size::Small), &mut vec![]);
+        assert_eq!(places(&app)[0], [740, 16]);
     }
 
     #[test]

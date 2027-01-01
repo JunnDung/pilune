@@ -676,6 +676,9 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
         let mut tabs = vec![tab(t!("Mọi tiện ích", "All widgets"), edited.is_none(), action(D::Edit(None)))];
         tabs.extend(placed.iter().map(|&id| tab(app.cluster_name(id), edited == Some(id), action(D::Edit(Some(id))))));
         out.push(wrapped_row(cx, tabs, full_w()).pad(0., 0., 0., 16.));
+    } else {
+        let add = tab(t!("Thêm Đồng hồ, Thời tiết và Nhạc", "Add Clock, Weather and Music"), true, action(D::Starter));
+        out.push(row([add]).w(Len::Px(full_w())).center().pad(0., 0., 0., 16.));
     }
 
     if let Some(id) = edited {
