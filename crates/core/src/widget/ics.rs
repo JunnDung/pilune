@@ -10,8 +10,8 @@ use crate::data::Unix;
 /// Giới hạn số lần lặp đánh giá cho một `VEVENT` để file ICS bất thường không làm treo CPU.
 const MAX_RRULE_STEPS: usize = 8_000;
 /// Khoảng trải sự kiện: 1 tháng trước (31 ngày) tới 13 tháng sau (396 ngày).
-const WINDOW_BEFORE_DAYS: i64 = 31;
-const WINDOW_AFTER_DAYS: i64 = 396;
+pub const WINDOW_BEFORE_DAYS: i64 = 31;
+pub const WINDOW_AFTER_DAYS: i64 = 396;
 
 /// Ngày giờ chưa quy đổi sang Unix (dùng làm đầu vào cho hàm đổi múi giờ).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

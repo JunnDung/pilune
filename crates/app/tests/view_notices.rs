@@ -153,6 +153,52 @@ fn screen_time_card_renders_picked_day_with_clickable_bars() {
     }
 }
 
+fn install_test_plugins(a: &mut App) {
+    use pilune_core::widget::{Plugin, PluginState, Glyph, time::DavCalendar};
+    let plugins = pilune_platform::plugins::LOCAL.iter().map(|&(id, src)| {
+        let spec = pilune_core::plugin::Spec::parse(id, src).unwrap();
+        let (fields, _) = spec.effective_fields(&Default::default(), &Default::default());
+        Plugin {
+            id, command: spec.command_display(), name: spec.name, about: spec.about, group: spec.group,
+            icon: Some(Glyph::Icon(intern(&spec.icon))), bundled: false, hosts: vec![], steps: spec.steps, fields,
+            login: None, help: spec.help, key_page: None, state: PluginState::Off, face: Default::default(),
+        }
+    }).collect();
+    let effects = a.on(1, Msg::Event(pilune_core::msg::Event::Plugins(plugins)));
+    assert!(effects.iter().any(|e| matches!(e, pilune_core::msg::Effect::Widgets(ids, _) if ids.contains(&"caldav"))));
+    a.widgets.time.caldav = ["Praca", "Dom", "Urodziny"].map(|name| DavCalendar { id: name.into(), name: name.into(), events: vec![], error: None }).into();
+    a.config.plugin.entry("caldav".into()).or_default().insert("excluded".into(), "Urodziny".into());
+}
+
+#[test]
+fn calendar_switches_persist_in_the_same_plugin_account() {
+    use pilune_core::{config::{edit, parse, Value}, msg::Effect, settings::{Do, Settings, Tab}};
+    let ink = Ink::new().unwrap();
+    let mut a = base_app(&ink);
+    install_test_plugins(&mut a);
+    let mut src = "[plugin.caldav]\nuser='alex'\nexcluded='Urodziny'\n".to_string();
+    for (tab, plugin, expected) in [(Tab::Calendar, None, "Urodziny Praca"), (Tab::Plugins, Some("caldav"), "Urodziny")] {
+        let s = Settings { tab, plugin, ..Settings::default() };
+        let node = pilune::frames::settings(&Cx::new(&a, 0, &ink), &s).content;
+        let mut click = None;
+        walk(&node, &layout(&ink, &node, 1500., 1300.), &mut |n, _| {
+            for (_, action) in &n.on {
+                if matches!(action, Action::Settings(Do::Put(section, key, Value::Text(value)))
+                    if section == "plugin.caldav" && key == "excluded" && value == expected) {
+                    click = Some(action.clone());
+                }
+            }
+        });
+        let effects = a.on(10, Msg::Do(0, click.expect("calendar switch")));
+        let change = effects.iter().find_map(|e| if let Effect::EditConfig(op) = e { Some(op) } else { None }).unwrap();
+        src = edit(&src, change).unwrap();
+        a.config = parse(&src).unwrap();
+        assert_eq!(a.config.plugin["caldav"]["user"], "alex");
+        assert_eq!(a.config.plugin["caldav"]["excluded"], expected);
+        assert!(a.selected_calendars().any(|c| c.name == "Dom"));
+    }
+}
+
 #[test]
 fn pill_alphanumeric_code_and_downloads_render_cleanly() {
     let ink = Ink::new().unwrap();

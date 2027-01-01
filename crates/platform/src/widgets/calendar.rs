@@ -145,7 +145,7 @@ pub(crate) fn tz_local_to_unix(win_tz: Option<&str>, dt: LocalDateTime) -> Optio
 }
 
 /// Đổi `Unix` sang `(day_number, hour, minute)` theo giờ địa phương của máy (có tính DST).
-fn unix_to_local_host(unix: Unix) -> (i64, u8, u8) {
+pub(crate) fn unix_to_local_host(unix: Unix) -> (i64, u8, u8) {
     if let Some(utc) = unix_to_systemtime(unix) {
         let mut local = SYSTEMTIME::default();
         // SAFETY: `None` dùng múi giờ hiện tại của máy; `utc` và `local` hợp lệ.

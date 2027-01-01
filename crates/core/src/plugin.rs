@@ -420,7 +420,11 @@ const ENGLISH: &str = include_str!("plugin-en.tsv");
 
 /// Chép `plugin.toml` với các câu có trong bảng dịch đổi sang tiếng Anh. Câu lạ giữ nguyên.
 pub fn to_english(toml: &str) -> Option<String> {
-    let table: std::collections::HashMap<&str, &str> = ENGLISH.lines().filter_map(|l| l.split_once('\t')).collect();
+    translate_plugin(toml, ENGLISH)
+}
+
+fn translate_plugin(toml: &str, labels: &str) -> Option<String> {
+    let table: std::collections::HashMap<&str, &str> = labels.lines().filter_map(|l| l.split_once('\t')).collect();
     fn walk(item: &mut toml_edit::Value, table: &std::collections::HashMap<&str, &str>) {
         match item {
             toml_edit::Value::String(s) => *item = english_text(s.value(), table).into(),
@@ -489,11 +493,22 @@ fn english_text(s: &str, table: &std::collections::HashMap<&str, &str>) -> Strin
 impl Spec {
     pub fn parse(id: &str, toml: &str) -> Result<Self, String> {
         let src = toml.strip_prefix('\u{feff}').unwrap_or(toml);
-        let english = if crate::lang::english() { to_english(src) } else { None };
-        let raw: RawSpec = toml_edit::de::from_str(english.as_deref().unwrap_or(src)).map_err(|_| crate::t!("plugin.toml không hợp lệ", "invalid plugin.toml").to_string())?;
+        let translated = match crate::lang::code() {
+            "vi" => None,
+            "pl" if id == "caldav" => translate_plugin(src, include_str!("plugin-pl.tsv")),
+            _ => to_english(src),
+        };
+        let raw: RawSpec = toml_edit::de::from_str(translated.as_deref().unwrap_or(src)).map_err(|_| crate::t!("plugin.toml không hợp lệ", "invalid plugin.toml").to_string())?;
         let name = raw.name.trim().to_string();
         if name.is_empty() {
             return Err(crate::t!("thiếu tên plugin", "missing plugin name").into());
+        }
+        if raw.command.first().is_some_and(|c| c.starts_with("pilune:"))
+            && (raw.command != [format!("pilune:{id}")] || id != "caldav"
+                || raw.google.is_some() || raw.login.is_some() || !raw.remember.is_empty()
+                || !raw.field.iter().map(|f| (f.key.as_str(), f.secret)).eq([("server", false), ("user", false), ("password", true)]))
+        {
+            return Err(crate::t!("lệnh chạy không hợp lệ", "invalid command").into());
         }
         if raw.request.is_empty() && raw.command.is_empty() {
             return Err(crate::t!("thiếu nguồn dữ liệu (request hoặc command)", "missing source (request or command)").into());
@@ -744,6 +759,10 @@ impl Spec {
             out.push("oauth2.googleapis.com".into());
         }
         out
+    }
+
+    pub fn native(&self) -> Option<&str> {
+        self.command.first()?.strip_prefix("pilune:")
     }
 
     pub fn command_display(&self) -> String {

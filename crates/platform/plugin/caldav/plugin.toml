@@ -1,0 +1,51 @@
+name = "CalDAV"
+description = "Sự kiện trong 7 ngày tới"
+group = "Lịch"
+icon = "f-calendar-ltr"
+interval = 300
+command = ["pilune:caldav"]
+
+[[step]]
+text = "Chép địa chỉ HTTPS của lịch hoặc tài khoản CalDAV."
+link = "https://docs.nextcloud.com/server/latest/user_manual/en/groupware/calendar.html"
+
+[[step]]
+text = "Nhập tên đăng nhập và mật khẩu ứng dụng để đọc sự kiện."
+
+[[field]]
+key = "server"
+label = "Địa chỉ CalDAV"
+placeholder = "https://cloud.example.org/remote.php/dav/"
+help = "Dùng địa chỉ của một lịch hoặc tự tìm các lịch trên cùng máy chủ."
+is_host = true
+
+[[field]]
+key = "user"
+label = "Tên đăng nhập CalDAV"
+placeholder = "user@example.org"
+help = "Dùng tên đăng nhập của tài khoản lịch."
+
+[[field]]
+key = "password"
+label = "Mật khẩu ứng dụng"
+placeholder = "********"
+help = "Tạo mật khẩu ứng dụng trong phần bảo mật của tài khoản."
+secret = true
+
+[bar]
+pieces = [{ icon = "f-calendar-ltr" }, { number = "{events|count}" }, { dim = "7d" }]
+
+[[card]]
+kind = "big_number"
+icon = "f-calendar-ltr"
+value = "{events|count}"
+unit = "sự kiện"
+note = "Sự kiện trong 7 ngày tới"
+
+[[card]]
+kind = "rows"
+repeat = "events"
+limit = 10
+title = "{title|truncate:46}"
+subtitle = "{date}"
+value = "{time}"

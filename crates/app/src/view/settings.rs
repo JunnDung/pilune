@@ -4098,6 +4098,7 @@ fn placed(cx: &Cx, side: Side, id: WidgetId) -> N {
 // ---- Plugin ----
 
 fn reach(p: &Plugin) -> String {
+    if p.command == "pilune:caldav" { return t!("Lịch và nhắc hẹn", "Calendar and reminders").into(); }
     match (p.command.is_empty(), p.hosts.is_empty()) {
         (false, _) => tf!("Chạy lệnh {}", "Run {}", p.command),
         (_, false) => tf!("Gửi tới {}", "Send to {}", p.hosts.join(", ")),
@@ -4123,6 +4124,22 @@ fn plugin_state(p: &Plugin) -> Option<(String, Color)> {
         PluginState::Failed(why) => Some((why.clone(), WARN)),
         PluginState::Off | PluginState::Loading | PluginState::Ok(_) => None,
     }
+}
+
+fn caldav_choices(cx: &Cx, link: bool) -> N {
+    let mut rows = vec![];
+    if link {
+        let open = t!("Mở cài đặt plugin", "Open plugin settings");
+        rows.push(setting("CalDAV", "", button(open, act(Do::Plugin(Some("caldav"))))));
+    }
+    for calendar in &cx.app.widgets.time.caldav {
+        let mut excluded: Vec<_> = cx.app.excluded_calendars().collect();
+        let on = !excluded.contains(&calendar.id.as_str());
+        if on { excluded.push(&calendar.id); } else { excluded.retain(|id| *id != calendar.id); }
+        let action = put("plugin.caldav", "excluded", Value::Text(excluded.join(" ")));
+        rows.push(setting(&calendar.name, calendar.error.as_deref().unwrap_or(""), onoff(cx, &calendar.name, on, action)));
+    }
+    group(t!("Lịch đồng bộ", "Calendars to sync"), rows)
 }
 
 fn plugins(cx: &Cx) -> Vec<N> {
@@ -4311,6 +4328,9 @@ fn plugin(cx: &Cx, s: &Settings, p: &Plugin) -> Vec<N> {
         rows.push(line(vec![ellipsis(why, 13.0, 500).color(WARN).grow()]));
     }
     if !rows.is_empty() { out.push(group("", rows)); }
+    if p.command == "pilune:caldav" && !cx.app.widgets.time.caldav.is_empty() {
+        out.push(caldav_choices(cx, false));
+    }
     let on = cx.app.tile_page(p.id).is_some();
     out.push(group("", vec![
         line(vec![cluster_icon(cx, p.id, 28.0), words(&p.about, &reach(p))]),
@@ -5549,6 +5569,9 @@ fn calendar(cx: &Cx, s: &Settings) -> Vec<N> {
     ));
     vec![
         group(t!("Lịch", "Calendar"), rows),
+        if cx.app.widgets.plugins.iter().any(|p| p.command == "pilune:caldav") {
+            caldav_choices(cx, true)
+        } else { blank(Len::Px(1.), 0.) },
         note(t!(
             "Google Lịch: Cài đặt, chọn lịch, chép Địa chỉ bí mật ở định dạng iCal. Outlook: Cài đặt, Lịch dùng chung, Phát hành lịch, chép liên kết ICS.",
             "Google Calendar settings > calendar > copy secret iCal address. Outlook settings > Shared calendars > Publish > copy ICS link."

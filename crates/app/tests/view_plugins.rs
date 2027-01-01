@@ -11,7 +11,7 @@ use pilune_core::msg::{Action, Card};
 use pilune_core::plugin::{IconRef, Now, Spec};
 use pilune_core::sample;
 use pilune_core::widget::{Glyph, Plugin, PluginState, intern};
-use pilune_platform::plugins::BUNDLED;
+use pilune_platform::plugins::{BUNDLED, LOCAL};
 use pilune_ui::node::{Kind, Node};
 use pilune_ui::{Ink, Laid, layout, paint, sample_pic, save_png};
 
@@ -19,7 +19,7 @@ const NOW_UNIX: Unix = 1_798_192_800; // 2026-12-25 10:00:00 UTC
 const NOW: Now = Now { unix: NOW_UNIX, tz: 7 * 3_600 };
 
 fn bundled_spec(id: &str) -> Spec {
-    let (_, src) = BUNDLED.iter().find(|(name, _)| *name == id).unwrap_or_else(|| panic!("thiếu plugin {id}"));
+    let (_, src) = BUNDLED.iter().chain(LOCAL).find(|(name, _)| *name == id).unwrap_or_else(|| panic!("thiếu plugin {id}"));
     Spec::parse(id, src).unwrap_or_else(|e| panic!("lỗi đọc {id}: {e}"))
 }
 
@@ -140,7 +140,7 @@ fn make_plugin(id: &str, entries: &[(&str, &str)], state: PluginState) -> Plugin
         about: spec.about.clone(),
         group: spec.group.clone(),
         icon,
-        bundled: true,
+        bundled: spec.native().is_none(),
         hosts: spec.hosts(&cfg),
         command: spec.command_display(),
         fields,
@@ -163,6 +163,8 @@ fn app(ink: &Ink) -> App {
     let mut app = sample_app(ink);
     app.clock = Clock { unix: NOW_UNIX, year: 2026, month: 12, day: 25, weekday: 4, hour: 17, minute: 0 };
     app.clock_at = 0;
+    let dav: serde_json::Value = serde_json::from_str(include_str!("plugin/caldav.json")).unwrap();
+    app.widgets.plugins.push(make_plugin("caldav", &[("events", &dav["data"]["events"].to_string())], PluginState::Ok(NOW_UNIX)));
     let npm_week = npm_week_json();
     let coin = coin_json();
     app.widgets.plugins.push(make_plugin(
@@ -212,7 +214,7 @@ fn bundled_plugins_render_chips_and_cards_cleanly() {
     let ink = Ink::new().unwrap();
     let app = app(&ink);
     let cx = Cx::new(&app, 0, &ink);
-    for id in ["npm", "crates-io", "coin"] {
+    for id in ["npm", "crates-io", "coin", "caldav"] {
         let wid = intern(id);
         let card = view::card(&cx, &Card::Widget(wid));
         let laid = look(&format!("card-plugin-{id}"), &ink, &card);

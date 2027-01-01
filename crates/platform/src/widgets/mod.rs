@@ -20,7 +20,7 @@ use pilune_core::widget::{Ask, WidgetId};
 
 use crate::worker::Worker;
 
-mod calendar;
+pub(crate) mod calendar;
 mod mail;
 mod money;
 mod news;

@@ -416,3 +416,14 @@ Lưu rồi chép cả dòng API key.	Save and copy the entire API key.
 Khoá YouTube	YouTube key
 Lấy trong Google Cloud → Credentials.	From Google Cloud → Credentials.
 Dán liên kết có @ hoặc tên sau youtube.com/.	Paste a link with @ or the handle after youtube.com/.
+Sự kiện trong 7 ngày tới	Events in the next 7 days
+Lịch	Calendar
+Chép địa chỉ HTTPS của lịch hoặc tài khoản CalDAV.	Copy the HTTPS URL of your CalDAV calendar or account.
+Nhập tên đăng nhập và mật khẩu ứng dụng để đọc sự kiện.	Enter your username and app password to read events.
+Địa chỉ CalDAV	CalDAV URL
+Dùng địa chỉ của một lịch hoặc tự tìm các lịch trên cùng máy chủ.	Use one calendar URL or discover calendars on the same server.
+Tên đăng nhập CalDAV	CalDAV username
+Dùng tên đăng nhập của tài khoản lịch.	Use your calendar account login.
+Mật khẩu ứng dụng	App password
+Tạo mật khẩu ứng dụng trong phần bảo mật của tài khoản.	Create an app password in your account security settings.
+sự kiện	events
