@@ -1422,6 +1422,9 @@ impl Shell {
                 let bytes = raw.and_then(|rx| rx.recv_timeout(std::time::Duration::from_millis(100)).ok()).unwrap_or(0);
                 log("ram", &crate::ram::line(pics, bytes, layers, text));
                 log("cpu", &costs);
+                if let Some(seen) = crate::ram::huge() {
+                    log("huge", &seen);
+                }
                 log("tray", &format!("{:?} {:x?}", pilune_platform::tray::counts(), pilune_platform::tray::busiest()));
             });
         }

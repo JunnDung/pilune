@@ -1,15 +1,88 @@
 //! Bộ đếm theo byte, không thu nội dung hay tên đối tượng.
-use std::cell::RefCell;
+use std::{
+    alloc::{GlobalAlloc, Layout, System},
+    cell::RefCell,
+    sync::atomic::{AtomicUsize, Ordering::Relaxed},
+};
 
 use pilune_core::{
     app::App,
     data::{ClipBody, Pic},
 };
 use windows::Win32::System::{
+    Diagnostics::Debug::RtlCaptureStackBackTrace,
+    LibraryLoader::GetModuleHandleW,
     Memory::{GetProcessHeap, HEAP_SUMMARY, HeapSummary},
     Threading::*,
     WindowsProgramming::QueryThreadCycleTime,
 };
+
+/// Size of the largest single block asked for and the code that asked, as offsets into the program.
+/// One process once held 8 GiB for an unknown reason; this names the caller if it happens again.
+struct Watch;
+
+#[global_allocator]
+static WATCH: Watch = Watch;
+const HUGE: usize = 1 << 30;
+static ASKED: AtomicUsize = AtomicUsize::new(0);
+static CALLERS: [AtomicUsize; 24] = [const { AtomicUsize::new(0) }; 24];
+
+#[cold]
+#[inline(never)]
+fn note(size: usize) {
+    if ASKED.fetch_max(size, Relaxed) >= size {
+        return;
+    }
+    let mut from = [std::ptr::null_mut(); CALLERS.len()];
+    // SAFETY: Fills at most `from.len()` return addresses and allocates nothing.
+    unsafe { RtlCaptureStackBackTrace(0, &mut from, None) };
+    for (slot, at) in CALLERS.iter().zip(from) {
+        slot.store(at as usize, Relaxed);
+    }
+}
+
+// SAFETY: Every call goes to the system allocator unchanged.
+unsafe impl GlobalAlloc for Watch {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        if layout.size() >= HUGE {
+            note(layout.size());
+        }
+        // SAFETY: The caller keeps the contract of `alloc`.
+        unsafe { System.alloc(layout) }
+    }
+
+    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+        if layout.size() >= HUGE {
+            note(layout.size());
+        }
+        // SAFETY: The caller keeps the contract of `alloc_zeroed`.
+        unsafe { System.alloc_zeroed(layout) }
+    }
+
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
+        if size >= HUGE {
+            note(size);
+        }
+        // SAFETY: The caller keeps the contract of `realloc`.
+        unsafe { System.realloc(ptr, layout, size) }
+    }
+
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        // SAFETY: The caller keeps the contract of `dealloc`.
+        unsafe { System.dealloc(ptr, layout) }
+    }
+}
+
+pub(crate) fn huge() -> Option<String> {
+    let size = ASKED.swap(0, Relaxed);
+    // SAFETY: Only reads the address this program was loaded at.
+    let base = unsafe { GetModuleHandleW(None) }.map_or(0, |h| h.0 as usize);
+    (size != 0).then(|| {
+        let from: Vec<_> = CALLERS.iter().map(|a| a.load(Relaxed)).filter(|a| *a != 0)
+            .map(|a| format!("{:x}", a.wrapping_sub(base))).collect();
+        format!("{size} {}", from.join(" "))
+    })
+}
 
 /// Heap mặc định của tiến trình. Ba số 0 nếu hệ thống không trả được số liệu.
 pub fn heap() -> [usize; 3] {
@@ -174,6 +247,14 @@ fn ram_summary_and_deadline() {
     assert!(due(60_000, &mut next));
     assert!(!due(1_859_999, &mut next));
     assert!(due(1_860_000, &mut next));
+}
+
+#[test]
+fn a_huge_block_names_its_caller_once() {
+    drop(std::hint::black_box(Vec::<u8>::with_capacity(HUGE)));
+    let seen = huge().unwrap();
+    assert!(seen.starts_with(&format!("{HUGE} ")) && seen.split(' ').count() > 3, "{seen}");
+    assert_eq!(huge(), None);
 }
 
 #[test]
