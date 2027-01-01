@@ -3609,24 +3609,32 @@ An Application ID has 17 to 20 digits. Copy it again in step 2.	Uygulama kimliğ
 Avatars on the bar. Point at them for voice controls	Çubuktaki avatarlara gelerek sesi yönetin
 Choose Authorize in the Discord window	Discord penceresinde Authorize seçeneğini seçin
 Connect and agree in Discord	Discord’a bağlanın ve onaylayın
+Choose Authorize in Discord, open as {}	Discord’da Authorize seçeneğini seçin, açık hesap: {}
+Show Discord	Discord’u göster
+Discord is open as {}.	Discord’da açık hesap: {}.
+Open the app's page	Uygulama sayfasını aç
 Connects once Discord is open	Discord açılınca bağlanır
 Copy the Application ID	Uygulama kimliğini kopyalayın
 Could not connect to Discord. Try again later.	Discord’a bağlanılamadı. Daha sonra tekrar deneyin.
+Discord has not answered. Choose Authorize in the Discord window. If it does not show, restart Discord and try again.	Discord yanıt vermedi. Discord penceresinde Authorize seçeneğini seçin. Görünmüyorsa Discord’u yeniden başlatıp tekrar deneyin.
+Discord hung up. Restart Discord and try again.	Discord bağlantıyı kesti. Discord’u yeniden başlatıp tekrar deneyin.
+Too many tries for Discord. Wait a few minutes and try again.	Discord için çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar deneyin.
+Discord reports error {code}. Try again. If it stays, send this number to Pilune on GitHub.	Discord {code} hatasını bildiriyor. Tekrar deneyin. Sürerse bu numarayı GitHub’da Pilune’a gönderin.
 Could not reach the network to sign in to Discord.	Discord oturumu açmak için ağa erişilemedi.
 Create a Discord app	Discord uygulaması oluşturun
 Deafen	Sesi ve mikrofonu kapat
-Discord is not running. Open Discord and try again.	Discord çalışmıyor. Açıp tekrar deneyin.
+The Discord desktop app is not running. Open it and try again. Discord in a browser does not work.	Discord masaüstü uygulaması çalışmıyor. Açıp tekrar deneyin. Tarayıcıdaki Discord ile olmaz.
 Discord must be open on this PC	Bu bilgisayarda Discord açık olmalı
 Discord no longer accepts the last sign-in	Discord son oturumu artık kabul etmiyor
 Discord voice	Discord sesi
 Discord voice channel	Discord ses kanalı
 Discord: {n} people in the voice channel	Discord ses kanalında {n} kişi
-Free. Choose New Application and name it Pilune	Ücretsiz. New Application seçip Pilune adını verin
+Name it Pilune. Use the account that is open in Discord	Pilune adını verin. Discord’da açık olan hesabı kullanın
 Hear {} again	{} kişisini tekrar duy
 Invalid Client ID or Discord rejected it. Check step 2.	İstemci kimliği geçersiz veya reddedildi. 2. adımı kontrol edin.
 Leave	Kanaldan ayrıl
 Microphone volume	Mikrofon ses düzeyi
-On the General Information page of the new app	Yeni uygulamanın General Information sayfasında
+On General Information. Come back after copying and it fills in	General Information sayfasında. Kopyalayıp dönünce alan kendiliğinden dolar
 On the OAuth2 page of the app	Uygulamanın OAuth2 sayfasında
 Open Discord site	Discord sitesini aç
 Open OAuth2 page	OAuth2 sayfasını aç
@@ -3641,7 +3649,7 @@ Release to put it on the bar	Çubuğa taşımak için bırakın
 Sign-in needed	Oturum açılmalı
 Sound volume	Ses düzeyi
 Stop hearing {}	{} kişisini sustur
-This account cannot use the app. Add a tester on the Developer portal.	Bu hesap uygulamayı kullanamaz. Geliştirici portalında bir test kullanıcısı ekleyin.
+Discord does not let this account use the app. Open Discord with the account that created the app, or add this account under App Testers and accept the invite.	Discord bu hesabın uygulamayı kullanmasına izin vermiyor. Discord’u uygulamayı oluşturan hesapla açın ya da bu hesabı App Testers bölümüne ekleyip daveti kabul edin.
 Turn on Public Client	Public Client seçeneğini açın
 Undeafen	Sesi geri aç
 Unmute	Mikrofonu aç

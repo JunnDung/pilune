@@ -1,7 +1,8 @@
 //! Discord voice room state and link status. No tokens or secrets here.
 
 use crate::data::Pic;
-use crate::t;
+use crate::{t, tf};
+use std::borrow::Cow;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Person {
@@ -46,19 +47,25 @@ pub enum Fault {
     Refused,
     AppSetup,
     NoAccess,
+    /// Nobody pressed Authorize, or Discord hangs.
+    NoAnswer,
+    Closed,
+    TooMany,
     Offline,
+    /// An error of Discord without a text of its own here.
+    Code(u32),
     Other,
 }
 
 impl Fault {
-    pub fn text(self) -> &'static str {
-        match self {
+    pub fn text(self) -> Cow<'static, str> {
+        let text = match self {
             Self::Storage => t!("Không cập nhật được thông tin đăng nhập Discord trên máy.", "Could not update the saved Discord login."),
             Self::Subscribe => t!("Không nhận được cập nhật thoại. Đang kết nối lại.", "Voice subscription failed. Reconnecting."),
             Self::Leave => t!("Không rời được phòng. Đang đồng bộ lại.", "Could not leave the channel. Resyncing."),
             Self::NotRunning => t!(
-                "Discord không chạy. Hãy mở Discord rồi thử lại.",
-                "Discord is not running. Open Discord and try again."
+                "Không thấy app Discord trên máy. Mở app đó rồi thử lại, bản web không dùng được.",
+                "The Discord desktop app is not running. Open it and try again. Discord in a browser does not work."
             ),
             Self::BadClientId => t!(
                 "Client ID không hợp lệ hoặc Discord từ chối. Chép lại ở bước 2.",
@@ -73,8 +80,20 @@ impl Fault {
                 "Public Client or redirect http://127.0.0.1 is missing on OAuth2. Repeat steps 3 and 4."
             ),
             Self::NoAccess => t!(
-                "Tài khoản không được phép dùng ứng dụng này. Thêm tester trên trang Developer.",
-                "This account cannot use the app. Add a tester on the Developer portal."
+                "Discord không cho tài khoản này dùng app. Hãy mở Discord bằng tài khoản đã tạo app, hoặc thêm tài khoản này ở mục App Testers rồi nhận lời mời.",
+                "Discord does not let this account use the app. Open Discord with the account that created the app, or add this account under App Testers and accept the invite."
+            ),
+            Self::NoAnswer => t!(
+                "Discord chưa trả lời. Hãy bấm Authorize trong cửa sổ Discord. Nếu không thấy, khởi động lại Discord rồi thử lại.",
+                "Discord has not answered. Choose Authorize in the Discord window. If it does not show, restart Discord and try again."
+            ),
+            Self::Closed => t!(
+                "Discord đã ngắt giữa chừng. Khởi động lại Discord rồi thử lại.",
+                "Discord hung up. Restart Discord and try again."
+            ),
+            Self::TooMany => t!(
+                "Discord báo thử quá nhiều lần. Chờ vài phút rồi thử lại.",
+                "Too many tries for Discord. Wait a few minutes and try again."
             ),
             Self::Offline => t!(
                 "Không kết nối được mạng để đăng nhập Discord.",
@@ -84,7 +103,9 @@ impl Fault {
                 "Không kết nối được Discord. Hãy thử lại sau.",
                 "Could not connect to Discord. Try again later."
             ),
-        }
+            Self::Code(code) => return tf!("Discord báo lỗi {code}. Hãy thử lại, nếu vẫn bị thì gửi mã này cho Pilune trên GitHub.", "Discord reports error {code}. Try again. If it stays, send this number to Pilune on GitHub.").into(),
+        };
+        text.into()
     }
 }
 
@@ -122,6 +143,8 @@ pub enum Update {
     Pic(String, Pic),
     Voice(Voice),
     Failed(Fault),
+    /// The sign-in has reached Discord, which is open with this account.
+    Greeted(u64, String),
     SignedIn(u64, Result<String, Fault>),
 }
 
@@ -196,7 +219,7 @@ impl State {
             }
             Update::Failed(_) => self.pending_voice = None,
             Update::ReadOnly(value) => self.read_only = value,
-            Update::SignedIn(..) | Update::Disconnected(_) => {}
+            Update::Greeted(..) | Update::SignedIn(..) | Update::Disconnected(_) => {}
         }
     }
 

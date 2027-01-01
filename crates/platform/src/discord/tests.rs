@@ -49,7 +49,7 @@ impl Peer {
     fn greet(&mut self) {
         let (op, hello) = self.read().unwrap();
         assert_eq!((op, &hello["v"], &hello["client_id"]), (0, &json!(1), &json!(ID)));
-        self.write(json!({ "cmd": "DISPATCH", "evt": "READY", "data": {} }));
+        self.write(json!({ "cmd": "DISPATCH", "evt": "READY", "data": { "user": { "username": "minh", "global_name": "Minh" } } }));
     }
 
     fn expect(&mut self, cmd: &str) -> Value {
@@ -381,9 +381,8 @@ fn a_split_greeting_and_a_ping_are_understood() {
         }
         peer.read()
     });
-    let pipe = greet(&env, ID, &Control::new().unwrap()).unwrap();
+    let (mut pipe, _) = greet(&env, ID, &Control::new().unwrap()).unwrap();
     // Dropped with a read still running.
-    let mut pipe = pipe;
     assert_eq!(pipe.wait(&Signal::new().unwrap(), Some(Instant::now())).unwrap(), Woke::Time);
     drop(pipe);
     assert_eq!(server.join().unwrap(), None);
@@ -521,7 +520,8 @@ fn sign_in(label: &str, http: Http, serve: impl FnOnce(Peer) + Send + 'static) -
     let server = thread::spawn(move || serve(peer.accept()));
     let (emit, rx) = listen();
     let _attempt = SignIn::start(env.clone(), 3, ID.into(), false, emit).unwrap();
-    let Update::SignedIn(3, result) = rx.recv_timeout(LONG).unwrap() else { panic!() };
+    let last = until(&rx, |u| matches!(u, Update::SignedIn(..))).pop();
+    let Some(Update::SignedIn(3, result)) = last else { panic!() };
     server.join().unwrap();
     (result, env, store)
 }
@@ -567,11 +567,35 @@ fn each_failed_sign_in_names_its_reason_and_stores_nothing() {
     let (result, _, store) = sign_in("redirect", offline(), refuse(5000, "OAuth2 Error: invalid_request: Missing \"redirect_uri\""));
     assert_eq!(result, Err(Fault::AppSetup));
     drop(store);
-    let (result, _, store) = sign_in("wrong-id", offline(), |mut peer| {
-        peer.read().unwrap();
-        peer.0.write_all(&frame(2, br#"{"code":4000,"message":"Invalid Client ID"}"#)).unwrap();
+    // What an account gets that is neither the owner of the app nor a tester.
+    for (code, text, fault) in [
+        (5000, "OAuth2 Error", Fault::NoAccess),
+        (4006, "Not authenticated or invalid scope", Fault::NoAccess),
+        (5012, "Unauthorized", Fault::NoAccess),
+        (5011, "Rate limited", Fault::TooMany),
+        (1001, "Service unavailable", Fault::Code(1001)),
+    ] {
+        let (result, _, store) = sign_in(&format!("refused-{code}"), offline(), refuse(code, text));
+        assert_eq!(result, Err(fault), "{code}");
+        drop(store);
+    }
+    let hang_up = |frame: Vec<u8>| {
+        move |mut peer: Peer| {
+            peer.read().unwrap();
+            peer.0.write_all(&frame).unwrap();
+        }
+    };
+    for (code, fault) in [(4000, Fault::BadClientId), (4002, Fault::TooMany), (4003, Fault::Code(4003))] {
+        let said = json!({ "code": code, "message": "" }).to_string();
+        let (result, _, store) = sign_in(&format!("closed-{code}"), offline(), hang_up(frame(2, said.as_bytes())));
+        assert_eq!(result, Err(fault), "{code}");
+        drop(store);
+    }
+    let (result, _, store) = sign_in("gone", offline(), |mut peer| {
+        peer.greet();
+        peer.expect("AUTHORIZE");
     });
-    assert_eq!(result, Err(Fault::BadClientId));
+    assert_eq!(result, Err(Fault::Closed));
     drop(store);
     let agree = |mut peer: Peer| {
         peer.greet();
@@ -587,7 +611,18 @@ fn each_failed_sign_in_names_its_reason_and_stores_nothing() {
 }
 
 #[test]
-fn a_cancelled_sign_in_ends_at_once_and_says_nothing() {
+fn the_sign_in_says_which_account_discord_is_open_with() {
+    let (env, _store) = setup("who", offline());
+    let peer = Peer::new(&env.pipes[0]);
+    let (emit, rx) = listen();
+    let _attempt = SignIn::start(env, 7, ID.into(), false, emit).unwrap();
+    let mut peer = peer.accept();
+    peer.greet();
+    assert_eq!(rx.recv_timeout(LONG), Ok(Update::Greeted(7, "Minh".into())), "before anyone pressed Authorize");
+}
+
+#[test]
+fn a_cancelled_sign_in_ends_at_once_and_says_nothing_more() {
     let (env, _store) = setup("cancel", offline());
     let peer = Peer::new(&env.pipes[0]);
     let (emit, rx) = listen();
@@ -595,6 +630,7 @@ fn a_cancelled_sign_in_ends_at_once_and_says_nothing() {
     let mut peer = peer.accept();
     peer.greet();
     peer.expect("AUTHORIZE");
+    assert!(matches!(rx.try_recv(), Ok(Update::Greeted(..))));
     let thread = attempt.thread.take().unwrap();
     let start = Instant::now();
     drop(attempt);

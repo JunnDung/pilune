@@ -1552,7 +1552,15 @@ impl Shell {
                         }
                     }
                     // Đổi từ thẻ sang bảng cũng làm thẻ mất quyền gõ: chỉ đóng khi đúng nơi đang mở bị mất.
-                    Item::Activated(Role::Settings) => self.clipboard_key(false),
+                    Item::Activated(Role::Settings) => {
+                        self.clipboard_key(false);
+                        if let (Some(s), Some(win)) = (&mut self.app.settings, &self.settings)
+                            && s.wants_discord_id()
+                            && let Some(text) = pilune_ui::win::clipboard_text(win.hwnd())
+                        {
+                            s.offer_discord_id(&text);
+                        }
+                    }
                     Item::Activated(_) => {}
                     Item::FocusLost(Role::Settings) if self.recorder.is_some() => {
                         self.feed(Msg::Do(0, Action::Settings(settings::Do::CancelShortcut)), &mut effects);

@@ -2,10 +2,12 @@
 use super::*;
 use pilune_core::config::DiscordConfig;
 use pilune_core::discord::{Fault, Link};
-use pilune_core::msg::Nav;
+use pilune_core::msg::{Nav, Sys};
 use pilune_core::settings::discord::Do as Discord;
 
 const PORTAL: &str = "https://discord.com/developers/applications";
+/// Opens the dialog that makes the app right away.
+const NEW_APP: &str = "https://discord.com/developers/applications?new_application=true";
 const REDIRECT: &str = "http://127.0.0.1";
 
 fn action(what: Discord) -> Action {
@@ -13,7 +15,7 @@ fn action(what: Discord) -> Action {
 }
 
 fn warning(msg: &str) -> N {
-    let style = TextStyle { lines: 3, ..TextStyle::new(13.0, 500) };
+    let style = TextStyle { lines: 4, ..TextStyle::new(13.0, 500) };
     line(vec![icon("f-warning", 16.0).color(WARN), Node::new(Kind::Text(msg.into(), style)).color(WARN).grow()])
 }
 
@@ -39,7 +41,7 @@ pub(super) fn rows(cx: &Cx) -> Vec<N> {
             guide(t!("Đăng nhập", "Sign in")),
         ),
         Link::Failed(fault) => {
-            rows.push(warning(fault.text()));
+            rows.push(warning(&fault.text()));
             line(vec![space(), guide(t!("Mở hướng dẫn", "Open the guide"))]).h(Len::Px(44.0))
         }
         Link::WaitingForDiscord => {
@@ -108,13 +110,13 @@ pub(super) fn guide(cx: &Cx, s: &Settings) -> Vec<N> {
         step(
             "1",
             t!("Tạo app Discord", "Create a Discord app"),
-            t!("Miễn phí. Bấm New Application, đặt tên Pilune", "Free. Choose New Application and name it Pilune"),
-            Some(open(t!("Mở trang Discord", "Open Discord site"), PORTAL.into())),
+            t!("Đặt tên Pilune. Dùng đúng tài khoản đang mở trong Discord", "Name it Pilune. Use the account that is open in Discord"),
+            Some(open(t!("Mở trang Discord", "Open Discord site"), NEW_APP.into())),
         ),
         step(
             "2",
             t!("Chép Application ID", "Copy the Application ID"),
-            t!("Có ở trang General Information của app vừa tạo", "On the General Information page of the new app"),
+            t!("Ở trang General Information. Chép xong quay lại đây là tự điền", "On General Information. Come back after copying and it fills in"),
             None,
         ),
         id_field(s),
@@ -148,7 +150,13 @@ pub(super) fn guide(cx: &Cx, s: &Settings) -> Vec<N> {
         rows.push(setting(title, "rpc.voice.write", onoff(cx, title, w.controls, action(Discord::Controls(!w.controls)))));
     }
     let (detail, right) = if busy {
-        (t!("Bấm Authorize trong cửa sổ Discord", "Choose Authorize in the Discord window"), button(t!("Huỷ", "Cancel"), action(Discord::CancelAttempt)))
+        let detail = if w.account.is_empty() {
+            t!("Bấm Authorize trong cửa sổ Discord", "Choose Authorize in the Discord window").into()
+        } else {
+            tf!("Bấm Authorize trong Discord của {}", "Choose Authorize in Discord, open as {}", w.account)
+        };
+        let show = button(t!("Hiện Discord", "Show Discord"), Action::Sys(Sys::Discord));
+        (detail, row([show, button(t!("Huỷ", "Cancel"), action(Discord::CancelAttempt))]).gap(8.0))
     } else {
         let label = t!("Kết nối", "Connect");
         let main = row([text(label, 14.0, 600).color(BLACK)])
@@ -158,11 +166,22 @@ pub(super) fn guide(cx: &Cx, s: &Settings) -> Vec<N> {
             .bg(cx.theme().accent)
             .radius(10.0);
         let main = if valid { main.button(label, action(Discord::Connect)) } else { main.opacity(0.4) };
-        (t!("Discord phải đang mở trên máy này", "Discord must be open on this PC"), main)
+        (t!("Discord phải đang mở trên máy này", "Discord must be open on this PC").into(), main)
     };
-    rows.push(step("5", t!("Kết nối và đồng ý trong Discord", "Connect and agree in Discord"), detail, Some(right)));
+    rows.push(step("5", t!("Kết nối và đồng ý trong Discord", "Connect and agree in Discord"), &detail, Some(right)));
     if let Some(fault) = w.error.filter(|f| *f != Fault::BadClientId) {
-        rows.push(warning(fault.text()));
+        if fault == Fault::NoAccess {
+            if w.account.is_empty() {
+                rows.push(warning(&fault.text()));
+            } else {
+                let who = tf!("Discord đang mở tài khoản {}.", "Discord is open as {}.", w.account);
+                rows.push(warning(&format!("{who} {}", fault.text())));
+            }
+            let page = open(t!("Mở trang app", "Open the app's page"), format!("{PORTAL}/{id}/information"));
+            rows.push(line(vec![space(), page]).h(Len::Px(44.0)));
+        } else {
+            rows.push(warning(&fault.text()));
+        }
     }
     vec![
         row([header]).h(Len::Px(52.0)),

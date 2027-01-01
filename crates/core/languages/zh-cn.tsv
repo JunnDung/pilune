@@ -3570,13 +3570,17 @@ Could not read the hotspot password	无法读取热点密码
 Could not update the saved Discord login.	无法更新已保存的 Discord 登录信息。
 Voice subscription failed. Reconnecting.	语音状态订阅失败，正在重新连接。
 Could not leave the channel. Resyncing.	无法离开频道，正在重新同步。
-Discord is not running. Open Discord and try again.	Discord 未运行。请打开 Discord 后重试。
+The Discord desktop app is not running. Open it and try again. Discord in a browser does not work.	Discord 桌面应用未运行。请打开后重试。浏览器中的 Discord 无法使用。
 Invalid Client ID or Discord rejected it. Check step 2.	Client ID 无效或被 Discord 拒绝，请检查第 2 步。
 You did not approve in the Discord window.	你未在 Discord 窗口中授权。
 Public Client or redirect http://127.0.0.1 is missing on OAuth2. Repeat steps 3 and 4.	OAuth2 页面未启用 Public Client，或缺少重定向地址 http://127.0.0.1。请重新完成第 3 步和第 4 步。
-This account cannot use the app. Add a tester on the Developer portal.	此账号无法使用该应用。请在开发者平台中添加测试人员。
+Discord does not let this account use the app. Open Discord with the account that created the app, or add this account under App Testers and accept the invite.	Discord 不允许此账号使用该应用。请用创建该应用的账号打开 Discord，或在 App Testers 中添加此账号并接受邀请。
 Could not reach the network to sign in to Discord.	无法连接网络以登录 Discord。
 Could not connect to Discord. Try again later.	无法连接到 Discord，请稍后重试。
+Discord has not answered. Choose Authorize in the Discord window. If it does not show, restart Discord and try again.	Discord 没有响应。请在 Discord 窗口中选择“授权”。如果没有出现，请重启 Discord 后重试。
+Discord hung up. Restart Discord and try again.	Discord 断开了连接。请重启 Discord 后重试。
+Too many tries for Discord. Wait a few minutes and try again.	Discord 提示尝试次数过多。请等待几分钟后重试。
+Discord reports error {code}. Try again. If it stays, send this number to Pilune on GitHub.	Discord 报告错误 {code}。请重试。如果仍然出现，请在 GitHub 上把此编号发给 Pilune。
 No page left. Delete one first	无法再添加页面，请先删除一个
 Could not save the window position. Check write access.	无法保存窗口位置，请检查写入权限。
 This app runs as administrator, Pilune cannot move it	此应用以管理员身份运行，Pilune 无法移动它
@@ -3628,10 +3632,10 @@ Waiting for Discord	正在等待 Discord
 Connects once Discord is open	打开 Discord 后将自动连接
 Paste the Application ID, digits only	粘贴 Application ID，仅限数字
 Create a Discord app	创建 Discord 应用
-Free. Choose New Application and name it Pilune	免费。选择 New Application，并命名为 Pilune
+Name it Pilune. Use the account that is open in Discord	命名为 Pilune。请使用 Discord 中已打开的账号
 Open Discord site	打开 Discord 网站
 Copy the Application ID	复制 Application ID
-On the General Information page of the new app	位于新应用的 General Information 页面
+On General Information. Come back after copying and it fills in	位于 General Information 页面。复制后返回这里即自动填入
 An Application ID has 17 to 20 digits. Copy it again in step 2.	Application ID 为 17 至 20 位数字，请在第 2 步重新复制。
 Open OAuth2 page	打开 OAuth2 页面
 Turn on Public Client	启用 Public Client
@@ -3641,6 +3645,10 @@ Allow voice controls	允许语音控制
 Choose Authorize in the Discord window	在 Discord 窗口中选择“授权”
 Discord must be open on this PC	此电脑上必须已打开 Discord
 Connect and agree in Discord	连接并在 Discord 中同意
+Choose Authorize in Discord, open as {}	在 Discord 中选择“授权”，当前账号：{}
+Show Discord	显示 Discord
+Discord is open as {}.	Discord 当前账号：{}。
+Open the app's page	打开应用页面
 Pilune does not need the Client Secret. Do not paste it anywhere.	Pilune 不需要 Client Secret，请勿将其粘贴到任何地方。
 Drag to an edge, the pill or the status icons. Drag out to remove. Works on the bar too.	拖到边缘、胶囊或状态图标处；拖出可移除。也可直接在任务栏上操作。
 Upper part	上半部分

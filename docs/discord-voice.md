@@ -2,11 +2,23 @@
 
 Experimental and off by default. Only the application owner and invited testers can attempt sign-in. Registering an app does not guarantee Discord will grant restricted RPC access. Pilune needs the signed Discord desktop client in the same Windows session. The same steps, with buttons and copy fields, are in Settings → Pill and panel → Shape and opening → Discord.
 
-1. In the [Discord developer portal](https://discord.com/developers/applications), choose **New Application** and name it Pilune.
-2. On **General Information**, copy the **Application ID** and paste it into Pilune.
+1. [Create an app in the Discord developer portal](https://discord.com/developers/applications?new_application=true) and name it Pilune. Use the account that is open in the Discord app.
+2. On **General Information**, copy the **Application ID** and return to Pilune. It fills in the empty field by itself.
 3. On **OAuth2**, turn on **Public Client**.
 4. On the same page, add `http://127.0.0.1` under **Redirects**, then save.
-5. With Discord open, choose **Connect** in Pilune, then **Authorize** in the Discord window.
+5. With Discord open, choose **Connect** in Pilune, then **Authorize** in the Discord window. **Show Discord** brings that window up.
+
+## When it does not connect
+
+| Pilune says | What to do |
+| --- | --- |
+| Discord does not let this account use the app | Pilune names the account the Discord app is open with. It has to be the one that created the app. Otherwise add it under **App Testers** on the page of the app and accept the invite. An app that belongs to a team needs this for every member. |
+| Discord has not answered | Choose **Authorize** within five minutes. If Discord shows nothing, restart it and connect again. |
+| Public Client or redirect is missing | Repeat steps 3 and 4, and save the page. |
+| The Discord desktop app is not running | Open the Discord app from discord.com. The browser version and modified clients do not offer this connection. |
+| Discord reports error … | Try again. If it stays, open an issue with that number. |
+
+## What it does
 
 Display requests `identify`, `rpc` and `rpc.voice.read`. Select **Allow voice controls** before connecting to request `rpc.voice.write` as well. Without write access the card only displays participants. Disconnect removes the local login and reports whether Discord confirmed revocation. Pilune does not need the client secret. Do not paste it anywhere.
 

@@ -474,6 +474,8 @@ pub enum Sys {
     /// Kho tạm của Windows, như `Win+V`.
     Clipboard,
     Settings,
+    /// Brings up the window of the Discord app, also from its tray icon.
+    Discord,
     SettingsWifi,
     SettingsHotspot,
     SettingsCellular,

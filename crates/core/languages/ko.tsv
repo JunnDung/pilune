@@ -93,13 +93,17 @@ Could not read the hotspot password	핫스팟 암호를 읽지 못했어요
 Could not update the saved Discord login.	저장된 Discord 로그인 정보를 업데이트하지 못했어요.
 Voice subscription failed. Reconnecting.	음성 상태를 구독하지 못했어요. 다시 연결하고 있어요.
 Could not leave the channel. Resyncing.	채널에서 나가지 못했어요. 다시 동기화하고 있어요.
-Discord is not running. Open Discord and try again.	Discord를 실행한 후 다시 시도하세요.
+The Discord desktop app is not running. Open it and try again. Discord in a browser does not work.	Discord 데스크톱 앱이 실행 중이 아니에요. 앱을 연 후 다시 시도하세요. 브라우저의 Discord로는 안 돼요.
 Invalid Client ID or Discord rejected it. Check step 2.	Client ID가 올바르지 않거나 Discord에서 거부했어요. 2단계를 확인하세요.
 You did not approve in the Discord window.	Discord 창에서 승인하지 않았어요.
 Public Client or redirect http://127.0.0.1 is missing on OAuth2. Repeat steps 3 and 4.	OAuth2에 Public Client 또는 리디렉션 주소 http://127.0.0.1 설정이 빠졌어요. 3단계와 4단계를 다시 진행하세요.
-This account cannot use the app. Add a tester on the Developer portal.	이 계정으로는 앱을 사용할 수 없어요. Developer Portal에서 테스터를 추가하세요.
+Discord does not let this account use the app. Open Discord with the account that created the app, or add this account under App Testers and accept the invite.	Discord가 이 계정의 앱 사용을 허용하지 않아요. 앱을 만든 계정으로 Discord를 열거나, App Testers에 이 계정을 추가하고 초대를 수락하세요.
 Could not reach the network to sign in to Discord.	네트워크에 연결할 수 없어 Discord에 로그인하지 못했어요.
 Could not connect to Discord. Try again later.	Discord에 연결하지 못했어요. 나중에 다시 시도하세요.
+Discord has not answered. Choose Authorize in the Discord window. If it does not show, restart Discord and try again.	Discord가 응답하지 않았어요. Discord 창에서 승인을 선택하세요. 창이 보이지 않으면 Discord를 다시 시작한 후 다시 시도하세요.
+Discord hung up. Restart Discord and try again.	Discord가 연결을 끊었어요. Discord를 다시 시작한 후 다시 시도하세요.
+Too many tries for Discord. Wait a few minutes and try again.	Discord에 너무 많이 시도했어요. 몇 분 기다린 후 다시 시도하세요.
+Discord reports error {code}. Try again. If it stays, send this number to Pilune on GitHub.	Discord가 오류 {code}을(를) 보냈어요. 다시 시도하세요. 계속되면 이 번호를 GitHub의 Pilune에 알려 주세요.
 No page left. Delete one first	페이지 수가 한도에 도달했어요. 먼저 하나를 삭제하세요
 This window cannot be kept in the pill	이 창은 필에 보관할 수 없어요
 Could not save the window position. Check write access.	창 위치를 저장하지 못했어요. 쓰기 권한을 확인하세요.
@@ -2227,10 +2231,10 @@ Waiting for Discord	Discord 대기 중
 Connects once Discord is open	Discord를 열면 연결돼요
 Paste the Application ID, digits only	Application ID 붙여넣기(숫자만)
 Create a Discord app	Discord 앱 만들기
-Free. Choose New Application and name it Pilune	무료예요. New Application을 선택하고 이름을 Pilune으로 지정하세요
+Name it Pilune. Use the account that is open in Discord	이름은 Pilune으로 하세요. Discord에 열려 있는 계정을 사용하세요
 Open Discord site	Discord 사이트 열기
 Copy the Application ID	Application ID 복사
-On the General Information page of the new app	새 앱의 General Information 페이지에 있어요
+On General Information. Come back after copying and it fills in	General Information에 있어요. 복사하고 돌아오면 자동으로 채워져요
 An Application ID has 17 to 20 digits. Copy it again in step 2.	Application ID는 17~20자리 숫자예요. 2단계에서 다시 복사하세요.
 Open OAuth2 page	OAuth2 페이지 열기
 Turn on Public Client	Public Client 켜기
@@ -2240,6 +2244,10 @@ Allow voice controls	음성 제어 허용
 Choose Authorize in the Discord window	Discord 창에서 승인을 선택하세요
 Discord must be open on this PC	이 PC에서 Discord가 열려 있어야 해요
 Connect and agree in Discord	연결 후 Discord에서 승인
+Choose Authorize in Discord, open as {}	Discord에서 승인을 선택하세요(계정: {})
+Show Discord	Discord 표시
+Discord is open as {}.	Discord가 {} 계정으로 열려 있어요.
+Open the app's page	앱 페이지 열기
 Pilune does not need the Client Secret. Do not paste it anywhere.	Pilune에는 Client Secret이 필요하지 않아요. 어디에도 붙여넣지 마세요.
 Only sender, subject and date are read. Sign-in details stay on this PC.	보낸 사람, 제목, 날짜만 읽어요. 로그인 정보는 이 PC에만 저장돼요.
 Mailbox	사서함

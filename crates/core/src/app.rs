@@ -2328,11 +2328,17 @@ impl App {
                 use crate::discord::Update;
                 if let Update::Disconnected(result) = update {
                     let message = match result {
-                        Ok(true) => crate::t!("Discord đã xác nhận thu hồi quyền.", "Discord confirmed revocation."),
-                        Ok(false) => crate::t!("Đã đăng xuất trên máy. Discord chưa xác nhận thu hồi quyền.", "Signed out locally. Discord revocation is unconfirmed."),
+                        Ok(true) => crate::t!("Discord đã xác nhận thu hồi quyền.", "Discord confirmed revocation.").into(),
+                        Ok(false) => crate::t!("Đã đăng xuất trên máy. Discord chưa xác nhận thu hồi quyền.", "Signed out locally. Discord revocation is unconfirmed.").into(),
                         Err(fault) => fault.text(),
                     };
                     self.state.pill.show_said(now, message.into(), 5000);
+                } else if let Update::Greeted(attempt, account) = update {
+                    if let Some(s) = &mut self.settings
+                        && s.discord.pending == Some(attempt)
+                    {
+                        s.discord.account = account;
+                    }
                 } else if let Update::SignedIn(attempt, result) = update.clone() {
                     if let Some(s) = &mut self.settings {
                         s.discord_do(

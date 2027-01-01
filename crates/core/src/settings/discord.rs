@@ -11,6 +11,8 @@ pub struct Wizard {
     pub open: bool,
     pub client_id: String,
     pub pending: Option<u64>,
+    /// Who the Discord app is signed in as, once the last try has reached it.
+    pub account: String,
     pub error: Option<Fault>,
 }
 
@@ -42,6 +44,20 @@ impl Settings {
         self.discord.open = false;
         self.discord.error = None;
         self.turn = self.turn.wrapping_add(1);
+    }
+
+    /// The guide still waits for an id, so one that was just copied saves the pasting.
+    pub fn wants_discord_id(&self) -> bool {
+        self.discord.open && self.discord.pending.is_none() && self.discord.client_id.trim().is_empty()
+    }
+
+    pub fn offer_discord_id(&mut self, copied: &str) {
+        let id = copied.trim();
+        if self.wants_discord_id() && DiscordConfig::valid_client_id(id) {
+            self.discord.client_id = id.into();
+            self.discord.error = None;
+            self.turn = self.turn.wrapping_add(1);
+        }
     }
 
     pub(crate) fn put_discord_on_bar(bar: &mut BarConfig, fx: &mut Vec<Effect>) {
@@ -172,6 +188,7 @@ impl Settings {
                     return;
                 }
                 w.error = None;
+                w.account.clear();
                 static NEXT: AtomicU64 = AtomicU64::new(1);
                 let attempt = NEXT.fetch_add(1, Ordering::Relaxed);
                 w.pending = Some(attempt);
@@ -219,6 +236,45 @@ mod tests {
         run(&mut app, Do::Done(pending + 99, Ok("acc".into())));
         assert!(app.settings.as_ref().unwrap().discord.pending.is_some());
         assert!(!app.config.discord.enabled);
+    }
+
+    #[test]
+    fn a_copied_id_fills_only_an_empty_field_of_the_open_guide() {
+        let mut app = App::new(Config::default(), Default::default());
+        open(&mut app);
+        let offer = |app: &mut App, text: &str| {
+            let s = app.settings.as_mut().unwrap();
+            let turn = s.turn;
+            s.offer_discord_id(text);
+            (s.discord.client_id.clone(), s.turn != turn)
+        };
+        assert_eq!(offer(&mut app, "123456789012345678"), (String::new(), false), "the guide is closed");
+        run(&mut app, Do::OpenGuide);
+        for other in ["", "http://127.0.0.1", "12345", "123456789012345678 and more"] {
+            assert_eq!(offer(&mut app, other), (String::new(), false), "{other:?}");
+        }
+        assert_eq!(offer(&mut app, " 123456789012345678\r\n"), ("123456789012345678".into(), true));
+        assert_eq!(offer(&mut app, "999999999999999999"), ("123456789012345678".into(), false));
+    }
+
+    #[test]
+    fn the_account_shown_belongs_to_the_current_try() {
+        use crate::discord::Update;
+        use crate::msg::Event;
+        let mut app = App::new(Config::default(), Default::default());
+        open(&mut app);
+        run(&mut app, Do::OpenGuide);
+        run(&mut app, Do::ClientId("123456789012345678".into()));
+        run(&mut app, Do::Connect);
+        let wizard = |app: &App| app.settings.as_ref().unwrap().discord.clone();
+        let pending = wizard(&app).pending.unwrap();
+        app.on(0, Msg::Event(Event::Discord(Update::Greeted(pending + 99, "Old".into()))));
+        assert_eq!(wizard(&app).account, "");
+        app.on(0, Msg::Event(Event::Discord(Update::Greeted(pending, "Minh".into()))));
+        run(&mut app, Do::Done(pending, Err(Fault::NoAccess)));
+        assert_eq!((wizard(&app).account.as_str(), wizard(&app).error), ("Minh", Some(Fault::NoAccess)), "the error names it");
+        run(&mut app, Do::Connect);
+        assert_eq!(wizard(&app).account, "");
     }
 
     #[test]

@@ -7,7 +7,7 @@ use pilune_core::app::{App, Open};
 use pilune_core::config::{Edge, Shape};
 use pilune_core::discord::{Ask, Fault, Link, Person, Room, Voice};
 use pilune_core::look::{Brightness, luminance};
-use pilune_core::msg::{Action, Card, Msg, Page, Place};
+use pilune_core::msg::{Action, Card, Msg, Page, Place, Sys};
 use pilune_core::settings::discord::{Do as Discord, Wizard};
 use pilune_core::settings::{Do, Settings, Tab};
 use pilune_core::widget::intern;
@@ -274,7 +274,7 @@ fn the_guide_opens_the_right_pages_and_connects_only_with_an_id() {
     let ink = Ink::new().unwrap();
     let app = app(&ink, 0);
     let connect = Action::Settings(Do::Discord(Discord::Connect));
-    let site = Action::Url("https://discord.com/developers/applications".into());
+    let site = Action::Url("https://discord.com/developers/applications?new_application=true".into());
     let oauth = Action::Url(format!("https://discord.com/developers/applications/{ID}/oauth2"));
     let (acts, _) = shown(&ink, &app, &guide(Wizard::default()), "guide");
     assert!(acts.contains(&site) && acts.contains(&Action::Copy("http://127.0.0.1".into())));
@@ -287,6 +287,14 @@ fn the_guide_opens_the_right_pages_and_connects_only_with_an_id() {
     let (acts, texts) = shown(&ink, &app, &waiting, "guide-waiting");
     assert!(!acts.contains(&connect) && acts.contains(&Action::Settings(Do::Discord(Discord::CancelAttempt))));
     assert!(texts.iter().any(|s| s.contains("Authorize")));
+    assert!(acts.contains(&Action::Sys(Sys::Discord)));
+    let named = guide(Wizard { client_id: ID.into(), pending: Some(1), account: "Minh".into(), ..Wizard::default() });
+    let (_, texts) = shown(&ink, &app, &named, "guide-waiting-named");
+    assert!(texts.iter().any(|s| s.contains("Authorize") && s.contains("Minh")));
+    let refused = Wizard { client_id: ID.into(), error: Some(Fault::NoAccess), account: "Minh".into(), ..Wizard::default() };
+    let (acts, texts) = shown(&ink, &app, &guide(refused), "guide-wrong-account");
+    assert!(texts.iter().any(|s| s.contains("Minh") && s.contains("App Testers")));
+    assert!(acts.contains(&Action::Url(format!("https://discord.com/developers/applications/{ID}/information"))));
 }
 
 #[test]
@@ -295,10 +303,10 @@ fn every_fault_and_state_has_its_text_in_both_languages() {
     let mut app = app(&ink, 0);
     for english in [false, true] {
         lang::set_english(english);
-        for fault in [Fault::NotRunning, Fault::Refused, Fault::AppSetup, Fault::NoAccess, Fault::Offline, Fault::Storage, Fault::Subscribe, Fault::Leave, Fault::Other] {
+        for fault in [Fault::NotRunning, Fault::Refused, Fault::AppSetup, Fault::NoAccess, Fault::NoAnswer, Fault::Closed, Fault::TooMany, Fault::Code(1001), Fault::Offline, Fault::Storage, Fault::Subscribe, Fault::Leave, Fault::Other] {
             let s = guide(Wizard { client_id: ID.into(), error: Some(fault), ..Wizard::default() });
             let (_, texts) = shown(&ink, &app, &s, &format!("guide-{fault:?}-{english}"));
-            assert!(texts.iter().any(|t| t == fault.text()), "{fault:?}");
+            assert!(texts.iter().any(|t| *t == fault.text()), "{fault:?}");
         }
         let page = Settings { tab: Tab::Pill, ..Settings::default() };
         let mut seen = vec![];

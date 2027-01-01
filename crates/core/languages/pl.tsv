@@ -93,13 +93,17 @@ Could not read the hotspot password	Nie udało się odczytać hasła hotspotu
 Could not update the saved Discord login.	Nie udało się zaktualizować zapisanego logowania do Discorda.
 Voice subscription failed. Reconnecting.	Nie udało się pobrać stanu kanału głosowego. Ponowne łączenie.
 Could not leave the channel. Resyncing.	Nie udało się opuścić kanału. Ponowna synchronizacja.
-Discord is not running. Open Discord and try again.	Discord nie działa. Otwórz go i spróbuj ponownie.
+The Discord desktop app is not running. Open it and try again. Discord in a browser does not work.	Aplikacja Discord na komputer nie działa. Otwórz ją i spróbuj ponownie. Discord w przeglądarce nie wystarczy.
 Invalid Client ID or Discord rejected it. Check step 2.	Client ID jest nieprawidłowy lub Discord go odrzucił. Sprawdź krok 2.
 You did not approve in the Discord window.	Brak zgody w oknie Discorda.
 Public Client or redirect http://127.0.0.1 is missing on OAuth2. Repeat steps 3 and 4.	Na stronie OAuth2 brakuje Public Client lub przekierowania http://127.0.0.1. Powtórz kroki 3 i 4.
-This account cannot use the app. Add a tester on the Developer portal.	To konto nie może używać aplikacji. Dodaj testera w portalu Developer.
+Discord does not let this account use the app. Open Discord with the account that created the app, or add this account under App Testers and accept the invite.	Discord nie pozwala temu kontu używać aplikacji. Otwórz Discorda na koncie, które utworzyło aplikację, albo dodaj to konto w App Testers i przyjmij zaproszenie.
 Could not reach the network to sign in to Discord.	Brak połączenia z siecią, nie można zalogować się do Discorda.
 Could not connect to Discord. Try again later.	Nie udało się połączyć z Discordem. Spróbuj później.
+Discord has not answered. Choose Authorize in the Discord window. If it does not show, restart Discord and try again.	Discord nie odpowiedział. Wybierz Authorize w oknie Discorda. Jeśli się nie pojawia, uruchom Discorda ponownie i spróbuj jeszcze raz.
+Discord hung up. Restart Discord and try again.	Discord przerwał połączenie. Uruchom Discorda ponownie i spróbuj jeszcze raz.
+Too many tries for Discord. Wait a few minutes and try again.	Zbyt wiele prób w Discordzie. Poczekaj kilka minut i spróbuj ponownie.
+Discord reports error {code}. Try again. If it stays, send this number to Pilune on GitHub.	Discord zgłasza błąd {code}. Spróbuj ponownie. Jeśli nie zniknie, wyślij ten numer do Pilune na GitHubie.
 No page left. Delete one first	Brak wolnych stron. Najpierw usuń jedną
 This window cannot be kept in the pill	Tego okna nie można trzymać w kapsułce
 Could not save the window position. Check write access.	Nie udało się zapisać pozycji okna. Sprawdź prawo zapisu.
@@ -2227,10 +2231,10 @@ Waiting for Discord	Oczekiwanie na Discord
 Connects once Discord is open	Połączy się po otwarciu Discorda
 Paste the Application ID, digits only	Wklej Application ID, same cyfry
 Create a Discord app	Utwórz aplikację Discord
-Free. Choose New Application and name it Pilune	Bezpłatnie. Wybierz New Application i nazwij ją Pilune
+Name it Pilune. Use the account that is open in Discord	Nazwij ją Pilune. Użyj konta otwartego w Discordzie
 Open Discord site	Otwórz stronę Discorda
 Copy the Application ID	Skopiuj Application ID
-On the General Information page of the new app	Na stronie General Information nowej aplikacji
+On General Information. Come back after copying and it fills in	Na stronie General Information. Skopiuj i wróć, a pole wypełni się samo
 An Application ID has 17 to 20 digits. Copy it again in step 2.	Application ID ma od 17 do 20 cyfr. Skopiuj go ponownie w kroku 2.
 Open OAuth2 page	Otwórz stronę OAuth2
 Turn on Public Client	Włącz Public Client
@@ -2240,6 +2244,10 @@ Allow voice controls	Zezwól na sterowanie głosem
 Choose Authorize in the Discord window	Wybierz Authorize w oknie Discorda
 Discord must be open on this PC	Discord musi być otwarty na tym komputerze
 Connect and agree in Discord	Połącz i zatwierdź w Discordzie
+Choose Authorize in Discord, open as {}	Wybierz Authorize w Discordzie, otwartym jako {}
+Show Discord	Pokaż Discorda
+Discord is open as {}.	Discord jest otwarty jako {}.
+Open the app's page	Otwórz stronę aplikacji
 Pilune does not need the Client Secret. Do not paste it anywhere.	Pilune nie potrzebuje Client Secret. Nigdzie go nie wklejaj.
 Only sender, subject and date are read. Sign-in details stay on this PC.	Odczytywane są tylko nadawca, temat i data. Dane logowania pozostają na tym komputerze.
 Mailbox	Skrzynka

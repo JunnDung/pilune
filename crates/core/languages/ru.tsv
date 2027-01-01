@@ -93,13 +93,17 @@ Could not read the hotspot password	Не удалось прочитать па�
 Could not update the saved Discord login.	Не удалось обновить сохранённый вход в Discord.
 Voice subscription failed. Reconnecting.	Сбой подписки на голосовой канал. Переподключение.
 Could not leave the channel. Resyncing.	Не удалось выйти из канала. Синхронизация.
-Discord is not running. Open Discord and try again.	Discord не запущен. Откройте его и повторите.
+The Discord desktop app is not running. Open it and try again. Discord in a browser does not work.	Приложение Discord для компьютера не запущено. Откройте его и повторите. Discord в браузере не подходит.
 Invalid Client ID or Discord rejected it. Check step 2.	Неверный Client ID или Discord его отклонил. Проверьте шаг 2.
 You did not approve in the Discord window.	Вы не дали разрешение в окне Discord.
 Public Client or redirect http://127.0.0.1 is missing on OAuth2. Repeat steps 3 and 4.	На странице OAuth2 нет Public Client или адреса http://127.0.0.1. Повторите шаги 3 и 4.
-This account cannot use the app. Add a tester on the Developer portal.	Эта учётная запись не может использовать приложение. Добавьте тестировщика на портале разработчиков.
+Discord does not let this account use the app. Open Discord with the account that created the app, or add this account under App Testers and accept the invite.	Discord не разрешает этой учётной записи использовать приложение. Откройте Discord с учётной записью, создавшей приложение, или добавьте эту учётную запись в App Testers и примите приглашение.
 Could not reach the network to sign in to Discord.	Нет сети для входа в Discord.
 Could not connect to Discord. Try again later.	Не удалось подключиться к Discord. Повторите позже.
+Discord has not answered. Choose Authorize in the Discord window. If it does not show, restart Discord and try again.	Discord не ответил. Нажмите Authorize в окне Discord. Если его нет, перезапустите Discord и повторите.
+Discord hung up. Restart Discord and try again.	Discord разорвал соединение. Перезапустите Discord и повторите.
+Too many tries for Discord. Wait a few minutes and try again.	Слишком много попыток для Discord. Подождите несколько минут и повторите.
+Discord reports error {code}. Try again. If it stays, send this number to Pilune on GitHub.	Discord сообщает об ошибке {code}. Повторите. Если она остаётся, отправьте этот номер в Pilune на GitHub.
 No page left. Delete one first	Свободных страниц нет. Сначала удалите одну
 This window cannot be kept in the pill	Это окно нельзя поместить в капсулу
 Could not save the window position. Check write access.	Не удалось сохранить место окна. Проверьте право на запись.
@@ -2227,10 +2231,10 @@ Waiting for Discord	Ожидание Discord
 Connects once Discord is open	Подключится, когда Discord будет открыт
 Paste the Application ID, digits only	Вставьте Application ID, только цифры
 Create a Discord app	Создайте приложение Discord
-Free. Choose New Application and name it Pilune	Бесплатно. Нажмите New Application и назовите его Pilune
+Name it Pilune. Use the account that is open in Discord	Назовите его Pilune. Используйте учётную запись, открытую в Discord
 Open Discord site	Открыть сайт Discord
 Copy the Application ID	Скопируйте Application ID
-On the General Information page of the new app	На странице General Information нового приложения
+On General Information. Come back after copying and it fills in	На странице General Information. Скопируйте и вернитесь: поле заполнится само
 An Application ID has 17 to 20 digits. Copy it again in step 2.	В Application ID от 17 до 20 цифр. Скопируйте его снова на шаге 2.
 Open OAuth2 page	Открыть страницу OAuth2
 Turn on Public Client	Включите Public Client
@@ -2240,6 +2244,10 @@ Allow voice controls	Разрешить управление звуком в к�
 Choose Authorize in the Discord window	Нажмите Authorize в окне Discord
 Discord must be open on this PC	Discord должен быть открыт на этом ПК
 Connect and agree in Discord	Подключить и согласиться в Discord
+Choose Authorize in Discord, open as {}	Нажмите Authorize в Discord, открытом как {}
+Show Discord	Показать Discord
+Discord is open as {}.	Discord открыт как {}.
+Open the app's page	Открыть страницу приложения
 Pilune does not need the Client Secret. Do not paste it anywhere.	Client Secret программе Pilune не нужен. Никуда его не вставляйте.
 Only sender, subject and date are read. Sign-in details stay on this PC.	Читаются только отправитель, тема и дата. Данные для входа остаются на этом ПК.
 Mailbox	Почтовый ящик

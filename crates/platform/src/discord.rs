@@ -48,7 +48,8 @@ const MAX_PICTURE: usize = 256 * 1024;
 const MAX_PICTURES: usize = 50;
 const PICTURE_PX: u32 = 64;
 const REPLY_WAIT: Duration = Duration::from_secs(10);
-const AGREE_WAIT: Duration = Duration::from_secs(120);
+/// Long enough to find the Discord window and read what it asks.
+const AGREE_WAIT: Duration = Duration::from_secs(300);
 const WRITE_WAIT: Duration = Duration::from_secs(5);
 const SLIDER_GAP: Duration = Duration::from_millis(100);
 const RETRY_SECS: [u64; 4] = [5, 10, 20, 30];
@@ -751,7 +752,11 @@ impl Pipe {
                 1 => return Ok(serde_json::from_slice(&body).ok()),
                 2 => {
                     let v: Value = serde_json::from_slice(&body).unwrap_or_default();
-                    return Err(if v["code"] == 4000 { End::Fault(Fault::BadClientId) } else { End::Lost });
+                    return Err(match v["code"].as_u64() {
+                        Some(4000) => End::Fault(Fault::BadClientId),
+                        Some(code) => End::Closed(code as u32),
+                        None => End::Lost,
+                    });
                 }
                 3 => self.send(4, &body)?,
                 _ => {}
@@ -782,8 +787,12 @@ impl Drop for Pipe {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum End {
     Stopped,
-    /// Closed, silent or not running. Worth another try later.
+    /// Gone without a word. Worth another try later, like the next two.
     Lost,
+    /// Discord gave this code and hung up.
+    Closed(u32),
+    /// No answer in time.
+    Silent,
     /// Only the user can go on, by signing in.
     SignIn,
     Fault(Fault),
@@ -815,15 +824,15 @@ impl Control {
     }
 }
 
-/// Opens the pipe and waits until Discord is ready for commands.
-fn greet(env: &Env, client_id: &str, control: &Control) -> Result<Pipe, End> {
+/// Opens the pipe and waits until Discord is ready for commands. Also gives the name of the account it is signed in to.
+fn greet(env: &Env, client_id: &str, control: &Control) -> Result<(Pipe, String), End> {
     let mut pipe = Pipe::first(env).ok_or(End::Fault(Fault::NotRunning))?;
     pipe.send(0, json!({ "v": 1, "client_id": client_id }).to_string().as_bytes())?;
     let until = Instant::now() + REPLY_WAIT;
     loop {
         while let Some(v) = pipe.message()? {
             if v["evt"] == "READY" {
-                return Ok(pipe);
+                return Ok((pipe, name(&v["data"]["user"])));
             }
         }
         let woke = pipe.wait(&control.wake, Some(until))?;
@@ -831,7 +840,7 @@ fn greet(env: &Env, client_id: &str, control: &Control) -> Result<Pipe, End> {
             return Err(End::Stopped);
         }
         if woke == Woke::Time {
-            return Err(End::Lost);
+            return Err(End::Silent);
         }
     }
 }
@@ -906,7 +915,7 @@ impl Host {
                     self.tell(Update::Link(Link::NeedsSignIn));
                     None
                 }
-                End::Lost | End::Fault(Fault::NotRunning) => {
+                End::Lost | End::Closed(_) | End::Silent | End::Fault(Fault::NotRunning) => {
                     self.tell(Update::Link(Link::WaitingForDiscord));
                     let wait = self.env.retry.get(tries).or(self.env.retry.last()).copied();
                     tries += 1;
@@ -944,7 +953,7 @@ impl Host {
 
     fn connect(&self, ready: &mut bool) -> Result<End, End> {
         let mut token = load(&self.env, &self.client_id).ok_or(End::SignIn)?;
-        let mut pipe = greet(&self.env, &self.client_id, &self.control)?;
+        let (mut pipe, _) = greet(&self.env, &self.client_id, &self.control)?;
         self.tell(Update::Link(Link::Connecting));
         let mut renewed = false;
         if token.expires_at < unix().saturating_add(DAY_SECS) {
@@ -1032,10 +1041,13 @@ impl SignIn {
         let thread = thread::Builder::new()
             .name("discord-sign-in".into())
             .spawn(move || {
-                let result = agree(&env, &client_id, controls, &shared);
-                if !shared.stopped() {
-                    emit(Msg::Discord(Update::SignedIn(attempt, result)));
-                }
+                let tell = |update| {
+                    if !shared.stopped() {
+                        emit(Msg::Discord(update));
+                    }
+                };
+                let result = agree(&env, &client_id, controls, &shared, |name| tell(Update::Greeted(attempt, name)));
+                tell(Update::SignedIn(attempt, result));
             })
             .ok()?;
         Some(Self { attempt, control, thread: Some(thread) })
@@ -1048,19 +1060,23 @@ impl Drop for SignIn {
     }
 }
 
-fn agree(env: &Env, client_id: &str, controls: bool, control: &Control) -> Result<String, Fault> {
+fn agree(env: &Env, client_id: &str, controls: bool, control: &Control, greeted: impl Fn(String)) -> Result<String, Fault> {
     let fault = |end| match end {
         End::Fault(f) => f,
-        _ => Fault::Other,
+        End::Silent => Fault::NoAnswer,
+        End::Closed(code) => coded(code),
+        End::Lost => Fault::Closed,
+        End::Stopped | End::SignIn => Fault::Other,
     };
-    let mut pipe = greet(env, client_id, control).map_err(fault)?;
+    let (mut pipe, account) = greet(env, client_id, control).map_err(fault)?;
+    greeted(account);
     let verifier = random().map_err(|_| Fault::Other)?;
     let challenge = base64url_encode(&sha256(verifier.as_bytes()).ok_or(Fault::Other)?);
     let scopes = if controls { &SCOPES[..] } else { &SCOPES[..3] };
     let ask = json!({ "cmd": "AUTHORIZE", "nonce": "agree", "args": {
         "client_id": client_id, "scopes": scopes, "code_challenge": challenge, "code_challenge_method": "S256",
     }});
-    pipe.send(1, ask.to_string().as_bytes()).map_err(|_| Fault::Other)?;
+    pipe.send(1, ask.to_string().as_bytes()).map_err(|_| Fault::Closed)?;
     let reply = await_reply(&mut pipe, control, AGREE_WAIT, |v| v["nonce"] == "agree").map_err(fault)?;
     if reply["evt"] == "ERROR" {
         return Err(refusal(&reply["data"]));
@@ -1078,15 +1094,18 @@ fn agree(env: &Env, client_id: &str, controls: bool, control: &Control) -> Resul
     )
     .map_err(|e| if e == TokenFault::Offline { Fault::Offline } else { Fault::AppSetup })?;
     let auth = json!({ "cmd": "AUTHENTICATE", "nonce": "auth", "args": { "access_token": token.access } });
-    pipe.send(1, auth.to_string().as_bytes()).map_err(|_| Fault::Other)?;
+    pipe.send(1, auth.to_string().as_bytes()).map_err(|_| Fault::Closed)?;
     let reply = await_reply(&mut pipe, control, REPLY_WAIT, |v| v["nonce"] == "auth").map_err(fault)?;
     if reply["evt"] == "ERROR" {
         return Err(Fault::NoAccess);
     }
     if control.stopped() { return Err(Fault::Other); }
     if !save(env, client_id, &token) { return Err(Fault::Storage); }
-    let user = &reply["data"]["user"];
-    Ok(user["global_name"].as_str().or(user["username"].as_str()).unwrap_or_default().into())
+    Ok(name(&reply["data"]["user"]))
+}
+
+fn name(user: &Value) -> String {
+    user["global_name"].as_str().or(user["username"].as_str()).unwrap_or_default().into()
 }
 
 fn await_reply(pipe: &mut Pipe, control: &Control, wait: Duration, is: impl Fn(&Value) -> bool) -> Result<Value, End> {
@@ -1102,8 +1121,17 @@ fn await_reply(pipe: &mut Pipe, control: &Control, wait: Duration, is: impl Fn(&
             return Err(End::Stopped);
         }
         if woke == Woke::Time {
-            return Err(End::Lost);
+            return Err(End::Silent);
         }
+    }
+}
+
+/// The numbers Discord's documents give for errors and for hanging up.
+fn coded(code: u32) -> Fault {
+    match code {
+        4002 | 5011 => Fault::TooMany,
+        4006 | 5012 => Fault::NoAccess,
+        code => Fault::Code(code),
     }
 }
 
@@ -1114,10 +1142,11 @@ fn refusal(data: &Value) -> Fault {
         Fault::AppSetup
     } else if text.contains("access_denied") || text.contains("access denied") || text.contains("cancel") {
         Fault::Refused
-    } else if text.contains("scope") || data["code"] == 4006 {
+    } else if text.contains("scope") || text == "oauth2 error" {
+        // The bare text is all there is for an account that is neither the owner of the app nor a tester.
         Fault::NoAccess
     } else {
-        Fault::Other
+        data["code"].as_u64().map_or(Fault::Other, |code| coded(code as u32))
     }
 }
 

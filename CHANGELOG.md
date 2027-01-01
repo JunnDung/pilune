@@ -7,6 +7,7 @@
 - Desktop widgets tilt toward the mouse with a soft light, lift up, or stay still. Clock has four faces, PC and Now playing have two, and weather takes the color of its sky. Their overall size is adjustable, and their places can be locked. Settings can add Clock, Weather and Music in one click, and a widget made larger moves to a free place instead of covering its neighbors.
 - Frosted, liquid and acrylic themes no longer turn black on PCs where Windows cannot show what is behind a window. Pilune checks this by itself and makes the glass from your wallpaper there.
 - The keyboard focus ring stays with its button when the content around it changes, and goes away when another window takes the keyboard. Screen readers read the clock and the battery level as one number.
+- Setting up Discord voice is easier: the first step opens the form for a new app, a copied Application ID fills in by itself, and Pilune shows which Discord account it is talking to. When it does not connect, it now says why instead of "Try again later".
 - With a plain color as the desktop background, previews and bar text follow that color instead of a dark gray.
 - Put the pill at the left, center or right of the bar, or drag it between the bar widgets. Thanks to tbsagdic (#135).
 - Weather, air quality and sunrise can follow the location Windows reports. Off by default, and rounded to about a kilometer before it leaves your PC. Thanks to tbsagdic (#137).

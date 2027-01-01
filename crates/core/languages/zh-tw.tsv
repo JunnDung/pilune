@@ -93,13 +93,17 @@ Could not read the hotspot password	無法讀取熱點密碼
 Could not update the saved Discord login.	無法更新已儲存的 Discord 登入資訊。
 Voice subscription failed. Reconnecting.	無法訂閱語音狀態，正在重新連線。
 Could not leave the channel. Resyncing.	無法離開頻道，正在重新同步。
-Discord is not running. Open Discord and try again.	Discord 未執行。請開啟 Discord 後再試一次。
+The Discord desktop app is not running. Open it and try again. Discord in a browser does not work.	Discord 桌面應用程式未執行。請開啟後再試一次。瀏覽器中的 Discord 無法使用。
 Invalid Client ID or Discord rejected it. Check step 2.	Client ID 無效或遭 Discord 拒絕。請檢查步驟 2。
 You did not approve in the Discord window.	你尚未在 Discord 視窗中核准。
 Public Client or redirect http://127.0.0.1 is missing on OAuth2. Repeat steps 3 and 4.	OAuth2 未設定 Public Client 或重新導向網址 http://127.0.0.1。請重做步驟 3 和 4。
-This account cannot use the app. Add a tester on the Developer portal.	此帳戶無法使用這個應用程式。請在 Developer Portal 新增測試人員。
+Discord does not let this account use the app. Open Discord with the account that created the app, or add this account under App Testers and accept the invite.	Discord 不允許此帳戶使用這個應用程式。請用建立應用程式的帳戶開啟 Discord，或在 App Testers 新增此帳戶並接受邀請。
 Could not reach the network to sign in to Discord.	無法連上網路以登入 Discord。
 Could not connect to Discord. Try again later.	無法連線至 Discord。請稍後再試。
+Discord has not answered. Choose Authorize in the Discord window. If it does not show, restart Discord and try again.	Discord 沒有回應。請在 Discord 視窗選擇 [授權]。如果沒有出現，請重新啟動 Discord 後再試一次。
+Discord hung up. Restart Discord and try again.	Discord 中斷了連線。請重新啟動 Discord 後再試一次。
+Too many tries for Discord. Wait a few minutes and try again.	Discord 表示嘗試次數過多。請等待幾分鐘後再試一次。
+Discord reports error {code}. Try again. If it stays, send this number to Pilune on GitHub.	Discord 回報錯誤 {code}。請再試一次。如果仍然出現，請在 GitHub 將此編號傳給 Pilune。
 No page left. Delete one first	頁數已達上限，請先刪除一頁
 This window cannot be kept in the pill	無法將此視窗收進動態膠囊
 Could not save the window position. Check write access.	無法儲存視窗位置。請檢查寫入權限。
@@ -2227,10 +2231,10 @@ Waiting for Discord	正在等候 Discord
 Connects once Discord is open	開啟 Discord 後便會連線
 Paste the Application ID, digits only	貼上 Application ID，僅限數字
 Create a Discord app	建立 Discord 應用程式
-Free. Choose New Application and name it Pilune	免費建立。選擇 New Application，並命名為 Pilune
+Name it Pilune. Use the account that is open in Discord	命名為 Pilune。請使用 Discord 中已開啟的帳戶
 Open Discord site	開啟 Discord 網站
 Copy the Application ID	複製 Application ID
-On the General Information page of the new app	位於新應用程式的 General Information 頁面
+On General Information. Come back after copying and it fills in	位於 General Information 頁面。複製後返回這裡便會自動填入
 An Application ID has 17 to 20 digits. Copy it again in step 2.	Application ID 是 17 至 20 位數的數字。請回到步驟 2 重新複製。
 Open OAuth2 page	開啟 OAuth2 頁面
 Turn on Public Client	開啟 Public Client
@@ -2240,6 +2244,10 @@ Allow voice controls	允許語音控制
 Choose Authorize in the Discord window	在 Discord 視窗選擇 [授權]
 Discord must be open on this PC	必須在這台電腦上開啟 Discord
 Connect and agree in Discord	連線並在 Discord 中同意授權
+Choose Authorize in Discord, open as {}	在 Discord 選擇 [授權]，目前帳戶：{}
+Show Discord	顯示 Discord
+Discord is open as {}.	Discord 目前帳戶：{}。
+Open the app's page	開啟應用程式頁面
 Pilune does not need the Client Secret. Do not paste it anywhere.	Pilune 不需要 Client Secret。請勿將它貼到任何地方。
 Only sender, subject and date are read. Sign-in details stay on this PC.	只讀取寄件者、主旨和日期。登入資訊僅保留在這台電腦上。
 Mailbox	信箱

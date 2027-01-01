@@ -93,13 +93,17 @@ Could not read the hotspot password	ホットスポットのパスワードを�
 Could not update the saved Discord login.	保存済みの Discord ログイン情報を更新できませんでした。
 Voice subscription failed. Reconnecting.	ボイスの通知を受信できません。再接続しています。
 Could not leave the channel. Resyncing.	チャンネルから退出できませんでした。再同期しています。
-Discord is not running. Open Discord and try again.	Discord を起動してからもう一度お試しください。
+The Discord desktop app is not running. Open it and try again. Discord in a browser does not work.	Discord のデスクトップアプリが起動していません。起動してからもう一度お試しください。ブラウザー版では使えません。
 Invalid Client ID or Discord rejected it. Check step 2.	Client ID が無効か、Discord に拒否されました。手順 2 を確認してください。
 You did not approve in the Discord window.	Discord のウィンドウで承認されませんでした。
 Public Client or redirect http://127.0.0.1 is missing on OAuth2. Repeat steps 3 and 4.	OAuth2 に Public Client またはリダイレクト先 http://127.0.0.1 が設定されていません。手順 3 と 4 をやり直してください。
-This account cannot use the app. Add a tester on the Developer portal.	このアカウントではアプリを使用できません。Developer Portal でテスターを追加してください。
+Discord does not let this account use the app. Open Discord with the account that created the app, or add this account under App Testers and accept the invite.	このアカウントでは Discord がアプリの使用を許可していません。アプリを作成したアカウントで Discord を開くか、App Testers にこのアカウントを追加して招待を承認してください。
 Could not reach the network to sign in to Discord.	ネットワークに接続できないため、Discord にサインインできませんでした。
 Could not connect to Discord. Try again later.	Discord に接続できませんでした。しばらくしてからお試しください。
+Discord has not answered. Choose Authorize in the Discord window. If it does not show, restart Discord and try again.	Discord から応答がありません。Discord のウィンドウで「認証」を選んでください。表示されない場合は Discord を再起動してからもう一度お試しください。
+Discord hung up. Restart Discord and try again.	Discord との接続が切れました。Discord を再起動してからもう一度お試しください。
+Too many tries for Discord. Wait a few minutes and try again.	Discord への試行回数が多すぎます。数分待ってからもう一度お試しください。
+Discord reports error {code}. Try again. If it stays, send this number to Pilune on GitHub.	Discord がエラー {code} を返しました。もう一度お試しください。続く場合は、この番号を GitHub の Pilune へお知らせください。
 No page left. Delete one first	ページ数の上限に達しました。先に 1 ページ削除してください
 This window cannot be kept in the pill	このウィンドウはピルに格納できません
 Could not save the window position. Check write access.	ウィンドウの位置を保存できませんでした。書き込み権限を確認してください。
@@ -2227,10 +2231,10 @@ Waiting for Discord	Discord を待っています
 Connects once Discord is open	Discord を開くと接続します
 Paste the Application ID, digits only	Application ID を貼り付け（数字のみ）
 Create a Discord app	Discord アプリを作成
-Free. Choose New Application and name it Pilune	無料です。New Application を選び、Pilune と名付けます
+Name it Pilune. Use the account that is open in Discord	Pilune と名付けます。Discord で開いているアカウントを使います
 Open Discord site	Discord サイトを開く
 Copy the Application ID	Application ID をコピー
-On the General Information page of the new app	新しいアプリの General Information ページにあります
+On General Information. Come back after copying and it fills in	General Information にあります。コピーして戻ると自動で入力されます
 An Application ID has 17 to 20 digits. Copy it again in step 2.	Application ID は 17～20 桁の数字です。手順 2 でもう一度コピーしてください。
 Open OAuth2 page	OAuth2 ページを開く
 Turn on Public Client	Public Client をオンにする
@@ -2240,6 +2244,10 @@ Allow voice controls	音声操作を許可
 Choose Authorize in the Discord window	Discord のウィンドウで「認証」を選びます
 Discord must be open on this PC	この PC で Discord を開いてください
 Connect and agree in Discord	接続して Discord で承認
+Choose Authorize in Discord, open as {}	Discord で「認証」を選びます（アカウント: {}）
+Show Discord	Discord を表示
+Discord is open as {}.	Discord は {} で開いています。
+Open the app's page	アプリのページを開く
 Pilune does not need the Client Secret. Do not paste it anywhere.	Pilune に Client Secret は不要です。どこにも貼り付けないでください。
 Only sender, subject and date are read. Sign-in details stay on this PC.	差出人、件名、日付のみ読み取ります。サインイン情報はこの PC にのみ保存されます。
 Mailbox	メールボックス

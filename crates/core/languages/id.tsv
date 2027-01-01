@@ -93,13 +93,17 @@ Could not read the hotspot password	Gagal membaca kata sandi hotspot
 Could not update the saved Discord login.	Gagal memperbarui info masuk Discord yang tersimpan.
 Voice subscription failed. Reconnecting.	Gagal berlangganan status suara. Menyambungkan ulang.
 Could not leave the channel. Resyncing.	Gagal keluar dari saluran. Menyinkronkan ulang.
-Discord is not running. Open Discord and try again.	Discord tidak berjalan. Buka Discord dan coba lagi.
+The Discord desktop app is not running. Open it and try again. Discord in a browser does not work.	Aplikasi desktop Discord tidak berjalan. Buka aplikasinya dan coba lagi. Discord di browser tidak bisa dipakai.
 Invalid Client ID or Discord rejected it. Check step 2.	Client ID tidak valid atau ditolak Discord. Periksa langkah 2.
 You did not approve in the Discord window.	Anda belum menyetujui di jendela Discord.
 Public Client or redirect http://127.0.0.1 is missing on OAuth2. Repeat steps 3 and 4.	Public Client atau pengalihan http://127.0.0.1 belum diatur di OAuth2. Ulangi langkah 3 dan 4.
-This account cannot use the app. Add a tester on the Developer portal.	Akun ini tidak dapat menggunakan aplikasi. Tambahkan penguji di Developer Portal.
+Discord does not let this account use the app. Open Discord with the account that created the app, or add this account under App Testers and accept the invite.	Discord tidak mengizinkan akun ini memakai aplikasi. Buka Discord dengan akun yang membuat aplikasi, atau tambahkan akun ini di App Testers lalu terima undangannya.
 Could not reach the network to sign in to Discord.	Tidak dapat menjangkau jaringan untuk masuk ke Discord.
 Could not connect to Discord. Try again later.	Gagal tersambung ke Discord. Coba lagi nanti.
+Discord has not answered. Choose Authorize in the Discord window. If it does not show, restart Discord and try again.	Discord belum menjawab. Pilih Authorize di jendela Discord. Jika tidak muncul, mulai ulang Discord dan coba lagi.
+Discord hung up. Restart Discord and try again.	Discord memutus sambungan. Mulai ulang Discord dan coba lagi.
+Too many tries for Discord. Wait a few minutes and try again.	Terlalu banyak percobaan untuk Discord. Tunggu beberapa menit dan coba lagi.
+Discord reports error {code}. Try again. If it stays, send this number to Pilune on GitHub.	Discord melaporkan kesalahan {code}. Coba lagi. Jika tetap muncul, kirim nomor ini ke Pilune di GitHub.
 No page left. Delete one first	Halaman penuh. Hapus satu dulu
 This window cannot be kept in the pill	Jendela ini tidak dapat disimpan di Pill
 Could not save the window position. Check write access.	Gagal menyimpan posisi jendela. Periksa izin tulis.
@@ -2227,10 +2231,10 @@ Waiting for Discord	Menunggu Discord
 Connects once Discord is open	Terhubung begitu Discord dibuka
 Paste the Application ID, digits only	Tempel Application ID, angka saja
 Create a Discord app	Buat aplikasi Discord
-Free. Choose New Application and name it Pilune	Gratis. Pilih New Application dan beri nama Pilune
+Name it Pilune. Use the account that is open in Discord	Beri nama Pilune. Pakai akun yang terbuka di Discord
 Open Discord site	Buka situs Discord
 Copy the Application ID	Salin Application ID
-On the General Information page of the new app	Di halaman General Information aplikasi baru
+On General Information. Come back after copying and it fills in	Di General Information. Salin lalu kembali ke sini, kolomnya terisi sendiri
 An Application ID has 17 to 20 digits. Copy it again in step 2.	Application ID terdiri dari 17 sampai 20 digit. Salin lagi di langkah 2.
 Open OAuth2 page	Buka halaman OAuth2
 Turn on Public Client	Aktifkan Public Client
@@ -2240,6 +2244,10 @@ Allow voice controls	Izinkan kontrol suara
 Choose Authorize in the Discord window	Pilih Authorize di jendela Discord
 Discord must be open on this PC	Discord harus terbuka di PC ini
 Connect and agree in Discord	Hubungkan dan setujui di Discord
+Choose Authorize in Discord, open as {}	Pilih Authorize di Discord, terbuka sebagai {}
+Show Discord	Tampilkan Discord
+Discord is open as {}.	Discord terbuka sebagai {}.
+Open the app's page	Buka halaman aplikasi
 Pilune does not need the Client Secret. Do not paste it anywhere.	Pilune tidak memerlukan Client Secret. Jangan tempel di mana pun.
 Only sender, subject and date are read. Sign-in details stay on this PC.	Hanya pengirim, subjek, dan tanggal yang dibaca. Data masuk tetap di PC ini.
 Mailbox	Kotak surat
