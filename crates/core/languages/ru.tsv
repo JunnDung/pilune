@@ -1,0 +1,3763 @@
+Русский
+{} of {} tokens	{} из {} токенов
+{} tokens	Токенов: {}
+ AM	 AM
+ PM	 PM
+Discord confirmed revocation.	Discord подтвердил отзыв доступа.
+Signed out locally. Discord revocation is unconfirmed.	Выход на этом ПК выполнен. Отзыв доступа в Discord не подтверждён.
+Code copied	Код скопирован
+Copied	Скопировано
+Could not put this PC to sleep	Не удалось перевести ПК в спящий режим
+Could not free up RAM	Не удалось освободить память
+Partially cleared	Очищено частично
+Request sent	Запрос отправлен
+Could not send	Не удалось отправить
+Check your reply	Проверьте ответ
+App not running	Приложение не запущено
+New message	Новое сообщение
+{1}/{0}	{0}.{1}
+{} {}	{} {}
+{1}/{0}/{2}	{0}.{1}.{2}
+{day}, {date}	{day}, {date}
+{name} is blocked	{name}: заблокировано
+Invalid config, {at}	Ошибка в настройках, {at}
+Charging {}%	Зарядка {}%
+ · full in about {}	 · до полной: {}
+Unplugged {}%	От батареи {}%
+{}% battery left	Осталось {}% заряда
+Copy failed, try again	Не удалось скопировать, повторите
+The model name is not valid.	Недопустимое имя модели.
+Please shorten your question	Сократите вопрос
+No JSON data	Нет данных JSON
+Invalid Base64 padding '='	Неверное дополнение Base64 «=»
+Invalid Base64 length or '=' position	Неверная длина Base64 или место «=»
+Invalid Base64 character	Недопустимый символ Base64
+Decoded Base64 is not valid UTF-8	Расшифрованный Base64 не является текстом UTF-8
+Truncated URL escape after '%'	Неполный код URL после «%»
+Invalid hex digit after '%'	Неверная шестнадцатеричная цифра после «%»
+Decoded URL is not valid UTF-8	Расшифрованный URL не является текстом UTF-8
+Invalid JSON at line {}, column {}	Ошибка JSON: строка {}, столбец {}
+Format JSON	Форматировать JSON
+Minify JSON	Сжать JSON
+Decode Base64	Декодировать Base64
+Encode Base64	Кодировать в Base64
+Decode URL	Декодировать URL
+Encode URL	Кодировать URL
+Trim whitespace	Убрать лишние пробелы
+Uppercase	ПРОПИСНЫЕ
+Lowercase	строчные
+Sort lines	Сортировать строки
+Remove duplicates	Удалить повторы
+All	Все
+Text	Текст
+Code	Код
+Links	Ссылки
+Files	Файлы
+Images	Картинки
+Pinned	Закреплено
+Preview only. Source exceeds 200 KB.	Только просмотр. Исходный текст больше 200 КБ.
+Only text can be pinned	Закрепить можно только текст
+Pin up to {MAX_PINNED_CLIPS} items	Можно закрепить не больше {MAX_PINNED_CLIPS}
+Nothing to undo	Отменять нечего
+Already reset	Уже сброшено
+Default	По умолчанию
+On	Вкл.
+Off	Выкл.
+Do nothing	Ничего не делать
+Show desktop	Показать рабочий стол
+Task manager	Диспетчер задач
+Mute	Выключить звук
+Screenshot	Снимок экрана
+Open Start	Открыть «Пуск»
+Hide bar	Скрыть панель
+Check shell, Win key, font, size (8–40), height (0.15–0.9) and terminal command.	Проверьте оболочку, клавишу Win, шрифт, размер (8–40), высоту (0.15–0.9) и команду терминала.
+[apps.icons] must be a table	[apps.icons] должно быть таблицей
+Settings exported. Secrets stay in Credential Manager.	Настройки экспортированы. Секреты остались в диспетчере учётных данных.
+Settings are not valid	Настройки содержат ошибки
+email addresses ([mail].accounts)	адреса почты ([mail].accounts)
+linked calendars ([calendar].sources)	подключённые календари ([calendar].sources)
+wallpapers	обои
+screenshots	снимки экрана
+downloads	загрузки
+project folder ([start].project_folders)	папка проектов ([start].project_folders)
+custom app icons ([apps.icons])	свои значки приложений ([apps.icons])
+local app paths ([apps], [start])	пути к приложениям на этом ПК ([apps], [start])
+keys that start local files ([tiling].keys)	клавиши запуска файлов на этом ПК ([tiling].keys)
+local paths in plugin settings ([plugin])	пути на этом ПК в настройках плагинов ([plugin])
+line {line}: {}	строка {line}: {}
+[{section}] must be a table	[{section}] должно быть таблицей
+Settings exported. Skipped: {}. Secrets stay in Credential Manager.	Настройки экспортированы. Пропущено: {}. Секреты остались в диспетчере учётных данных.
+{name} folder ([{section}].folder)	папка: {name} ([{section}].folder)
+[{name}] must be a table	[{name}] должно быть таблицей
+Could not read the hotspot password	Не удалось прочитать пароль точки доступа
+Could not update the saved Discord login.	Не удалось обновить сохранённый вход в Discord.
+Voice subscription failed. Reconnecting.	Сбой подписки на голосовой канал. Переподключение.
+Could not leave the channel. Resyncing.	Не удалось выйти из канала. Синхронизация.
+Discord is not running. Open Discord and try again.	Discord не запущен. Откройте его и повторите.
+Invalid Client ID or Discord rejected it. Check step 2.	Неверный Client ID или Discord его отклонил. Проверьте шаг 2.
+You did not approve in the Discord window.	Вы не дали разрешение в окне Discord.
+Public Client or redirect http://127.0.0.1 is missing on OAuth2. Repeat steps 3 and 4.	На странице OAuth2 нет Public Client или адреса http://127.0.0.1. Повторите шаги 3 и 4.
+This account cannot use the app. Add a tester on the Developer portal.	Эта учётная запись не может использовать приложение. Добавьте тестировщика на портале разработчиков.
+Could not reach the network to sign in to Discord.	Нет сети для входа в Discord.
+Could not connect to Discord. Try again later.	Не удалось подключиться к Discord. Повторите позже.
+No page left. Delete one first	Свободных страниц нет. Сначала удалите одну
+This window cannot be kept in the pill	Это окно нельзя поместить в капсулу
+Could not save the window position. Check write access.	Не удалось сохранить место окна. Проверьте право на запись.
+This app runs as administrator, Pilune cannot move it	Приложение запущено от имени администратора, Pilune не может его передвинуть
+This window cannot be resized	Размер этого окна изменить нельзя
+The window has closed	Окно закрыто
+0 min	0 мин
+just now	только что
+yesterday	вчера
+Mon	пн
+Tue	вт
+Wed	ср
+Thu	чт
+Fri	пт
+Sat	сб
+Sun	вс
+Jan	янв
+Feb	фев
+Mar	мар
+Apr	апр
+May	май
+Jun	июн
+Jul	июл
+Aug	авг
+Sep	сен
+Oct	окт
+Nov	ноя
+Dec	дек
+Good morning	Доброе утро
+Good afternoon	Добрый день
+Good evening	Добрый вечер
+{}d	{} дн.
+{m} min	{m} мин
+{h} hr	{h} ч
+{h} hr {m} min	{h} ч {m} мин
+{} min ago	{} мин назад
+{} hr ago	{} ч назад
+{}d ago	{} дн. назад
+{month} {d}	{d} {month}
+{month} {d}, {y}	{d} {month} {y}
+The file is empty	Файл пуст
+Two columns	Две колонки
+Three columns	Три колонки
+One large, two small	Одно большое, два малых
+Grid	Сетка
+No windows to save	Нет окон для сохранения
+Limit of 12 layouts. Remove one first.	Не больше 12 раскладок. Сначала удалите одну.
+Layout saved	Раскладка сохранена
+Layout {i}	Раскладка {i}
+Wallpaper	По обоям
+Vivid wallpaper	Яркие обои
+Frosted glass	Матовое стекло
+Solid	Сплошной цвет
+Liquid glass	Жидкое стекло
+Mica	Mica
+Mica dark	Тёмная Mica
+Acrylic	Акрил
+Use a subtle tint from each wallpaper with low CPU use.	Лёгкий оттенок обоев, почти без нагрузки на ЦП.
+Use richer colors from the wallpaper.	Более насыщенные цвета обоев.
+Blur the background of the bar, panels, cards and Start.	Размывает фон панели, окон, карточек и «Пуска».
+Use the theme color. Lowest resource use.	Цвет темы. Самый экономный вариант.
+Light blur with a softly lit glass edge.	Лёгкое размытие с мягко подсвеченной кромкой.
+Blur the wallpaper at each panel’s position.	Размывает обои под каждым окном.
+Use a darker Mica surface.	Более тёмный вариант Mica.
+Blur live content with richer color and fine grain.	Размывает всё, что позади, с сочным цветом и мелким зерном.
+Square	Прямые
+Medium	Средние
+Round	Круглые
+Theme code too long (128 characters max)	Код темы слишком длинный (не больше 128 символов)
+No theme code to paste	Нет кода темы для вставки
+Invalid theme code characters	Недопустимые символы в коде темы
+Pilune codes must start with pilune-1:	Код Pilune должен начинаться с pilune-1:
+Missing colon after the version	После версии нет двоеточия
+Invalid or incomplete theme code	Код темы неверный или неполный
+Wrong amount of theme data	Неверный объём данных темы
+Incomplete or invalid code (checksum mismatch)	Код неполный или неверный (не сошлась контрольная сумма)
+Invalid theme flags	Неверные признаки темы
+Invalid corner radius	Неверный радиус углов
+Invalid background material	Неверный материал фона
+Glass settings must be within 0–100	Параметры стекла: от 0 до 100
+Unsupported pilune-{ver} code. Use pilune-1.	Код pilune-{ver} не поддерживается. Нужен pilune-1.
+Pure black	Чистый чёрный
+Could not read the MCP file.	Не удалось прочитать файл MCP.
+Turned off	Выключено
+Name cannot be used	Такое имя использовать нельзя
+Uses variables, add it by hand	Есть переменные, добавьте вручную
+MCP is not ready. Check your settings.	MCP не готов. Проверьте настройки.
+MCP is missing a required value. Check your settings.	Для MCP не хватает обязательного значения. Проверьте настройки.
+Name is already taken	Имя уже занято
+invalid plugin.toml	ошибка в plugin.toml
+missing plugin name	нет имени плагина
+missing source (request or command)	нет источника (request или command)
+choose either request or command	выберите что-то одно: request или command
+invalid command	неверная команда
+invalid setting name	неверное имя параметра
+duplicate setting name	имя параметра повторяется
+a secret cannot be a domain	секрет не может быть доменом
+secrets cannot appear in commands	секретов не может быть в командах
+use secrets only in headers, body and url	секреты можно использовать только в headers, body и url
+sign-in needs a secret and a fixed HTTPS host	для входа нужны секрет и постоянный узел HTTPS
+Google sign-in requires request	для входа через Google нужен request
+Google key needs secret = true	ключу Google нужно secret = true
+invalid Google scope	неверная область доступа Google
+invalid stored field name	неверное имя сохраняемого поля
+duplicate stored field	сохраняемое поле повторяется
+missing value	нет value
+secrets are not allowed in remember	секреты нельзя хранить в remember
+MCP tool not allowed to read	инструменту MCP не разрешено чтение
+MCP fallback must use the same host	запасной адрес MCP должен быть на том же узле
+invalid request step name	неверное имя шага запроса
+only send login tokens to a fixed HTTPS URL	токены входа можно отправлять только на постоянный адрес HTTPS
+only send Google tokens to Search Console or Analytics	токены Google можно отправлять только в Search Console или Analytics
+unsupported HTTP method	метод HTTP не поддерживается
+invalid HTTP header name	неверное имя заголовка HTTP
+Steps require text and fixed HTTPS links only	В шагах допускаются только текст и постоянные ссылки HTTPS
+key page must use a fixed HTTPS URL	страница ключа должна иметь постоянный адрес HTTPS
+unknown request step	неизвестный шаг запроса
+invalid HTTP header character	недопустимый символ в заголовке HTTP
+invalid JSON	ошибка в JSON
+invalid URL	неверный URL
+missing URL scheme	в URL не указана схема
+invalid domain	неверный домен
+use a fixed scheme	используйте постоянную схему
+only HTTPS or http://localhost allowed	разрешены только HTTPS и http://localhost
+unmatched domain braces	непарные скобки в домене
+use a fixed domain or a is_host field	укажите постоянный домен или поле is_host
+invalid configured domain	в настройках неверный домен
+invalid path	неверный путь
+resolved URL does not match domain	итоговый URL не совпадает с доменом
+[hidden]	[скрыто]
+[URL]	[URL]
+Apps	Приложения
+Background	Фон
+Month	Месяц
+Submit the project report	Сдать отчёт по проекту
+Return library books	Вернуть книги в библиотеку
+Renew the domain	Продлить домен
+Alex	Саша
+login.tsx, web-app	login.tsx, web-app
+Add the sign-in page	Добавить страницу входа
+UniKey: Vietnamese	UniKey: вьетнамский
+Docker: 2 containers running	Docker: запущено контейнеров: 2
+FxSound: on	FxSound: вкл.
+Discord: 2 new messages	Discord: 2 новых сообщения
+Safely remove hardware	Безопасное извлечение устройств
+web-app	web-app
+Fix the expired session	Исправить истёкший сеанс
+Write tests for the cart	Написать тесты для корзины
+7 tonight, I booked a table	Сегодня в 7, столик заказан
+Campus library	Библиотека вуза
+Your book is due on Saturday	Книгу нужно вернуть в субботу
+Update finished	Обновление готово
+Settings	Настройки
+Settings [button]	Настройки
+Photos	Фотографии
+Windows Security	Безопасность Windows
+Clock	Часы
+Calendar	Календарь
+Mail	Почта
+blog	blog
+Project report.docx	Отчёт по проекту.docx
+Documents	Документы
+Home 5G	Дом 5G
+Home 2.4G	Дом 2.4G
+Phone	Телефон
+Corner Cafe	Кафе на углу
+Headphones	Наушники
+Mouse	Мышь
+USB speakers	USB-колонки
+Laptop speakers	Динамики ноутбука
+Main display	Основной экран
+Balanced	Сбалансированный
+High performance	Высокая производительность
+Power saver	Экономия энергии
+Round the cards in the main panel	Скругли карточки в главном окне
+Read usage when the card opens	Читать расход при открытии карточки
+Sign in with a one-time code	Вход по одноразовому коду
+Home page	Главная страница
+Docs	Документация
+Image 1920 × 1080	Картинка 1920 × 1080
+Thanks, I got the patch and will review it today	Спасибо, патч получил, сегодня посмотрю
+login.tsx and 2 other files	login.tsx и ещё 2 файла
+View of Schroon Mountain	Вид на гору Шрун
+Low Tide at Pourville	Отлив в Пурвиле
+The Large Plane Trees	Большие платаны
+Water Lilies (Agapanthus)	Водяные лилии (Агапантус)
+Edge of the Woods Near L'Hermitage	Опушка леса близ Эрмитажа
+Mount Starr King, Yosemite	Гора Старр-Кинг, Йосемити
+Display	Экран
+Sound	Звук
+Free up RAM	Освободить память
+Window layouts	Раскладки окон
+Pilune settings	Настройки Pilune
+Other	Другое
+Enter your mail server name to continue.	Введите имя почтового сервера, чтобы продолжить.
+Check the email address.	Проверьте адрес почты.
+Check the server name.	Проверьте имя сервера.
+Enter the port in one place only.	Укажите порт только в одном месте.
+The port must be from 1 to 65535.	Порт должен быть от 1 до 65535.
+The sign-in name cannot contain spaces.	В имени для входа не может быть пробелов.
+Check the sign-in name.	Проверьте имя для входа.
+Enter a password.	Введите пароль.
+Overview	Обзор
+Bar	Панель
+Pill and panel	Капсула и её окно
+Appearance	Оформление
+Notifications and focus	Уведомления и фокус
+Start, windows and keys	«Пуск», окна и клавиши
+Time, mail and weather	Время, почта и погода
+Files and cleanup	Файлы и очистка
+AI and coding	ИИ и разработка
+Plugins and services	Плагины и сервисы
+System	Система
+Quick access to common settings, screen map and recent changes	Частые настройки, схема экранов и последние изменения
+Position and hiding	Положение и скрытие
+Choose a screen edge, size, auto-hide and mouse actions	Край экрана, размер, автоскрытие и действия мыши
+Apps on the bar	Приложения на панели
+Adjust app icon size, hover zoom, window grouping and previews	Размер значков, увеличение при наведении, группировка окон и миниатюры
+Bar widgets	Виджеты панели
+Add, remove and arrange widget clusters on the bar	Добавляйте, убирайте и расставляйте группы виджетов на панели
+Status and tray	Состояние и трей
+Choose corner status icons and restore hidden tray icons	Значки состояния в углу и скрытые значки трея
+Shape and opening	Форма и открытие
+Choose floating Pill or Notch, position, how the panel opens and clipboard	Плавающая капсула или вырез, положение, способ открытия окна и буфер обмена
+Panel tiles	Плитки окна
+Manage pages and arrange widget tiles inside the main panel	Страницы и порядок плиток в главном окне
+Music and lyrics	Музыка и тексты песен
+Turn on synced lyrics, animated cover art and album background	Синхронные тексты, анимированные обложки и обложка на фоне
+Theme and colors	Тема и цвета
+Pick a theme, accent color, match active apps and save custom themes	Тема, акцентный цвет, цвет активного приложения и свои темы
+Glass and borders	Стекло и рамки
+Choose frosted glass material, adjust blur, corner roundness and outline	Материал, размытие, скругление углов и рамка
+Text and motion	Текст и анимация
+Adjust text and UI size, font weight and animation feel	Размер текста и интерфейса, толщина шрифта и характер анимации
+Set a local picture or pick from the wallpaper gallery per display	Своя картинка или обои из галереи для каждого экрана
+Notifications	Уведомления
+Control how alerts appear on the Pill, duration and muted apps	Вид оповещений на капсуле, их длительность и отключённые приложения
+Focus and screen time	Фокус и экранное время
+Block distracting websites and apps during focus and track PC time	Блокировка отвлекающих сайтов и приложений, учёт времени за ПК
+Start and search	«Пуск» и поиск
+Use Pilune Start, pick a default web search engine and project folders	«Пуск» от Pilune, поисковая система и папки проектов
+Window switcher (Alt+Tab)	Переключение окон (Alt+Tab)
+Customize style, size and display scope of the Alt+Tab window switcher	Вид, размер и набор окон в Alt+Tab
+Keyboard shortcuts	Сочетания клавиш
+Toggle global shortcuts for Pilune panels and block Win key in games	Общие сочетания для окон Pilune и отключение клавиши Win в играх
+Screenshots	Снимки экрана
+Choose capture tool, Print Screen behavior, shortcut and save folder	Инструмент, клавиша Print Screen, сочетание и папка
+Quick terminal	Быстрый терминал
+Configure shortcut, shell, font and height for the drop-down Terminal	Сочетание, оболочка, шрифт и высота выпадающего терминала
+Clock and world time	Часы и мировое время
+Format the bar clock and date, and add cities to the world clock	Вид часов и даты на панели, города для мирового времени
+Calendar and reminders	Календарь и напоминания
+Show lunar dates, meeting reminders, external calendars and renewals	Лунные даты, напоминания о встречах, внешние календари и продления
+Connect and manage email accounts to check unread mail from the bar	Подключите почту, чтобы видеть непрочитанные письма с панели
+Weather and news	Погода и новости
+Choose your weather city and manage RSS or Atom news feeds	Город для погоды и ленты новостей RSS или Atom
+Clean up PC and RAM	Очистка ПК и памяти
+Scan junk files, auto-clean high RAM usage and exclude folders or apps	Поиск ненужных файлов, автоочистка памяти и исключения
+Sort files	Сортировка файлов
+Pick folders and set rules to automatically organize files	Папки и правила для автоматической сортировки файлов
+Downloads	Загрузки
+Choose where Pilune saves downloaded files and external downloaders	Папка для загрузок Pilune и внешние загрузчики
+AI usage and agents	Расход ИИ и агенты
+Choose AI quota sources and get notified when coding agents finish	Источники лимитов ИИ и оповещения, когда агент закончил
+Ask AI	Спросить ИИ
+Enable quick Ask AI chat, set its shortcut and pick a provider	Быстрый чат с ИИ, его сочетание клавиш и поставщик
+GitHub, servers and dev tools	GitHub, серверы и разработка
+Connect GitHub, monitor server URLs, add quick commands and dev ports	Подключение GitHub, проверка серверов, быстрые команды и порты
+Connect web, store, finance and custom plugins to the bar or panel	Плагины сайтов, магазинов, финансов и свои на панели или в окне
+Language	Язык
+Choose the display language for Pilune	Выберите язык интерфейса Pilune
+Startup and Windows	Запуск и Windows
+Start with Windows, hide or restore Windows taskbar, admin rights and exit	Запуск с Windows, панель задач Windows, права администратора и выход
+Displays	Экраны
+Choose which displays show the bar, widgets, open apps and notifications	Какие экраны показывают панель, виджеты, приложения и уведомления
+Privacy and data	Конфиденциальность и данные
+Review active network connections and clear local history or caches	Сетевые подключения, очистка истории и кэша на этом ПК
+Backup and reset	Копия и сброс
+Export or import settings for another PC, open config.toml or reset all	Экспорт и импорт настроек, файл config.toml, полный сброс
+Updates and about	Обновления и о программе
+Check for updates, copy bug report details and view open source credits	Проверка обновлений, данные для отчёта об ошибке и открытые компоненты
+Bar position	Положение панели
+Bar height	Высота панели
+Bar background opacity	Непрозрачность фона панели
+Auto-hide bar	Автоскрытие панели
+When an app is fullscreen	Когда приложение на весь экран
+Scroll for volume	Громкость колёсиком
+Double-click empty space	Двойной щелчок по пустому месту
+Middle-click empty space	Щелчок колёсиком по пустому месту
+Right corner shows desktop	Правый угол показывает рабочий стол
+Shadow	Тень
+Slide speed	Скорость выезда
+Show delay	Задержка показа
+App icon size	Размер значков
+Icon spacing	Расстояние между значками
+Magnify icons on hover	Увеличивать значки при наведении
+Label open apps	Подписи приложений
+Separate icon for each window	Свой значок у каждого окна
+Window previews	Миниатюры окон
+Middle-click icon	Щелчок колёсиком по значку
+Ungroup	Разгруппировать
+Apps hidden from bar	Скрытые с панели приложения
+Custom app icons	Свои значки приложений
+Widget gallery	Галерея виджетов
+Computer cluster stats	Показатели группы «Компьютер»
+Quota cluster tools	Инструменты группы лимитов
+Input	Ввод
+Wi-Fi	Wi-Fi
+Battery	Батарея
+Battery percent	Процент заряда
+Date	Дата
+Time	Время
+Hidden icons arrow	Стрелка скрытых значков
+Hidden tray icons	Скрытые значки трея
+Pill / Notch shape	Форма: капсула или вырез
+Pill position	Положение капсулы
+Open panel on	Открывать окно
+Pill on opposite edge	Капсула у противоположного края
+Keep visible while music plays	Не скрывать, пока играет музыка
+Show new alerts for	Показывать новые оповещения
+Clipboard history	Журнал буфера обмена
+Panel pages	Страницы окна
+Arrange panel tiles	Расставить плитки
+Synced lyrics on the pill	Синхронный текст песни на капсуле
+Animated art	Анимированная обложка
+Album background	Обложка на фоне
+Animated art quality	Качество анимированной обложки
+Preset themes	Готовые темы
+Match active app	Цвет активного приложения
+Accent	Акцент
+Save current theme	Сохранить текущую тему
+Custom accent	Свой акцент
+Top color	Цвет сверху
+Bottom color	Цвет снизу
+Custom background	Свой фон
+Share theme	Поделиться темой
+Adjust glass	Настроить стекло
+Glass blur	Размытие стекла
+Glass tint	Оттенок стекла
+Glass color intensity	Насыщенность стекла
+Corners	Углы
+Outline	Рамка
+Text and UI size	Размер текста и интерфейса
+Text weight	Толщина шрифта
+Motion style	Стиль анимации
+Motion speed	Скорость анимации
+Preview motion	Просмотр анимации
+Target display	Для экрана
+Wallpaper gallery	Галерея обоев
+My pictures folder	Моя папка с картинками
+Notifications on the pill only	Уведомления только на капсуле
+Pill alert duration	Длительность оповещений
+Downloads on pill	Загрузки на капсуле
+Muted apps	Без уведомлений
+Websites blocked during focus	Сайты, закрытые во время фокуса
+Apps blocked during focus	Приложения, закрытые во время фокуса
+Focus history	История фокуса
+Track PC use	Учёт времени за ПК
+Track coding time	Учёт времени за кодом
+Extra coding apps	Другие приложения для кода
+Win key opens Pilune Start	Win открывает «Пуск» Pilune
+Pinned apps only	Только закреплённые
+Apps hidden from Start	Приложения, скрытые из «Пуска»
+Search engines	Поисковые системы
+Custom search URL	Свой адрес поиска
+Project folders	Папки проектов
+Use Pilune Alt+Tab window switcher	Переключать окна через Alt+Tab от Pilune
+Alt+Tab style	Вид Alt+Tab
+Alt+Tab size	Размер Alt+Tab
+Alt+Tab windows	Окна в Alt+Tab
+Dim unselected windows	Затемнять невыбранные окна
+Titles under previews	Названия под миниатюрами
+Keyboard hints	Подсказки клавиш
+Alt+Tab delay	Задержка Alt+Tab
+Disable Win in games	Отключать Win в играх
+Search (Win+S)	Поиск (Win+S)
+Clipboard (Win+V)	Буфер обмена (Win+V)
+Notifications (Win+N)	Уведомления (Win+N)
+Quick settings (Win+A)	Быстрые настройки (Win+A)
+System tray (Win+B)	Трей (Win+B)
+System tools menu (Win+X)	Меню системы (Win+X)
+Task manager (Ctrl+Shift+Esc)	Диспетчер задач (Ctrl+Shift+Esc)
+Bar apps (Win+1…9)	Приложения панели (Win+1…9)
+Volume keys on pill	Громкость на капсуле
+Capture tool	Инструмент для снимков
+Print Screen opens Pilune	Print Screen открывает Pilune
+Screenshot shortcut	Сочетание для снимка
+Save folder	Папка для снимков
+Name screenshots automatically	Давать снимкам имена автоматически
+Terminal shortcut	Сочетание для терминала
+Shell	Оболочка
+Open terminal from Start and Projects in	Открывать терминал из «Пуска» и «Проектов» в
+Always open as administrator	Всегда от имени администратора
+Terminal height	Высота терминала
+Font	Шрифт
+Font size	Размер шрифта
+12-hour	12-часовой
+Seconds	Секунды
+Weekday	День недели
+Date format	Формат даты
+Two lines	Две строки
+World clock	Мировое время
+Custom date	Своя дата
+Lunar date	Лунная дата
+Week starts	Начало недели
+Meeting chime	Сигнал о встрече
+First reminder (min)	Первое напоминание (мин)
+Second reminder (min)	Второе напоминание (мин)
+Add calendar	Добавить календарь
+Subscription renewals	Продление подписок
+Mail accounts	Учётные записи почты
+Weather city	Город для погоды
+News	Новости
+Scan junk	Найти мусор
+Inactive projects	Неактивные проекты
+Exclude these folders	Исключить эти папки
+Auto-clean above 90% RAM	Автоочистка, если занято больше 90%
+Background app memory	Память фоновых приложений
+Windows file cache	Файловый кэш Windows
+Pending writes	Ожидает записи
+Low-priority standby list	Ждущий список с низким приоритетом
+Registry cache	Кэш реестра
+Combine duplicate pages	Объединить одинаковые страницы
+Entire standby list	Весь ждущий список
+Modified list	Изменённые страницы
+Exclude these apps	Исключить эти приложения
+Folders to sort	Папки для сортировки
+Sorting rules	Правила сортировки
+Rule presets	Готовые правила
+Skip file patterns	Пропускать файлы по шаблону
+Pilune download folder	Папка загрузок Pilune
+Use hyperdownload	Использовать hyperdownload
+Get AI usage from T3 Code	Брать расход ИИ из T3 Code
+Cursor usage	Расход Cursor
+Command Code usage	Расход Command Code
+Agent done or needs approval	Агент закончил или ждёт разрешения
+Enable Ask AI chat	Включить чат с ИИ
+Ask AI shortcut	Сочетание для ИИ
+AI provider	Поставщик ИИ
+API type	Тип API
+API endpoint URL	Адрес API
+Model	Модель
+API key	Ключ API
+GitHub integration	Подключение GitHub
+Servers to monitor	Серверы для проверки
+Project quick commands	Быстрые команды проекта
+More dev ports	Другие порты
+Plugins folder	Папка плагинов
+Plugin list	Список плагинов
+Sign in and check	Войти и проверить
+Plugin placement	Место плагина
+Start with Windows	Запускать с Windows
+Windows taskbar	Панель задач Windows
+Administrator rights	Права администратора
+Pause replaced Windows tools	Приостановить заменённые средства Windows
+Exit Pilune	Выйти из Pilune
+Show on other displays	Показывать на других экранах
+Display map	Схема экранов
+Widgets shown on selected display	Виджеты на выбранном экране
+Only show apps on this display	Только приложения этого экрана
+Show notifications on display	Показывать уведомления на экране
+Active network connections	Активные сетевые подключения
+Record task history	Вести историю задач
+Clear task history	Очистить историю задач
+Animated art cache	Кэш анимированных обложек
+Export settings	Экспорт настроек
+Import settings	Импорт настроек
+Config file	Файл настроек
+Reset settings	Сбросить настройки
+Check for updates	Проверить обновления
+Update automatically	Обновлять автоматически
+Bug report	Отчёт об ошибке
+Open source credits	Открытые компоненты
+Bar width	Ширина панели
+App alignment	Расположение приложений
+Read files	Чтение файлов
+Use the web	Доступ в интернет
+Edit files	Правка файлов
+Run commands	Запуск команд
+Working folder	Рабочая папка
+MCP server profile	Профиль сервера MCP
+Brightness	Яркость
+Calendar system	Система календаря
+Include Pilune settings in screenshots	Показывать настройки Pilune на снимках
+Lyrics script	Письмо текста песен
+Corner radius	Радиус углов
+Collect behind a bar icon	Собирать за значком на панели
+Show new ones briefly	Ненадолго показывать новые
+Discord voice channel	Голосовой канал Discord
+Try another shortcut	Попробуйте другое сочетание
+Far left	Крайний слева
+Left of pill	Слева от капсулы
+Right of pill	Справа от капсулы
+Far right	Крайний справа
+Spacing	Отступы
+Use an HTTPS URL without keys.	Используйте адрес HTTPS без ключей.
+Value is missing	Нет значения
+Reading system details…	Чтение сведений о системе…
+Animated cover cache cleared	Кэш анимированных обложек очищен
+Shared theme applied	Полученная тема применена
+Release to let it float	Отпустите, чтобы окно осталось плавающим
+Status	Состояние
+{} (copy)	{} (копия)
+Copied code: {code}	Код скопирован: {code}
+My theme {n}	Моя тема {n}
+Release to remove {}	Отпустите, чтобы убрать: {}
+Removed {} from the bar	Убрано с панели: {}
+Calendar {i}	Календарь {i}
+Tray arrow	Стрелка трея
+Stored {count} files	Файлов на полке: {count}
+Arrow	Стрелка
+Box	Рамка
+Pen	Карандаш
+Number	Номер
+Blur	Размытие
+Marker	Маркер
+Undo rename	Вернуть имя
+No screenshots yet. Your last 20 will appear here for editing.	Снимков пока нет. Здесь появятся последние 20, их можно будет изменить.
+Resize	Уменьшить
+Name from content	Имя по содержимому
+Screenshot renamed	Снимок переименован
+Image saved	Картинка сохранена
+Recent ({})	Недавние ({})
+Music	Музыка
+Archives	Архивы
+Installers	Установщики
+Source code	Исходный код
+File type	Тип файла
+File name	Имя файла
+File age	Возраст файла
+Size	Размер
+Downloaded from	Загружено с
+is	это
+is not	не
+contains	содержит
+starts with	начинается с
+ends with	кончается на
+equals	равно
+excludes	не содержит
+older than	старше
+newer than	новее
+larger than	больше
+smaller than	меньше
+from	с
+not from	не с
+Select at least one file type	Выберите хотя бы один тип файлов
+Enter a file name keyword	Введите слово из имени файла
+Enter a nonnegative whole number of days	Введите целое число дней, не меньше нуля
+Enter the download domain	Введите домен загрузки
+Target	Куда
+Select or enter a destination	Выберите или введите папку назначения
+Recycle bin	Корзина
+By month	По месяцам
+Destination cannot be empty	Укажите папку назначения
+Destination contains NUL	В пути назначения есть символ NUL
+Destination cannot end with a dot or space	Путь назначения не может кончаться точкой или пробелом
+UNC network paths are unsupported	Сетевые пути UNC не поддерживаются
+Missing drive letter	Не указана буква диска
+Drive path must start with \\	Путь на диске должен начинаться с \\
+Destination cannot contain '..'	В пути назначения не может быть «..»
+Relative destination cannot be empty	Относительный путь назначения не может быть пустым
+Cannot sort to a drive root	Нельзя сортировать в корень диска
+Cannot find user folder	Не найдена папка пользователя
+Missing keyword	Нет нужного слова
+Wrong prefix	Другое начало
+Wrong suffix	Другое окончание
+Name does not match	Имя не подходит
+Wrong file type	Другой тип файла
+Below size limit	Меньше порога
+Above size limit	Больше порога
+Different download site	Загружено с другого сайта
+Excluded by rule	Исключено правилом
+Rule disabled	Правило выключено
+No conditions matched	Ни одно условие не подошло
+Cannot auto-delete a companion folder	Связанную папку нельзя удалить автоматически
+Too many duplicate names at destination	В папке назначения слишком много одинаковых имён
+Size must be nonnegative	Размер не может быть меньше нуля
+Use bytes or a size such as “10 MB”	Укажите число байтов или размер, например «10 MB»
+`older_than` must be whole days	`older_than`: нужно целое число дней
+Invalid `older_than` days	`older_than`: неверное число дней
+`newer_than` must be whole days	`newer_than`: нужно целое число дней
+Invalid `newer_than` days	`newer_than`: неверное число дней
+Each `not` item must be a condition table	Каждый элемент `not` должен быть таблицей условий
+Each `not` item needs one condition	В каждом элементе `not` нужно одно условие
+`not` needs one condition	В `not` нужно одно условие
+`not` must be a table or table list	`not` должно быть таблицей или списком таблиц
+`name` must be a string	`name` должно быть строкой
+`enabled` must be true/false	`enabled`: только true или false
+`any` must be true/false	`any`: только true или false
+`to` must be a path string	`to` должно быть строкой с путём
+`recycle_bin` must be true/false	`recycle_bin`: только true или false
+`when` must be a table list	`when` должно быть списком таблиц
+Each `when` item must be a table	Каждый элемент `when` должен быть таблицей
+Cannot combine `to` and `recycle_bin = true`	Нельзя указать вместе `to` и `recycle_bin = true`
+Missing `to` or `recycle_bin = true`	Нет `to` или `recycle_bin = true`
+Use a `[[folder]]` table list	Используйте список таблиц `[[folder]]`
+Missing valid `path`	Нет правильного `path`
+Use a `[[folder.rule]]` table list	Используйте список таблиц `[[folder.rule]]`
+Enter size (e.g. 10 MB or 500 KB)	Введите размер (например, 10 MB или 500 KB)
+Desktop	Рабочий стол
+Pictures	Изображения
+Any type	Любой тип
+All other files	Остальные файлы
+ or 	 или 
+No rule matched this file	Ни одно правило не подошло к файлу
+Skipped by earlier rules:	Пропущено предыдущими правилами:
+File not moved	Файл не перемещён
+Undoing…	Отмена…
+Restoring files…	Возврат файлов…
+Invalid folder name: {part}	Недопустимое имя папки: {part}
+Invalid folder after date expansion: {s}	Недопустимая папка после подстановки даты: {s}
+Not older than {d}d	Не старше {d} дн.
+Older than {d}d	Старше {d} дн.
+Destination does not exist: {base}	Папки назначения нет: {base}
+Invalid size: {text}	Неверный размер: {text}
+Invalid size unit: {unit}	Неверная единица размера: {unit}
+Size out of range: {text}	Слишком большой размер: {text}
+Field `{field}` must be a string list	Поле `{field}` должно быть списком строк
+`{field}` items must be strings	Элементы `{field}` должны быть строками
+Invalid file type: {s}	Неверный тип файла: {s}
+Unknown condition key `{other}`	Неизвестный ключ условия `{other}`
+TOML error on line {line}: {}	Ошибка TOML в строке {line}: {}
+Type {}	Тип {}
+Name contains {joined}	Имя содержит {joined}
+Name starts with {joined}	Имя начинается с {joined}
+Name ends with {joined}	Имя кончается на {joined}
+Name is {joined}	Имя: {joined}
+older than {d}d	старше {d} дн.
+newer than {d}d	новее {d} дн.
+larger than {}	больше {}
+smaller than {}	меньше {}
+from {}	с {}
+except {}	кроме {}
+Matched rule “{name}”	Подошло правило «{name}»
+Sorted {count} files to {dest} · Undo	Разложено файлов: {count}, в {dest} · Отменить
+Sorted {count} files · Undo	Разложено файлов: {count} · Отменить
+Undid {} files	Возвращено файлов: {}
+Moving {} files…	Перемещение файлов: {}…
+Added to calendar	Добавлено в календарь
+Over 60 days ago	Больше 60 дней назад
+Task added	Задача добавлена
+Folder	Папка
+File	Файл
+Copied {value}	Скопировано: {value}
+1 hr	1 ч
+24 hr	24 ч
+7 days	7 дней
+30 days	30 дней
+Disk	Диск
+Unknown	Неизвестно
+Processes	Процессы
+Performance	Производительность
+History	История
+Connections	Подключения
+Startup	Автозагрузка
+By app	По приложениям
+Tree	Дерево
+List	Список
+Low	Низкий
+Below normal	Ниже обычного
+Normal	Обычный
+Above normal	Выше обычного
+High	Высокий
+Listening	Ожидает
+Established	Установлено
+Connecting	Подключается
+Receiving	Приём
+Closing	Закрывается
+Close wait	Ждёт закрытия
+Time wait	Ждёт завершения
+Closed	Закрыто
+Registry (user)	Реестр (пользователь)
+Registry (machine)	Реестр (компьютер)
+Registry (32-bit machine)	Реестр (компьютер, 32-разрядный)
+Startup folder	Папка автозагрузки
+Startup folder (machine)	Папка автозагрузки (компьютер)
+Store apps	Приложения Store
+Scheduled tasks	Планировщик заданий
+Enabled	Включено
+Disabled	Отключено
+Downloads in the background, installs next time Pilune opens	Загружается в фоне, установится при следующем запуске Pilune
+This copy is not installed. Use Pilune-Setup.exe to get updates	Эта копия не установлена. Для обновлений используйте Pilune-Setup.exe
+Checking for updates…	Поиск обновлений…
+You have the latest version	У вас последняя версия
+No release has been published yet	Выпусков пока нет
+Downloading version {version}, {percent}%	Загрузка версии {version}, {percent}%
+Version {version} is ready to install	Версия {version} готова к установке
+Update failed: {why}	Не удалось обновить: {why}
+Pilune {version} is ready. Click to update	Pilune {version} готов. Нажмите, чтобы обновить
+Release to put it on the bar	Отпустите, чтобы поместить на панель
+{date_part} · All day	{date_part} · Весь день
+{date_part} at {h:02}:{min:02}–{:02}:{:02}	{date_part}, {h:02}:{min:02}–{:02}:{:02}
+Subscriptions	Подписки
+Check name and note. Never enter card numbers.	Проверьте название и заметку. Никогда не вводите номера карт.
+Enter a currency like VND, USD, EUR.	Введите валюту, например RUB, USD, EUR.
+Check amount. VND has no decimal places.	Проверьте сумму. В VND нет дробной части.
+Enter months, 0 for weekly.	Введите число месяцев, 0 для недели.
+Enter days in advance.	За сколько дней напомнить.
+Invalid date. Use DD/MM/YYYY.	Неверная дата. Формат: ДД/ММ/ГГГГ.
+{} {m}/{d}	{} {d}.{m}
+No messages yet	Сообщений пока нет
+Waiting for system clock	Ожидание системных часов
+Today	Сегодня
+Holiday	Праздник
+All day	Весь день
+Join	Войти
+No events on this day	В этот день событий нет
+Some calendars could not load	Часть календарей не загрузилась
+Link calendars in Settings	Подключите календари в настройках
+Moon	Луна
+Next full moon	Следующее полнолуние
+Next new moon	Следующее новолуние
+Moon age	Возраст Луны
+{1}/{0} · {2}	{0}.{1} · {2}
+{month} {view_y}	{month} {view_y}
+Today, {m}/{d}	Сегодня, {d}.{m}
+{w}, {m}/{d} · tomorrow	{w}, {d}.{m} · завтра
+{w}, {m}/{d} · in {n}d	{w}, {d}.{m} · через {n} дн.
+{}% lit · lunar day {}	Освещено {}% · лунный день {}
+{age} / 29.5 days	{age} / 29,5 дня
+Paste http, https, magnet link…	Вставьте http, https, magnet-ссылку…
+Use http, https, magnet or a .torrent file.	Нужна ссылка http, https, magnet или файл .torrent.
+{}s left	осталось {} с
+{m}m left	осталось {m} мин
+{m}m {s}s left	осталось {m} мин {s} с
+{h}h left	осталось {h} ч
+{h}h {m}m left	осталось {h} ч {m} мин
+{} {} {}	{} {} {}
+Muharram	мухаррам
+Safar	сафар
+Rabi al-Awwal	раби аль-авваль
+Rabi al-Thani	раби ас-сани
+Jumada al-Ula	джумада аль-уля
+Jumada al-Akhirah	джумада ас-сани
+Rajab	раджаб
+Shaban	шаабан
+Ramadan	рамадан
+Shawwal	шавваль
+Dhu al-Qadah	зуль-каада
+Dhu al-Hijjah	зуль-хиджа
+(Untitled)	(Без названия)
+Farvardin	фарвардин
+Ordibehesht	ордибехешт
+Khordad	хордад
+Tir	тир
+Mordad	мордад
+Shahrivar	шахривар
+Mehr	мехр
+Aban	абан
+Azar	азар
+Dey	дей
+Bahman	бахман
+Esfand	эсфанд
+month 1	месяц 1
+month 12	месяц 12
+New Year’s Day	Новый год
+Reunification Day	День воссоединения
+Labour Day	День труда
+National Day	День независимости
+Lunar New Year	Лунный Новый год
+Tet, day 2	Тет, день 2
+Tet, day 3	Тет, день 3
+First full moon	Первое полнолуние
+Cold Food Festival	Праздник холодной пищи
+Hung Kings’ Day	День королей Хунг
+Buddha’s Birthday	День рождения Будды
+Dragon Boat Festival	Праздник драконьих лодок
+Vu Lan Festival	Праздник Вулан
+Mid-Autumn Festival	Праздник середины осени
+Kitchen Gods’ Day	День духов очага
+Lunar New Year’s Eve	Канун лунного Нового года
+New moon	Новолуние
+Waxing crescent	Растущий серп
+First quarter	Первая четверть
+Waxing gibbous	Растущая Луна
+Full moon	Полнолуние
+Waning gibbous	Убывающая Луна
+Last quarter	Последняя четверть
+Waning crescent	Убывающий серп
+lunar {1}/{0} (leap)	{0}.{1} лунн. (високосный)
+lunar {1}/{0}	{0}.{1} лунн.
+leap month {m}	високосный месяц {m}
+month {m}	месяц {m}
+Day {}	День {}
+{day_prefix}, {month_name}, year {} · day {}	{day_prefix}, {month_name}, год {} · день {}
+Empty	Пусто
+Full	Полный
+Mid	Средний
+No open projects	Открытых проектов нет
+Reading network info…	Чтение сведений о сети…
+↓ Download	↓ Загрузка
+↑ Upload	↑ Отправка
+Download	Загрузка
+Upload	Отправка
+Received since boot	Получено с включения
+Sent since boot	Отправлено с включения
+Adapter	Адаптер
+Local IP	Локальный IP
+Offline	Нет сети
+Checking public IP…	Проверка внешнего IP…
+Public address	Внешний адрес
+Public IP	Внешний IP
+ISP	Провайдер
+City	Город
+Copy IP	Копировать IP
+Checking…	Проверка…
+Refresh public IP	Обновить внешний IP
+Check public IP	Узнать внешний IP
+Pinging 1.1.1.1…	Проверка связи с 1.1.1.1…
+offline	нет сети
+reply from 1.1.1.1	ответ от 1.1.1.1
+No reply	Нет ответа
+No reply from 1.1.1.1	Нет ответа от 1.1.1.1
+Fastest	Лучшее
+Typical	Обычное
+Slowest	Худшее
+Jitter	Разброс
+Reading drives…	Чтение дисков…
+free	свободно
+Reading	Чтение
+Writing	Запись
+Busy	Занят
+Clean up PC	Очистить ПК
+Checking recycle bin…	Проверка корзины…
+Recycle bin is empty	Корзина пуста
+Open	Открыть
+Emptying…	Очистка…
+Press again to empty	Нажмите ещё раз, чтобы очистить
+charging	заряжается
+Reading battery…	Чтение батареи…
+none	нет
+No battery	Батареи нет
+full	заряжена
+plugged in	от сети
+on battery	от батареи
+full · plugged in	заряжена · от сети
+Output	Выход
+Output [sound]	Вывод
+Power	Мощность
+Current	Сейчас
+Wear	Износ
+Cycles	Циклы
+asleep	спит
+no reading	нет данных
+Bluetooth settings	Настройки Bluetooth
+Copy device information	Скопировать сведения об устройстве
+Reading batteries…	Чтение заряда…
+No devices reporting battery levels.	Ни одно устройство не сообщает заряд.
+Sleeping devices may need a mouse move or key press to report charge.	Спящие устройства покажут заряд, если сдвинуть мышь или нажать клавишу.
+Some devices do not report battery levels to Windows.	Некоторые устройства не сообщают Windows уровень заряда.
+Reading uptime…	Чтение времени работы…
+Started at	Включён в
+since startup	с включения
+today	сегодня
+Last seven days	Последние семь дней
+Most used today	Чаще всего сегодня
+Most used	Чаще всего
+Enable tracking in Settings, Apps	Включите учёт в настройках, раздел «Приложения»
+No activity yet today	Сегодня ещё нет данных
+No data for this day	Нет данных за этот день
+By hour	По часам
+Teleprompter	Суфлёр
+On-screen keyboard	Экранная клавиатура
+Lock PC	Заблокировать ПК
+Windows settings	Параметры Windows
+Custom commands	Свои команды
+{}: {} left	{}: осталось {}
+Last {} samples ({lost} lost), every 20s	Последние замеры: {} (потеряно {lost}), раз в 20 с
+Last {} samples, every 20s	Последние замеры: {}, раз в 20 с
+Used {} / {} ({pct}%)	Занято {} / {} ({pct}%)
+{} free	свободно {}
+items · {}	объектов · {}
+charging · full in {}	заряжается · полная через {}
+{} left	осталось {}
+{pct}% left	осталось {pct}%
+{} / {} design	{} / {} по паспорту
+{cycles} cycles	циклов: {cycles}
+{}, build {}	{}, сборка {}
+Windows, build {}	Windows, сборка {}
+{days}d {hours}h	{days} д {hours} ч
+{days}d	{days} д
+{hours}h {rem_mins}m	{hours} ч {rem_mins} мин
+{hours}h	{hours} ч
+{rem_mins} min	{rem_mins} мин
+{hh:02}:{mm:02} today	{hh:02}:{mm:02} сегодня
+{hh:02}:{mm:02} yesterday	{hh:02}:{mm:02} вчера
+Pilune counts unread mail and fetches the sender, subject and date of up to 8 unread messages per account without marking them read.	Pilune считает непрочитанные письма и получает отправителя, тему и дату до 8 из них в каждом ящике, не отмечая их прочитанными.
+Enter only the email, IMAP host, optional port, security (STARTTLS or None) and sign-in name (user=name)	Введите только адрес почты, узел IMAP, при необходимости порт, защиту (STARTTLS или None) и имя для входа (user=name)
+Enter an email address	Введите адрес почты
+Invalid email address	Неверный адрес почты
+Invalid IMAP host	Неверный узел IMAP
+Microsoft no longer accepts app passwords	Microsoft больше не принимает пароли приложений
+lost connection to mail server	потеряна связь с почтовым сервером
+server disconnected	сервер отключился
+server disconnected during transfer	сервер отключился при передаче
+invalid IMAP response	неверный ответ IMAP
+could not send mail command	не удалось отправить команду почты
+server rejected login data	сервер отклонил данные для входа
+invalid server greeting	неверное приветствие сервера
+mail server refused connection	почтовый сервер отказал в подключении
+server is already authenticated, STARTTLS is not available	вход на сервер уже выполнен, STARTTLS недоступен
+unexpected data before TLS encryption	неожиданные данные до шифрования TLS
+the server does not support STARTTLS	сервер не поддерживает STARTTLS
+mail server busy	почтовый сервер занят
+login rejected	вход отклонён
+could not count unread mail	не удалось подсчитать непрочитанные письма
+could not read mail headers	не удалось прочитать заголовки писем
+(Unknown sender)	(Отправитель неизвестен)
+(No subject)	(Без темы)
+not set up	не настроено
+Add a mailbox in Settings.	Добавьте почтовый ящик в настройках.
+Add account	Добавить учётную запись
+unsupported	не поддерживается
+Open settings	Открыть настройки
+loading	загрузка
+Checking mail…	Проверка почты…
+sign in again	войдите снова
+network error	ошибка сети
+all caught up	новых нет
+unread	не прочитано
+Accounts	Учётные записи
+Latest mail	Последние письма
+all read	всё прочитано
+all read · stale	всё прочитано · устарело
+no password	нет пароля
+all caught up · {}	новых нет · {}
+unread of {} · {}	не прочитано из {} · {}
+unread · {}	не прочитано · {}
+{base} · stale	{base} · устарело
+all caught up · {} accounts	новых нет · ящиков: {}
+unread · {} accounts	не прочитано · ящиков: {}
+{} unread	не прочитано: {}
+{} · stale	{} · устарело
+Open {}	Открыть: {}
+ports	порты
+none yet	пока нет
+all done	всё сделано
+pending	в очереди
+PC	ПК
+Date and time	Дата и время
+Weather	Погода
+Work	Работа
+Online	Онлайн
+Change wallpaper on each display	Смена обоев на каждом экране
+openaccess-api.clevelandart.org, wallhaven.cc and their image servers	openaccess-api.clevelandart.org, wallhaven.cc и их серверы картинок
+Projects	Проекты
+Current branch and uncommitted files	Текущая ветка и незафиксированные файлы
+CPU, GPU and RAM usage. Free up RAM	Загрузка ЦП, видеокарты и памяти. Очистка памяти
+AI usage	Расход ИИ
+Remaining Claude, Codex and Antigravity usage	Остаток лимитов Claude, Codex и Antigravity
+Pinned and open apps	Закреплённые и открытые приложения
+Your PRs, reviews and CI	Ваши PR, проверки и CI
+api.github.com via gh	api.github.com через gh
+Workspaces	Рабочие области
+Read-only list from GlazeWM on this PC	Список из GlazeWM на этом ПК, только просмотр
+Dev ports	Порты
+Local servers and containers	Локальные серверы и контейнеры
+Servers	Серверы
+Check if your sites are up	Проверка, работают ли ваши сайты
+sites you add	добавленные вами сайты
+Coding time	Время за кодом
+Time spent coding today	Время за кодом сегодня
+Tools	Инструменты
+JSON, Base64, URL, hashes, UUID, Unix time and bases	JSON, Base64, URL, хеши, UUID, время Unix и системы счисления
+Color picker	Пипетка
+Pick a screen color and copy its code	Возьмите цвет с экрана и скопируйте его код
+Network	Сеть
+Transfer speed and IP address	Скорость передачи и IP-адрес
+ipwho.is when you check your public IP	ipwho.is, когда вы проверяете внешний IP
+Latency	Задержка
+Network response time	Время ответа сети
+Scan for junk files	Поиск ненужных файлов
+Drives	Диски
+Free space and read/write speeds	Свободное место и скорость чтения и записи
+Open or empty the recycle bin	Открыть или очистить корзину
+Requires a system battery	Нужна батарея в ПК
+Device batteries	Заряд устройств
+Wireless headphones, mice and keyboards	Беспроводные наушники, мыши и клавиатуры
+Uptime	Время работы
+Time since startup	Время с включения
+Screen time	Экранное время
+Time spent in each app today	Время в каждом приложении сегодня
+Shortcuts	Кнопки
+Screenshots, desktop, on-screen keyboard and more	Снимки экрана, рабочий стол, экранная клавиатура и другое
+Renewals and spending this month	Продления и расходы в этом месяце
+Lunar dates and events from Google or Outlook	Лунные даты и события из Google или Outlook
+calendar URLs you add	адреса добавленных вами календарей
+Time in other cities	Время в других городах
+Timer	Таймер
+Count down and ring	Обратный отсчёт со звонком
+Focus timer	Таймер фокуса
+Mute notifications for 25 minutes	Без уведомлений на 25 минут
+Stopwatch	Секундомер
+Track time and laps	Время и круги
+Countdown	Отсчёт
+Days until a date	Сколько дней до даты
+Eye breaks	Отдых для глаз
+Reminders to stand up and move	Напоминания встать и размяться
+Time progress	Ход времени
+How much of the day, month and year has passed	Сколько прошло от дня, месяца и года
+Now, hourly and the next seven days	Сейчас, по часам и на семь дней
+api.open-meteo.com, geocoding-api.open-meteo.com for location search	api.open-meteo.com, geocoding-api.open-meteo.com для поиска места
+Air quality	Качество воздуха
+AQI and pollutants	AQI и загрязнители
+Sunrise, sunset and UV	Восход, закат и УФ
+Tonight’s moon and the next full moon	Луна сегодня и следующее полнолуние
+To-do	Дела
+Open tasks	Открытые дела
+Scroll a script below the camera	Прокрутка текста под камерой
+Notes	Заметки
+Click a note to copy it	Нажмите заметку, чтобы скопировать
+Clipboard	Буфер обмена
+Clipboard [button]	Буфер
+Last 30 items	Последние 30 элементов
+File shelf	Полка файлов
+Drop files on the pill for later	Положите файлы на капсулу, чтобы взять позже
+Move files into folders by rule	Перемещение файлов по папкам по правилам
+Capture, draw, extract text and see recent shots	Снимки, рисование, распознавание текста и недавние кадры
+Parallel downloads, pause and resume with hyperdownload	Параллельная загрузка, пауза и продолжение через hyperdownload
+download URLs	адреса загрузок
+Unit converter	Конвертер единиц
+Length, weight, storage, temperature and more	Длина, вес, объём данных, температура и другое
+Daily quote	Цитата дня
+A proverb or quote each day	Пословица или цитата каждый день
+Exchange rates	Курсы валют
+Convert currencies including VND	Пересчёт валют, включая VND
+Latest stories from your RSS feeds	Свежие новости из ваших лент RSS
+feeds you choose	выбранные вами ленты
+Unread count and latest mail	Число непрочитанных и последние письма
+Mail services for your accounts	Почтовые службы ваших ящиков
+Messages	Сообщения
+New messages from Zalo, Messenger, WhatsApp, Telegram and more	Новые сообщения из Zalo, Messenger, WhatsApp, Telegram и других
+Discord	Discord
+Avatars of people in the voice channel	Аватары участников голосового канала
+discord.com and cdn.discordapp.com	discord.com и cdn.discordapp.com
+Now playing	Сейчас играет
+Cover art, song title and playback controls	Обложка, название песни и кнопки управления
+Agents	Агенты
+Running agents and pending approvals	Работающие агенты и запросы разрешений
+New app notifications	Новые уведомления приложений
+Layouts	Раскладки
+Arrange windows and restore saved layouts	Расставить окна и вернуть сохранённые раскладки
+Network error	Ошибка сети
+Rates	Курсы
+Loading rates…	Загрузка курсов…
+XAU (gold)	XAU (золото)
+{m}/{d}	{d}.{m}
+Could not load rates ({err})	Не удалось загрузить курсы ({err})
+No rate for {from} → {to}	Нет курса {from} → {to}
+Enter amount ({from}), press Enter	Введите сумму ({from}) и нажмите Enter
+Swap {from} ↔ {to}	Поменять {from} ↔ {to}
+Offline · {date_tag}	Нет сети · {date_tag}
+Updated {date_tag}	Обновлено {date_tag}
+offline, {date_tag}	нет сети, {date_tag}
+as of {date_tag}	на {date_tag}
+30 days: {} – {} {to} · {tail}	30 дней: {} – {} {to} · {tail}
+Gold	Золото
+No feeds	Лент нет
+Add RSS or Atom feeds in Settings.	Добавьте ленты RSS или Atom в настройках.
+Loading	Загрузка
+Loading news…	Загрузка новостей…
+No news	Новостей нет
+No news from selected feeds	В выбранных лентах нет новостей
+Could not load news ({err})	Не удалось загрузить новости ({err})
+Offline · as of {at}	Нет сети · данные на {at}
+As of {at}	Данные на {at}
+Clear	Ясно
+Mostly clear	Малооблачно
+Cloudy	Облачно
+Overcast	Пасмурно
+Fog	Туман
+Rime fog	Изморозь
+Light drizzle	Слабая морось
+Drizzle	Морось
+Heavy drizzle	Сильная морось
+Freezing drizzle	Ледяная морось
+Light rain	Небольшой дождь
+Rain	Дождь
+Heavy rain	Сильный дождь
+Freezing rain	Ледяной дождь
+Light snow	Небольшой снег
+Snow	Снег
+Heavy snow	Сильный снег
+Snow grains	Снежная крупа
+Light showers	Небольшой ливень
+Showers	Ливень
+Heavy showers	Сильный ливень
+Snow showers	Снежные заряды
+Heavy snow showers	Сильные снежные заряды
+Thunder	Гроза
+Thunder and hail	Гроза с градом
+Good	Хорошо
+Moderate	Умеренно
+Sensitive groups	Вредно чувствительным
+Unhealthy	Вредно
+Very unhealthy	Очень вредно
+Hazardous	Опасно
+low	низкий
+moderate	умеренный
+high	высокий
+very high	очень высокий
+extreme	крайне высокий
+Change location	Сменить место
+Enter a city and press Enter	Введите город и нажмите Enter
+Finding cities…	Поиск городов…
+No matches	Ничего не найдено
+Choose a location for weather, air and sun data.	Выберите место для погоды, воздуха и солнца.
+Back	Назад
+Set location	Указать место
+Now	Сейчас
+Hourly	По часам
+Feels like	Ощущается
+High / low	Макс. / мин.
+Rain chance	Вероятность дождя
+Humidity	Влажность
+Pressure	Давление
+Visibility	Видимость
+Clouds	Облачность
+UV	УФ
+No hourly forecast	Нет прогноза по часам
+No 7-day forecast	Нет прогноза на 7 дней
+Fine dust PM2.5	Мелкая пыль PM2.5
+Coarse dust PM10	Крупная пыль PM10
+Ozone (O₃)	Озон (O₃)
+Nitrogen dioxide (NO₂)	Диоксид азота (NO₂)
+Sulfur dioxide (SO₂)	Диоксид серы (SO₂)
+Carbon monoxide (CO)	Угарный газ (CO)
+Rise	Восход
+Set	Закат
+Solar noon	Солнечный полдень
+same as today	как сегодня
+longer	длиннее
+shorter	короче
+Tomorrow	Завтра
+Peak UV	Максимум УФ
+Daylight	Световой день
+{place} · offline, as of {at}	{place} · нет сети, данные на {at}
+{place} · as of {at}	{place} · на {at}
+Search failed: {err}	Ошибка поиска: {err}
+Could not load data ({err})	Не удалось загрузить данные ({err})
+Loading data for {}…	Загрузка данных: {}…
+Wind {}	Ветер {}
+gusts {}	порывы {}
+24 hr temperature · {} – {}	Температура за 24 ч · {} – {}
+Rain chance · peak {max_rain}%	Вероятность дождя · до {max_rain}%
+Next 12 hr · {min_v} – {max_v}	Ближайшие 12 ч · {min_v} – {max_v}
+Under 50 good, over 100 poor · {at}	До 50 хорошо, больше 100 плохо · {at}
+{}h {:02}m	{} ч {:02} мин
+{label} in {}	{label} через {}
+{1}s {0}	на {1} с {0}
+{mins} min {}	на {mins} мин {}
+Folk verse	Народный стих
+No quotes yet	Цитат пока нет
+Next	Дальше
+Copy	Копировать
+Stand up for a bit	Встаньте и разомнитесь
+running	идёт
+paused	пауза
+ready	готово
+Stop	Стоп
+Lap	Круг
+Resume	Продолжить
+Start	Начать
+Exam 15/6 or Tet 1/1 lunar	Экзамен 15/6 или Тет 1/1 lunar
+days	дней
+past	прошло
+Past	Прошло
+Invalid date	Неверная дата
+Enter a name and date below, then press Enter.	Введите ниже название и дату, затем нажмите Enter.
+25 min	25 мин
+50 min	50 мин
+90 min	90 мин
+off	выкл.
+choose an interval below	выберите интервал ниже
+min	мин
+Next break	До перерыва
+Just took a break	Перерыв только что был
+same time	то же время
+ahead	вперёд
+behind	назад
+Yesterday	Вчера
+Add cities in Settings.	Добавьте города в настройках.
+Unknown time zone	Неизвестный часовой пояс
+{}d left	осталось {} дн.
+{rest} min left	осталось {rest} мин
+{} hr left	осталось {} ч
+{}h {}m left	осталось {} ч {} мин
+Year {}	{} год
+{}.{tenths}	{},{tenths}
+Lap {}	Круг {}
+{sm}/{sd}/{sy} · lunar {1}/{0}	{sd}.{sm}.{sy} · лунный {0}.{1}
+{sm}/{sd}/{sy}	{sd}.{sm}.{sy}
+{diff} days	{diff} дн.
+every {every} min	раз в {every} мин
+{left_min}m	{left_min} мин
+{m} min {dir}	{m} мин {dir}
+{h} hr {dir}	{h} ч {dir}
+{h}h {m}m {dir}	{h} ч {m} мин {dir}
+Vietnam	Вьетнам
+Thailand	Таиланд
+Japan	Япония
+South Korea	Южная Корея
+China	Китай
+Taiwan	Тайвань
+India	Индия
+United Arab Emirates	ОАЭ
+Saudi Arabia	Саудовская Аравия
+Egypt	Египет
+South Africa	ЮАР
+Morocco	Марокко
+UK	Великобритания
+Portugal	Португалия
+France	Франция
+Spain	Испания
+Belgium	Бельгия
+Netherlands	Нидерланды
+Germany	Германия
+Italy	Италия
+Switzerland	Швейцария
+Austria	Австрия
+Sweden	Швеция
+Czechia	Чехия
+Poland	Польша
+Greece	Греция
+Finland	Финляндия
+Ukraine	Украина
+Turkey	Турция
+Russia	Россия
+United States	США
+Australia	Австралия
+AA pass	AA пройден
+AA large	AA для крупного
+AA fail	AA не пройден
+Pick color	Взять цвет
+Click above, then pick a color on your screen.	Нажмите выше, затем выберите цвет на экране.
+On white	На белом
+On black	На чёрном
+Click to copy	Нажмите, чтобы копировать
+Contrast	Контраст
+picking	выбор
+Recent	Недавние
+Hash	Хеш
+Unix time	Время Unix
+Bases	Системы счисления
+Missing closing delimiter	Нет закрывающей скобки
+JSON syntax error	Ошибка синтаксиса JSON
+Invalid JSON	Ошибка в JSON
+Paste JSON, press Enter	Вставьте JSON и нажмите Enter
+Minify or indent, keeping key order and numbers.	Сжатие или отступы, порядок ключей и числа не меняются.
+Indent	Отступы
+Minify	Сжать
+Enter text or Base64, press Enter	Введите текст или Base64 и нажмите Enter
+Encode and decode Base64 per RFC 4648.	Кодирование и декодирование Base64 по RFC 4648.
+Encode	Кодировать
+Decode	Декодировать
+Decode (hex)	Декодировать (hex)
+Invalid Base64	Неверный Base64
+Enter text or URL, press Enter	Введите текст или URL и нажмите Enter
+Percent encoding and decoding per RFC 3986.	Процентное кодирование и декодирование по RFC 3986.
+Enter text to hash, press Enter	Введите текст для хеша и нажмите Enter
+MD5, SHA-1 and SHA-256. Click a row to copy.	MD5, SHA-1 и SHA-256. Нажмите строку, чтобы скопировать.
+New	Создать
+Click a row to copy. For IDs only. Never use as secrets.	Нажмите строку, чтобы скопировать. Только для идентификаторов, не для паролей и ключей.
+Unix time or 2026-12-24 14:05	Время Unix или 2026-12-24 14:05
+Invalid timestamp	Неверная отметка времени
+Try 1798095900 or 2026-12-24 14:05	Например, 1798095900 или 2026-12-24 14:05
+Milliseconds	Миллисекунды
+Showing current time. Enter Unix time or a date and time.	Показано текущее время. Введите время Unix или дату и время.
+Try 255, 0xff, 0b1010, 0o377	Например, 255, 0xff, 0b1010, 0o377
+Convert bases 2, 8, 10 and 16. Supports 0b, 0o, 0x.	Перевод между системами 2, 8, 10 и 16. Понимает 0b, 0o, 0x.
+Invalid integer	Неверное целое число
+Use 0b, 0o, 0x or decimal	Используйте 0b, 0o, 0x или десятичное число
+Binary (2)	Двоичная (2)
+Octal (8)	Восьмеричная (8)
+Decimal (10)	Десятичная (10)
+Hex (16)	Hex (16)
+Enter text, press Enter	Введите текст и нажмите Enter
+Count characters and words, strip accents and change case.	Подсчёт символов и слов, удаление диакритики, смена регистра.
+Chars	Символы
+Words	Слова
+Strip accents	Убрать диакритику
+JWT needs three dot-separated parts	JWT должен состоять из трёх частей через точку
+Missing JWT payload	В JWT нет данных
+Missing JWT signature	В JWT нет подписи
+Too many JWT parts	В JWT слишком много частей
+Invalid JWT header JSON	Ошибка JSON в заголовке JWT
+Invalid JWT payload JSON	Ошибка JSON в данных JWT
+Paste JWT, press Enter	Вставьте JWT и нажмите Enter
+Read only. Signature not verified.	Только просмотр. Подпись не проверяется.
+Header	Заголовок
+Payload	Данные
+Invalid JWT	Неверный JWT
+{line_count} lines	Строк: {line_count}
+Line {line}, column {col}	Строка {line}, столбец {col}
+\n… ({} more lines)	\n… (ещё строк: {})
+{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}	{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}
+{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}.{sub:03}	{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}.{sub:03}
+Local ({})	Местное ({})
+Expired · {dt}	Истёк · {dt}
+Expires {dt}	Истекает {dt}
+Base64 length must be divisible by 4	Длина Base64 должна делиться на 4
+Invalid Base64url length	Неверная длина Base64url
+Invalid '=' padding	Неверное дополнение «=»
+Invalid Base64 length	Неверная длина Base64
+Nonzero padding bits	Ненулевые биты дополнения
+Missing hex digit after '%'	После «%» нет шестнадцатеричной цифры
+Invalid percent escape	Неверный код после «%»
+Decoded text is not valid UTF-8	Расшифрованное не является текстом UTF-8
+Enter e.g. 5 km, 1.5 GB, 72 F	Например, 5 km, 1.5 GB, 72 F
+{from_text} · base 16 px	{from_text} · база 16 px
+Invalid input “{s}”. Try 5 km, 1.5 GB, 72 F.	Непонятно: «{s}». Попробуйте 5 km, 1.5 GB, 72 F.
+Unknown unit “{unit_part}”	Неизвестная единица «{unit_part}»
+Length	Длина
+Millimeter	Миллиметр
+Centimeter	Сантиметр
+Meter	Метр
+Kilometer	Километр
+Mile	Миля
+Weight	Вес
+Milligram	Миллиграмм
+Gram	Грамм
+Kilogram	Килограмм
+Tonne	Тонна
+Storage	Объём данных
+Millisecond	Миллисекунда
+Second	Секунда
+Minute	Минута
+Hour	Час
+d	дн.
+Day	День
+wk	нед.
+Week	Неделя
+Temperature	Температура
+Celsius	Цельсий
+Fahrenheit	Фаренгейт
+Speed	Скорость
+Meters/second	Метры в секунду
+Kilometers/hour	Километры в час
+Miles/hour	Мили в час
+Knots	Узлы
+Area	Площадь
+Square millimeter	Квадратный миллиметр
+Square centimeter	Квадратный сантиметр
+Square meter	Квадратный метр
+Hectare	Гектар
+Square kilometer	Квадратный километр
+Square foot	Квадратный фут
+Acre	Акр
+Volume	Объём
+Milliliter	Миллилитр
+Liter	Литр
+Cubic meter	Кубический метр
+US cup	Чашка (США)
+US gallon	Галлон (США)
+Angle	Угол
+deg	град.
+Degree	Градус
+turn	об.
+Turn	Оборот
+Open teleprompter	Открыть суфлёр
+New note, press Enter to save	Новая заметка, Enter для сохранения
+No notes yet	Заметок пока нет
+Copied {hex}	Скопировано: {hex}
+Check your input method for accented letters	Проверьте раскладку: введены буквы со знаками
+Use at least 8 characters	Не меньше 8 символов
+Use up to 63 characters	Не больше 63 символов
+Wrong password, try again	Неверный пароль, повторите
+Windows blocked profile changes	Windows не разрешила изменить профиль
+Could not connect. Check password or signal	Не удалось подключиться. Проверьте пароль или сигнал
+Copied {what}	Скопировано: {what}
+Connected to {name}	Подключено: {name}
+Could not connect to {name}	Не удалось подключиться: {name}
+app menu	меню приложения
+app group menu	меню группы приложений
+app group row	ряд группы приложений
+app window card	карточка окон приложения
+nothing open	ничего не открыто
+Alt+Tab took focus	Alt+Tab забрал фокус
+Hovering over the pill took focus	Наведение на капсулу забрало фокус
+Hovering did not open panel	Наведение не открыло окно
+Panel stayed open after leaving pill	Окно осталось открытым, когда курсор ушёл с капсулы
+Memory above baseline	Память выше исходной
+Settings stayed open	Настройки остались открытыми
+{hidden} hidden windows	Скрытых окон: {hidden}
+Alt+Tab failed with {windows} windows	Ошибка Alt+Tab, окон: {windows}
+Settings did not open {tab:?}	Настройки не открыли {tab:?}
+Opened {}, got {}	Открывали {}, получили {}
+{} has {pop_frames} frames	{}: кадров {pop_frames}
+Show bar	Показать панель
+Show pill	Показать капсулу
+Saved	Сохранено
+Save failed	Не удалось сохранить
+Enter a script	Введите текст
+Microphone unavailable	Микрофон недоступен
+Split into shorter scripts	Разделите на тексты покороче
+Capture protection unavailable	Защита от записи экрана недоступна
+Edit	Изменить
+Restart	Перезагрузка
+Restart [start over]	Сначала
+Pause	Пауза
+Play	Пуск
+New script	Новый текст
+Title	Название
+Paste or type a script…	Вставьте или введите текст…
+Shift + Enter for a new line	Shift + Enter: новая строка
+Hide during screen sharing	Скрывать при показе экрана
+Pause when I stop speaking	Пауза, когда я замолкаю
+Confirm delete	Подтвердить удаление
+Delete	Удалить
+Save	Сохранить
+Speed {}	Скорость {}
+Window	Окно
+Back to cards	К карточкам
+More workspaces	Другие области
+Click to update the administrator helper	Нажмите, чтобы обновить помощника администратора
+This game runs as administrator, so Windows keeps Alt+Tab	Игра запущена от имени администратора, поэтому Alt+Tab остаётся за Windows
+Not changed. Approve the prompt with this same account.	Не изменено. Подтвердите запрос под этой же учётной записью.
+Bug report details copied.	Данные для отчёта об ошибке скопированы.
+Could not copy. Please try again.	Не удалось скопировать. Повторите.
+Could not record shortcut	Не удалось записать сочетание
+Could not capture the screen	Не удалось снять экран
+Could not copy the image	Не удалось скопировать картинку
+Image copied	Картинка скопирована
+Could not export the image	Не удалось экспортировать картинку
+Could not encode the PNG	Не удалось создать PNG
+Could not save the image	Не удалось сохранить картинку
+Could not force quit this app	Не удалось закрыть приложение принудительно
+Could not read an icon from that file	Не удалось прочитать значок из файла
+Could not change the volume	Не удалось изменить громкость
+Could not back up or reset settings	Не удалось сохранить копию или сбросить настройки
+Settings reset, some credentials remain	Настройки сброшены, часть учётных данных осталась
+Settings reset and backed up	Настройки сброшены, копия сохранена
+Settings imported and applied. The old ones are in config.before-import.toml.	Настройки импортированы и применены. Прежние лежат в config.before-import.toml.
+Cannot open scripts	Скрипты открывать нельзя
+Could not reopen the screenshot	Не удалось снова открыть снимок
+Could not open the tray menu. Open the app directly.	Не удалось открыть меню трея. Откройте приложение напрямую.
+Could not import settings: {err}	Не удалось импортировать настройки: {err}
+Could not scan	Не удалось распознать
+No QR code found	QR-код не найден
+No text found	Текст не найден
+Could not start scan	Не удалось начать распознавание
+Scanning QR codes…	Поиск QR-кодов…
+Recognizing text…	Распознавание текста…
+Copy failed	Не удалось скопировать
+Could not open link	Не удалось открыть ссылку
+Pilune terminal	Терминал Pilune
+A command is running. Exit Pilune and stop it?	Выполняется команда. Выйти из Pilune и остановить её?
+Administrator tab cancelled	Вкладка администратора отменена
+Could not open terminal	Не удалось открыть терминал
+New chat	Новый чат
+What would you like to ask?	О чём хотите спросить?
+Type a question below to start.	Введите вопрос ниже, чтобы начать.
+Replying…	Отвечает…
+Ask a question…	Задайте вопрос…
+Send	Отправить
+Enter to send	Enter: отправить
+Shift+Enter for a new line	Shift+Enter: новая строка
+New windows go side by side. Click to turn	Новые окна встают рядом. Нажмите, чтобы сменить
+New windows go below each other. Click to turn	Новые окна встают снизу. Нажмите, чтобы сменить
+Turn the tiling direction	Сменить направление мозаики
+More apps	Другие приложения
+Switch keyboard	Сменить раскладку
+Switch Windows keyboard (Win + Space)	Сменить раскладку Windows (Win + пробел)
+Hidden icons	Скрытые значки
+Workspace {}	Рабочая область {}
+{}, new messages	{}, новые сообщения
+Group ({} apps)	Группа (приложений: {})
+{} is using the mic	{} использует микрофон
+{} is using the camera	{} использует камеру
+{unread} new notifications	Новых уведомлений: {unread}
+Rent	Аренда
+Paused	Приостановлено
+trial ends today	пробный период кончается сегодня
+renews today	продление сегодня
++  Add	+  Добавить
+Next 12 months	Ближайшие 12 месяцев
+Deleted · Undo	Удалено · Вернуть
+Add a subscription to get renewal reminders.	Добавьте подписку, чтобы получать напоминания о продлении.
+Cancel	Отмена
+Search or enter a name	Найдите или введите название
+Pick date	Выбрать дату
+Amount (optional)	Сумма (необязательно)
+3 mo	3 мес.
+6 mo	6 мес.
+Year	Год
+Every … months	Раз в … мес.
+Renewal date	Дата продления
+Days in advance	За сколько дней
+Trial ends	Конец пробного
+Note (optional)	Заметка (необязательно)
+Never enter card numbers or passwords.	Никогда не вводите номера карт и пароли.
+In {left} days	Через {left} дн.
+{} days ago	{} дн. назад
+Trial ends · {status}	Пробный период · {status}
+trial ends in {left} days	пробный период кончается через {left} дн.
+renews in {left} days	продление через {left} дн.
+Month {m}	Месяц {m}
+View	Вид
+Per thread	По потокам
+60 seconds ago	60 секунд назад
+now	сейчас
+Top users	Больше всех
+Other display	Другой экран
+No display connected	Экран не подключён
+Compute	Вычисления
+Memory	Память
+In use	Используется
+Standby	Ожидание
+Free	Свободно
+Choose areas	Выбрать области
+Cleaning	Очистка
+Cleanup complete	Очистка завершена
+Clean now	Очистить сейчас
+No cleanups yet	Очисток пока не было
+Trim unused pages	Убрать неиспользуемые страницы
+Reload as needed	Загрузится при нужде
+Write to disk now	Записать на диск сейчас
+Windows also clears this	Windows тоже это очищает
+Apps may lag when reopened	Приложения могут открываться медленнее
+Disk writes may cause lag	Запись на диск может вызвать задержки
+Skip both areas that may cause lag	Пропустить две области, которые могут замедлить ПК
+All but the first area need administrator rights	Для всех областей, кроме первой, нужны права администратора
+Other tools	Другие инструменты
+No AI tools found. Install Claude Code or Codex and sign in. For Antigravity desktop, install the agy CLI and sign in to see usage.	Инструменты ИИ не найдены. Установите Claude Code или Codex и войдите. Для Antigravity установите agy CLI и войдите, чтобы видеть расход.
+AI settings	Настройки ИИ
+Used	Использовано
+Cached	Из кэша
+Claude tokens today	Токены Claude сегодня
+No tools responding	Инструменты не отвечают
+Claude and GPT	Claude и GPT
+signed out	вход не выполнен
+unavailable	недоступно
+no data	нет данных
+left	осталось
+unused	не использовано
+Mark read	Прочитано
+Done	Готово
+Mark all read	Прочитать все
+Clear all	Очистить все
+No notifications	Уведомлений нет
+No hidden icons	Скрытых значков нет
+Drag icons here to hide	Перетащите сюда значки, чтобы скрыть
+Drag to the bar to keep visible	Перетащите на панель, чтобы всегда видеть
+All windows closed	Все окна закрыты
+Previous	Предыдущая
+Empty group	Пустая группа
+Not responding	Не отвечает
+New window	Новое окно
+Unpin from bar	Открепить от панели
+Pin to bar	Закрепить на панели
+Unpin from Start	Открепить от «Пуска»
+Pin to Start	Закрепить в «Пуске»
+Hide from bar	Скрыть с панели
+Change icon	Сменить значок
+Reset icon	Вернуть значок
+Close window	Закрыть окно
+Close all windows	Закрыть все окна
+Press again to quit	Нажмите ещё раз, чтобы завершить
+Force quit	Завершить принудительно
+Open folder	Открыть папку
+Choose a destination	Выберите папку назначения
+Run as administrator	Запуск от имени администратора
+Open file location	Расположение файла
+Hide from Start	Скрыть из «Пуска»
+Uninstall	Удалить
+Take out of folder	Убрать из папки
+Create or add to folder	Создать папку или добавить в неё
+Press a power key	Нажмите клавишу питания
+Esc to go back	Esc: назад
+Terminal (admin)	Терминал (администратор)
+Disk management	Управление дисками
+Device manager	Диспетчер устройств
+Sleep	Спящий режим
+Sleep [button]	Сон
+Show all hidden windows	Показать все скрытые окна
+Hibernate	Гибернация
+Sign out	Выйти
+Sign out?	Выйти?
+Restart?	Перезагрузить?
+Shut down	Завершить работу
+Shut down [button]	Выкл.
+Shut down?	Завершить работу?
+Bar settings	Настройки панели
+Show on bar	Показать на панели
+Move to	Переместить
+Remove from bar	Убрать с панели
+Show in pill	Показать в капсуле
+Plugin settings	Настройки плагина
+Add widget	Добавить виджет
+Lock widgets in place	Закрепить виджеты на месте
+Hide pill temporarily	Временно скрыть капсулу
+Hide bar and pill temporarily	Временно скрыть панель и капсулу
+Edit pill and notch	Настроить капсулу и вырез
+Hide Windows taskbar	Скрыть панель задач Windows
+Show Windows taskbar	Показать панель задач Windows
+Group name	Имя группы
+Save group name	Сохранить имя группы
+Rename	Переименовать
+Open all	Открыть все
+No icons left	Значков не осталось
+Hide from tray	Скрыть из трея
+{n} threads	Потоков: {n}
+{n} threads, {} GHz	Потоков: {n}, {} ГГц
+Display {}	Экран {}
+{}, asleep	{}, спит
+No memory freed at {when}	{when}: память не освобождена
+Freed {freed} at {when}	{when}: освобождено {freed}
+Freed {freed} at {when}, {left} after 60 s	{when}: освобождено {freed}, через 60 с {left}
+Claude tokens since {hh}:{mm:02}	Токены Claude с {hh}:{mm:02}
+{}B	{} млрд
+{}M	{} млн
+{}K	{} тыс.
+Last update at {at}	Обновлено в {at}
+{} and {last}	{} и {last}
+{who} reported at {at}	Данные {who} на {at}
+as of {}	на {}
+unavailable, {}	недоступно, {}
+Week {used}%	Неделя {used}%
+5h {used5}%	5 ч {used5}%
+{left}% left	Осталось {left}%
+resets {}	обновится {}
+limit reached, resets in {reset}	лимит исчерпан, обновится через {reset}
+runs out in {}	кончится через {}
+resets in {reset}	обновится через {reset}
+out until {day}	исчерпано до {day}
+may run out before {day}	может кончиться раньше, чем {day}
+enough until {day}	хватит до {day}
+runs out in {} at this rate	при таком темпе кончится через {}
+about {per_day}% a day until then	до этого примерно {per_day}% в день
+5h {}%, week {}%	5 ч {}%, неделя {}%
+5h {}%	5 ч {}%
+Week {}%	Неделя {}%
+{} accounts	Учётных записей: {}
+Account {}	Учётная запись {}
+Close {name}	Закрыть {name}
+Group {}	Группа {}
+{} apps	Приложений: {}
+{} windows	Окон: {}
+Quit {name}	Завершить {name}
+Enable agent status	Включить состояние агентов
+Nothing copied	Ничего не скопировано
+All up	Всё работает
+No open ports	Открытых портов нет
+Stop?	Остановить?
+stopped	остановлен
+Run	Запустить
+No servers tracked	Серверы не добавлены
+Checked every minute. Add URLs in the config file	Проверка раз в минуту. Добавьте адреса в файл настроек
+Error	Ошибка
+No pinned items	Ничего не закреплено
+Enter paste · 1–9 quick paste · Ctrl+P pin · Space preview	Enter вставить · 1–9 быстрая вставка · Ctrl+P закрепить · Пробел просмотр
+Downloaded	Загружено
+Search clipboard	Поиск в буфере обмена
+Clear search	Очистить поиск
+Undo	Отменить
+Undo delete	Вернуть удалённое
+Command	Команда
+Link	Ссылка
+Color	Цвет
+Image	Картинка
+Just copied	Только что
+Preview	Просмотр
+Preview (Space)	Просмотр (пробел)
+Unpin	Открепить
+Pin	Закрепить
+Unpin (Ctrl+P)	Открепить (Ctrl+P)
+Pin (Ctrl+P)	Закрепить (Ctrl+P)
+Delete item	Удалить элемент
+Delete (Del)	Удалить (Del)
+Loading…	Загрузка…
+Showing the first 200 KB. Too long to transform.	Показаны первые 200 КБ. Слишком длинно для преобразования.
+Result	Результат
+Transform	Преобразовать
+Copy result	Скопировать результат
+Original	Оригинал
+Paste	Вставить
+Paste plain text	Вставить без формата
+Zoom out	Уменьшить
+Zoom in	Увеличить
+Resize image	Изменить размер картинки
+Paste path	Вставить путь
+today, same as yesterday	сегодня, как вчера
+Get notified when selected tools finish or need approval.	Оповещение, когда выбранный инструмент закончил или ждёт разрешения.
+No supported AI tools found	Поддерживаемые инструменты ИИ не найдены
+Pilune backs up the config and adds one line. Turn off to remove it	Pilune сохранит копию файла настроек и добавит одну строку. Выключите, чтобы её убрать
+Installed	Подключено
+Inactive	Не подключено
+just started	только что запущен
+Checking worktrees…	Проверка worktree…
+Git branches are kept.	Ветки Git останутся.
+Files ignored by .gitignore will also be deleted.	Файлы из .gitignore тоже будут удалены.
+Failed. Check the branch name and Git status.	Ошибка. Проверьте имя ветки и состояние Git.
+New branch, Enter to create	Новая ветка, Enter для создания
+Remove merged worktrees	Удалить слитые worktree
+Merged	Слито
+Copy path	Копировать путь
+{} files	Файлов: {}
+{} unpushed	Не отправлено: {}
+{} ports	Портов: {}
+{} containers	Контейнеров: {}
+{} items	Элементов: {}
+{down} down	Не работает: {down}
+{} up	Работает: {}
+Confirm stop on port {}	Подтвердить остановку порта {}
+Stop port {}	Остановить порт {}
+ports {joined}	порты {joined}
+Deleted: {line}	Удалено: {line}
+Result: {fix_name}	Результат: {fix_name}
+{}h this week	{} ч на этой неделе
+{} this week	{} на этой неделе
+today, {} more than yesterday	сегодня, на {} больше, чем вчера
+today, {} less than yesterday	сегодня, на {} меньше, чем вчера
+{h}h	{h} ч
+{h}h {m}m	{h} ч {m} мин
+up {} min	работает {} мин
+up {}h	работает {} ч
+up {}d	работает {} дн.
+Delete {} worktrees?	Удалить worktree: {}?
+{n} uncommitted files	Незафиксированных файлов: {n}
+{a} ahead, {b} behind main	впереди main на {a}, позади на {b}
+Edited {} · {size}	Изменено {} · {size}
+Main	Основной
+Second [display]	Второй
+Starting…	Включение…
+Stopping…	Выключение…
+Windows denied access	Windows отказала в доступе
+Blocked by policy	Запрещено политикой
+No connection	Нет подключения
+Unsupported	Не поддерживается
+Unavailable	Недоступно
+Hotspot	Хот-спот
+Mobile data	Мобильная сеть
+Restricted	Ограничено
+Mobile hotspot	Мобильный хот-спот
+Network name	Имя сети
+Show	Показать
+Hide	Скрыть
+Password	Пароль
+Open hotspot settings	Открыть параметры хот-спота
+Connected	Подключено
+View status	Показать состояние
+No devices	Нет устройств
+Disconnected	Отключено
+Ethernet	Ethernet
+Airplane	В самолёте
+Stay awake	Не засыпать
+Choose how to stay awake	Как не засыпать
+Quiet	Тихо
+Night light	Ночной свет
+Night light [button]	Ночной свет
+Until agent finishes	Пока агент не закончит
+Until disabled	Пока не выключу
+Laptop only	Только ноутбук
+Main only	Только основной
+Duplicate	Дублировать
+Extend	Расширить
+External only	Только внешний
+Second only	Только второй
+Details	Подробности
+Mic	Микрофон
+Computer	Компьютер
+No battery data	Нет данных о заряде
+Batteries	Батареи
+Saver	Экономия
+Devices	Устройства
+Charging	Заряжается
+View all batteries	Все батареи
+1 device without battery data	1 устройство без данных о заряде
+Capture	Снимок
+Lock	Блокировка
+Lock [button]	Блокир.
+Turn on Wi-Fi	Включить Wi-Fi
+Add or forget Wi-Fi networks	Добавить или забыть сети Wi-Fi
+Wi-Fi is off	Wi-Fi выключен
+Allow location access to see nearby Wi-Fi networks.	Разрешите доступ к местоположению, чтобы видеть сети Wi-Fi рядом.
+Open location settings	Открыть параметры местоположения
+WLAN AutoConfig is not running.	Служба автонастройки WLAN не работает.
+Wi-Fi settings	Параметры Wi-Fi
+No Wi-Fi adapter found.	Адаптер Wi-Fi не найден.
+Windows could not read Wi-Fi status.	Windows не смогла прочитать состояние Wi-Fi.
+Other networks	Другие сети
+Nearby networks	Сети рядом
+No networks found	Сети не найдены
+Connected, secured	Подключено, защищено
+Connected, open	Подключено, открытая
+Disconnect	Отключить
+Hide password	Скрыть пароль
+Blocked by Windows	Запрещено Windows
+Show password	Показать пароль
+Copy password	Копировать пароль
+Copy IP address	Копировать IP-адрес
+IP address	IP-адрес
+Security	Защита
+Protocol	Протокол
+Band	Диапазон
+Signal	Сигнал
+Receive speed	Скорость приёма
+Send speed	Скорость отправки
+Subnet mask	Маска подсети
+Gateway	Шлюз
+gateway	шлюз
+Local MAC	MAC этого ПК
+Router MAC	MAC роутера
+IPv6 address	Адрес IPv6
+Connecting…	Подключение…
+Wi-Fi password	Пароль Wi-Fi
+Join network	Подключиться
+Turn on Bluetooth	Включить Bluetooth
+Bluetooth is off	Bluetooth выключен
+Timed out. Try pairing again.	Время вышло. Повторите сопряжение.
+Pairing failed. Check the code and try again.	Сопряжение не удалось. Проверьте код и повторите.
+Could not forget this device. Try again.	Не удалось забыть устройство. Повторите.
+Could not change connection. Try Settings.	Не удалось изменить подключение. Попробуйте в параметрах.
+Your devices	Ваши устройства
+No paired devices	Нет сопряжённых устройств
+Connect	Подключить
+Forget	Забыть
+Turn on to reconnect	Включите устройство, чтобы переподключить
+Connect via device or Settings	Подключите с устройства или в параметрах
+Other devices	Другие устройства
+Scan unavailable. Check Settings.	Поиск недоступен. Проверьте параметры.
+Scanning… Put your device in pairing mode.	Поиск… Включите на устройстве режим сопряжения.
+Available	Доступные
+Pair	Связать
+Pairing…	Сопряжение…
+Forget this device? You’ll need to pair again.	Забыть устройство? Его придётся связать заново.
+Forgetting device…	Удаление устройства…
+Do both devices show this code?	Оба устройства показывают этот код?
+Pair with this device?	Связать с этим устройством?
+Select Pair, then type this code on the device.	Нажмите «Связать», затем введите этот код на устройстве.
+Type this code on the device and press Enter.	Введите этот код на устройстве и нажмите Enter.
+Enter the device PIN (1 to 16 digits).	Введите PIN-код устройства (от 1 до 16 цифр).
+PIN	PIN-код
+Audio devices unavailable	Звуковые устройства недоступны
+Unmute mic	Включить микрофон
+Mic sensitivity	Чувствительность микрофона
+Display unavailable	Экран недоступен
+Dark mode for apps	Тёмный режим приложений
+Keep	Оставить
+Mode	Режим
+Power mode unavailable	Режим питания недоступен
+Power plans	Схемы питания
+More power settings	Другие параметры питания
+1 hour	1 час
+Stops auto-sleep. You can still choose Sleep.	Отключает автоматический сон. Спящий режим можно выбрать и так.
+On · {n} connected	Вкл. · подключено: {n}
+Open {name}	Открыть {name}
+{} devices	Устройств: {}
+Until {}	До {}
+{} brightness	Яркость: {}
+Charging · {p}%	Заряжается · {p}%
+Low · {p}%	Разряжена · {p}%
+Charging · {}	Заряжается · {}
+{n} devices without battery data	Устройств без данных о заряде: {n}
+{name}, channel {channel}	{name}, канал {channel}
+Copy {said}	Копировать: {said}
+Join {}	Подключиться к {}
+Connected · {p}%	Подключено · {p}%
+{} volume	Громкость: {}
+Keep {} Hz? Revert in {left}s	Оставить {} Гц? Возврат через {left} с
+Return to desktop	Вернуть на рабочий стол
+Docked in pill	Сейчас в капсуле
+Has open windows	Есть открытые окна
+Not running	Не запущено
+{name}, page {n} of {count}	{name}, страница {n} из {count}
+Drop here to keep {app_name} in the pill	Отпустите здесь, чтобы держать {app_name} в капсуле
+ ago	 назад
+clean	чисто
+No Git projects found	Проекты Git не найдены
+View worktrees	Показать worktree
+Other projects	Другие проекты
+Open in T3 Code	Открыть в T3 Code
+Open in VS Code	Открыть в VS Code
+Open terminal	Открыть терминал
+Sign in to see PRs and CI.	Войдите, чтобы видеть PR и CI.
+Sign in to GitHub	Войти в GitHub
+Install GitHub CLI and sign in to see PRs and CI.	Установите GitHub CLI и войдите, чтобы видеть PR и CI.
+Get GitHub CLI	Скачать GitHub CLI
+to review	на проверку
+Open PRs	Открытые PR
+Includes local private repos and other branches.	Учитывает закрытые репозитории на ПК и другие ветки.
+Your review	Ждут вас
+Your PRs	Ваши PR
+Open GitHub	Открыть GitHub
+Monday	понедельник
+Tuesday	вторник
+Wednesday	среда
+Thursday	четверг
+Friday	пятница
+Saturday	суббота
+Sunday	воскресенье
+No commits	Коммитов нет
+Art	Живопись
+Nature	Природа
+Minimal	Минимализм
+Mine	Мои
+Offline with no saved images	Нет сети и сохранённых картинок
+No images in folder	В папке нет картинок
+No images	Картинок нет
+Shuffle	Случайно
+Restore	Вернуть
+Browse	Обзор
+CC0 art from Cleveland Museum of Art	Произведения CC0 из Кливлендского музея искусств
+From wallhaven.cc	С wallhaven.cc
+{} uncommitted files	Незафиксированных файлов: {}
+{} unpushed commits	Неотправленных коммитов: {}
+{n} worktrees	worktree: {n}
+{today} local commits today	Коммитов на ПК сегодня: {today}
+unavailable, as of {}	недоступно, данные на {}
+{short}	{short}
+{n} commits	Коммитов: {n}
+{weekday}, {month} {d}, {y} · {count}	{weekday}, {d} {month} {y} · {count}
+{repo} #{}, CI passed	{repo} #{}, CI пройден
+{repo} #{}, CI running	{repo} #{}, CI идёт
+{repo} #{}, {} tests failed	{repo} #{}, не пройдено тестов: {}
+{} commits	Коммитов: {}
+{} today	сегодня: {}
+Lyrics	Текст песни
+Lyrics are off	Тексты песен выключены
+Enable lyrics	Включить тексты
+Music paused	Музыка на паузе
+Looking for lyrics…	Поиск текста песни…
+Could not load lyrics	Не удалось загрузить текст
+No lyrics found	Текст песни не найден
+Try again	Повторить
+No music playing	Музыка не играет
+Copy line	Копировать строку
+Copy all	Копировать всё
+Close	Закрыть
+Unsynced lyrics	Текст без синхронизации
+Follow	Следовать
+Share · JPEG 1280	Для отправки · JPEG 1280
+Width 1920	Ширина 1920
+Width 1280	Ширина 1280
+Convert to JPEG	Преобразовать в JPEG
+Convert to PNG	Преобразовать в PNG
+Home	Главная
+Starts with Windows, click to turn off	Запускается с Windows, нажмите, чтобы выключить
+Arrange tiles	Расставить плитки
+Weather unavailable	Погода недоступна
+Loading weather…	Загрузка погоды…
+Open calendar	Открыть календарь
+No events	Событий нет
+See calendar	Ещё в календаре
+Add: dentist at 15:00, or a task	Добавить: стоматолог в 15:00 или задача
+Seek	Перемотка
+Choose what to show here	Выберите, что показывать здесь
+No tiles yet	Плиток пока нет
+Add pill tile	Добавить плитку
+Open scripts	Открыть тексты
+Open to view	Откройте, чтобы увидеть
+No agents yet	Агентов пока нет
+5h	5 ч
+Claude and GPT · 5h	Claude и GPT · 5 ч
+Claude and GPT · week	Claude и GPT · неделя
+Signed out	Вход не выполнен
+Set a timer	Поставить таймер
+Start a session	Начать сеанс
+Focus	Фокус
+No tasks yet	Задач пока нет
+Agent status settings	Настройки состояния агентов
+from T3 Code	из T3 Code
+Running	Работает
+Just finished	Только что закончил
+needs input	ждёт ответа
+needs command approval	ждёт разрешения на команду
+Failed	Ошибка
+Choose apps and websites to block in Settings → Apps.	Выберите приложения и сайты для блокировки в разделе «Настройки» → «Приложения».
+Custom minutes	Другое время, мин
+Not yet	Ещё нет
+5 min break, 15 after 4 sessions	Перерыв 5 мин, после 4 сеансов 15
+Automatic breaks	Перерывы автоматически
+Add task	Добавить задачу
+Pin list to screen	Закрепить список на экране
+Pin task to screen	Закрепить задачу на экране
+Pinned to-do list	Закреплённый список дел
+Pinned task	Закреплённая задача
+Focus for 25 min	Фокус на 25 мин
+Delete task	Удалить задачу
+Select none	Снять выбор
+Select all	Выбрать все
+Select	Выбрать
+Reply…	Ответить…
+Dismissed	Закрыто
+Arrange windows	Расставить окна
+Restore positions	Вернуть окна на места
+Name this layout to save window positions	Назовите раскладку, чтобы сохранить места окон
+Remove layout	Удалить раскладку
+No files yet	Файлов пока нет
+Preview unavailable	Просмотр недоступен
+Drop files on the pill to keep them here	Положите файлы на капсулу, чтобы сохранить их здесь
+Ctrl/Shift to select and drag multiple files. Press Space to preview.	Ctrl и Shift выбирают несколько файлов для перетаскивания. Пробел: просмотр.
+Sort by rule	Разложить по правилам
+Remove	Убрать
+Missing	Не найден
+Rescan	Искать снова
+Scanning…	Поиск…
+Scan stopped	Поиск остановлен
+Nothing to clean	Очищать нечего
+Admin scan failed	Ошибка поиска с правами администратора
+Recycle bin changed since the scan. Scan again	Корзина изменилась после поиска. Повторите поиск
+Windows · Admin	Windows · администратор
+Development	Разработка
+Browsers and apps	Браузеры и приложения
+Requires administrator rights	Нужны права администратора
+Scan	Искать
+scanning	поиск
+Page {}	Страница {}
+Delete {}	Удалить {}
+{extra} more	ещё {extra}
+{n} today	сегодня: {n}
+{waiting} pending	ждут: {waiting}
+{running} running	работают: {running}
+{} just finished	{}: только что закончил
+{}% used	Использовано {}%
+resets at {}	обновится в {}
+{} tasks	Задач: {}
+{n} new	новых: {n}
+{}, failed	{}, ошибка
+ends at {}	закончится в {}
+Finished “{}”?	«{}» сделано?
+Today · {today}	Сегодня · {today}
+7 days · {sum}	7 дней · {sum}
+{open} tasks	Задач: {open}
+{n} selected	Выбрано: {n}
+Selected: {title}	Выбрано: {title}
+Not selected: {title}	Не выбрано: {title}
+Dismiss: {title}	Закрыть: {title}
+{count} selected	Выбрано: {count}
+Missing · {}	Не найден · {}
+Folder · {}	Папка · {}
+{} used {} · free {} · selected {}	{}: занято {} · свободно {} · выбрано {}
+Freed {}	Освобождено {}
+Kept {} in use or changed	Оставлено {}: используется или изменено
+Cleaning {}	Очистка: {}
+Scanning, {} found	Поиск, найдено {}
+Press again to permanently delete {}	Нажмите ещё раз, чтобы удалить навсегда: {}
+Clean {}	Очистить {}
+Terminal waiting	Терминал ждёт
+Open waiting tab	Открыть ждущую вкладку
+What's new	Что нового
+Dismiss	Закрыть
+Back to work	Вернуться к делу
+Allow 5 min	Разрешить 5 мин
+Time’s up	Время вышло
+Focus session over	Сеанс фокуса завершён
+using old settings	действуют прежние настройки
+Invalid config file	Ошибка в файле настроек
+Drop on shelf	Положить на полку
+Downloaded 	Загружено 
+Click to redraw	Нажмите, чтобы перерисовать
+{} needs input	{} ждёт ответа
+{} needs approval	{} ждёт разрешения
+{} failed	{}: ошибка
+{} finished	{}: готово
+{detail}, using old settings	{detail}, действуют прежние настройки
+{count} tests failed	Не пройдено тестов: {count}
+{}, branch {}	{}, ветка {}
+{} not responding	{} не отвечает
+in {mins} min	через {mins} мин
+Drop a file to see which app holds it	Положите файл, чтобы узнать, какое приложение его держит
+Find a name or paste a path	Найдите имя или вставьте путь
+Open task manager	Открыть диспетчер задач
+Loading processes…	Загрузка процессов…
+No matching processes	Подходящих процессов нет
+Show child processes	Показать дочерние процессы
+Path unavailable	Путь недоступен
+Press again	Нажмите ещё раз
+End	Завершить
+Threads	Потоки
+Locked file	Занятый файл
+Checking which app holds this file…	Поиск приложения, которое держит файл…
+File not found at this path	По этому пути файла нет
+Network path check timed out	Сетевой путь не ответил вовремя
+No app holds this file	Файл никем не занят
+{secs}s	{secs} с
+{mins} min	{mins} мин
+{hours}h {rem_m}m	{hours} ч {rem_m} мин
+{days}d {rem_h}h	{days} д {rem_h} ч
+{} ({group_count} processes)	{} (процессов: {group_count})
+Avatars on the bar. Point at them for voice controls	Аватары на панели. Наведите на них, чтобы управлять голосом
+Only the app owner and invited testers can sign in. Discord may deny RPC access.	Войти могут только владелец приложения и приглашённые тестировщики. Discord может отказать в доступе к RPC.
+View only	Только просмотр
+Sign-in needed	Нужен вход
+Discord no longer accepts the last sign-in	Discord больше не принимает прошлый вход
+Sign in	Войти
+Open the guide	Открыть инструкцию
+Waiting for Discord	Ожидание Discord
+Connects once Discord is open	Подключится, когда Discord будет открыт
+Paste the Application ID, digits only	Вставьте Application ID, только цифры
+Create a Discord app	Создайте приложение Discord
+Free. Choose New Application and name it Pilune	Бесплатно. Нажмите New Application и назовите его Pilune
+Open Discord site	Открыть сайт Discord
+Copy the Application ID	Скопируйте Application ID
+On the General Information page of the new app	На странице General Information нового приложения
+An Application ID has 17 to 20 digits. Copy it again in step 2.	В Application ID от 17 до 20 цифр. Скопируйте его снова на шаге 2.
+Open OAuth2 page	Открыть страницу OAuth2
+Turn on Public Client	Включите Public Client
+On the OAuth2 page of the app	На странице OAuth2 приложения
+Add this address under Redirects, then save	Добавьте этот адрес в Redirects и сохраните
+Allow voice controls	Разрешите управлять голосом
+Choose Authorize in the Discord window	Нажмите Authorize в окне Discord
+Discord must be open on this PC	Discord должен быть открыт на этом ПК
+Connect and agree in Discord	Подключить и согласиться в Discord
+Pilune does not need the Client Secret. Do not paste it anywhere.	Client Secret программе Pilune не нужен. Никуда его не вставляйте.
+Only sender, subject and date are read. Sign-in details stay on this PC.	Читаются только отправитель, тема и дата. Данные для входа остаются на этом ПК.
+Mailbox	Почтовый ящик
+Invalid address	Неверный адрес
+Sign-in required	Нужно войти
+Retrying	Повторная попытка
+Checking	Проверка
+Sign in again	Войти снова
+Add mailbox	Добавить ящик
+Removing…	Удаление…
+Turn on 2-Step Verification for Google.	Включите двухэтапную аутентификацию Google.
+2-Step Verification	Двухэтапная аутентификация
+Create an app password for Pilune.	Создайте пароль приложения для Pilune.
+Create password	Создать пароль
+Turn on two-factor authentication for Apple.	Включите двухфакторную аутентификацию Apple.
+Show instructions	Показать инструкцию
+Create an app-specific password in Sign-In and Security.	Создайте пароль приложения в разделе «Вход и безопасность».
+Apple Account	Аккаунт Apple
+Open Yahoo Account Security.	Откройте раздел безопасности аккаунта Yahoo.
+Under External connections, choose Create app password.	В разделе External connections выберите Create app password.
+Choose a mail service	Выберите почтовую службу
+Continue in your browser…	Продолжите в браузере…
+Checking your mailbox…	Проверка ящика…
+Work, school or custom domain	Рабочая, учебная или свой домен
+Use an app password	Войти с паролем приложения
+Microsoft sign-in is unavailable in this build.	В этой сборке нельзя войти через Microsoft.
+Sign in with Google	Войти через Google
+Sign in with Microsoft	Войти через Microsoft
+Use your browser to sign in	Вход через браузер
+Can’t sign in? Use an app password	Не получается войти? Используйте пароль приложения
+Email address	Адрес почты
+App password	Пароль приложения
+Set up the server manually	Настроить сервер вручную
+Mail server	Почтовый сервер
+Port	Порт
+Sign-in name	Имя для входа
+Blank if same as email	Пусто, если совпадает с адресом
+None	Нет
+This server is outside a private network. Without encryption, your password and mail are sent in plain text over the Internet. Choose SSL/TLS or STARTTLS.	Этот сервер вне частной сети. Без шифрования пароль и письма идут по интернету открытым текстом. Выберите SSL/TLS или STARTTLS.
+Your password and mail are sent unencrypted. Use only on a private network.	Пароль и письма передаются без шифрования. Только для частной сети.
+Check and save	Проверить и сохранить
+Check and add	Проверить и добавить
+Always	Всегда
+Maximized	Развёрнуто
+Overlap	Касание
+Floating	Плавающая
+Theme	Тема
+Small	Мелкий
+Large	Крупный
+Extra large	Очень крупный
+Choose	Выбрать
+Windows taskbar is visible	Панель задач Windows видна
+It will return when you exit Pilune	Она вернётся, когда вы выйдете из Pilune
+Hide it	Скрыть
+Most asked	Чаще всего меняют
+Recently changed	Недавние изменения
+Edit Start and shortcuts	«Пуск» и сочетания клавиш
+Edit apps on the bar	Приложения на панели
+Widgets	Виджеты
+Edit widgets on the bar	Виджеты на панели
+Edit the clock and calendar	Часы и календарь
+Edit the pill and notch	Капсула и вырез
+Change the wallpaper	Сменить обои
+{} · Previously: {}	{} · Было: {}
+Changed from default: {}	Изменено, по умолчанию: {}
+Use gestures in Pilune	Использовать жесты в Pilune
+Nothing	Ничего
+Switch apps	Переключить приложение
+Search	Поиск
+Control Center	Центр управления
+System tray	Трей
+Previous / next workspace	Предыдущая / следующая рабочая область
+Play / pause	Пуск / пауза
+Previous / next track	Предыдущая / следующая песня
+Terminal	Терминал
+Task Manager	Диспетчер задач
+Four fingers	Четыре пальца
+Three fingers	Три пальца
+Windows also uses three-finger swipes. Set them to Nothing there.	Windows тоже использует движения тремя пальцами. Задайте там «Ничего».
+Windows also uses four-finger swipes. Set them to Nothing there.	Windows тоже использует движения четырьмя пальцами. Задайте там «Ничего».
+Windows also uses three-finger taps. Set them to Nothing there.	Windows тоже использует касание тремя пальцами. Задайте там «Ничего».
+Windows also uses four-finger taps. Set them to Nothing there.	Windows тоже использует касание четырьмя пальцами. Задайте там «Ничего».
+Swipe left / right	Провести влево / вправо
+Swipe up	Провести вверх
+Swipe down	Провести вниз
+Tap	Касание
+Touchpad gestures	Жесты тачпада
+Related settings	Похожие настройки
+Find settings	Поиск настроек
+Theme gallery	Галерея тем
+Undo reset	Отменить сброс
+Reset	Сбросить
+Reset this page	Сбросить раздел
+Reset this page’s preferences. Undo before leaving this page.	Сбросить настройки этого раздела. Отменить можно, пока вы его не покинули.
+Minimize	Свернуть
+Maximize or restore	Развернуть или восстановить
+Advanced	Дополнительно
+Try a shorter term like “color”, “music” or “hide bar”.	Попробуйте короче: «цвет», «музыка» или «скрыть панель».
+Changed from default	Изменено
+Options for multiple displays appear when you connect another screen.	Настройки для нескольких экранов появятся, когда вы подключите второй.
+Multiple displays	Несколько экранов
+The helper is outdated or did not start	Помощник устарел или не запустился
+Update	Обновить
+Shortcuts in elevated games, closing elevated apps, deep RAM cleanup. Windows asks once	Сочетания в играх с правами администратора, закрытие таких приложений, глубокая очистка памяти. Windows спросит один раз
+Keep the bar on at least one display	Панель нужна хотя бы на одном экране
+Enter a city, e.g. Hanoi	Введите город, например Москва
+Choose a city once for weather, air quality and sunrise	Один город для погоды, воздуха и восхода
+Change	Изменить
+No places found.	Ничего не найдено.
+Bottom corner	Нижний угол
+Right corner	Правый угол
+hidden because the bar is full	скрыто, на панели нет места
+nothing to show yet	пока нечего показать
+ and 	 и 
+Drag to an edge, the pill or the status icons. Drag out to remove. Works on the bar too.	Перетащите к краю, к капсуле или к значкам состояния. Вытащите, чтобы убрать. На самой панели тоже работает.
+Top	Сверху
+Upper part	Верхняя часть
+Lower part	Нижняя часть
+Bottom	Снизу
+Place on the bar	Поместить на панель
+On the bar	На панели
+Reads from GlazeWM on this PC. The list is hidden while disconnected.	Данные из GlazeWM на этом ПК. Без связи список скрыт.
+Open plugin settings	Открыть настройки плагина
+This widget has no options of its own.	У этого виджета нет своих настроек.
+Find widgets	Найти виджет
+Customize pill	Настроить капсулу
+Installed plugins	Установленные плагины
+Show fewer	Свернуть список
+Show all widgets	Показать все виджеты
+More plugins	Другие плагины
+No widgets found.	Виджеты не найдены.
+In pill	В капсуле
+Frosted glass is unavailable.	Матовое стекло недоступно.
+Pilune uses wallpaper colors.	Pilune использует цвета обоев.
+Windows transparency is off	Прозрачность Windows выключена
+Enable transparency effects for frosted glass	Включите эффекты прозрачности для матового стекла
+Battery saver is on	Включена экономия заряда
+Plug in or disable battery saver to restore frosted glass	Подключите питание или отключите экономию, чтобы вернуть матовое стекло
+Remote Desktop active	Включён удалённый рабочий стол
+Frosted glass resumes when you return to this PC	Матовое стекло вернётся, когда вы сядете за этот ПК
+Set to 0% for a transparent bar	0%: прозрачная панель
+Edge gap	Отступ от края
+Left and right	Слева и справа
+Catppuccin, Nord, Dracula, Tokyo Night and more, all built in	Catppuccin, Nord, Dracula, Tokyo Night и другие уже внутри
+Undo theme	Вернуть тему
+Preview live on the bar, panels, cards and Start	Сразу видно на панели, окнах, карточках и «Пуске»
+Blur the image behind the glass	Размывает картинку за стеклом
+Adjust the tint to keep text readable	Оттенок помогает читать текст
+Opacity	Непрозрачность
+Theme color intensity on glass	Сила цвета темы на стекле
+E.g. #1a202c (blank for theme color)	Например, #1a202c (пусто: цвет темы)
+Pick screen color	Взять цвет с экрана
+Blue	Синий
+Teal	Бирюзовый
+Green	Зелёный
+Yellow	Жёлтый
+Orange	Оранжевый
+Pink	Розовый
+Purple	Фиолетовый
+Use theme	Из темы
+Pick screen accent	Взять акцент с экрана
+E.g. #ff8800	Например, #ff8800
+Restore both theme background colors	Вернуть оба цвета фона темы
+Reset colors	Сбросить цвета
+Darkened for contrast	Затемнено для контраста
+More options	Ещё
+Adjust corners. Circles and pills stay rounded	Скругление углов. Круги и капсулы остаются круглыми
+Add a 1 px border to bars, pills, panels, cards and menus	Рамка в 1 px у панелей, капсулы, окон, карточек и меню
+Dark	Тёмная
+Light	Светлая
+Follow Windows	Как в Windows
+Use the active app icon color for the bar	Панель берёт цвет значка активного приложения
+Match Windows	Как в Windows
+Windows follows your PC's language list	«Как в Windows» берёт язык из списка языков ПК
+Size and text	Размер и текст
+Resize the bar and panels	Размер панели и окон
+Light weight	Тонкий
+Regular	Обычный
+Bold	Жирный
+Motion	Анимация
+Bounce like a spring or stop smoothly at the target	Пружинить или плавно останавливаться
+Bounce	Пружина
+Smooth	Плавно
+Slow	Медленно
+Fast	Быстро
+Click to replay	Нажмите, чтобы повторить
+Follows Windows Settings > Accessibility > Visual effects > Animation effects.	Следует параметрам Windows: «Специальные возможности» > «Визуальные эффекты» > «Эффекты анимации».
+Theme name	Название темы
+Keep these colors for later	Сохранить эти цвета на потом
+Save as theme	Сохранить как тему
+New theme name	Новое название темы
+Press again to delete	Нажмите ещё раз, чтобы удалить
+My themes	Мои темы
+pilune-1:… only stores colors and numbers	в pilune-1:… только цвета и числа
+Copy code	Копировать код
+Paste code	Вставить код
+Enter code	Ввести код
+Paste pilune-1:… and click Apply	Вставьте pilune-1:… и нажмите «Применить»
+Apply	Применить
+Share	Поделиться
+Find a theme or author…	Найдите тему или автора…
+No matching themes.	Подходящих тем нет.
+Loading themes…	Загрузка тем…
+Left	Слева
+Right	Справа
+Position	Положение
+At start	В начале
+Center	В центре
+At end	В конце
+Position and size	Положение и размер
+Round corners by the floating bar	Скруглять углы у плавающей панели
+Mask two maximized window corners in black.	Закрывает чёрным два угла развёрнутого окна.
+Auto-hide	Автоскрытие
+Per display	Отдельно для экранов
+Touch the edge for 0.3 s to reveal the bar without taking game input	Подведите к краю на 0,3 с, чтобы показать панель и не отбирать ввод у игры
+Fullscreen	Весь экран
+Edge	У края
+Scroll over a playing app for its volume. Ctrl for brightness, Shift for 1% steps.	Колёсико над играющим приложением меняет его громкость. Ctrl: яркость, Shift: шаг 1%.
+Icons open their own page	Значки открывают свои страницы
+Wi-Fi, sound, battery and the clock, instead of the control center	Wi-Fi, звук, батарея и часы, вместо центра управления
+Bottom corner shows desktop	Нижний угол показывает рабочий стол
+Press again to restore windows	Нажмите ещё раз, чтобы вернуть окна
+Widgets on the bar can no longer be dragged by accident	Виджеты на панели нельзя будет сдвинуть случайно
+Bar mouse actions	Действия мыши на панели
+Shadow and speed	Тень и скорость
+Slide	Выезд
+Instant	Сразу
+Delay	Задержка
+Notification bell	Колокольчик уведомлений
+When off, notifications show on the pill	Без него уведомления видны на капсуле
+Status icons	Значки состояния
+In the panel	В окне
+Hidden	Скрытые
+Tray icons	Значки трея
+Pilune workspaces (experimental)	Рабочие области Pilune (эксперимент)
+Pilune hides windows on other workspaces. Use the button below to show them all.	Pilune скрывает окна других рабочих областей. Кнопка ниже покажет все.
+Paused while GlazeWM is running.	Приостановлено, пока работает GlazeWM.
+Window management is unavailable.	Управление окнами недоступно.
+Click to switch, right-click to send a window.	Щелчок переключает, правый щелчок отправляет окно.
+Layout of workspaces	Раскладка рабочих областей
+Waiting apps appear at the screen edge.	Ждущие приложения видны у края экрана.
+Stage (experimental)	Сцена (эксперимент)
+Card position	Место карточек
+Cards move to avoid the bar.	Карточки сдвигаются, чтобы не закрывать панель.
+Click empty desktop	Щелчок по пустому рабочему столу
+Send all apps on this display to the column.	Отправляет все приложения экрана в колонку.
+Reads settings on preview only. Shell commands are skipped.	Читает настройки только при просмотре. Команды оболочки пропускаются.
+Could not read GlazeWM settings.	Не удалось прочитать настройки GlazeWM.
+Workspace shortcuts (1–9)	Клавиши рабочих областей (1–9)
+Tiling (experimental)	Мозаика (эксперимент)
+Tile windows automatically	Автоматически ставить окна мозаикой
+Manual layouts pause automatic tiling.	Ручная раскладка приостанавливает мозаику.
+Add Shift to send a window.	С Shift окно отправляется туда же.
+Alt+Tab on the current workspace	Alt+Tab в текущей рабочей области
+Bar apps	Приложения
+App names are only shown on horizontal bars.	Названия видны только на горизонтальной панели.
+Hide labels if space is tight	Скрывать подписи, если мало места
+Show browser profiles on icons	Показывать профили браузера на значках
+One icon per window	Один значок на окно
+Hover over a running app	Наведите на открытое приложение
+Close the last active window	Закрывает последнее активное окно
+Middle-click	Щелчок колёсиком
+Right-click an app on the bar to pin or unpin it.	Правый щелчок по приложению закрепляет или открепляет его.
+Uninstalled	Удалено
+Return apps to main row	Вернуть приложения в общий ряд
+Save only app names and minutes locally	Сохраняются только названия приложений и минуты, на этом ПК
+Count editors and apps you add	Учитывает редакторы и добавленные приложения
+App name, e.g. Figma	Название приложения, например Figma
+Changing all displays	Меняются все экраны
+Your own picture	Своя картинка
+Click a display to change only it, click again for all	Нажмите экран, чтобы менять только его, ещё раз: все
+Choose a file, or pick from the gallery below	Выберите файл или картинку из галереи ниже
+Choose file	Выбрать файл
+Check your connection or choose a local picture.	Проверьте подключение или выберите картинку на ПК.
+No pictures here. Choose another folder below.	Картинок нет. Выберите другую папку ниже.
+Loading pictures… You can also choose a local file.	Загрузка картинок… Можно выбрать и файл на ПК.
+Windows Pictures	Изображения Windows
+Float away from edge	Отдельно от края
+Attach like a MacBook	Вплотную, как у MacBook
+appears during playback	видно, когда играет музыка
+appears after setting a location in Calendar and weather	появится, когда место задано в «Календаре и погоде»
+appears when tools report agent status	видно, когда инструменты сообщают состояние
+appears for active repos	видно для активных репозиториев
+appears when usage is available	видно, когда есть данные о расходе
+appears for local servers	видно для локальных серверов
+appears after copying	видно после копирования
+appears for files on the shelf	видно, когда на полке есть файлы
+appears for files to sort	видно, когда есть что сортировать
+appears with two or more windows	видно, когда открыто два окна и больше
+appears after coding this week	видно, если на этой неделе вы писали код
+appears for monitored addresses	видно, когда добавлены адреса для проверки
+yields to the active timer	уступает место идущему таймеру
+Drop an item here	Перетащите сюда
+Open an app to add it to the pill.	Откройте приложение, чтобы добавить его в капсулу.
+Open apps	Открытые приложения
+Add plugin	Добавить плагин
+Outside pill	Вне капсулы
+Delete this page and return its tiles?	Удалить страницу и вернуть её плитки?
+Delete page	Удалить страницу
+Page name	Название страницы
++ Add page	+ Страница
++ Lyrics	+ Текст песни
+Tiles	Плитки
++ App	+ Приложение
+Drag to a page number to move a tile, or outside to remove it.	Перетащите плитку на номер страницы, чтобы переместить, или наружу, чтобы убрать.
+on pill and bar	в капсуле и на панели
+in pill	в капсуле
+Remove from pill	Убрать из капсулы
+Reserve space, keep maximized windows clear	Место занято, развёрнутые окна не закрываются
+Overlay apps and hide at the edge. Touch to show	Поверх приложений, прячется у края. Коснитесь края, чтобы показать
+Separate pill	Отдельная капсула
+Always show	Всегда видна
+3 s	3 с
+5 s	5 с
+10 s	10 с
+Hide only when music stops	Скрывать, только когда музыка остановится
+Then hide the pill	Затем скрыть капсулу
+Hide after	Скрывать через
+Separate for more lyric space	Отдельно, чтобы тексту песни хватило места
+Center on bar	В центре панели
+Use	Использование
+Open panel	Открыть окно
+Hover	Наведение
+Click	Щелчок
+Menu buttons on the hover panel	Кнопки меню в окне при наведении
+Keep 30 copies in RAM. Encrypt pinned items on this PC	Хранить 30 копий в памяти. Закреплённое шифруется на этом ПК
+Show synced lyrics on the pill using Better Lyrics and LRCLIB.	Синхронные тексты песен на капсуле из Better Lyrics и LRCLIB.
+Uses romanization when available	Латиницей, если такой текст есть
+Romanized	Латиница
+Both	Оба
+Show Apple Music animations in the music tile	Анимированные обложки Apple Music на плитке музыки
+Music tile	Плитка музыки
+Panel	Окно
+Apple artwork size	Размер обложек Apple
+Low 360	Низкое 360
+Mid 486	Среднее 486
+High 768	Высокое 768
+Show alerts for less time	Показывать оповещения меньше
+Show alerts for longer	Показывать оповещения дольше
+Hides the Windows corner banner and keeps the sound	Скрывает уведомления Windows в углу, звук остаётся
+Click the icon for the list. Calls always show	Список открывается щелчком по значку. Звонки видны всегда
+Back to the icon after a few seconds, never over fullscreen apps	Через несколько секунд снова значок, поверх полноэкранных приложений не показывается
+3 to 15 seconds	От 3 до 15 секунд
+Show browser download progress and completion	Ход и завершение загрузок из браузера
+Mute app	Отключить приложение
+App name, e.g. Zalo	Название приложения, например Zalo
+Default: Windows Downloads	По умолчанию: «Загрузки» Windows
+Use hyperdownload when running. Otherwise use Pilune	hyperdownload, если запущен, иначе сам Pilune
+Key required	Нужен ключ
+Enter name	Введите название
+Ready to use	Готово к работе
+Setup required	Нужна настройка
+No custom plugins yet. Add one to the folder below and select Reload.	Своих плагинов пока нет. Положите плагин в папку ниже и нажмите «Перечитать».
+Open plugins folder	Открыть папку плагинов
+Reload	Перечитать
+Yours	Ваши
+Hide API key	Скрыть ключ API
+Use API key	Использовать ключ API
+Use only if already signed in on this PC	Только если вход на этом ПК уже выполнен
+Pilune checks access before connecting.	Pilune проверяет доступ перед подключением.
+Choose the lowest spending limit	Выберите самый низкий лимит расходов
+This key can spend credits. Pilune only checks the balance.	Этим ключом можно тратить средства. Pilune только проверяет баланс.
+Waiting for browser approval	Ожидание подтверждения в браузере
+Signed in	Вход выполнен
+Signing out only removes the local key	При выходе удаляется только ключ на этом ПК
+Manage keys	Управление ключами
+Signing out	Выход
+Open page	Открыть страницу
+Get key	Получить ключ
+Guide	Инструкция
+Use copied key?	Взять скопированный ключ?
+Saved in Windows	Сохранено в Windows
+Checked and saved	Проверено и сохранено
+Saves after a successful check	Сохранится после успешной проверки
+Check	Проверить
+Loads when you open the panel	Загружается, когда вы открываете окно
+Windows are only minimized during focus. Allow 5 minutes from the pill.	Во время фокуса окна только сворачиваются. Разрешить 5 минут можно на капсуле.
+Domain, e.g. facebook.com	Домен, например facebook.com
+Enter the domain without a path.	Введите домен без пути.
+Find an open or installed app	Найдите открытое или установленное приложение
+Add	Добавить
+Add app	Добавить приложение
+Kept for 90 days, only on this PC	Хранится 90 дней, только на этом ПК
+Block during focus	Блокировать во время фокуса
+Keep session when hidden	Не завершать сеанс при скрытии
+Win and a letter	Win и буква
+Terminal shell	Оболочка терминала
+Windows asks for each tab	Windows спрашивает для каждой вкладки
+Terminal font size	Размер шрифта терминала
+Type to filter windows	Печатайте, чтобы отобрать окна
+Previews	Миниатюры
+Icons	Значки
+All displays	Все экраны
+Pointer display	Экран с курсором
+Quick taps still switch	Быстрое нажатие всё равно переключает
+Block Win alone in fullscreen apps	Отключает одиночное нажатие Win в полноэкранных приложениях
+Open Start ready to type, also with Win+Q	Открывает «Пуск» сразу для ввода, также Win+Q
+Replace Windows clipboard history	Вместо журнала буфера обмена Windows
+Clipboard off. Enable under Pill	Буфер обмена выключен. Включите в разделе капсулы
+Replace Windows notifications	Вместо уведомлений Windows
+Quick settings	Быстрые настройки
+Replace Windows quick settings	Вместо быстрых настроек Windows
+Use arrow keys to move between icons	Между значками можно ходить стрелками
+System tools menu	Меню системы
+System tools and power	Средства системы и питание
+Off opens Windows Task Manager	Если выключено, открывается диспетчер задач Windows
+Shift opens a new window	С Shift открывается новое окно
+Off uses Windows volume controls	Если выключено, громкость показывает Windows
+No hidden apps. Right-click an app in Start and choose Hide from Start.	Скрытых приложений нет. Щёлкните приложение в «Пуске» правой кнопкой и выберите «Скрыть из Пуска».
+Removed	Удалено
+Off opens Windows Start	Если выключено, открывается «Пуск» Windows
+Hide projects and recent files on Start home	Не показывать проекты и недавние файлы на главной странице «Пуска»
+Profile picture	Фото профиля
+Use {} for the search term	{} заменяет поисковый запрос
+Add folder	Добавить папку
+Folder containing repos	Папка с репозиториями
+Leave blank to find projects from VS Code and T3 Code history.	Оставьте пустым, чтобы искать проекты в истории VS Code и T3 Code.
+Press a shortcut	Нажмите сочетание
+Record	Записать
+Capture directly with Pilune on Print Screen	Print Screen сразу делает снимок в Pilune
+Default: Pictures\\Pilune	По умолчанию: Pictures\\Pilune
+Local OCR. Names may contain private text.	Текст распознаётся на ПК. В имя может попасть личное.
+Set default	Сделать основной
+ex Example https://example.org/?q={}	ex Example https://example.org/?q={}
+Type !g and a query for Google. Add a unique prefix, name and HTTPS URL with {}.	Введите !g и запрос для Google. Добавьте свой префикс, название и адрес HTTPS с {}.
+Add engine	Добавить систему
+Custom search engines	Свои поисковые системы
+Tool default	Как в инструменте
+Model name	Имя модели
+Filter by name…	Поиск по имени…
+Cannot verify Cursor CLI. Install it from cursor.com and retry.	Не удалось проверить Cursor CLI. Установите его с cursor.com и повторите.
+Cursor CLI is not on this PC	Cursor CLI нет на этом ПК
+Pilune will install the command-code package from npm, then open a window for you to sign in.	Pilune установит пакет command-code из npm и откроет окно для входа.
+Install and sign in	Установить и войти
+Command Code CLI is not on this PC	Command Code CLI нет на этом ПК
+Install	Установить
+Command Code needs Node.js 22 or newer	Для Command Code нужен Node.js 22 или новее
+Uses winget, Windows asks for administrator rights	Через winget, Windows запросит права администратора
+Install Node.js	Установить Node.js
+Not signed in	Вход не выполнен
+Installing…	Установка…
+Waiting for you to sign in…	Ожидание вашего входа…
+Provider	Поставщик
+When off, query Claude Code, Codex and Antigravity directly	Если выключено, Claude Code, Codex и Antigravity опрашиваются напрямую
+Reads Cursor's sign-in file on this PC and sends it only to Cursor	Читает файл входа Cursor на этом ПК и отправляет его только в Cursor
+Reads Command Code's sign-in file on this PC and sends it only to Command Code	Читает файл входа Command Code на этом ПК и отправляет его только в Command Code
+Antigravity app usage	Расход приложения Antigravity
+Without agy, Pilune asks the Antigravity app on this PC	Без agy Pilune спрашивает приложение Antigravity на этом ПК
+Turn off MCP	Выключить MCP
+Reading…	Чтение…
+Retry	Повторить
+Profile name	Имя профиля
+New profile	Новый профиль
+Delete profile	Удалить профиль
+Remove?	Удалить?
+Add server	Добавить сервер
+Import from another tool	Импорт из другого инструмента
+No MCP servers found.	Серверы MCP не найдены.
+Already added	Уже добавлено
+The AI can call every tool of these servers without asking.	ИИ может вызывать любой инструмент этих серверов без вопросов.
+Turn off Run commands to use servers with keys.	Выключите «Запуск команд», чтобы использовать серверы с ключами.
+Use a public URL. Enter keys only as header values.	Укажите открытый адрес. Ключи вводите только как значения заголовков.
+Server name	Имя сервера
+Letters, digits, - and _	Буквы, цифры, - и _
+HTTPS URL	Адрес HTTPS
+Header name	Имя заголовка
+Value	Значение
+Value entered	Значение введено
+No value yet	Значения пока нет
+Name	Имя
+Add value	Добавить значение
+Chats stay in memory and disappear when Pilune exits.	Чаты хранятся в памяти и исчезают при выходе из Pilune.
+Blank for off	Пусто: выключено
+Search the web	Поиск в интернете
+Searches and URLs may be shared externally.	Запросы и адреса могут передаваться наружу.
+Cursor keeps its own copy of the chat on this PC.	Cursor хранит свою копию чата на этом ПК.
+Pilune requests read-only mode but cannot prevent file writes.	Pilune просит режим только чтения, но не может запретить запись файлов.
+Full HTTPS URL including path	Полный адрес HTTPS вместе с путём
+Saved by URL in Windows	Хранится в Windows по адресу
+Enter key	Введите ключ
+Sending shares the full chat with the AI provider. Changing chat settings clears it.	При отправке поставщик ИИ получает весь чат. Смена настроек чата его очищает.
+Claude Code permissions	Права Claude Code
+Claude may receive file contents.	Claude может получить содержимое файлов.
+Claude can overwrite files without asking.	Claude может перезаписывать файлы без вопросов.
+Commands have your full access, even with the switches above off.	У команд полный доступ от вашего имени, даже если всё выше выключено.
+Blank for a temporary folder	Пусто: временная папка
+The working folder does not limit access.	Рабочая папка не ограничивает доступ.
+Sign in with gh first	Сначала войдите через gh
+Name and URL, e.g. api https://…	Имя и адрес, например api https://…
+Add command	Добавить команду
+Name = command, e.g. Dev = wt -d {project} npm run dev	Имя = команда, например Dev = wt -d {project} npm run dev
+Commands appear in Quick actions. {project} is the open project folder.	Команды видны в быстрых действиях. {project} означает папку открытого проекта.
+Add program	Добавить программу
+File name, e.g. caddy.exe	Имя файла, например caddy.exe
+Bar clock	Часы на панели
+Show AM or PM	Показывать AM или PM
+12/26	26.12
+Dec 26	26 дек.
+12/26/2026	26.12.2026
+Time above date	Время над датой
+URL saved in Windows	Адрес хранится в Windows
+For the calendar, home tile and date pill	Для календаря, плитки на главной и даты на капсуле
+Gregorian	Григорианский
+Jalali	Иранский
+Hijri	Исламский
+For month, week and seven-day charts	Для графиков за месяц, неделю и семь дней
+First reminder	Первое напоминание
+Second reminder	Второе напоминание
+Keep Gregorian dates	Оставить григорианские даты
+Both dates side by side, with Gregorian months	Обе даты рядом, месяцы григорианские
+Name and URL, e.g. Work https://….ics	Имя и адрес, например Работа https://….ics
+Google Calendar settings > calendar > copy secret iCal address. Outlook settings > Shared calendars > Publish > copy ICS link.	Google: настройки календаря > нужный календарь > скопируйте закрытый адрес в формате iCal. Outlook: «Параметры» > «Общие календари» > «Публикация» > скопируйте ссылку ICS.
+Manage renewals and reminders	Продления и напоминания о них
+Add feed	Добавить ленту
+Paste an RSS or Atom link, e.g. https://hnrss.org/frontpage	Вставьте ссылку RSS или Atom, например https://hnrss.org/frontpage
+Unknown zone. Remove and reselect	Неизвестный пояс. Удалите и выберите снова
+Add city	Добавить город
+City or country, e.g. Paris, Germany	Город или страна, например Париж, Германия
+Not found. Try a large city in the same zone or a country.	Не найдено. Введите крупный город того же пояса или страну.
+Cache, temp files, old builds	Кэш, временные файлы, старые сборки
+Days without Git changes	Дней без изменений Git
+Full path	Полный путь
+Always skip areas that may cause lag	Всегда пропускать области, которые могут замедлить ПК
+Auto-clean	Автоочистка
+Areas	Области
+File name, e.g. obs64.exe	Имя файла, например obs64.exe
+Chat	Чат
+Send the chat to your provider on Send	Чат уходит вашему поставщику при отправке
+Claude Code, Codex, Antigravity or T3 Code queries its provider	Claude Code, Codex, Antigravity или T3 Code обращаются к своему поставщику
+Discord voice	Голос Discord
+discord.com to sign in, cdn.discordapp.com for avatars	discord.com для входа, cdn.discordapp.com для аватаров
+Better Lyrics receives title, artist, length and album. LRCLIB receives the first three on fallback.	Better Lyrics получает название, исполнителя, длительность и альбом. LRCLIB, если нужен, первые три.
+itunes.apple.com and music.apple.com get artist, album and song on album change	itunes.apple.com и music.apple.com получают исполнителя, альбом и песню при смене альбома
+Monitor servers	Проверка серверов
+Your URLs every minute	Ваши адреса раз в минуту
+Each calendar URL every 15 min	Каждый календарь раз в 15 мин
+Automatic updates	Автоматические обновления
+github.com once a day, nothing about you is sent	github.com раз в день, о вас ничего не отправляется
+Pilune collects no usage statistics and sends nothing to its developers. These are all destinations for your current settings.	Pilune не собирает статистику и ничего не отправляет разработчикам. Здесь все адреса, с которыми он связывается при ваших настройках.
+Task history	История задач
+App names and CPU, RAM, disk and GPU stats per minute, local for up to 30 days	Названия приложений и нагрузка на ЦП, память, диск и видеокарту по минутам, на ПК до 30 дней
+Delete all task history on this PC	Удалить всю историю задач на этом ПК
+Clear history	Очистить историю
+Local data	Данные на ПК
+Store up to 200 MB locally. Remember missing artwork for 7 days	До 200 МБ на ПК. Об отсутствующих обложках помнит 7 дней
+Clear cache	Очистить кэш
+Notifications, sign-in codes, clipboard, mail subjects and Tools input stay in RAM. Windows Credential Manager stores API keys, calendar URLs and mail app passwords.	Уведомления, коды входа, буфер обмена, темы писем и текст в «Инструментах» остаются в памяти. Ключи API, адреса календарей и пароли почты хранит диспетчер учётных данных Windows.
+Save a .pilune file without email addresses, private paths or secrets	Сохранить файл .pilune без адресов почты, личных путей и секретов
+Validate, back up to config.before-import.toml and apply immediately	Проверить, сохранить копию в config.before-import.toml и сразу применить
+Transfer settings	Перенос настроек
+Pilune will back up settings and reset appearance, shortcuts, layout and connections. Notes, history, scripts and images stay.	Pilune сохранит копию настроек и сбросит вид, сочетания клавиш, расположение и подключения. Заметки, история, тексты и картинки останутся.
+Delete Pilune credentials too	Удалить и учётные данные Pilune
+Includes API keys and calendar URLs. This cannot be undone.	Вместе с ключами API и адресами календарей. Отменить нельзя.
+Delete credentials	Удалить учётные данные
+Confirm reset	Подтвердить сброс
+Restore all defaults	Вернуть всё по умолчанию
+Pilune backs up your settings first and asks once more	Pilune сначала сохранит копию настроек и спросит ещё раз
+All settings live here. You can edit them manually	Здесь все настройки. Их можно менять вручную
+Opens as soon as you sign in	Открывается сразу после входа
+Visible	Видна
+Hidden until Pilune exits	Скрыта, пока работает Pilune
+Restore Windows taskbar now	Вернуть панель задач Windows сейчас
+Exit	Выйти
+Use efficiency mode for Start, Search and Widgets while the taskbar is hidden	«Пуск», «Поиск» и «Виджеты» Windows в режиме эффективности, пока панель задач скрыта
+Release notes in English	Список изменений на английском
+Asks GitHub once a day	Запрашивает GitHub раз в день
+System details and error codes. Nothing is sent.	Сведения о системе и коды ошибок. Ничего не отправляется.
+Copy bug report details	Скопировать данные для отчёта
+Update now	Обновить сейчас
+Automatic updates on	Автообновление включено
+Automatic updates off	Автообновление выключено
+Not checked yet	Ещё не проверялось
+Bar on display {}	Панель на экране {}
+Remove {name}	Убрать {name}
+{} dimmed clusters above	Затемнённых групп выше: {}
+Bar full. Remove some items or move {who} closer to the pill.	Панель заполнена. Уберите что-нибудь или поставьте {who} ближе к капсуле.
+{} settings	Настройки: {}
+{held} widgets already in the pill are hidden here.	Виджеты, которые уже в капсуле, здесь скрыты: {held}.
+Remove {name} from bar	Убрать {name} с панели
+{name} in pill	{name} в капсуле
+Add {name} to bar	Добавить {name} на панель
+{name} theme	Тема {name}
+In use: {} ({})	Сейчас: {} ({})
+Browse {total_str} themes	Посмотреть темы: {total_str}
+Background: {}	Фон: {}
+Select {}	Выбрать {}
+{} (theme)	{} (из темы)
+Pick {name} on screen	Взять с экрана: {name}
+Confirm delete {}	Подтвердить удаление: {}
+Use {} theme	Применить тему {}
+Filter {label}	Отбор: {label}
+Skipped {} entries	Пропущено записей: {}
+Group: {}	Группа: {}
+Select display {}	Выбрать экран {}
+Changing display {}	Меняется экран {}
+{name} shape	Форма: {name}
+Add {name} to pill	Добавить {name} в капсулу
+Run {}	Запустить {}
+Send to {}	Отправить: {}
+Use {tool} session	Взять сеанс {tool}
+Using {tool}	Используется {tool}
+Sign in to {}	Войти в {}
+Saved · {data}	Сохранено · {data}
+{} engine	Поиск в {}
+Remove {}	Убрать {}
+Add {}	Добавить {}
+{} every 5 min	{} раз в 5 мин
+Version {}	Версия {}
+Last checked {}	Проверено {}
+GitHub rate limit. Try again at {time}	Лимит запросов GitHub. Повторите в {time}
+Drag to select	Выделите область
+· Click window · F full screen · Esc cancel	· Щелчок: окно · F: весь экран · Esc: отмена
+Undo (Ctrl+Z)	Отменить (Ctrl+Z)
+Redo (Ctrl+Y)	Повторить (Ctrl+Y)
+Get text	Взять текст
+Scan QR	Прочитать QR
+Cancel (Esc)	Отмена (Esc)
+Thin	Тонко
+Thick	Толсто
+Typing · Enter done · Esc cancel	Ввод текста · Enter: готово · Esc: отмена
+Drag to select · Double-click for a line	Выделите мышью · Двойной щелчок берёт строку
+Copy selected	Копировать выделенное
+Open link	Открыть ссылку
+Exit (Esc)	Выйти (Esc)
+Color {}	Цвет {}
+Rules	Правила
+Sort	Разложить
+No folders. Click + to add one	Папок нет. Нажмите +, чтобы добавить
+Last sort was interrupted	Прошлая сортировка прервалась
+Cannot sort this folder	Эту папку сортировать нельзя
+Scanning folder…	Просмотр папки…
+Cannot undo yet	Пока нельзя отменить
+No files moved	Файлы не перемещены
+All tidy. No files to sort	Всё в порядке. Сортировать нечего
+files	файлов
+Undone	Отменено
+No rules	Правил нет
+No rules match this file	Ни одно правило не подходит к файлу
+New rule	Новое правило
+Auto-sort new files	Сортировать новые файлы автоматически
+Working…	Обработка…
+Skip this file	Пропустить файл
+Make rule from file	Создать правило из файла
+Top rules run first	Верхние правила срабатывают первыми
+Presets	Готовые наборы
+By type	По типу
+Sort into 6 folders by type	Разложить по типу в 6 папок
+One folder per month, e.g. 2026-12	По папке на месяц, например 2026-12
+Clear rules for this folder	Удалить правила этой папки
+Exclude	Не трогать
+E.g. *.bak	Например, *.bak
+Rule name	Название правила
+Match all	Все условия
+Match any	Любое условие
+Remove condition	Убрать условие
+Open file	Открыть файл
+Change condition	Сменить условие
+Change operator	Сменить сравнение
+Days	Дни
+Domain	Домен
+Phrase	Слово или фраза
+Add condition	Добавить условие
+Destination	Куда
+Name or path	Имя или путь
+Pick folder	Выбрать папку
+Delete rule	Удалить правило
+Choose a folder with +, then add a sorting rule.	Выберите папку через +, затем добавьте правило.
+Folder {name}	Папка {name}
+{fname} · {moved} files moved	{fname} · перемещено файлов: {moved}
+Restored {count} files	Возвращено файлов: {count}
+Moved {count} files	Перемещено файлов: {count}
+Skipped {} files:	Пропущено файлов: {}, причины:
+{n} files	Файлов: {n}
+Select group {}	Выбрать группу {}
+Open group {}	Открыть группу {}
+Rule \"{}\"	Правило \"{}\"
+New rule for {name}	Новое правило для {name}
+Skipped {count} files: {first_reason}	Пропущено файлов: {count}. {first_reason}
+Move {checked} files	Переместить файлы: {checked}
+Toggle {}	Включить или выключить {}
+{} files match in {}	Подошло файлов: {}, папка {}
+{} matched earlier rules	Отобрано правилами выше: {}
+And {} more	И ещё {}
+Row {} · {}	Строка {} · {}
+Enter to group  ·  Ctrl+Enter to move	Enter: объединить  ·  Ctrl+Enter: переместить
+Enter to move	Enter: переместить
+Ctrl+P move  ·  Del take out  ·  Shift+Enter rename	Ctrl+P: переместить  ·  Del: вынуть  ·  Shift+Enter: имя
+Close menu	Закрыть меню
+Folder name	Имя папки
+Find apps, projects, files or commands	Приложения, проекты, файлы или команды
+All apps	Все приложения
+, clean	, чисто
+Open in VS Code:	Открыть в VS Code:
+Open terminal:	Открыть терминал:
+select	выбрать
+Steam game	Игра Steam
+In Pilune	В Pilune
+Start now	Начать сейчас
+Open in browser	Открыть в браузере
+Administrator	Администратор
+File location	Папка файла
+Unpin Start	Из «Пуска»
+Unpin bar	С панели
+Preview (F3)	Просмотр (F3)
+Windows tools	Средства Windows
+Calculator	Вычисление
+Local port	Локальный порт
+Calendar event	Событие календаря
+Draft question	Черновик вопроса
+Search web	Искать в интернете
+Choose picture	Выбрать картинку
+Windows account	Учётная запись Windows
+Initials	Инициалы
+Folder {}, {} apps	Папка {}, приложений: {}
+, {} uncommitted files	, незафиксированных файлов: {}
+, {} unpushed commits	, неотправленных коммитов: {}
+Jump to {}	Перейти к букве {}
+Project, {}	Проект, {}
+{n} min timer	Таймер на {n} мин
+Focus for {n} min	Фокус на {n} мин
+Ask AI: {q}	Спросить ИИ: {q}
+Search web for “{q}”	Искать «{q}» в интернете
+Use {}	Использовать {}
+Minimized	Свёрнуто
+No matching windows	Подходящих окон нет
+Type to find a window	Печатайте, чтобы найти окно
+next	дальше
+jump to	перейти
+close	закрыть
+{} · {}	{} · {}
+Just recorded	Только что записано
+History off	История выключена
+Asleep	Сон
+Pilune samples every minute and combines samples into 10-minute intervals after 24 hours. The chart appears after a minute.	Pilune делает замеры каждую минуту, а через 24 часа объединяет их по 10 минут. График появится через минуту.
+Enable history in Settings → Privacy to track CPU, RAM, disk and GPU.	Включите историю в «Настройки → Конфиденциальность», чтобы следить за ЦП, памятью, диском и видеокартой.
+No history yet	Истории пока нет
+App data is not recorded during sleep.	Во время сна данные приложений не записываются.
+The PC shut down or restarted during this time.	В это время ПК выключался или перезагружался.
+No significant app activity at this time	В это время заметной активности приложений не было
+Find port, address, domain or app (Ctrl+F)	Порт, адрес, домен или приложение (Ctrl+F)
+Type	Тип
+Local address	Локальный адрес
+Remote address	Удалённый адрес
+Loading TCP and UDP…	Загрузка TCP и UDP…
+No connections yet	Подключений пока нет
+No matching connections	Подходящих подключений нет
+End process	Завершить процесс
+Copy local address	Копировать локальный адрес
+Copy remote address	Копировать удалённый адрес
+Resolve	Узнать имя
+Find…	Найти…
+Find app (Ctrl+F)	Найти приложение (Ctrl+F)
+Refresh	Обновить
+Reload startup list	Перечитать список автозагрузки
+Source	Источник
+Loading startup items…	Загрузка списка автозагрузки…
+No startup items	Автозагрузка пуста
+Missing file	Файла нет
+On (policy)	Включено (политика)
+Off (policy)	Выключено (политика)
+Changing…	Изменение…
+Needs administrator rights (pilune-clean)	Нужны права администратора (pilune-clean)
+Toggle startup with Windows	Автозапуск вместе с Windows
+Disable startup	Отключить автозапуск
+Enable startup	Включить автозапуск
+Remove from startup	Убрать из автозагрузки
+{wd}, {month} {day} {h:02}:{m:02}	{wd}, {day}.{month} {h:02}:{m:02}
+Peak {}	Пик {}
+Asleep at {tip_time}	Сон в {tip_time}
+Shutdown at {tip_time}	Выключен в {tip_time}
+{} by {} · Click a point for the top 5 apps	{} · {} · Щёлкните точку, чтобы увидеть топ-5 приложений
+Asleep at {time_s} ({})	Сон в {time_s} ({})
+Shutdown at {time_s} ({})	Выключен в {time_s} ({})
+ · {} min average	 · среднее за {} мин
+CPU {} · RAM {} · Disk {} · GPU {}	ЦП {} · Память {} · Диск {} · GPU {}
+Top 5 {} at {time_s}{span_note}	Топ-5: {} в {time_s}{span_note}
+Sort by {label}	Сортировать: {label}
+{} (lookup…)	{} (поиск имени…)
+{} (unnamed)	{} (без имени)
+Open http://localhost:{}	Открыть http://localhost:{}
+Remove broken ({n})	Убрать нерабочие ({n})
+Remove broken entries ({n})?	Убрать нерабочие записи ({n})?
+Remove startup entries with missing files ({n})?	Убрать из автозагрузки записи без файлов ({n})?
+Disable {}	Отключить {}
+Enable {}	Включить {}
+Remove {} from startup	Убрать {} из автозагрузки
+Open location of {}	Открыть папку {}
+Tasks	Задачи
+Open Windows Task Manager	Открыть диспетчер задач Windows
+Find name, PID, path or :port (Ctrl+F)	Имя, PID, путь или :порт (Ctrl+F)
+Paused (Ctrl)	Пауза (Ctrl)
+Details pane	Панель сведений
+Toggle details (Enter)	Показать или скрыть сведения (Enter)
+Press Delete again or confirm to end this process?	Нажмите Delete ещё раз или подтвердите завершение процесса
+Windows or Pilune needs this process, so it cannot be ended.	Процесс нужен Windows или Pilune, его нельзя завершить.
+Confirm end	Завершить
+Admin	Админ
+Handle count keeps rising	Число дескрипторов растёт
+Close details	Закрыть сведения
+Select a process for details.	Выберите процесс, чтобы увидеть сведения.
+Process exited	Процесс завершён
+Unsigned	Без подписи
+Pending…	Ожидание…
+Reading command…	Чтение команды…
+Cannot read command line	Не удалось прочитать командную строку
+Parent	Родитель
+Handles	Дескрипторы
+Priority	Приоритет
+Private RAM	Личная память
+Open ports	Открытые порты
+Path	Путь
+Command line	Командная строка
+60 s	60 с
+No disks found	Диски не найдены
+No adapters found	Адаптеры не найдены
+No GPU found	Видеокарта не найдена
+Processor	Процессор
+P · Performance	P · Производительные
+E · Efficiency	E · Экономичные
+Base clock	Базовая частота
+Committed	Выделено
+Slots	Слоты
+Memory (RAM)	Память (ОЗУ)
+Memory layout	Распределение памяти
+Fixed disk	Встроенный диск
+Active time	Активное время
+Read speed	Скорость чтения
+Write speed	Скорость записи
+Avg. latency	Средняя задержка
+Capacity	Ёмкость
+Link speed	Скорость канала
+Received	Получено
+Sent	Отправлено
+IPv4 address	Адрес IPv4
+Usage	Загрузка
+Dedicated GPU RAM	Выделенная видеопамять
+{} processes	Процессов: {}
+{} samples	Замеров: {}
+{} connections	Подключений: {}
+{} startup items	В автозагрузке: {}
+{} selected	Выбрано: {}
+End tree ({n} processes)?	Завершить дерево (процессов: {n})?
+End {n} selected processes?	Завершить выбранные процессы ({n})?
+ Skipped {} protected processes.	 Пропущено защищённых процессов: {}.
+PID {} (exited)	PID {} (завершён)
+Read {} · Write {}	Чтение {} · Запись {}
+Total read {} · write {}	Всего прочитано {} · записано {}
+Signed by {who}	Подписано: {who}
+End ({})	Завершить ({})
+End tree ({})	Завершить дерево ({})
+Per core ({n} threads)	По ядрам (потоков: {n})
+{} / {} slots	Слоты: {} / {}
+Partition {}	Раздел {}
+Stop command and close tab?	Остановить команду и закрыть вкладку?
+Close tab	Закрыть вкладку
+Pasting lines may run commands. Continue?	Вставка строк может запустить команды. Продолжить?
+Select tab	Выбрать вкладку
+New tab	Новая вкладка
+Administrator tab	Вкладка администратора
+Pin terminal	Закрепить терминал
+Put on the bar	Вернуть на панель
+Leave	Выйти
+Unmute	Включить микрофон
+Microphone volume	Громкость микрофона
+Undeafen	Включить звук
+Deafen	Отключить звук
+Sound volume	Громкость звука
+You are not in a voice channel	Вы не в голосовом канале
+Discord: {n} people in the voice channel	Discord: в голосовом канале {n} чел.
+Volume of {}	Громкость: {}
+Hear {} again	Снова слышать {}
+Stop hearing {}	Не слышать {}
+Click to set up	Щёлкните, чтобы настроить
+error	ошибка
+Widget unavailable	Виджет недоступен
+Setup incomplete.	Настройка не завершена.
+Read all	Прочитать всё
+Previous month	Предыдущий месяц
+Next month	Следующий месяц
+Paste http, https or magnet link…	Вставьте ссылку http, https или magnet…
+Get	Скачать
+No downloads. Paste a link and press Enter to start.	Загрузок нет. Вставьте ссылку и нажмите Enter.
+Connected to hyperdownload.	Подключено к hyperdownload.
+Seeding	Раздача
+As of {}	По состоянию на {}
+Selected: {}	Выбрано: {}
+Not selected: {}	Не выбрано: {}
+Complete {}	Завершить {}
+Column {}	Столбец {}
+Error · {err}	Ошибка · {err}
+Could not open shortcut	Не удалось открыть ярлык
+Empty ID	Пустой ID
+Profile unknown	Профиль неизвестен
+Executable missing	Исполняемый файл не найден
+Could not save the key in Credential Manager.	Не удалось сохранить ключ в диспетчере учётных данных.
+No reply. Check your connection and try again	Нет ответа. Проверьте подключение и повторите
+Sign in again or check your API key	Войдите снова или проверьте ключ API
+Usage limit reached. Try later	Лимит исчерпан. Повторите позже
+Check your sign-in and AI settings	Проверьте вход и настройки ИИ
+Reply too long. Stopped	Ответ слишком длинный. Остановлено
+Enter a full HTTPS URL and model in Settings	Укажите в настройках полный адрес HTTPS и модель
+Selected AI tool not found. Install it in Settings > Ask AI.	Выбранный инструмент ИИ не найден. Установите его в «Настройки > Спросить ИИ».
+Selected AI tool not found	Выбранный инструмент ИИ не найден
+No model list.	Списка моделей нет.
+Could not load models.	Не удалось загрузить модели.
+Use the native Claude Code executable for tools.	Для инструментов нужен собственный исполняемый файл Claude Code.
+Another tool is being installed or signed in.	Сейчас устанавливается другой инструмент или выполняется вход в него.
+Could not check this tool.	Не удалось проверить этот инструмент.
+Install failed. Check your connection and try again.	Установка не удалась. Проверьте подключение и повторите.
+Node.js was not installed. Get it from nodejs.org, then try again.	Node.js не установлен. Скачайте его с nodejs.org и повторите.
+Sign-in did not finish.	Вход не завершён.
+Choose an existing local folder without links.	Выберите существующую локальную папку без ссылок.
+Could not close the elevated app	Не удалось закрыть приложение с правами администратора
+Still open. The app may be waiting for your answer	Всё ещё открыто. Возможно, приложение ждёт ответа
+Item no longer in Clipboard	Записи уже нет в буфере обмена
+Pin up to 50 items	Можно закрепить до 50 записей
+Could not save pinned items	Не удалось сохранить закреплённое
+Could not load pins. Saving disabled	Не удалось загрузить закреплённое. Сохранение выключено
+Pins changed in another session	Закреплённое изменено в другом сеансе
+Could not encrypt pins	Не удалось зашифровать закреплённое
+Copied. Press Ctrl+V to paste	Скопировано. Нажмите Ctrl+V, чтобы вставить
+Image {w} × {h}	Картинка {w} × {h}
+{name} and {} more	{name} и ещё {}
+Could not change power plan	Не удалось сменить схему питания
+Windows blocked the radio change	Windows не разрешила переключить беспроводную связь
+Could not disconnect Wi-Fi	Не удалось отключиться от Wi-Fi
+Open, encrypted	Открытая, с шифрованием
+Could not start container	Не удалось запустить контейнер
+Could not stop container	Не удалось остановить контейнер
+Idle agent	Забытый агент
+Could not close port {port}	Не удалось закрыть порт {port}
+Not enough disk space	Не хватает места на диске
+Download missing from Pilune records	Загрузки нет в записях Pilune
+Invalid state path	Неверный путь состояния
+Partial file does not match record	Частичный файл не совпадает с записью
+No target folder	Нет папки назначения
+Cannot create temp file	Не удалось создать временный файл
+Server file keeps changing	Файл на сервере постоянно меняется
+Download incomplete	Загрузка не завершена
+206 missing Content-Range	В ответе 206 нет Content-Range
+Wrong Content-Range offset	Неверное смещение Content-Range
+Content-Length and Content-Range differ	Content-Length и Content-Range не совпадают
+Connection keeps dropping	Соединение постоянно обрывается
+Disk write failed	Не удалось записать на диск
+Data exceeds Content-Length	Данных больше, чем в Content-Length
+Missing temporary file handle	Нет дескриптора временного файла
+Cannot sync to disk: {e}	Не удалось сохранить на диск: {e}
+HTTP {}	HTTP {}
+Short of Content-Length ({offset}/{exp})	Меньше Content-Length ({offset}/{exp})
+Invalid rpc.json	Неверный rpc.json
+Missing rpc.json port or key	В rpc.json нет порта или ключа
+hd.state missing downloads	В hd.state нет загрузок
+aria2.addUri returned no gid	aria2.addUri не вернул gid
+aria2.addTorrent returned no gid	aria2.addTorrent не вернул gid
+Invalid JSON-RPC response	Неверный ответ JSON-RPC
+Hyperdownload error	Ошибка Hyperdownload
+JSON-RPC result missing	Нет результата JSON-RPC
+Hyperdownload reply too large	Ответ Hyperdownload слишком большой
+HTTP headers missing	Нет заголовков HTTP
+Hyperdownload denied RPC request	Hyperdownload отклонил запрос RPC
+Missing chunk newline	Нет перевода строки после chunk
+Invalid chunk size	Неверный размер chunk
+Non-hex chunk size	Размер chunk не в hex
+Truncated chunk	Обрезанный chunk
+Chunked reply too large	Ответ chunked слишком большой
+Download failed	Загрузка не удалась
+Magnet and .torrent links require hyperdownload to be running	Для ссылок magnet и .torrent должен быть запущен hyperdownload
+Could not send torrent. Check that hyperdownload is running	Не удалось отправить торрент. Проверьте, запущен ли hyperdownload
+Invalid link. Use http, https, magnet or .torrent	Неверная ссылка. Подходят http, https, magnet и .torrent
+Torrent too large	Торрент слишком большой
+Partial file changed or belongs to another download. Stopped to avoid overwriting it	Частичный файл изменён или принадлежит другой загрузке. Остановлено, чтобы его не перезаписать
+Restart · {}	Заново · {}
+Invalid filename	Неверное имя файла
+Path outside target folder	Путь вне папки назначения
+No free filename	Нет свободного имени файла
+Stopped	Остановлено
+Read timed out	Истекло время чтения
+HTTPS to HTTP redirect blocked	Переход с HTTPS на HTTP заблокирован
+Over 10 redirects	Больше 10 перенаправлений
+Redirect missing Location	Перенаправление без Location
+HTTP {status}	HTTP {status}
+Partial file is a link or not a regular file	Частичный файл является ссылкой или не обычным файлом
+Partial file replaced	Частичный файл заменён
+Download state replaced or linked	Состояние загрузки заменено или является ссылкой
+State file changed	Файл состояния изменён
+Invalid range	Неверный диапазон
+Range exceeds total size	Диапазон больше общего размера
+Ranges without total size	Диапазоны без общего размера
+Ranges on empty file	Диапазоны в пустом файле
+Ranges must start at zero	Диапазоны должны начинаться с нуля
+Ranges overlap or leave gaps	Диапазоны перекрываются или с пропусками
+Ranges do not cover file	Диапазоны не покрывают файл
+Unsupported state version	Неподдерживаемая версия состояния
+Invalid state file	Неверный файл состояния
+No unique backup name for damaged file	Нет свободного имени для копии повреждённого файла
+No unique backup name	Нет свободного имени для копии
+Could not save settings	Не удалось сохранить настройки
+Empty settings file	Файл настроек пуст
+UTF-8 required	Нужна кодировка UTF-8
+empty file	пустой файл
+No unique temporary file name	Нет свободного имени для временного файла
+Settings just changed	Настройки только что изменились
+Save failed. Retrying	Не удалось сохранить. Повтор
+Could not read settings: {e}	Не удалось прочитать настройки: {e}
+Could not export file: {e}	Не удалось экспортировать файл: {e}
+Could not read import file: {e}	Не удалось прочитать файл импорта: {e}
+Could not lock settings for import: {e}	Не удалось заблокировать настройки для импорта: {e}
+Could not read settings for backup: {e}	Не удалось прочитать настройки для копии: {e}
+Could not create backup: {e}	Не удалось создать копию: {e}
+Could not back up settings: {e}	Не удалось сохранить копию настроек: {e}
+Could not save new settings: {e}	Не удалось сохранить новые настройки: {e}
+Damaged data saved as {name}	Повреждённые данные сохранены как {name}
+Could not read {stem}, saved to {}	Не удалось прочитать {stem}, сохранено в {}
+Controller	Геймпад
+Missing Google JSON key	Нет ключа Google в JSON
+Cannot read JSON key	Не удалось прочитать ключ JSON
+Key path is not a file	Путь ключа ведёт не к файлу
+JSON key too large or empty	Ключ JSON слишком большой или пустой
+Cannot pack JSON key	Не удалось упаковать ключ JSON
+Key exceeds Credential Manager's 2,560-byte limit. Use a 2048-bit RSA key	Ключ больше 2560 байт, допустимых в диспетчере учётных данных. Возьмите ключ RSA 2048 бит
+JSON key missing client_email or private_key	В ключе JSON нет client_email или private_key
+Invalid client_email in key	Неверный client_email в ключе
+Missing private_key	Нет private_key
+Missing Google scope	Не задан scope Google
+Cannot create JWT payload	Не удалось создать данные JWT
+Google sign-in timed out	Истекло время входа в Google
+Unexpected Google redirect	Неожиданное перенаправление Google
+Cannot reach Google sign-in	Нет связи со страницей входа Google
+Invalid or rejected Google service account	Сервисный аккаунт Google неверен или отклонён
+Invalid Google login response	Неверный ответ входа Google
+Google omitted access_token	Google не прислал access_token
+CNG SHA-256 failed	Ошибка CNG SHA-256
+Cannot open CNG RSA	Не удалось открыть CNG RSA
+Cannot import RSA key	Не удалось импортировать ключ RSA
+Cannot size JWT signature	Не удалось определить размер подписи JWT
+Cannot sign RS256 JWT	Не удалось подписать JWT RS256
+Extra RSA key data	Лишние данные в ключе RSA
+Use a two-prime RSA key	Нужен ключ RSA с двумя простыми числами
+Short or invalid RSA key	Ключ RSA короткий или неверный
+Invalid RSA key	Неверный ключ RSA
+Extra PKCS#8 data	Лишние данные PKCS#8
+Unsupported PKCS#8	Этот PKCS#8 не поддерживается
+Not an RSA key	Это не ключ RSA
+Missing PEM footer	Нет завершающей строки PEM
+Use PEM PKCS#8 for private_key	private_key должен быть в PEM PKCS#8
+Truncated DER	DER обрезан
+Invalid DER structure	Неверная структура DER
+Invalid DER length	Неверная длина DER
+Invalid RSA integer	Неверное число RSA
+Invalid PEM Base64	Неверный Base64 в PEM
+Google token failed (HTTP {code})	Ошибка токена Google (HTTP {code})
+HID device	Устройство HID
+Keyboard	Клавиатура
+Cannot open agent status channel	Не удалось открыть канал состояния агентов
+Cannot read or save hooks. Check the JSON file	Не удалось прочитать или сохранить hooks. Проверьте файл JSON
+Domain blocked	Домен заблокирован
+Invalid HTTP method	Неверный метод HTTP
+Invalid HTTP header	Неверный заголовок HTTP
+Connection timed out	Истекло время подключения
+Body too large	Тело запроса слишком большое
+Too many redirects	Слишком много перенаправлений
+Missing redirect URL	Нет адреса перенаправления
+Redirect to blocked domain	Перенаправление на заблокированный домен
+Cross-domain redirect	Перенаправление на другой домен
+Content too large	Содержимое слишком большое
+Invalid URL	Неверный адрес
+Image size overflow	Размер картинки слишком велик
+Empty image	Пустая картинка
+Could not create memory stream	Не удалось создать поток в памяти
+Missing PNG frame	Нет кадра PNG
+PNG encoder rejected 32bppBGRA	Кодировщик PNG не принял 32bppBGRA
+PNG too large	PNG слишком большой
+Incomplete PNG data	Данные PNG неполные
+Icon file missing	Нет файла значка
+Invalid path	Неверный путь
+Use .png, .ico, .exe or .lnk	Подходят .png, .ico, .exe и .lnk
+Could not read selected image	Не удалось прочитать выбранную картинку
+Choose a writable local folder outside system folders. The Pilune folder must be empty or the current installation.	Выберите локальную папку с правом записи вне системных папок. Папка Pilune должна быть пустой или содержать текущую установку.
+Choose where to install Pilune	Выберите, куда установить Pilune
+Pilune runs at sign-in. Continue only if other users cannot change files in this folder.	Pilune запускается при входе. Продолжайте, только если другие пользователи не могут менять файлы в этой папке.
+Timed out waiting for Pilune to stop	Pilune не завершился вовремя
+Timed out waiting for the taskbar guard	Страж панели задач не ответил вовремя
+Could not restore the Windows taskbar	Не удалось вернуть панель задач Windows
+This build has no embedded Pilune binaries	В этой сборке нет файлов Pilune
+Allow the administrator prompt to remove the helper, then try again.	Разрешите запрос администратора, чтобы удалить помощник, и повторите.
+Uninstall Pilune	Удаление Pilune
+Could not create ComCtl32 v6 context	Не удалось создать контекст ComCtl32 v6
+Could not load ComCtl32 v6	Не удалось загрузить ComCtl32 v6
+TaskDialogIndirect missing from comctl32.dll	В comctl32.dll нет TaskDialogIndirect
+Uninstall Pilune?	Удалить Pilune?
+Pilune will stop, restore the Windows taskbar and disconnect from Start and AI tools.	Pilune остановится, вернёт панель задач Windows и отключится от «Пуска» и инструментов ИИ.
+Delete settings and saved keys	Удалить настройки и сохранённые ключи
+WaitForSingleObject failed	Ошибка WaitForSingleObject
+Could not update program files: {e}	Не удалось обновить файлы программы: {e}
+Could not create Start shortcut: {e}	Не удалось создать ярлык в «Пуске»: {e}
+Could not register uninstaller: {e}	Не удалось зарегистрировать программу удаления: {e}
+Could not set launch at startup: {e}	Не удалось настроить автозапуск: {e}
+Installed, but could not open Pilune: {e}	Установлено, но открыть Pilune не удалось: {e}
+Could not update hooks for {}. Check tool settings	Не удалось обновить hooks для {}. Проверьте настройки инструмента
+Could not remove startup entry: {e}	Не удалось убрать запись автозагрузки: {e}
+Could not remove settings: {e}	Не удалось удалить настройки: {e}
+Could not remove data: {e}	Не удалось удалить данные: {e}
+Could not clear Credential Manager keys: {e}	Не удалось удалить ключи из диспетчера учётных данных: {e}
+Could not finish uninstalling Pilune: {e}	Не удалось завершить удаление Pilune: {e}
+Could not create manifest: {e}	Не удалось создать манифест: {e}
+Could not load comctl32.dll v6: {e}	Не удалось загрузить comctl32.dll v6: {e}
+TaskDialogIndirect failed: {e}	Ошибка TaskDialogIndirect: {e}
+Signed in. You can close this page	Вход выполнен. Страницу можно закрыть
+Invalid sign-in response	Неверный ответ входа
+Session expired. Sign in again	Сеанс истёк. Войдите снова
+Sign-in cancelled	Вход отменён
+Could not reach sign-in server	Нет связи с сервером входа
+Random number failed	Не удалось получить случайное число
+Sign-in denied	Во входе отказано
+Sign-in timed out after 5 min	Время входа истекло через 5 мин
+Could not update Windows credentials	Не удалось обновить учётные данные Windows
+Removed locally. Check service permissions	Удалено на этом ПК. Проверьте доступ в самом сервисе
+Could not open login port	Не удалось открыть порт для входа
+Could not save key in Credential Manager	Не удалось сохранить ключ в диспетчере учётных данных
+Could not open browser	Не удалось открыть браузер
+Plugin removed	Плагин удалён
+Could not read data	Не удалось прочитать данные
+Invalid plugin name	Неверное имя плагина
+Cannot read data. Please try again	Не удалось прочитать данные. Повторите
+Check the name and account permissions	Проверьте имя и права аккаунта
+Plugin changed. Reopen this page	Плагин изменился. Откройте страницу заново
+Enter the store domain ending in .myshopify.com	Введите домен магазина, который оканчивается на .myshopify.com
+Sign out before changing the key	Выйдите, прежде чем менять ключ
+Remove the saved key before switching to a local session	Удалите сохранённый ключ, прежде чем перейти на локальный сеанс
+Choose your Google key file	Выберите файл ключа Google
+No data received. Try again	Данные не получены. Повторите
+Windows could not save the key. Try again	Windows не сохранила ключ. Повторите
+Timed out. Check your connection and retry	Время истекло. Проверьте подключение и повторите
+Response over 4 MB	Ответ больше 4 МБ
+Cannot connect. Check your internet connection	Нет подключения. Проверьте интернет
+Key expired. Create a new key or sign in again	Ключ истёк. Создайте новый или войдите снова
+Invalid key. Copy the entire key again	Неверный ключ. Скопируйте его целиком ещё раз
+Read access denied. Check the permissions	Нет доступа на чтение. Проверьте права
+Not found. Check the name or ID	Не найдено. Проверьте имя или ID
+Check your plan and balance	Проверьте тариф и баланс
+Too many requests. Try again later	Слишком много запросов. Повторите позже
+Unreadable response. Try again	Не удалось разобрать ответ. Повторите
+Google JSON key missing	Нет ключа JSON от Google
+Command plugin needs its own folder	Плагину с командой нужна своя папка
+Cannot use the local session. Check sign-in and read access or use an API key.	Не удалось использовать локальный сеанс. Проверьте вход и права на чтение или возьмите ключ API.
+Enter an organization on sentry.io	Введите организацию с sentry.io
+Output is not JSON	Результат не в формате JSON
+Empty command	Пустая команда
+Could not create process group	Не удалось создать группу процессов
+Command failed	Команда не выполнена
+Could not limit command	Не удалось ограничить команду
+Cannot read command output	Не удалось прочитать вывод команды
+Output over 1 MB	Вывод больше 1 МБ
+Command timed out	Время команды истекло
+Fill in “{}”	Заполните поле «{}»
+Service busy. Try again later ({status})	Сервис занят. Повторите позже ({status})
+Could not change efficiency mode	Не удалось переключить режим эффективности
+Cannot change efficiency mode for this process	Для этого процесса режим эффективности изменить нельзя
+Process access denied	Нет доступа к процессу
+Process changed or is critical	Процесс изменился или критически важен
+Could not set low priority	Не удалось задать низкий приоритет
+Could not restore priority	Не удалось вернуть приоритет
+Busy. Try later	Занято. Повторите позже
+Cannot start file check	Не удалось начать проверку файла
+No file check result	Нет результата проверки файла
+Could not end process	Не удалось завершить процесс
+RmStartSession error {}	Ошибка RmStartSession: {}
+RmRegisterResources error {}	Ошибка RmRegisterResources: {}
+RmGetList error {}	Ошибка RmGetList: {}
+Project folder missing	Нет папки проекта
+VS Code not found	VS Code не найден
+PowerShell not found	PowerShell не найден
+File shelf save failed. Retrying	Не удалось сохранить полку. Повтор
+Parent folder missing	Нет родительской папки
+Larger image skipped	Слишком большая картинка пропущена
+Cannot process image. Limit 24 MP, 48 MB	Не удалось обработать картинку. Предел 24 Мп, 48 МБ
+{} to {}	{} → {}
+Cannot read image	Не удалось прочитать картинку
+No text found, name unchanged	Текст не найден, имя прежнее
+Image name unchanged	Имя картинки прежнее
+Only original Pilune captures can be renamed	Переименовать можно только исходные снимки Pilune
+Cannot rename image	Не удалось переименовать картинку
+Install an OCR language pack	Установите языковой пакет OCR
+No text found in image	Текст на картинке не найден
+Image buffer too small	Буфер картинки слишком мал
+Cannot create PNG frame	Не удалось создать кадр PNG
+Empty PNG data	Пустые данные PNG
+Cannot open input stream	Не удалось открыть входной поток
+Invalid image size	Неверный размер картинки
+Cannot create history file	Не удалось создать файл истории
+You moved this file	Вы переместили этот файл
+Move to Recycle Bin cancelled	Перемещение в корзину отменено
+Auto-sort stopped	Автосортировка остановлена
+Empty target filename	Пустое имя файла назначения
+Target folder renamed or replaced	Папка назначения переименована или заменена
+Cannot list NTFS streams	Не удалось перечислить потоки NTFS
+Missing target drive	Нет диска назначения
+Link or junction in target path	В пути назначения есть ссылка или соединение
+File replaced target folder	На месте папки назначения находится файл
+Invalid new folder	Неверная новая папка
+Invalid target path component	Неверная часть пути назначения
+Target redirected	Папка назначения перенаправлена
+Cannot copy folders across drives	Нельзя копировать папки между дисками
+Cannot read Zone.Identifier	Не удалось прочитать Zone.Identifier
+No unique temporary target file	Нет свободного имени для временного файла назначения
+Invalid temporary file	Неверный временный файл
+File changed during copy	Файл изменился во время копирования
+Copy identity changed	Копия оказалась другим файлом
+File in use or inaccessible	Файл занят или недоступен
+Link or reparse point	Ссылка или точка повторного анализа
+File replaced since preview	Файл заменён после просмотра
+File changed since preview	Файл изменился после просмотра
+File path changed since preview	Путь к файлу изменился после просмотра
+Invalid target path	Неверный путь назначения
+Skipped group. Cannot move it across drives	Группа пропущена. Её нельзя переместить на другой диск
+Name conflict. Cannot restore moved file	Имя занято. Вернуть перемещённый файл нельзя
+Too many name conflicts	Слишком много совпадений имён
+Cannot auto-delete folders	Папки нельзя удалять автоматически
+File changed before deletion	Файл изменился до удаления
+Cannot verify recycled file. Journal left open	Не удалось проверить файл в корзине. Журнал оставлен открытым
+Undo blocked. Target is a link	Отмена заблокирована. Папка назначения является ссылкой
+Original name taken. No overwrite	Прежнее имя занято. Файл не перезаписан
+Invalid original path	Неверный исходный путь
+Only completed sorts can be undone	Отменить можно только завершённую сортировку
+Sort already undone	Сортировка уже отменена
+Unknown restore path for recycled file	Неизвестно, куда вернуть файл из корзины
+Unknown Recycle Bin restore path	Неизвестен путь восстановления из корзины
+Skipped NTFS stream {stream_name} to avoid data loss	Поток NTFS {stream_name} пропущен, чтобы не потерять данные
+Cannot check target folder: {e}	Не удалось проверить папку назначения: {e}
+Cannot create target folder: {e}	Не удалось создать папку назначения: {e}
+Cannot open new folder: {e}	Не удалось открыть новую папку: {e}
+Cannot check new folder: {e}	Не удалось проверить новую папку: {e}
+Cannot log new folder: {e}	Не удалось записать новую папку в журнал: {e}
+Cannot access target: {e}	Нет доступа к месту назначения: {e}
+Cannot open target: {e}	Не удалось открыть место назначения: {e}
+Cannot read target details: {e}	Не удалось прочитать сведения о месте назначения: {e}
+Cannot read file details: {e}	Не удалось прочитать сведения о файле: {e}
+Cannot write journal: {e}	Не удалось записать журнал: {e}
+Log error: {e}	Ошибка журнала: {e}
+Cannot move across drives: {e}	Не удалось переместить на другой диск: {e}
+Cannot rename across drives: {e}	Не удалось переименовать с переносом на другой диск: {e}
+Cannot move file: {e}	Не удалось переместить файл: {e}
+Journal error. Stopped to preserve undo: {e}	Ошибка журнала. Остановлено, чтобы сохранить возможность отмены: {e}
+Cannot move to Recycle Bin: {e}	Не удалось переместить в корзину: {e}
+Cannot close journal: {e}	Не удалось закрыть журнал: {e}
+Cannot open file for undo: {e}	Не удалось открыть файл для отмены: {e}
+Cannot restore drive: {e}	Не удалось вернуть на прежний диск: {e}
+Cannot restore file: {e}	Не удалось вернуть файл: {e}
+Sort {run_id} missing	Сортировка {run_id} не найдена
+Cannot log undo: {e}	Не удалось записать отмену в журнал: {e}
+Undo log error: {e}	Ошибка журнала отмены: {e}
+Cannot close undo log: {e}	Не удалось закрыть журнал отмены: {e}
+Open journal {run_id} missing	Нет открытого журнала {run_id}
+Cannot update log: {e}	Не удалось обновить журнал: {e}
+Cannot verify location (expected {})	Не удалось проверить расположение (ожидалось {})
+Cannot open log: {e}	Не удалось открыть журнал: {e}
+Cannot close recovery log: {e}	Не удалось закрыть журнал восстановления: {e}
+Journal error. Stopped	Ошибка журнала. Остановлено
+Invalid record before journal closed. Check manually	Неверная запись до закрытия журнала. Проверьте вручную
+Cannot watch network drives	Нельзя следить за сетевыми дисками
+Folder must be on a local drive	Папка должна быть на локальном диске
+Cannot watch removable drives	Нельзя следить за съёмными дисками
+Unsupported drive type	Этот тип диска не поддерживается
+Use an absolute folder path	Укажите полный путь к папке
+Cannot sort drive root	Нельзя сортировать корень диска
+Select a folder	Выберите папку
+Cannot sort links or junctions	Нельзя сортировать ссылки и соединения
+Cannot sort the user profile root	Нельзя сортировать корень профиля пользователя
+Cannot sort system or app folders	Нельзя сортировать папки системы и программ
+Cannot sort a source project	Нельзя сортировать проект с исходным кодом
+Cannot sort inside a Git project	Нельзя сортировать внутри проекта Git
+Cannot open folder: {e}	Не удалось открыть папку: {e}
+Cannot read folder info: {e}	Не удалось прочитать сведения о папке: {e}
+Cannot read folder {}: {e}	Не удалось прочитать папку {}: {e}
+Limit of 63 watched folders reached	Достигнут предел: 63 папки
+Cannot watch folder: {e}	Не удалось следить за папкой: {e}
+Watch stopped: {e}	Слежение остановлено: {e}
+Choose a folder to sort	Выберите папку для сортировки
+Choose target folder	Выберите папку назначения
+Cannot find parent folder	Не найдена родительская папка
+No rule matches this file	Ни одно правило не подходит к файлу
+Cannot save sort rules: {e}	Не удалось сохранить правила сортировки: {e}
+Cannot read sort.toml: {e}	Не удалось прочитать sort.toml: {e}
+Could not load or save the profile picture	Не удалось загрузить или сохранить фото профиля
+Invalid Steam app ID	Неверный ID приложения Steam
+Old updates	Старые обновления
+Delivery optimization	Оптимизация доставки
+Previous Windows	Предыдущая Windows
+Setup temp files	Временные файлы установки
+Upgrade leftovers	Остатки обновления
+Upgrade logs	Журналы обновления
+Setup logs	Журналы установки
+Crash dumps	Дампы сбоев
+Minidumps	Минидампы
+Windows temp files	Временные файлы Windows
+Permanent · Cannot restore previous Windows	Навсегда · Прежнюю Windows не вернуть
+Permanent · Administrator rights needed	Навсегда · Нужны права администратора
+Your temp files	Ваши временные файлы
+Thumbnails	Эскизы
+Shader cache	Кэш шейдеров
+App error reports	Отчёты об ошибках приложений
+npm logs	Журналы npm
+Safe · Over 24 hours old	Безопасно · Старше 24 часов
+Safe · Windows rebuilds	Безопасно · Windows создаст заново
+Safe · Graphics	Безопасно · Графика
+Permanent · Crash logs	Навсегда · Журналы сбоев
+Download again · Tool cache	Скачается снова · Кэш инструментов
+Safe · Logs	Безопасно · Журналы
+Safe · App rebuilds	Безопасно · Приложение создаст заново
+Safe · Old versions	Безопасно · Старые версии
+Download again · Build cache	Скачается снова · Кэш сборки
+Download again · Build folders	Скачается снова · Папки сборки
+Offline site data	Автономные данные сайтов
+May delete offline site data · Close browser before cleanup	Может удалить автономные данные сайтов · Сначала закройте браузер
+{note} · Close {name} to remove more	{note} · Закройте {name}, чтобы удалить больше
+Pilune is keeping this PC awake	Pilune не даёт ПК заснуть
+Another bar holds the taskbar space	Место панели задач занято другой панелью
+No display found	Экран не найден
+Windows taskbar not found	Панель задач Windows не найдена
+SetWinEventHook failed	Ошибка SetWinEventHook
+ABM_NEW failed	Ошибка ABM_NEW
+Bar helper	Помощник панели
+Bar helper unresponsive	Помощник панели не отвечает
+RegisterWindowMessageW failed	Ошибка RegisterWindowMessageW
+RegisterClassW failed	Ошибка RegisterClassW
+No display is ready for Pilune	Нет экрана, готового для Pilune
+Cannot reserve bar space	Не удалось занять место для панели
+Invalid guard PID	Неверный PID стража
+Guard stopped	Страж остановлен
+Another taskbar guard is running	Уже работает другой страж панели задач
+Cannot create Explorer listener	Не удалось создать слушатель Explorer
+Windows taskbar is still visible	Панель задач Windows всё ещё видна
+Taskbar thread stopped unexpectedly	Поток панели задач неожиданно остановился
+WaitForMultipleObjects failed	Ошибка WaitForMultipleObjects
+{name} holds the taskbar space	Место панели задач занято: {name}
+Bar helper: {e}	Помощник панели: {e}
+Cannot start taskbar thread: {e}	Не удалось запустить поток панели задач: {e}
+System (Idle)	Система (простой)
+Locked by system policy	Заблокировано политикой системы
+Cannot toggle scheduled task	Не удалось переключить задание планировщика
+Startup entry changed. Refresh the list	Запись автозагрузки изменилась. Обновите список
+Cannot send startup ID	Не удалось отправить ID записи автозагрузки
+Administrator helper timed out	Помощник администратора не ответил вовремя
+Could not read result	Не удалось прочитать результат
+Cannot toggle startup entry	Не удалось переключить запись автозагрузки
+Cannot start elevation	Не удалось запросить права администратора
+Cannot open pilune-clean channel	Не удалось открыть канал pilune-clean
+pilune-clean.exe missing	Нет pilune-clean.exe
+Administrator access cancelled or denied	Доступ администратора отменён или отклонён
+Cannot reach pilune-clean	Нет связи с pilune-clean
+No startup list from helper	Помощник не прислал список автозагрузки
+Invalid Store app ID	Неверный ID приложения Store
+Invalid startup ID	Неверный ID автозагрузки
+Cannot open startup key (code {})	Не удалось открыть ключ автозагрузки (код {})
+Cannot save startup state (code {})	Не удалось сохранить состояние автозагрузки (код {})
+Cannot save Store app state (code {})	Не удалось сохранить состояние приложения Store (код {})
+Cannot change priority for this process	Для этого процесса приоритет изменить нельзя
+Cannot change priority	Не удалось изменить приоритет
+Task history cleared	История задач очищена
+Disk {} ({})	Диск {} ({})
+Could not remove {failed} startup item(s). Check files and permissions.	Не удалось убрать из автозагрузки: {failed}. Проверьте файлы и права.
+Could not end {failed} processes	Не удалось завершить процессов: {failed}
+The download failed its integrity check	Загруженный файл не прошёл проверку целостности
+The release has no usable installer	В выпуске нет подходящего установщика
+GitHub returned HTTP {status}	GitHub вернул HTTP {status}
+GitHub returned HTTP {}	GitHub вернул HTTP {}
+Updated to Pilune {CURRENT}	Обновлено до Pilune {CURRENT}
+Schroon Mountain after a storm	Гора Скрун после бури
+Low tide at Pourville	Отлив в Пурвиле
+The great plane trees	Большие платаны
+Water lilies (Agapanthus)	Водяные лилии (Агапантус)
+Woodland near L'Hermitage	Лес близ Эрмитажа
+Wilderness twilight	Сумерки в глуши
+The burning of Parliament	Пожар Парламента
+Morning after a sea storm	Утро после морской бури
+Gardener's house at Antibes	Дом садовника в Антибе
+Home in the wilderness	Дом в глуши
+Sunset on the Oise	Закат на Уазе
+October in the White Mountains	Октябрь в Белых горах
+View of Florence	Вид Флоренции
+Vale of Kashmir	Кашмирская долина
+Landscape with hay wagon	Пейзаж с возом сена
+Sunny autumn day	Солнечный осенний день
+Riverside castle	Замок у реки
+Windmill landscape	Пейзаж с мельницей
+La Cervara, Roman countryside	Ла-Червара, окрестности Рима
+Saint-André near Marseille	Сент-Андре близ Марселя
+Arkville landscape	Пейзаж в Арквилле
+Italian landscape	Итальянский пейзаж
+Mountain stream	Горный ручей
+Could not empty Recycle Bin. Review and confirm again	Не удалось очистить корзину. Проверьте и подтвердите ещё раз
+Calendar server error	Ошибка сервера календаря
+Can't connect. Check the server, port and security.	Нет подключения. Проверьте сервер, порт и защиту.
+Choose Outlook to sign in with Microsoft.	Выберите Outlook, чтобы войти через Microsoft.
+Removed locally. Revoke Pilune access in your Google Account.	Удалено на этом ПК. Отзовите доступ Pilune в аккаунте Google.
+Sign-in is unavailable in this build.	В этой сборке вход недоступен.
+Sign in again.	Войдите снова.
+Session expired. Sign in again.	Сеанс истёк. Войдите снова.
+Could not get the email address.	Не удалось получить адрес почты.
+Choose the same account to reconnect.	Для повторного подключения выберите тот же аккаунт.
+You’re offline. Check your connection and try again.	Нет сети. Проверьте подключение и повторите.
+Use an app password instead of your usual password.	Используйте пароль приложения вместо обычного.
+Check your email and use an app password, not the usual password.	Проверьте адрес и введите пароль приложения, а не обычный.
+Check your email address and password.	Проверьте адрес почты и пароль.
+Cannot open the inbox. Check that IMAP is enabled.	Не удалось открыть входящие. Проверьте, включён ли IMAP.
+Server busy. Try again in a few minutes.	Сервер занят. Повторите через несколько минут.
+Server not responding. Check your connection and retry.	Сервер не отвечает. Проверьте подключение и повторите.
+Could not read mail. Check your permissions.	Не удалось прочитать почту. Проверьте права доступа.
+Reply too large	Ответ слишком большой
+Mail server error	Ошибка почтового сервера
+Connection failed	Не удалось подключиться
+Cancelled	Отменено
+Could not remove old Windows credentials.	Не удалось удалить старые учётные данные Windows.
+Cannot save mailbox settings	Не удалось сохранить настройки ящика
+Mailbox removed. Could not clear Windows password	Ящик удалён. Пароль из Windows удалить не удалось
+Cannot save password in Windows	Не удалось сохранить пароль в Windows
+Cannot save settings or restore password	Не удалось сохранить настройки или вернуть пароль
+Missing IMAP server	Не указан сервер IMAP
+Invalid exchange rates	Неверные курсы валют
+Rates missing	Нет курсов валют
+No valid feeds	Нет подходящих лент
+Logitech device	Устройство Logitech
+Cannot reach ipwho.is	Нет связи с ipwho.is
+Invalid ipwho.is response	Неверный ответ ipwho.is
+No external IP	Внешний IP неизвестен
+No IP in response	В ответе нет IP
+ipwho.is returned {}	ipwho.is вернул {}
+Invalid weather data	Неверные данные погоды
+Invalid air quality data	Неверные данные о качестве воздуха
+No air quality reading	Нет данных о качестве воздуха
+Invalid location data	Неверные данные о местоположении
+Main worktree	Основной worktree
+Locked	Заблокировано
+Folder missing	Папки нет
+Detached HEAD	Отсоединённый HEAD
+No branch	Нет ветки
+Cannot read folder	Не удалось прочитать папку
+Unknown main branch	Основная ветка неизвестна
+Main branch	Основная ветка
+Files unchecked	Файлы не проверены
+Uncommitted files	Есть незафиксированные файлы
+Process or agent running	Работает процесс или агент
+Stash not verified	Stash не проверен
+Merge or push unverified	Merge или push не проверен
+Processes unchecked	Процессы не проверены
+Pilune setup	Установка Pilune
+Closing the running version	Закрытие запущенной версии
+Getting ready	Подготовка
+Copying Pilune	Копирование Pilune
+Adding to Start	Добавление в «Пуск»
+Opening Pilune	Открытие Pilune
+A compact, beautiful taskbar for Windows 11	Компактная и красивая панель задач для Windows 11
+Everything stays as it is	Всё останется как есть
+Settings, notes, history and connections	Настройки, заметки, история и подключения
+No administrator rights needed	Права администратора не нужны
+Uninstall to get your old taskbar back	После удаления вернётся прежняя панель задач
+Appears as soon as you sign in	Появляется сразу после входа
+Updated	Обновлено
+Pilune is opening. Hover the pill on the bar to see more.	Pilune открывается. Наведите указатель на капсулу на панели.
+Installation failed	Установка не удалась
+Choose folder	Выбрать папку
+Updating	Обновление
+Installing	Установка
+Change…	Изменить…
+Version {old} to {}	Версия {old} → {}
+Location: {}	Папка: {}
+About	О системе
+Access work or school	Доступ к учётной записи места работы или учебного заведения
+Activation	Активация
+Advanced network settings	Дополнительные сетевые параметры
+Airplane mode	Режим «в самолёте»
+All sound devices	Все звуковые устройства
+AutoPlay	Автозапуск
+Battery saver	Экономия заряда
+Bluetooth & devices	Bluetooth и устройства
+Camera privacy	Конфиденциальность камеры
+Cameras	Камеры
+Character Map	Таблица символов
+Color filters	Цветовые фильтры
+Colors	Цвета
+Computer Management	Управление компьютером
+Control Panel	Панель управления
+Date & time	Дата и время
+Default apps	Приложения по умолчанию
+Device Manager	Диспетчер устройств
+DirectX Diagnostic Tool	Средство диагностики DirectX
+Disk Cleanup	Очистка диска
+Disk Management	Управление дисками
+Disks & volumes	Диски и тома
+Dynamic Lighting	Динамическая подсветка
+Email & accounts	Почта и учётные записи
+Energy recommendations	Рекомендации по энергосбережению
+Environment Variables	Переменные среды
+Event Viewer	Просмотр событий
+Fonts	Шрифты
+For developers	Для разработчиков
+Game Bar	Game Bar
+Game Mode	Игровой режим
+Graphics settings	Настройки графики
+Installed apps	Установленные приложения
+Language & region	Язык и регион
+Lock screen	Экран блокировки
+Magnifier	Экранная лупа
+Manage known networks	Управление известными сетями
+Microphone privacy	Конфиденциальность микрофона
+Mobile devices	Мобильные устройства
+Multitasking	Многозадачность
+Nearby sharing	Обмен с устройствами поблизости
+Network & internet	Сеть и Интернет
+Network Connections	Сетевые подключения
+On-Screen Keyboard	Экранная клавиатура
+Optional features	Дополнительные компоненты
+Other users	Другие пользователи
+Pen & Windows Ink	Перо и Windows Ink
+Performance Monitor	Системный монитор
+Personalization	Персонализация
+Power & battery	Питание и батарея
+Power Options	Электропитание
+Printers & scanners	Принтеры и сканеры
+Privacy	Конфиденциальность
+Programs and Features	Программы и компоненты
+Projecting to this PC	Проецирование на этот компьютер
+Proxy	Прокси-сервер
+Recovery	Восстановление
+Registry Editor	Редактор реестра
+Remote Desktop	Удалённый рабочий стол
+Remote Desktop Connection	Подключение к удалённому рабочему столу
+Resource Monitor	Монитор ресурсов
+Searching Windows	Поиск в Windows
+Services	Службы
+Sign-in options	Варианты входа
+Sound (Control Panel)	Звук (панель управления)
+Startup apps	Автозагрузка
+Storage Sense	Контроль памяти
+System Configuration	Конфигурация системы
+System Information	Сведения о системе
+System Properties	Свойства системы
+Task Scheduler	Планировщик заданий
+Taskbar	Панель задач
+Text size	Размер текста
+Themes	Темы
+Touchpad	Сенсорная панель
+Troubleshoot	Устранение неполадок
+Typing	Ввод
+USB	USB
+Update history	Журнал обновлений
+VPN	VPN
+Video playback	Воспроизведение видео
+Visual effects	Визуальные эффекты
+Volume mixer	Микшер громкости
+Windows Defender Firewall	Брандмауэр Защитника Windows
+Windows Features	Компоненты Windows
+Windows Update	Центр обновления Windows
+Windows backup	Архивация Windows
+Your info	Ваши данные
+Fine-tune app position	Точное положение приложений
+Anywhere in the free space of the bar	В любом свободном месте панели

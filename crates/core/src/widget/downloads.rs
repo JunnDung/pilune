@@ -3,7 +3,6 @@
 use crate::app::App;
 use crate::data::{ActiveDownload, DownloadDone, Ms};
 use crate::msg::{Action, Effect};
-use crate::pill::News;
 use crate::widget::{Ask as WidgetAsk, Bit, Block, Do as WidgetDo, Face, Field, Tone};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,6 +36,10 @@ pub struct Item {
 }
 
 impl Item {
+    pub fn can_open(&self) -> bool {
+        self.status == ItemStatus::Done && self.path.as_deref().is_some_and(DownloadDone::can_open_path)
+    }
+
     pub fn is_active(&self) -> bool {
         matches!(self.status, ItemStatus::Starting | ItemStatus::Running)
     }
@@ -174,11 +177,7 @@ pub(crate) fn event(app: &mut App, now: Ms, data: Data, _fx: &mut Vec<Effect>) {
             app.widgets.downloads.items = items;
             app.widgets.downloads.hyper_running = hyper_running;
         }
-        Data::Finished(done) => {
-            if app.config.pill.download_notices {
-                app.state.pill.push(now, News::DownloadDone(done), app.is_focus());
-            }
-        }
+        Data::Finished(done) => app.download_finished(now, done),
         Data::Clipboard(link) => {
             // Chỉ điền sẵn khi ô đang trống và không bao giờ tự bắt đầu tải.
             if app.widgets.downloads.draft.trim().is_empty()
@@ -212,15 +211,11 @@ pub(crate) fn act(app: &mut App, _now: Ms, what: Do, fx: &mut Vec<Effect>) {
             fx.push(Effect::Widget(WidgetAsk::Downloads(Ask::Cancel(id))));
         }
         Do::Open(id) => {
-            if let Some(path) = app
-                .widgets
-                .downloads
-                .items
-                .iter()
-                .find(|i| i.id == id)
-                .and_then(|i| i.path.clone())
+            if let Some(item) = app.widgets.downloads.items.iter().find(|i| i.id == id)
+                && item.can_open()
+                && let Some(path) = &item.path
             {
-                fx.push(Effect::OpenFile(path));
+                fx.push(Effect::OpenFile(path.clone()));
             }
         }
         Do::OpenFolder(id) => {
@@ -270,9 +265,9 @@ pub fn format_speed(bps: u64) -> String {
     const GB: f64 = 1_073_741_824.0;
     let b = bps as f64;
     if b >= GB {
-        format!("{:.1} GB/s", b / GB).replace('.', crate::t!(",", "."))
+        format!("{:.1} GB/s", b / GB).replace('.', crate::lang::decimal())
     } else if b >= MB {
-        format!("{:.1} MB/s", b / MB).replace('.', crate::t!(",", "."))
+        format!("{:.1} MB/s", b / MB).replace('.', crate::lang::decimal())
     } else if b >= KB {
         format!("{:.0} KB/s", b / KB)
     } else {
@@ -397,11 +392,17 @@ mod tests {
         );
         assert!(!app.widgets.downloads.show_on_bar());
         assert!(matches!(&app.pill, Pill::DownloadDone(d) if d.name == "a.iso"));
+        assert_eq!(app.coding.recent_downloads[0].path, r"C:\Downloads\a.iso");
 
         // Nút Mở và Mở thư mục phát đúng Effect.
-        let fx_open = app.on(3_000, Msg::Do(0, Action::Widget(WidgetDo::Downloads(Do::Open("a".into())))));
-        assert!(fx_open.contains(&Effect::OpenFile(r"C:\Downloads\a.iso".into())));
+        let open = || Msg::Do(0, Action::Widget(WidgetDo::Downloads(Do::Open("a".into()))));
+        for ext in ["exe", "cmd", "ps1", "lnk", "iso", "unknown"] {
+            app.widgets.downloads.items[0].path = Some(format!(r"C:\Downloads\a.{ext}"));
+            assert!(!app.on(3_000, open()).iter().any(|e| matches!(e, Effect::OpenFile(_))));
+        }
+        app.widgets.downloads.items[0].path = Some(r"C:\Downloads\a.pdf".into());
+        assert!(app.on(3_000, open()).contains(&Effect::OpenFile(r"C:\Downloads\a.pdf".into())));
         let fx_dir = app.on(3_100, Msg::Do(0, Action::Widget(WidgetDo::Downloads(Do::OpenFolder("a".into())))));
-        assert!(fx_dir.contains(&Effect::RevealFile(r"C:\Downloads\a.iso".into())));
+        assert!(fx_dir.contains(&Effect::RevealFile(r"C:\Downloads\a.pdf".into())));
     }
 }

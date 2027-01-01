@@ -114,7 +114,7 @@ fn fmt_dec1(v: f32) -> String {
     if (r - r.round()).abs() < 0.05 {
         format!("{}", r.round() as i32)
     } else {
-        format!("{r:.1}").replace('.', crate::t!(",", "."))
+        format!("{r:.1}").replace('.', crate::lang::decimal())
     }
 }
 

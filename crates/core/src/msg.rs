@@ -543,6 +543,8 @@ pub enum Action {
     /// Put the floating Discord item back on the bar.
     VoiceDock,
     PillClick,
+    RevealDownload,
+    DismissDownload,
     Voice(crate::discord::Ask),
     /// Chuột vào hoặc rời mép màn hình có thanh tự ẩn, hay chính thanh đó.
     BarNear(bool),

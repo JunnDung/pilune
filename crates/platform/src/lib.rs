@@ -9,6 +9,7 @@ mod changes;
 mod cloak;
 pub mod desks;
 mod ignore;
+pub mod osd;
 mod outline;
 pub mod recovery;
 pub mod arrange;

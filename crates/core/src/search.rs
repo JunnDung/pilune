@@ -255,7 +255,7 @@ fn weight(u: &Use, now: Unix) -> f32 {
 
 /// Tối đa sáu dòng, cộng dòng tìm trên web ở cuối. Chuỗi trống trả danh sách trống.
 pub fn find(query: &str, src: &Source) -> Vec<Found> {
-    find_for_build(query, src, crate::t!(',', '.'), None)
+    find_for_build(query, src, if crate::lang::decimal() == "," { ',' } else { '.' }, None)
 }
 
 pub(crate) fn find_for_build(query: &str, src: &Source, decimal: char, build: Option<u32>) -> Vec<Found> {

@@ -1124,6 +1124,26 @@ pub struct DownloadDone {
     pub path: String,
 }
 
+impl DownloadDone {
+    /// Only open known document and media formats directly. Scripts, installers,
+    /// links and unfamiliar associations need a separate decision in Explorer.
+    pub fn can_open_directly(&self) -> bool {
+        Self::can_open_path(&self.path)
+    }
+
+    pub fn can_open_path(raw: &str) -> bool {
+        let path = std::path::Path::new(raw);
+        let ext = path.extension().and_then(|s| s.to_str()).unwrap_or_default().to_ascii_lowercase();
+        path.is_absolute() && !raw.contains('\0')
+            && path.file_name().is_some_and(|name| !name.to_string_lossy().contains(':'))
+            && matches!(ext.as_str(),
+            "pdf" | "txt" | "csv" | "docx" | "xlsx" | "pptx" | "odt" | "ods" | "odp"
+            | "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp" | "avif" | "heic"
+            | "mp3" | "wav" | "flac" | "m4a" | "ogg" | "mp4" | "mkv" | "mov" | "webm"
+            | "zip" | "7z" | "rar")
+    }
+}
+
 /// Thời gian code trong một ngày. Chỉ có tên app và số giây.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CodeDay {

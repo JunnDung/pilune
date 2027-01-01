@@ -17,10 +17,11 @@ use windows::Win32::{
 };
 use windows::core::{Error, HSTRING, PCWSTR, PWSTR, Result, w};
 
-/// Người dùng có tiếng Việt trong danh sách ngôn ngữ của Windows, kể cả khi Windows hiện tiếng Anh.
-pub fn speaks_vietnamese() -> bool {
+/// The languages of Windows, the preferred one first.
+pub fn languages() -> Vec<String> {
     windows::System::UserProfile::GlobalizationPreferences::Languages()
-        .is_ok_and(|list| list.into_iter().any(|tag| tag.to_string_lossy().starts_with("vi")))
+        .map(|list| list.into_iter().map(|tag| tag.to_string_lossy()).collect())
+        .unwrap_or_default()
 }
 
 fn launch(target: &str, admin: bool) -> Result<()> {

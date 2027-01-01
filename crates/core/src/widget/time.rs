@@ -920,7 +920,7 @@ fn countdown(app: &App) -> Face {
                 let (val, tone) = if *diff == 0 {
                     (crate::t!("Hôm nay", "Today").into(), Tone::Accent)
                 } else if *diff > 0 {
-                    (crate::tf!("{diff} ngày", "{diff} days"), Tone::Plain)
+                    (crate::tf!("{diff} ngày", "{diff} days" | "{diff} day" if *diff == 1), Tone::Plain)
                 } else {
                     (crate::t!("Đã qua", "Past").into(), Tone::Muted)
                 };

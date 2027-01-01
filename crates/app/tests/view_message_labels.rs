@@ -44,7 +44,7 @@ fn dock_announces_new_messages_in_each_language() {
         (Language::En, "Zalo, new messages"),
         (tr, "Zalo, yeni mesajlar"),
     ] {
-        lang::select(language, || false);
+        lang::select(language, || vec!["vi".into()]);
         let dock = view::cluster(&Cx::new(&app, 0, &ink), Cluster::Apps);
         assert!(includes(&dock, expected), "{expected}");
     }

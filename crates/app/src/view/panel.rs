@@ -667,7 +667,7 @@ fn home_today(cx: &Cx) -> Node<Action> {
                     .color(if is_today || is_picked { cx.theme().accent_light } else { MUTED })
                     .h(Len::Px(14.0))
             });
-            let gregorian_label = t!(format!("{}, {d}/{m}", names[i as usize]), format!("{}, {} {d}", names[i as usize], super::month(m)));
+            let gregorian_label = t!(format!("{}, {d}/{m}", names[i as usize]), fmt::with_weekday(names[i as usize], &fmt::month_day(m, d)));
             let day_label = match other {
                 Some(t) if mode.both() => format!("{gregorian_label} / {}", t.short()),
                 Some(t) => format!("{}, {}, {}", names[i as usize], t.short(), t.year),
@@ -1305,7 +1305,7 @@ fn tile_todos(cx: &Cx) -> Node<Action> {
     let right = if open.is_empty() {
         None
     } else {
-        Some(tf!("{} việc", "{} tasks", open.len()))
+        Some(tf!("{} việc", "{} tasks" | "{} task" if open.len() == 1, open.len()))
     };
     let val = match open.first() {
         Some(t) => row([ellipsis(&t.text, 16.0, 600).color(WHITE).grow()]).h(Len::Px(20.0)),
@@ -1783,7 +1783,7 @@ fn page_todos(cx: &Cx, max_h: f32) -> Node<Action> {
     let open = cx.app.saved.todos.iter().filter(|t| !t.done).count();
     let mut tools = Vec::new();
     if open > 0 {
-        tools.push(text(tf!("{open} việc", "{open} tasks"), 14.0, 500).color(MUTED));
+        tools.push(text(tf!("{open} việc", "{open} tasks" | "{open} task" if open == 1), 14.0, 500).color(MUTED));
     }
     tools.push(todo_pin_button(cx, TodoPin::List));
     let header = sub_header_with(t!("Việc cần làm", "To-do"), Some(row(tools).gap(10.0)));
@@ -2151,10 +2151,11 @@ fn mini(grid: Grid) -> Node<Action> {
     const W: f32 = 54.0;
     const H: f32 = 34.0;
     let pane = |c: &Cell| {
-        let r = place(*c, Rect { x: 0, y: 0, w: W as i32 + 4, h: H as i32 + 4 }, 2);
-        row([Node::new(Kind::Space).size(r.w as f32, r.h as f32).bg(WHITE.alpha(if c[0] + c[1] == 0.0 { 0.85 } else { 0.35 })).radius(3.0)])
+        // Two pixels apart, or the panes would look like one.
+        let r = place(*c, Rect { x: 0, y: 0, w: W as i32 + 2, h: H as i32 + 2 });
+        row([Node::new(Kind::Space).size(r.w as f32 - 2.0, r.h as f32 - 2.0).bg(WHITE.alpha(if c[0] + c[1] == 0.0 { 0.85 } else { 0.35 })).radius(3.0)])
             .size(W, H)
-            .pad(r.x as f32 - 2.0, r.y as f32 - 2.0, 0.0, 0.0)
+            .pad(r.x as f32, r.y as f32, 0.0, 0.0)
             .align(Align::Start)
     };
     stack(grid.cells().iter().map(pane).collect::<Vec<_>>()).size(W, H)
@@ -2194,7 +2195,7 @@ fn layout_row(cx: &Cx, l: &Layout) -> Node<Action> {
 
 fn tile_shelf(cx: &Cx) -> Node<Action> {
     let items = &cx.app.shelf;
-    let right = (!items.is_empty()).then(|| tf!("{} file", "{} files", items.len()));
+    let right = (!items.is_empty()).then(|| tf!("{} file", "{} files" | "{} file" if items.len() == 1, items.len()));
     let val = match items.first() {
         Some(f) => row([ellipsis(&f.name, 16.0, 600).color(WHITE).grow()]).h(Len::Px(20.0)),
         None => row([ellipsis(t!("Chưa có file nào", "No files yet"), 16.0, 500).color(MUTED).grow()]).h(Len::Px(20.0)),

@@ -225,6 +225,13 @@ impl PillBox {
         if self.active.as_ref().is_some_and(|a| drop(&a.news)) { self.active = None; }
     }
 
+    pub(crate) fn clear_downloads(&mut self) {
+        self.queue.retain(|q| !matches!(q.news, News::DownloadDone(_)));
+        if self.active.as_ref().is_some_and(|a| matches!(a.news, News::DownloadDone(_))) {
+            self.active = None;
+        }
+    }
+
     pub(crate) fn take_active(&mut self) -> Option<News> {
         self.active.take().map(|a| a.news)
     }

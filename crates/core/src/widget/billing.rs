@@ -98,12 +98,12 @@ pub fn money(n: u128, unit: &str) -> String {
     let mut result = String::new();
     for (i, ch) in whole.chars().enumerate() {
         if i > 0 && (whole.len() - i).is_multiple_of(3) {
-            result.push(t!('.', ','))
+            result.push_str(crate::lang::thousands())
         }
         result.push(ch);
     }
     if !frac.is_empty() {
-        result.push(t!(',', '.'));
+        result.push_str(crate::lang::decimal());
         result.push_str(frac)
     }
     format!("{result} {unit}")

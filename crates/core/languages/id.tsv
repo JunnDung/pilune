@@ -1,0 +1,3763 @@
+Bahasa Indonesia
+{} of {} tokens	{} dari {} token
+{} tokens	{} token
+ AM	 AM
+ PM	 PM
+Discord confirmed revocation.	Discord mengonfirmasi pencabutan akses.
+Signed out locally. Discord revocation is unconfirmed.	Sudah keluar di PC ini. Pencabutan akses belum dikonfirmasi Discord.
+Code copied	Kode disalin
+Copied	Disalin
+Could not put this PC to sleep	PC gagal masuk mode tidur
+Could not free up RAM	Gagal mengosongkan RAM
+Partially cleared	Sebagian dibersihkan
+Request sent	Permintaan terkirim
+Could not send	Gagal mengirim
+Check your reply	Periksa balasan Anda
+App not running	Aplikasi tidak berjalan
+New message	Pesan baru
+{1}/{0}	{0}/{1}
+{} {}	{} {}
+{1}/{0}/{2}	{0}/{1}/{2}
+{day}, {date}	{day}, {date}
+{name} is blocked	{name} diblokir
+Invalid config, {at}	Konfigurasi tidak valid, {at}
+Charging {}%	Mengisi daya {}%
+ · full in about {}	 · penuh dalam sekitar {}
+Unplugged {}%	Daya dicabut {}%
+{}% battery left	Sisa baterai {}%
+Copy failed, try again	Gagal menyalin, coba lagi
+The model name is not valid.	Nama model tidak valid.
+Please shorten your question	Persingkat pertanyaan Anda
+No JSON data	Tidak ada data JSON
+Invalid Base64 padding '='	Padding '=' Base64 tidak valid
+Invalid Base64 length or '=' position	Panjang Base64 atau posisi '=' tidak valid
+Invalid Base64 character	Karakter Base64 tidak valid
+Decoded Base64 is not valid UTF-8	Hasil dekode Base64 bukan UTF-8 yang valid
+Truncated URL escape after '%'	Escape URL setelah '%' terpotong
+Invalid hex digit after '%'	Digit heksadesimal setelah '%' tidak valid
+Decoded URL is not valid UTF-8	Hasil dekode URL bukan UTF-8 yang valid
+Invalid JSON at line {}, column {}	JSON tidak valid di baris {}, kolom {}
+Format JSON	Format JSON
+Minify JSON	Ringkas JSON
+Decode Base64	Dekode Base64
+Encode Base64	Enkode Base64
+Decode URL	Dekode URL
+Encode URL	Enkode URL
+Trim whitespace	Hapus spasi di kedua ujung
+Uppercase	Huruf besar
+Lowercase	Huruf kecil
+Sort lines	Urutkan baris
+Remove duplicates	Hapus duplikat
+All	Semua
+Text	Teks
+Code	Kode
+Links	Tautan
+Files	File
+Images	Gambar
+Pinned	Disematkan
+Preview only. Source exceeds 200 KB.	Hanya pratinjau. Sumber melebihi 200 KB.
+Only text can be pinned	Hanya teks yang dapat disematkan
+Pin up to {MAX_PINNED_CLIPS} items	Sematkan hingga {MAX_PINNED_CLIPS} item
+Nothing to undo	Tidak ada yang bisa diurungkan
+Already reset	Sudah diatur ulang
+Default	Default
+On	Aktif
+Off	Nonaktif
+Do nothing	Jangan lakukan apa pun
+Show desktop	Tampilkan desktop
+Task manager	Manajer Tugas
+Mute	Bisukan
+Screenshot	Cuplikan layar
+Open Start	Buka Mulai
+Hide bar	Sembunyikan bilah
+Check shell, Win key, font, size (8–40), height (0.15–0.9) and terminal command.	Periksa shell, tombol Win, font, ukuran (8–40), tinggi (0,15–0,9), dan perintah terminal.
+[apps.icons] must be a table	[apps.icons] harus berupa tabel
+Settings exported. Secrets stay in Credential Manager.	Pengaturan diekspor. Data rahasia tetap di Manajer Kredensial.
+Settings are not valid	Pengaturan tidak valid
+email addresses ([mail].accounts)	alamat email ([mail].accounts)
+linked calendars ([calendar].sources)	kalender tertaut ([calendar].sources)
+wallpapers	wallpaper
+screenshots	cuplikan layar
+downloads	unduhan
+project folder ([start].project_folders)	folder proyek ([start].project_folders)
+custom app icons ([apps.icons])	ikon aplikasi kustom ([apps.icons])
+local app paths ([apps], [start])	jalur aplikasi lokal ([apps], [start])
+keys that start local files ([tiling].keys)	tombol untuk membuka file lokal ([tiling].keys)
+local paths in plugin settings ([plugin])	jalur lokal di pengaturan plugin ([plugin])
+line {line}: {}	baris {line}: {}
+[{section}] must be a table	[{section}] harus berupa tabel
+Settings exported. Skipped: {}. Secrets stay in Credential Manager.	Pengaturan diekspor. Dilewati: {}. Data rahasia tetap di Manajer Kredensial.
+{name} folder ([{section}].folder)	folder {name} ([{section}].folder)
+[{name}] must be a table	[{name}] harus berupa tabel
+Could not read the hotspot password	Gagal membaca kata sandi hotspot
+Could not update the saved Discord login.	Gagal memperbarui info masuk Discord yang tersimpan.
+Voice subscription failed. Reconnecting.	Gagal berlangganan status suara. Menyambungkan ulang.
+Could not leave the channel. Resyncing.	Gagal keluar dari saluran. Menyinkronkan ulang.
+Discord is not running. Open Discord and try again.	Discord tidak berjalan. Buka Discord dan coba lagi.
+Invalid Client ID or Discord rejected it. Check step 2.	Client ID tidak valid atau ditolak Discord. Periksa langkah 2.
+You did not approve in the Discord window.	Anda belum menyetujui di jendela Discord.
+Public Client or redirect http://127.0.0.1 is missing on OAuth2. Repeat steps 3 and 4.	Public Client atau pengalihan http://127.0.0.1 belum diatur di OAuth2. Ulangi langkah 3 dan 4.
+This account cannot use the app. Add a tester on the Developer portal.	Akun ini tidak dapat menggunakan aplikasi. Tambahkan penguji di Developer Portal.
+Could not reach the network to sign in to Discord.	Tidak dapat menjangkau jaringan untuk masuk ke Discord.
+Could not connect to Discord. Try again later.	Gagal tersambung ke Discord. Coba lagi nanti.
+No page left. Delete one first	Halaman penuh. Hapus satu dulu
+This window cannot be kept in the pill	Jendela ini tidak dapat disimpan di Pill
+Could not save the window position. Check write access.	Gagal menyimpan posisi jendela. Periksa izin tulis.
+This app runs as administrator, Pilune cannot move it	Aplikasi berjalan sebagai administrator sehingga Pilune tidak dapat memindahkannya
+This window cannot be resized	Ukuran jendela ini tidak dapat diubah
+The window has closed	Jendela telah ditutup
+0 min	0 mnt
+just now	baru saja
+yesterday	kemarin
+Mon	Sen
+Tue	Sel
+Wed	Rab
+Thu	Kam
+Fri	Jum
+Sat	Sab
+Sun	Min
+Jan	Jan
+Feb	Feb
+Mar	Mar
+Apr	Apr
+May	Mei
+Jun	Jun
+Jul	Jul
+Aug	Agu
+Sep	Sep
+Oct	Okt
+Nov	Nov
+Dec	Des
+Good morning	Selamat pagi
+Good afternoon	Selamat siang
+Good evening	Selamat malam
+{}d	{} hr
+{m} min	{m} mnt
+{h} hr	{h} jam
+{h} hr {m} min	{h} jam {m} mnt
+{} min ago	{} mnt lalu
+{} hr ago	{} jam lalu
+{}d ago	{} hari lalu
+{month} {d}	{d} {month}
+{month} {d}, {y}	{d} {month} {y}
+The file is empty	File kosong
+Two columns	Dua kolom
+Three columns	Tiga kolom
+One large, two small	Satu besar, dua kecil
+Grid	Kisi
+No windows to save	Tidak ada jendela untuk disimpan
+Limit of 12 layouts. Remove one first.	Maksimal 12 tata letak. Hapus satu dulu.
+Layout saved	Tata letak disimpan
+Layout {i}	Tata letak {i}
+Wallpaper	Wallpaper
+Vivid wallpaper	Wallpaper cerah
+Frosted glass	Kaca buram
+Solid	Warna solid
+Liquid glass	Kaca cair
+Mica	Mika
+Mica dark	Mika gelap
+Acrylic	Akrilik
+Use a subtle tint from each wallpaper with low CPU use.	Ambil sedikit warna dari tiap wallpaper dengan penggunaan CPU rendah.
+Use richer colors from the wallpaper.	Gunakan warna wallpaper yang lebih pekat.
+Blur the background of the bar, panels, cards and Start.	Buramkan latar bilah, panel, kartu, dan Mulai.
+Use the theme color. Lowest resource use.	Gunakan warna tema. Paling hemat sumber daya.
+Light blur with a softly lit glass edge.	Efek buram ringan dengan cahaya lembut di tepi kaca.
+Blur the wallpaper at each panel’s position.	Buramkan wallpaper di belakang tiap panel.
+Use a darker Mica surface.	Gunakan permukaan mika yang lebih gelap.
+Blur live content with richer color and fine grain.	Buramkan konten di belakang secara langsung dengan warna pekat dan tekstur halus.
+Square	Siku
+Medium	Sedang
+Round	Bulat
+Theme code too long (128 characters max)	Kode tema terlalu panjang (maks. 128 karakter)
+No theme code to paste	Tidak ada kode tema untuk ditempel
+Invalid theme code characters	Karakter kode tema tidak valid
+Pilune codes must start with pilune-1:	Kode Pilune harus diawali pilune-1:
+Missing colon after the version	Tidak ada titik dua setelah versi
+Invalid or incomplete theme code	Kode tema tidak valid atau tidak lengkap
+Wrong amount of theme data	Jumlah data tema tidak sesuai
+Incomplete or invalid code (checksum mismatch)	Kode tidak lengkap atau tidak valid (checksum tidak cocok)
+Invalid theme flags	Penanda tema tidak valid
+Invalid corner radius	Radius sudut tidak valid
+Invalid background material	Bahan latar tidak valid
+Glass settings must be within 0–100	Pengaturan kaca harus antara 0–100
+Unsupported pilune-{ver} code. Use pilune-1.	Kode pilune-{ver} tidak didukung. Gunakan pilune-1.
+Pure black	Hitam pekat
+Could not read the MCP file.	Gagal membaca file MCP.
+Turned off	Dinonaktifkan
+Name cannot be used	Nama tidak dapat digunakan
+Uses variables, add it by hand	Menggunakan variabel, tambahkan secara manual
+MCP is not ready. Check your settings.	MCP belum siap. Periksa pengaturan.
+MCP is missing a required value. Check your settings.	Nilai wajib MCP belum diisi. Periksa pengaturan.
+Name is already taken	Nama sudah dipakai
+invalid plugin.toml	plugin.toml tidak valid
+missing plugin name	nama plugin belum diisi
+missing source (request or command)	sumber tidak ada (request atau command)
+choose either request or command	pilih request atau command
+invalid command	perintah tidak valid
+invalid setting name	nama pengaturan tidak valid
+duplicate setting name	nama pengaturan ganda
+a secret cannot be a domain	data rahasia tidak boleh menjadi domain
+secrets cannot appear in commands	perintah tidak boleh memuat data rahasia
+use secrets only in headers, body and url	gunakan data rahasia hanya di headers, body, dan url
+sign-in needs a secret and a fixed HTTPS host	untuk masuk diperlukan data rahasia dan host HTTPS tetap
+Google sign-in requires request	masuk dengan Google memerlukan request
+Google key needs secret = true	kunci Google memerlukan secret = true
+invalid Google scope	cakupan Google tidak valid
+invalid stored field name	nama bidang tersimpan tidak valid
+duplicate stored field	bidang tersimpan ganda
+missing value	nilai belum diisi
+secrets are not allowed in remember	data rahasia tidak boleh ada di remember
+MCP tool not allowed to read	alat MCP tidak diizinkan membaca
+MCP fallback must use the same host	cadangan MCP harus memakai host yang sama
+invalid request step name	nama langkah permintaan tidak valid
+only send login tokens to a fixed HTTPS URL	kirim token masuk hanya ke URL HTTPS tetap
+only send Google tokens to Search Console or Analytics	kirim token Google hanya ke Search Console atau Analytics
+unsupported HTTP method	metode HTTP tidak didukung
+invalid HTTP header name	nama header HTTP tidak valid
+Steps require text and fixed HTTPS links only	Steps hanya boleh memuat teks dan tautan HTTPS tetap
+key page must use a fixed HTTPS URL	halaman kunci harus memakai URL HTTPS tetap
+unknown request step	langkah permintaan tidak dikenal
+invalid HTTP header character	karakter header HTTP tidak valid
+invalid JSON	JSON tidak valid
+invalid URL	URL tidak valid
+missing URL scheme	skema URL tidak ada
+invalid domain	domain tidak valid
+use a fixed scheme	gunakan skema tetap
+only HTTPS or http://localhost allowed	hanya HTTPS atau http://localhost yang diizinkan
+unmatched domain braces	kurung kurawal domain tidak berpasangan
+use a fixed domain or a is_host field	gunakan domain tetap atau bidang is_host
+invalid configured domain	domain yang diatur tidak valid
+invalid path	jalur tidak valid
+resolved URL does not match domain	URL akhir tidak sesuai dengan domain
+[hidden]	[tersembunyi]
+[URL]	[URL]
+Apps	Aplikasi
+Background	Latar belakang
+Month	Bulan
+Submit the project report	Kumpulkan laporan proyek
+Return library books	Kembalikan buku perpustakaan
+Renew the domain	Perpanjang domain
+Alex	Alex
+login.tsx, web-app	login.tsx, web-app
+Add the sign-in page	Tambahkan halaman masuk
+UniKey: Vietnamese	UniKey: Bahasa Vietnam
+Docker: 2 containers running	Docker: 2 kontainer berjalan
+FxSound: on	FxSound: aktif
+Discord: 2 new messages	Discord: 2 pesan baru
+Safely remove hardware	Lepaskan perangkat keras dengan aman
+web-app	web-app
+Fix the expired session	Perbaiki sesi kedaluwarsa
+Write tests for the cart	Tulis pengujian keranjang belanja
+7 tonight, I booked a table	Sudah kupesan meja untuk jam 7 malam ini
+Campus library	Perpustakaan kampus
+Your book is due on Saturday	Batas pengembalian buku hari Sabtu
+Update finished	Pembaruan selesai
+Settings	Pengaturan
+Settings [button]	Pengaturan
+Photos	Foto
+Windows Security	Keamanan Windows
+Clock	Jam
+Calendar	Kalender
+Mail	Email
+blog	blog
+Project report.docx	Project report.docx
+Documents	Dokumen
+Home 5G	Rumah 5G
+Home 2.4G	Rumah 2,4G
+Phone	Ponsel
+Corner Cafe	Kafe Sudut
+Headphones	Headphone
+Mouse	Mouse
+USB speakers	Speaker USB
+Laptop speakers	Speaker laptop
+Main display	Layar utama
+Balanced	Seimbang
+High performance	Performa tinggi
+Power saver	Hemat daya
+Round the cards in the main panel	Bulatkan sudut kartu di panel utama
+Read usage when the card opens	Baca penggunaan saat kartu dibuka
+Sign in with a one-time code	Masuk dengan kode sekali pakai
+Home page	Beranda
+Docs	Dokumentasi
+Image 1920 × 1080	Gambar 1920 × 1080
+Thanks, I got the patch and will review it today	Terima kasih, patch sudah saya terima dan akan saya tinjau hari ini
+login.tsx and 2 other files	login.tsx dan 2 file lainnya
+View of Schroon Mountain	Pemandangan Gunung Schroon
+Low Tide at Pourville	Air surut di Pourville
+The Large Plane Trees	Pohon-pohon platanus besar
+Water Lilies (Agapanthus)	Teratai (Agapanthus)
+Edge of the Woods Near L'Hermitage	Tepi hutan dekat L'Hermitage
+Mount Starr King, Yosemite	Gunung Starr King, Yosemite
+Display	Layar
+Sound	Suara
+Free up RAM	Kosongkan RAM
+Window layouts	Tata letak jendela
+Pilune settings	Pengaturan Pilune
+Other	Lainnya
+Enter your mail server name to continue.	Masukkan nama server email untuk melanjutkan.
+Check the email address.	Periksa alamat email.
+Check the server name.	Periksa nama server.
+Enter the port in one place only.	Masukkan port di satu tempat saja.
+The port must be from 1 to 65535.	Port harus antara 1 dan 65535.
+The sign-in name cannot contain spaces.	Nama masuk tidak boleh memuat spasi.
+Check the sign-in name.	Periksa nama masuk.
+Enter a password.	Masukkan kata sandi.
+Overview	Ringkasan
+Bar	Bilah
+Pill and panel	Pill dan panel
+Appearance	Tampilan
+Notifications and focus	Notifikasi dan fokus
+Start, windows and keys	Mulai, jendela, dan tombol
+Time, mail and weather	Waktu, email, dan cuaca
+Files and cleanup	File dan pembersihan
+AI and coding	AI dan pemrograman
+Plugins and services	Plugin dan layanan
+System	Sistem
+Quick access to common settings, screen map and recent changes	Akses cepat ke pengaturan umum, peta layar, dan perubahan terbaru
+Position and hiding	Posisi dan visibilitas
+Choose a screen edge, size, auto-hide and mouse actions	Pilih tepi layar, ukuran, sembunyikan otomatis, dan tindakan mouse
+Apps on the bar	Aplikasi di bilah
+Adjust app icon size, hover zoom, window grouping and previews	Atur ukuran ikon, pembesaran saat ditunjuk, pengelompokan jendela, dan pratinjau
+Bar widgets	Widget bilah
+Add, remove and arrange widget clusters on the bar	Tambah, hapus, dan susun grup widget di bilah
+Status and tray	Status dan baki
+Choose corner status icons and restore hidden tray icons	Pilih ikon status di sudut dan pulihkan ikon baki tersembunyi
+Shape and opening	Bentuk dan cara membuka
+Choose floating Pill or Notch, position, how the panel opens and clipboard	Pilih Pill mengambang atau Takik, posisi, cara membuka panel, dan papan klip
+Panel tiles	Ubin panel
+Manage pages and arrange widget tiles inside the main panel	Kelola halaman dan susun ubin widget di panel utama
+Music and lyrics	Musik dan lirik
+Turn on synced lyrics, animated cover art and album background	Aktifkan lirik tersinkron, sampul animasi, dan latar album
+Theme and colors	Tema dan warna
+Pick a theme, accent color, match active apps and save custom themes	Pilih tema dan warna aksen, sesuaikan dengan aplikasi aktif, dan simpan tema kustom
+Glass and borders	Kaca dan batas
+Choose frosted glass material, adjust blur, corner roundness and outline	Pilih bahan kaca buram, atur efek buram, lengkungan sudut, dan garis tepi
+Text and motion	Teks dan gerakan
+Adjust text and UI size, font weight and animation feel	Atur ukuran teks dan antarmuka, ketebalan font, dan gaya animasi
+Set a local picture or pick from the wallpaper gallery per display	Pilih gambar lokal atau wallpaper dari galeri untuk tiap layar
+Notifications	Notifikasi
+Control how alerts appear on the Pill, duration and muted apps	Atur tampilan dan durasi notifikasi di Pill serta aplikasi yang dibisukan
+Focus and screen time	Fokus dan waktu layar
+Block distracting websites and apps during focus and track PC time	Blokir situs dan aplikasi yang mengganggu saat fokus, lalu pantau waktu penggunaan PC
+Start and search	Mulai dan pencarian
+Use Pilune Start, pick a default web search engine and project folders	Gunakan Mulai Pilune, pilih mesin pencari web default dan folder proyek
+Window switcher (Alt+Tab)	Pengalih jendela (Alt+Tab)
+Customize style, size and display scope of the Alt+Tab window switcher	Atur gaya, ukuran, dan cakupan layar pengalih jendela Alt+Tab
+Keyboard shortcuts	Pintasan keyboard
+Toggle global shortcuts for Pilune panels and block Win key in games	Atur pintasan global untuk panel Pilune dan blokir tombol Win saat bermain game
+Screenshots	Cuplikan layar
+Choose capture tool, Print Screen behavior, shortcut and save folder	Pilih alat cuplik, tindakan Print Screen, pintasan, dan folder penyimpanan
+Quick terminal	Terminal cepat
+Configure shortcut, shell, font and height for the drop-down Terminal	Atur pintasan, shell, font, dan tinggi terminal tarik turun
+Clock and world time	Jam dan waktu dunia
+Format the bar clock and date, and add cities to the world clock	Atur format jam dan tanggal di bilah, lalu tambahkan kota ke jam dunia
+Calendar and reminders	Kalender dan pengingat
+Show lunar dates, meeting reminders, external calendars and renewals	Tampilkan tanggal lunar, pengingat rapat, kalender eksternal, dan perpanjangan
+Connect and manage email accounts to check unread mail from the bar	Hubungkan dan kelola akun email untuk memeriksa email yang belum dibaca dari bilah
+Weather and news	Cuaca dan berita
+Choose your weather city and manage RSS or Atom news feeds	Pilih kota untuk cuaca dan kelola umpan berita RSS atau Atom
+Clean up PC and RAM	Bersihkan PC dan RAM
+Scan junk files, auto-clean high RAM usage and exclude folders or apps	Pindai file sampah, bersihkan RAM otomatis saat penggunaan tinggi, dan kecualikan folder atau aplikasi
+Sort files	Tata file
+Pick folders and set rules to automatically organize files	Pilih folder dan tetapkan aturan untuk menata file secara otomatis
+Downloads	Unduhan
+Choose where Pilune saves downloaded files and external downloaders	Pilih tempat Pilune menyimpan unduhan dan alat unduh eksternal
+AI usage and agents	Penggunaan AI dan agen
+Choose AI quota sources and get notified when coding agents finish	Pilih sumber kuota AI dan terima notifikasi saat agen pemrograman selesai
+Ask AI	Tanya AI
+Enable quick Ask AI chat, set its shortcut and pick a provider	Aktifkan obrolan cepat Tanya AI, atur pintasan, dan pilih penyedia
+GitHub, servers and dev tools	GitHub, server, dan alat pengembang
+Connect GitHub, monitor server URLs, add quick commands and dev ports	Hubungkan GitHub, pantau URL server, tambahkan perintah cepat dan port pengembangan
+Connect web, store, finance and custom plugins to the bar or panel	Hubungkan plugin web, toko, keuangan, dan kustom ke bilah atau panel
+Language	Bahasa
+Choose the display language for Pilune	Pilih bahasa tampilan Pilune
+Startup and Windows	Startup dan Windows
+Start with Windows, hide or restore Windows taskbar, admin rights and exit	Atur startup, sembunyikan atau pulihkan taskbar Windows, kelola hak administrator, dan keluar
+Displays	Layar
+Choose which displays show the bar, widgets, open apps and notifications	Pilih layar untuk menampilkan bilah, widget, aplikasi terbuka, dan notifikasi
+Privacy and data	Privasi dan data
+Review active network connections and clear local history or caches	Tinjau koneksi jaringan aktif dan hapus riwayat atau cache lokal
+Backup and reset	Cadangkan dan atur ulang
+Export or import settings for another PC, open config.toml or reset all	Ekspor atau impor pengaturan untuk PC lain, buka config.toml, atau atur ulang semuanya
+Updates and about	Pembaruan dan tentang
+Check for updates, copy bug report details and view open source credits	Periksa pembaruan, salin detail laporan bug, dan lihat kredit sumber terbuka
+Bar position	Posisi bilah
+Bar height	Tinggi bilah
+Bar background opacity	Opasitas latar bilah
+Auto-hide bar	Sembunyikan bilah otomatis
+When an app is fullscreen	Saat aplikasi dalam layar penuh
+Scroll for volume	Gulir untuk atur volume
+Double-click empty space	Klik dua kali ruang kosong
+Middle-click empty space	Klik tengah ruang kosong
+Right corner shows desktop	Sudut kanan menampilkan desktop
+Shadow	Bayangan
+Slide speed	Kecepatan geser
+Show delay	Jeda tampilan
+App icon size	Ukuran ikon aplikasi
+Icon spacing	Jarak ikon
+Magnify icons on hover	Perbesar ikon saat ditunjuk
+Label open apps	Beri label aplikasi terbuka
+Separate icon for each window	Ikon terpisah untuk tiap jendela
+Window previews	Pratinjau jendela
+Middle-click icon	Klik tengah ikon
+Ungroup	Pisahkan grup
+Apps hidden from bar	Aplikasi tersembunyi di bilah
+Custom app icons	Ikon aplikasi kustom
+Widget gallery	Galeri widget
+Computer cluster stats	Statistik grup komputer
+Quota cluster tools	Alat grup kuota
+Input	Input
+Wi-Fi	Wi-Fi
+Battery	Baterai
+Battery percent	Persentase baterai
+Date	Tanggal
+Time	Waktu
+Hidden icons arrow	Panah ikon tersembunyi
+Hidden tray icons	Ikon baki tersembunyi
+Pill / Notch shape	Bentuk Pill / Takik
+Pill position	Posisi Pill
+Open panel on	Buka panel saat
+Pill on opposite edge	Pill di tepi seberang
+Keep visible while music plays	Tetap tampil saat musik diputar
+Show new alerts for	Durasi notifikasi baru
+Clipboard history	Riwayat papan klip
+Panel pages	Halaman panel
+Arrange panel tiles	Susun ubin panel
+Synced lyrics on the pill	Lirik tersinkron di Pill
+Animated art	Sampul animasi
+Album background	Latar album
+Animated art quality	Kualitas sampul animasi
+Preset themes	Tema bawaan
+Match active app	Sesuaikan dengan aplikasi aktif
+Accent	Aksen
+Save current theme	Simpan tema saat ini
+Custom accent	Aksen kustom
+Top color	Warna atas
+Bottom color	Warna bawah
+Custom background	Latar kustom
+Share theme	Bagikan tema
+Adjust glass	Sesuaikan kaca
+Glass blur	Efek buram kaca
+Glass tint	Rona kaca
+Glass color intensity	Intensitas warna kaca
+Corners	Sudut
+Outline	Garis tepi
+Text and UI size	Ukuran teks dan antarmuka
+Text weight	Ketebalan teks
+Motion style	Gaya gerakan
+Motion speed	Kecepatan gerakan
+Preview motion	Pratinjau gerakan
+Target display	Layar tujuan
+Wallpaper gallery	Galeri wallpaper
+My pictures folder	Folder gambar saya
+Notifications on the pill only	Notifikasi hanya di Pill
+Pill alert duration	Durasi notifikasi Pill
+Downloads on pill	Unduhan di Pill
+Muted apps	Aplikasi yang dibisukan
+Websites blocked during focus	Situs yang diblokir saat fokus
+Apps blocked during focus	Aplikasi yang diblokir saat fokus
+Focus history	Riwayat fokus
+Track PC use	Pantau penggunaan PC
+Track coding time	Catat waktu pemrograman
+Extra coding apps	Aplikasi pemrograman tambahan
+Win key opens Pilune Start	Tombol Win membuka Mulai Pilune
+Pinned apps only	Hanya aplikasi yang disematkan
+Apps hidden from Start	Aplikasi tersembunyi di Mulai
+Search engines	Mesin pencari
+Custom search URL	URL pencarian kustom
+Project folders	Folder proyek
+Use Pilune Alt+Tab window switcher	Gunakan pengalih jendela Alt+Tab Pilune
+Alt+Tab style	Gaya Alt+Tab
+Alt+Tab size	Ukuran Alt+Tab
+Alt+Tab windows	Jendela Alt+Tab
+Dim unselected windows	Redupkan jendela yang tidak dipilih
+Titles under previews	Judul di bawah pratinjau
+Keyboard hints	Petunjuk keyboard
+Alt+Tab delay	Jeda Alt+Tab
+Disable Win in games	Nonaktifkan Win saat bermain game
+Search (Win+S)	Cari (Win+S)
+Clipboard (Win+V)	Papan klip (Win+V)
+Notifications (Win+N)	Notifikasi (Win+N)
+Quick settings (Win+A)	Pengaturan cepat (Win+A)
+System tray (Win+B)	Baki sistem (Win+B)
+System tools menu (Win+X)	Menu alat sistem (Win+X)
+Task manager (Ctrl+Shift+Esc)	Manajer Tugas (Ctrl+Shift+Esc)
+Bar apps (Win+1…9)	Aplikasi bilah (Win+1…9)
+Volume keys on pill	Tombol volume di Pill
+Capture tool	Alat cuplik
+Print Screen opens Pilune	Print Screen membuka Pilune
+Screenshot shortcut	Pintasan cuplikan layar
+Save folder	Folder penyimpanan
+Name screenshots automatically	Beri nama cuplikan layar otomatis
+Terminal shortcut	Pintasan terminal
+Shell	Shell
+Open terminal from Start and Projects in	Terminal dari Mulai dan Proyek
+Always open as administrator	Selalu buka sebagai administrator
+Terminal height	Tinggi terminal
+Font	Font
+Font size	Ukuran font
+12-hour	12 jam
+Seconds	Detik
+Weekday	Hari
+Date format	Format tanggal
+Two lines	Dua baris
+World clock	Jam dunia
+Custom date	Tanggal kustom
+Lunar date	Tanggal lunar
+Week starts	Awal pekan
+Meeting chime	Bunyi rapat
+First reminder (min)	Pengingat pertama (mnt)
+Second reminder (min)	Pengingat kedua (mnt)
+Add calendar	Tambah kalender
+Subscription renewals	Perpanjangan langganan
+Mail accounts	Akun email
+Weather city	Kota untuk cuaca
+News	Berita
+Scan junk	Pindai sampah
+Inactive projects	Proyek tidak aktif
+Exclude these folders	Kecualikan folder ini
+Auto-clean above 90% RAM	Bersihkan otomatis jika RAM di atas 90%
+Background app memory	Memori aplikasi latar belakang
+Windows file cache	Cache file Windows
+Pending writes	Penulisan tertunda
+Low-priority standby list	Daftar siaga prioritas rendah
+Registry cache	Cache registri
+Combine duplicate pages	Gabungkan halaman duplikat
+Entire standby list	Seluruh daftar siaga
+Modified list	Daftar yang diubah
+Exclude these apps	Kecualikan aplikasi ini
+Folders to sort	Folder yang ditata
+Sorting rules	Aturan penataan
+Rule presets	Aturan bawaan
+Skip file patterns	Pola file yang dilewati
+Pilune download folder	Folder unduhan Pilune
+Use hyperdownload	Gunakan hyperdownload
+Get AI usage from T3 Code	Ambil penggunaan AI dari T3 Code
+Cursor usage	Penggunaan Cursor
+Command Code usage	Penggunaan Command Code
+Agent done or needs approval	Agen selesai atau perlu persetujuan
+Enable Ask AI chat	Aktifkan obrolan Tanya AI
+Ask AI shortcut	Pintasan Tanya AI
+AI provider	Penyedia AI
+API type	Jenis API
+API endpoint URL	URL titik akhir API
+Model	Model
+API key	Kunci API
+GitHub integration	Integrasi GitHub
+Servers to monitor	Server yang dipantau
+Project quick commands	Perintah cepat proyek
+More dev ports	Port pengembangan tambahan
+Plugins folder	Folder plugin
+Plugin list	Daftar plugin
+Sign in and check	Masuk dan periksa
+Plugin placement	Posisi plugin
+Start with Windows	Mulai bersama Windows
+Windows taskbar	Taskbar Windows
+Administrator rights	Hak administrator
+Pause replaced Windows tools	Jeda alat Windows yang digantikan
+Exit Pilune	Keluar dari Pilune
+Show on other displays	Tampilkan di layar lain
+Display map	Peta layar
+Widgets shown on selected display	Widget di layar yang dipilih
+Only show apps on this display	Hanya aplikasi di layar ini
+Show notifications on display	Layar untuk notifikasi
+Active network connections	Koneksi jaringan aktif
+Record task history	Catat riwayat tugas
+Clear task history	Hapus riwayat tugas
+Animated art cache	Cache sampul animasi
+Export settings	Ekspor pengaturan
+Import settings	Impor pengaturan
+Config file	File konfigurasi
+Reset settings	Atur ulang pengaturan
+Check for updates	Periksa pembaruan
+Update automatically	Perbarui otomatis
+Bug report	Laporan bug
+Open source credits	Kredit sumber terbuka
+Bar width	Lebar bilah
+App alignment	Perataan aplikasi
+Read files	Baca file
+Use the web	Gunakan web
+Edit files	Edit file
+Run commands	Jalankan perintah
+Working folder	Folder kerja
+MCP server profile	Profil server MCP
+Brightness	Kecerahan
+Calendar system	Sistem kalender
+Include Pilune settings in screenshots	Sertakan pengaturan Pilune di cuplikan layar
+Lyrics script	Aksara lirik
+Corner radius	Radius sudut
+Collect behind a bar icon	Kelompokkan di balik ikon bilah
+Show new ones briefly	Tampilkan item baru sebentar
+Discord voice channel	Saluran suara Discord
+Try another shortcut	Coba pintasan lain
+Far left	Paling kiri
+Left of pill	Kiri Pill
+Right of pill	Kanan Pill
+Far right	Paling kanan
+Spacing	Jarak
+Use an HTTPS URL without keys.	Gunakan URL HTTPS tanpa kunci.
+Value is missing	Nilai belum diisi
+Reading system details…	Membaca detail sistem…
+Animated cover cache cleared	Cache sampul animasi dihapus
+Shared theme applied	Tema bersama diterapkan
+Release to let it float	Lepaskan agar mengambang
+Status	Status
+{} (copy)	{} (salinan)
+Copied code: {code}	Kode disalin: {code}
+My theme {n}	Tema saya {n}
+Release to remove {}	Lepaskan untuk menghapus {}
+Removed {} from the bar	{} dihapus dari bilah
+Calendar {i}	Kalender {i}
+Tray arrow	Panah baki
+Stored {count} files	{count} file disimpan
+Arrow	Panah
+Box	Kotak
+Pen	Pena
+Number	Nomor
+Blur	Buram
+Marker	Spidol
+Undo rename	Urungkan ganti nama
+No screenshots yet. Your last 20 will appear here for editing.	Belum ada tangkapan layar. 20 terakhir akan muncul di sini untuk diedit.
+Resize	Ubah ukuran
+Name from content	Nama dari isi
+Screenshot renamed	Nama tangkapan layar diganti
+Image saved	Gambar disimpan
+Recent ({})	Terbaru ({})
+Music	Musik
+Archives	Arsip
+Installers	Penginstal
+Source code	Kode sumber
+File type	Jenis file
+File name	Nama file
+File age	Usia file
+Size	Ukuran
+Downloaded from	Diunduh dari
+is	adalah
+is not	bukan
+contains	berisi
+starts with	diawali
+ends with	diakhiri
+equals	sama dengan
+excludes	tidak berisi
+older than	lebih lama dari
+newer than	lebih baru dari
+larger than	lebih besar dari
+smaller than	lebih kecil dari
+from	dari
+not from	bukan dari
+Select at least one file type	Pilih minimal satu jenis file
+Enter a file name keyword	Masukkan kata kunci nama file
+Enter a nonnegative whole number of days	Masukkan jumlah hari bulat, nol atau lebih
+Enter the download domain	Masukkan domain unduhan
+Target	Tujuan
+Select or enter a destination	Pilih atau masukkan tujuan
+Recycle bin	Recycle Bin
+By month	Per bulan
+Destination cannot be empty	Tujuan tidak boleh kosong
+Destination contains NUL	Tujuan berisi NUL
+Destination cannot end with a dot or space	Tujuan tidak boleh diakhiri titik atau spasi
+UNC network paths are unsupported	Jalur jaringan UNC tidak didukung
+Missing drive letter	Huruf drive tidak ada
+Drive path must start with \\	Jalur drive harus diawali \\
+Destination cannot contain '..'	Tujuan tidak boleh berisi '..'
+Relative destination cannot be empty	Tujuan relatif tidak boleh kosong
+Cannot sort to a drive root	Tidak bisa menyortir ke akar drive
+Cannot find user folder	Folder pengguna tidak ditemukan
+Missing keyword	Kata kunci tidak ada
+Wrong prefix	Awalan tidak cocok
+Wrong suffix	Akhiran tidak cocok
+Name does not match	Nama tidak cocok
+Wrong file type	Jenis file tidak cocok
+Below size limit	Di bawah batas ukuran
+Above size limit	Di atas batas ukuran
+Different download site	Situs unduhan berbeda
+Excluded by rule	Dikecualikan oleh aturan
+Rule disabled	Aturan nonaktif
+No conditions matched	Tidak ada syarat yang cocok
+Cannot auto-delete a companion folder	Folder pendamping tidak bisa dihapus otomatis
+Too many duplicate names at destination	Terlalu banyak nama ganda di tujuan
+Size must be nonnegative	Ukuran tidak boleh negatif
+Use bytes or a size such as “10 MB”	Gunakan byte atau ukuran seperti “10 MB”
+`older_than` must be whole days	`older_than` harus berupa hari bulat
+Invalid `older_than` days	Jumlah hari `older_than` tidak valid
+`newer_than` must be whole days	`newer_than` harus berupa hari bulat
+Invalid `newer_than` days	Jumlah hari `newer_than` tidak valid
+Each `not` item must be a condition table	Setiap item `not` harus berupa tabel syarat
+Each `not` item needs one condition	Setiap item `not` memerlukan satu syarat
+`not` needs one condition	`not` memerlukan satu syarat
+`not` must be a table or table list	`not` harus berupa tabel atau daftar tabel
+`name` must be a string	`name` harus berupa string
+`enabled` must be true/false	`enabled` harus true/false
+`any` must be true/false	`any` harus true/false
+`to` must be a path string	`to` harus berupa string jalur
+`recycle_bin` must be true/false	`recycle_bin` harus true/false
+`when` must be a table list	`when` harus berupa daftar tabel
+Each `when` item must be a table	Setiap item `when` harus berupa tabel
+Cannot combine `to` and `recycle_bin = true`	`to` dan `recycle_bin = true` tidak bisa digabung
+Missing `to` or `recycle_bin = true`	`to` atau `recycle_bin = true` tidak ada
+Use a `[[folder]]` table list	Gunakan daftar tabel `[[folder]]`
+Missing valid `path`	`path` yang valid tidak ada
+Use a `[[folder.rule]]` table list	Gunakan daftar tabel `[[folder.rule]]`
+Enter size (e.g. 10 MB or 500 KB)	Masukkan ukuran (mis. 10 MB atau 500 KB)
+Desktop	Desktop
+Pictures	Gambar
+Any type	Jenis apa pun
+All other files	Semua file lainnya
+ or 	 atau 
+No rule matched this file	Tidak ada aturan yang cocok dengan file ini
+Skipped by earlier rules:	Dilewati aturan sebelumnya:
+File not moved	File tidak dipindahkan
+Undoing…	Mengurungkan…
+Restoring files…	Memulihkan file…
+Invalid folder name: {part}	Nama folder tidak valid: {part}
+Invalid folder after date expansion: {s}	Folder tidak valid setelah tanggal diisi: {s}
+Not older than {d}d	Belum lebih dari {d} hari
+Older than {d}d	Lebih dari {d} hari
+Destination does not exist: {base}	Tujuan tidak ada: {base}
+Invalid size: {text}	Ukuran tidak valid: {text}
+Invalid size unit: {unit}	Satuan ukuran tidak valid: {unit}
+Size out of range: {text}	Ukuran di luar rentang: {text}
+Field `{field}` must be a string list	Bidang `{field}` harus berupa daftar string
+`{field}` items must be strings	Item `{field}` harus berupa string
+Invalid file type: {s}	Jenis file tidak valid: {s}
+Unknown condition key `{other}`	Kunci syarat tidak dikenal `{other}`
+TOML error on line {line}: {}	Kesalahan TOML di baris {line}: {}
+Type {}	Jenis {}
+Name contains {joined}	Nama berisi {joined}
+Name starts with {joined}	Nama diawali {joined}
+Name ends with {joined}	Nama diakhiri {joined}
+Name is {joined}	Nama adalah {joined}
+older than {d}d	lebih dari {d} hari
+newer than {d}d	kurang dari {d} hari
+larger than {}	lebih besar dari {}
+smaller than {}	lebih kecil dari {}
+from {}	dari {}
+except {}	kecuali {}
+Matched rule “{name}”	Cocok dengan aturan “{name}”
+Sorted {count} files to {dest} · Undo	{count} file disortir ke {dest} · Urungkan
+Sorted {count} files · Undo	{count} file disortir · Urungkan
+Undid {} files	{} file diurungkan
+Moving {} files…	Memindahkan {} file…
+Added to calendar	Ditambahkan ke kalender
+Over 60 days ago	Lebih dari 60 hari lalu
+Task added	Tugas ditambahkan
+Folder	Folder
+File	File
+Copied {value}	{value} disalin
+1 hr	1 jam
+24 hr	24 jam
+7 days	7 hari
+30 days	30 hari
+Disk	Disk
+Unknown	Tidak diketahui
+Processes	Proses
+Performance	Performa
+History	Riwayat
+Connections	Koneksi
+Startup	Startup
+By app	Per aplikasi
+Tree	Pohon
+List	Daftar
+Low	Rendah
+Below normal	Di bawah normal
+Normal	Normal
+Above normal	Di atas normal
+High	Tinggi
+Listening	Mendengarkan
+Established	Terhubung
+Connecting	Menghubungkan
+Receiving	Menerima
+Closing	Menutup
+Close wait	Menunggu tutup
+Time wait	Menunggu selesai
+Closed	Ditutup
+Registry (user)	Registry (pengguna)
+Registry (machine)	Registry (komputer)
+Registry (32-bit machine)	Registry (komputer 32-bit)
+Startup folder	Folder Startup
+Startup folder (machine)	Folder Startup (komputer)
+Store apps	Aplikasi Store
+Scheduled tasks	Tugas terjadwal
+Enabled	Aktif
+Disabled	Nonaktif
+Downloads in the background, installs next time Pilune opens	Diunduh di latar belakang, dipasang saat Pilune dibuka lagi
+This copy is not installed. Use Pilune-Setup.exe to get updates	Salinan ini tidak dipasang. Gunakan Pilune-Setup.exe untuk mendapat pembaruan
+Checking for updates…	Memeriksa pembaruan…
+You have the latest version	Anda memakai versi terbaru
+No release has been published yet	Belum ada rilis
+Downloading version {version}, {percent}%	Mengunduh versi {version}, {percent}%
+Version {version} is ready to install	Versi {version} siap dipasang
+Update failed: {why}	Pembaruan gagal: {why}
+Pilune {version} is ready. Click to update	Pilune {version} siap. Klik untuk memperbarui
+Release to put it on the bar	Lepaskan untuk menaruhnya di bilah
+{date_part} · All day	{date_part} · Sepanjang hari
+{date_part} at {h:02}:{min:02}–{:02}:{:02}	{date_part} pukul {h:02}:{min:02}–{:02}:{:02}
+Subscriptions	Langganan
+Check name and note. Never enter card numbers.	Periksa nama dan catatan. Jangan pernah memasukkan nomor kartu.
+Enter a currency like VND, USD, EUR.	Masukkan mata uang seperti IDR, USD, EUR.
+Check amount. VND has no decimal places.	Periksa jumlahnya. VND tidak memakai desimal.
+Enter months, 0 for weekly.	Masukkan jumlah bulan, 0 untuk mingguan.
+Enter days in advance.	Masukkan berapa hari sebelumnya.
+Invalid date. Use DD/MM/YYYY.	Tanggal tidak valid. Gunakan DD/MM/YYYY.
+{} {m}/{d}	{} {d}/{m}
+No messages yet	Belum ada pesan
+Waiting for system clock	Menunggu jam sistem
+Today	Hari ini
+Holiday	Hari libur
+All day	Sepanjang hari
+Join	Gabung
+No events on this day	Tidak ada acara pada hari ini
+Some calendars could not load	Sebagian kalender tidak bisa dimuat
+Link calendars in Settings	Hubungkan kalender di Pengaturan
+Moon	Bulan
+Next full moon	Purnama berikutnya
+Next new moon	Bulan baru berikutnya
+Moon age	Usia bulan
+{1}/{0} · {2}	{0}/{1} · {2}
+{month} {view_y}	{month} {view_y}
+Today, {m}/{d}	Hari ini, {d}/{m}
+{w}, {m}/{d} · tomorrow	{w}, {d}/{m} · besok
+{w}, {m}/{d} · in {n}d	{w}, {d}/{m} · {n} hari lagi
+{}% lit · lunar day {}	{}% terang · hari bulan ke-{}
+{age} / 29.5 days	{age} / 29,5 hari
+Paste http, https, magnet link…	Tempel tautan http, https, magnet…
+Use http, https, magnet or a .torrent file.	Gunakan http, https, magnet, atau file .torrent.
+{}s left	sisa {} dtk
+{m}m left	sisa {m} mnt
+{m}m {s}s left	sisa {m} mnt {s} dtk
+{h}h left	sisa {h} jam
+{h}h {m}m left	sisa {h} jam {m} mnt
+{} {} {}	{} {} {}
+Muharram	Muharam
+Safar	Safar
+Rabi al-Awwal	Rabiulawal
+Rabi al-Thani	Rabiulakhir
+Jumada al-Ula	Jumadilawal
+Jumada al-Akhirah	Jumadilakhir
+Rajab	Rajab
+Shaban	Syakban
+Ramadan	Ramadan
+Shawwal	Syawal
+Dhu al-Qadah	Zulkaidah
+Dhu al-Hijjah	Zulhijah
+(Untitled)	(Tanpa judul)
+Farvardin	Farvardin
+Ordibehesht	Ordibehesht
+Khordad	Khordad
+Tir	Tir
+Mordad	Mordad
+Shahrivar	Shahrivar
+Mehr	Mehr
+Aban	Aban
+Azar	Azar
+Dey	Dey
+Bahman	Bahman
+Esfand	Esfand
+month 1	bulan 1
+month 12	bulan 12
+New Year’s Day	Tahun Baru
+Reunification Day	Hari Reunifikasi
+Labour Day	Hari Buruh
+National Day	Hari Nasional
+Lunar New Year	Tahun Baru Imlek
+Tet, day 2	Tet, hari ke-2
+Tet, day 3	Tet, hari ke-3
+First full moon	Purnama pertama
+Cold Food Festival	Festival Makanan Dingin
+Hung Kings’ Day	Hari Raja Hung
+Buddha’s Birthday	Hari Waisak
+Dragon Boat Festival	Festival Perahu Naga
+Vu Lan Festival	Festival Vu Lan
+Mid-Autumn Festival	Festival Pertengahan Musim Gugur
+Kitchen Gods’ Day	Hari Dewa Dapur
+Lunar New Year’s Eve	Malam Tahun Baru Imlek
+New moon	Bulan baru
+Waxing crescent	Sabit awal
+First quarter	Kuartal pertama
+Waxing gibbous	Cembung awal
+Full moon	Purnama
+Waning gibbous	Cembung akhir
+Last quarter	Kuartal akhir
+Waning crescent	Sabit akhir
+lunar {1}/{0} (leap)	{0}/{1} imlek (kabisat)
+lunar {1}/{0}	{0}/{1} imlek
+leap month {m}	bulan kabisat {m}
+month {m}	bulan {m}
+Day {}	Hari {}
+{day_prefix}, {month_name}, year {} · day {}	{day_prefix}, {month_name}, tahun {} · hari {}
+Empty	Kosong
+Full	Penuh
+Mid	Sedang
+No open projects	Tidak ada proyek terbuka
+Reading network info…	Membaca info jaringan…
+↓ Download	↓ Unduh
+↑ Upload	↑ Unggah
+Download	Unduh
+Upload	Unggah
+Received since boot	Diterima sejak dinyalakan
+Sent since boot	Dikirim sejak dinyalakan
+Adapter	Adaptor
+Local IP	IP lokal
+Offline	Offline
+Checking public IP…	Memeriksa IP publik…
+Public address	Alamat publik
+Public IP	IP publik
+ISP	ISP
+City	Kota
+Copy IP	Salin IP
+Checking…	Memeriksa…
+Refresh public IP	Segarkan IP publik
+Check public IP	Periksa IP publik
+Pinging 1.1.1.1…	Ping ke 1.1.1.1…
+offline	offline
+reply from 1.1.1.1	balasan dari 1.1.1.1
+No reply	Tidak ada balasan
+No reply from 1.1.1.1	Tidak ada balasan dari 1.1.1.1
+Fastest	Tercepat
+Typical	Umum
+Slowest	Terlambat
+Jitter	Jitter
+Reading drives…	Membaca drive…
+free	kosong
+Reading	Membaca
+Writing	Menulis
+Busy	Sibuk
+Clean up PC	Bersihkan PC
+Checking recycle bin…	Memeriksa Recycle Bin…
+Recycle bin is empty	Recycle Bin kosong
+Open	Buka
+Emptying…	Mengosongkan…
+Press again to empty	Tekan lagi untuk mengosongkan
+charging	mengisi daya
+Reading battery…	Membaca baterai…
+none	tidak ada
+No battery	Tidak ada baterai
+full	penuh
+plugged in	tersambung
+on battery	memakai baterai
+full · plugged in	penuh · tersambung
+Output	Keluaran
+Output [sound]	Keluaran
+Power	Daya
+Current	Saat ini
+Wear	Keausan
+Cycles	Siklus
+asleep	tidur
+no reading	tidak terbaca
+Bluetooth settings	Pengaturan Bluetooth
+Copy device information	Salin informasi perangkat
+Reading batteries…	Membaca baterai…
+No devices reporting battery levels.	Tidak ada perangkat yang melaporkan level baterai.
+Sleeping devices may need a mouse move or key press to report charge.	Perangkat yang tidur mungkin perlu digerakkan atau ditekan tombolnya agar melaporkan daya.
+Some devices do not report battery levels to Windows.	Sebagian perangkat tidak melaporkan level baterai ke Windows.
+Reading uptime…	Membaca waktu aktif…
+Started at	Dinyalakan pukul
+since startup	sejak dinyalakan
+today	hari ini
+Last seven days	Tujuh hari terakhir
+Most used today	Paling sering hari ini
+Most used	Paling sering
+Enable tracking in Settings, Apps	Aktifkan pencatatan di Pengaturan, Aplikasi
+No activity yet today	Belum ada aktivitas hari ini
+No data for this day	Tidak ada data untuk hari ini
+By hour	Per jam
+Teleprompter	Teleprompter
+On-screen keyboard	Keyboard di layar
+Lock PC	Kunci PC
+Windows settings	Pengaturan Windows
+Custom commands	Perintah kustom
+{}: {} left	{}: sisa {}
+Last {} samples ({lost} lost), every 20s	{} sampel terakhir ({lost} hilang), tiap 20 dtk
+Last {} samples, every 20s	{} sampel terakhir, tiap 20 dtk
+Used {} / {} ({pct}%)	Terpakai {} / {} ({pct}%)
+{} free	{} kosong
+items · {}	item · {}
+charging · full in {}	mengisi daya · penuh dalam {}
+{} left	sisa {}
+{pct}% left	sisa {pct}%
+{} / {} design	{} / {} desain
+{cycles} cycles	{cycles} siklus
+{}, build {}	{}, build {}
+Windows, build {}	Windows, build {}
+{days}d {hours}h	{days} h {hours} j
+{days}d	{days} hari
+{hours}h {rem_mins}m	{hours} j {rem_mins} m
+{hours}h	{hours} jam
+{rem_mins} min	{rem_mins} mnt
+{hh:02}:{mm:02} today	{hh:02}:{mm:02} hari ini
+{hh:02}:{mm:02} yesterday	{hh:02}:{mm:02} kemarin
+Pilune counts unread mail and fetches the sender, subject and date of up to 8 unread messages per account without marking them read.	Pilune menghitung email belum dibaca dan mengambil pengirim, subjek, serta tanggal hingga 8 pesan belum dibaca per akun tanpa menandainya sudah dibaca.
+Enter only the email, IMAP host, optional port, security (STARTTLS or None) and sign-in name (user=name)	Masukkan hanya email, host IMAP, port opsional, keamanan (STARTTLS atau None), dan nama masuk (user=name)
+Enter an email address	Masukkan alamat email
+Invalid email address	Alamat email tidak valid
+Invalid IMAP host	Host IMAP tidak valid
+Microsoft no longer accepts app passwords	Microsoft tidak lagi menerima kata sandi aplikasi
+lost connection to mail server	koneksi ke server email terputus
+server disconnected	server terputus
+server disconnected during transfer	server terputus saat transfer
+invalid IMAP response	respons IMAP tidak valid
+could not send mail command	perintah email tidak bisa dikirim
+server rejected login data	server menolak data masuk
+invalid server greeting	salam server tidak valid
+mail server refused connection	server email menolak koneksi
+server is already authenticated, STARTTLS is not available	server sudah diautentikasi, STARTTLS tidak tersedia
+unexpected data before TLS encryption	data tak terduga sebelum enkripsi TLS
+the server does not support STARTTLS	server tidak mendukung STARTTLS
+mail server busy	server email sibuk
+login rejected	gagal masuk
+could not count unread mail	email belum dibaca tidak bisa dihitung
+could not read mail headers	header email tidak bisa dibaca
+(Unknown sender)	(Pengirim tidak dikenal)
+(No subject)	(Tanpa subjek)
+not set up	belum diatur
+Add a mailbox in Settings.	Tambahkan kotak surat di Pengaturan.
+Add account	Tambah akun
+unsupported	tidak didukung
+Open settings	Buka pengaturan
+loading	memuat
+Checking mail…	Memeriksa email…
+sign in again	masuk lagi
+network error	galat jaringan
+all caught up	tak ada yang baru
+unread	belum dibaca
+Accounts	Akun
+Latest mail	Email terbaru
+all read	semua dibaca
+all read · stale	semua dibaca · data lama
+no password	tanpa kata sandi
+all caught up · {}	tak ada yang baru · {}
+unread of {} · {}	belum dibaca dari {} · {}
+unread · {}	belum dibaca · {}
+{base} · stale	{base} · data lama
+all caught up · {} accounts	tak ada yang baru · {} akun
+unread · {} accounts	belum dibaca · {} akun
+{} unread	{} belum dibaca
+{} · stale	{} · data lama
+Open {}	Buka {}
+ports	port
+none yet	belum ada
+all done	semua selesai
+pending	menunggu
+PC	PC
+Date and time	Tanggal dan waktu
+Weather	Cuaca
+Work	Kerja
+Online	Online
+Change wallpaper on each display	Ganti wallpaper di tiap layar
+openaccess-api.clevelandart.org, wallhaven.cc and their image servers	openaccess-api.clevelandart.org, wallhaven.cc, dan server gambarnya
+Projects	Proyek
+Current branch and uncommitted files	Branch saat ini dan file yang belum di-commit
+CPU, GPU and RAM usage. Free up RAM	Pemakaian CPU, GPU, dan RAM. Kosongkan RAM
+AI usage	Pemakaian AI
+Remaining Claude, Codex and Antigravity usage	Sisa pemakaian Claude, Codex, dan Antigravity
+Pinned and open apps	Aplikasi yang disematkan dan terbuka
+Your PRs, reviews and CI	PR, review, dan CI Anda
+api.github.com via gh	api.github.com lewat gh
+Workspaces	Ruang kerja
+Read-only list from GlazeWM on this PC	Daftar hanya-baca dari GlazeWM di PC ini
+Dev ports	Port dev
+Local servers and containers	Server dan container lokal
+Servers	Server
+Check if your sites are up	Periksa apakah situs Anda aktif
+sites you add	situs yang Anda tambahkan
+Coding time	Waktu ngoding
+Time spent coding today	Waktu ngoding hari ini
+Tools	Alat
+JSON, Base64, URL, hashes, UUID, Unix time and bases	JSON, Base64, URL, hash, UUID, waktu Unix, dan basis bilangan
+Color picker	Pemilih warna
+Pick a screen color and copy its code	Ambil warna di layar dan salin kodenya
+Network	Jaringan
+Transfer speed and IP address	Kecepatan transfer dan alamat IP
+ipwho.is when you check your public IP	ipwho.is saat Anda memeriksa IP publik
+Latency	Latensi
+Network response time	Waktu respons jaringan
+Scan for junk files	Pindai file sampah
+Drives	Drive
+Free space and read/write speeds	Ruang kosong dan kecepatan baca/tulis
+Open or empty the recycle bin	Buka atau kosongkan Recycle Bin
+Requires a system battery	Memerlukan PC dengan baterai
+Device batteries	Baterai perangkat
+Wireless headphones, mice and keyboards	Headphone, mouse, dan keyboard nirkabel
+Uptime	Waktu aktif
+Time since startup	Waktu sejak dinyalakan
+Screen time	Waktu layar
+Time spent in each app today	Waktu di tiap aplikasi hari ini
+Shortcuts	Pintasan
+Screenshots, desktop, on-screen keyboard and more	Tangkapan layar, desktop, keyboard di layar, dan lainnya
+Renewals and spending this month	Perpanjangan dan pengeluaran bulan ini
+Lunar dates and events from Google or Outlook	Tanggal imlek dan acara dari Google atau Outlook
+calendar URLs you add	URL kalender yang Anda tambahkan
+Time in other cities	Waktu di kota lain
+Timer	Timer
+Count down and ring	Hitung mundur lalu berdering
+Focus timer	Timer fokus
+Mute notifications for 25 minutes	Senyapkan notifikasi selama 25 menit
+Stopwatch	Stopwatch
+Track time and laps	Catat waktu dan putaran
+Countdown	Hitung mundur
+Days until a date	Jumlah hari menuju tanggal
+Eye breaks	Istirahat mata
+Reminders to stand up and move	Pengingat untuk berdiri dan bergerak
+Time progress	Progres waktu
+How much of the day, month and year has passed	Berapa bagian hari, bulan, dan tahun yang sudah lewat
+Now, hourly and the next seven days	Sekarang, per jam, dan tujuh hari ke depan
+api.open-meteo.com, geocoding-api.open-meteo.com for location search	api.open-meteo.com, geocoding-api.open-meteo.com untuk pencarian lokasi
+Air quality	Kualitas udara
+AQI and pollutants	AQI dan polutan
+Sunrise, sunset and UV	Matahari terbit, terbenam, dan UV
+Tonight’s moon and the next full moon	Bulan malam ini dan purnama berikutnya
+To-do	Tugas
+Open tasks	Tugas belum selesai
+Scroll a script below the camera	Gulir naskah di bawah kamera
+Notes	Catatan
+Click a note to copy it	Klik catatan untuk menyalinnya
+Clipboard	Papan klip
+Clipboard [button]	Papan klip
+Last 30 items	30 item terakhir
+File shelf	Rak file
+Drop files on the pill for later	Taruh file di Pill untuk nanti
+Move files into folders by rule	Pindahkan file ke folder menurut aturan
+Capture, draw, extract text and see recent shots	Tangkap, gambar, ambil teks, dan lihat hasil terbaru
+Parallel downloads, pause and resume with hyperdownload	Unduhan paralel, jeda, dan lanjutkan dengan hyperdownload
+download URLs	URL unduhan
+Unit converter	Konverter satuan
+Length, weight, storage, temperature and more	Panjang, berat, penyimpanan, suhu, dan lainnya
+Daily quote	Kutipan harian
+A proverb or quote each day	Peribahasa atau kutipan setiap hari
+Exchange rates	Kurs mata uang
+Convert currencies including VND	Konversi mata uang termasuk VND
+Latest stories from your RSS feeds	Berita terbaru dari feed RSS Anda
+feeds you choose	feed yang Anda pilih
+Unread count and latest mail	Jumlah belum dibaca dan email terbaru
+Mail services for your accounts	Layanan email akun Anda
+Messages	Pesan
+New messages from Zalo, Messenger, WhatsApp, Telegram and more	Pesan baru dari Zalo, Messenger, WhatsApp, Telegram, dan lainnya
+Discord	Discord
+Avatars of people in the voice channel	Avatar orang di kanal suara
+discord.com and cdn.discordapp.com	discord.com dan cdn.discordapp.com
+Now playing	Sedang diputar
+Cover art, song title and playback controls	Sampul, judul lagu, dan kontrol pemutaran
+Agents	Agen
+Running agents and pending approvals	Agen berjalan dan persetujuan tertunda
+New app notifications	Notifikasi aplikasi baru
+Layouts	Tata letak
+Arrange windows and restore saved layouts	Atur jendela dan pulihkan tata letak tersimpan
+Network error	Galat jaringan
+Rates	Kurs
+Loading rates…	Memuat kurs…
+XAU (gold)	XAU (emas)
+{m}/{d}	{d}/{m}
+Could not load rates ({err})	Kurs tidak bisa dimuat ({err})
+No rate for {from} → {to}	Tidak ada kurs {from} → {to}
+Enter amount ({from}), press Enter	Masukkan jumlah ({from}), tekan Enter
+Swap {from} ↔ {to}	Tukar {from} ↔ {to}
+Offline · {date_tag}	Offline · {date_tag}
+Updated {date_tag}	Diperbarui {date_tag}
+offline, {date_tag}	offline, {date_tag}
+as of {date_tag}	per {date_tag}
+30 days: {} – {} {to} · {tail}	30 hari: {} – {} {to} · {tail}
+Gold	Emas
+No feeds	Tidak ada feed
+Add RSS or Atom feeds in Settings.	Tambahkan feed RSS atau Atom di Pengaturan.
+Loading	Memuat
+Loading news…	Memuat berita…
+No news	Tidak ada berita
+No news from selected feeds	Tidak ada berita dari feed pilihan
+Could not load news ({err})	Berita tidak bisa dimuat ({err})
+Offline · as of {at}	Offline · per {at}
+As of {at}	Per {at}
+Clear	Cerah
+Mostly clear	Cerah berawan
+Cloudy	Berawan
+Overcast	Mendung
+Fog	Kabut
+Rime fog	Kabut beku
+Light drizzle	Gerimis ringan
+Drizzle	Gerimis
+Heavy drizzle	Gerimis lebat
+Freezing drizzle	Gerimis beku
+Light rain	Hujan ringan
+Rain	Hujan
+Heavy rain	Hujan lebat
+Freezing rain	Hujan beku
+Light snow	Salju ringan
+Snow	Salju
+Heavy snow	Salju lebat
+Snow grains	Butiran salju
+Light showers	Hujan deras ringan
+Showers	Hujan deras
+Heavy showers	Hujan sangat deras
+Snow showers	Hujan salju
+Heavy snow showers	Hujan salju lebat
+Thunder	Badai petir
+Thunder and hail	Petir dan hujan es
+Good	Baik
+Moderate	Sedang
+Sensitive groups	Kelompok sensitif
+Unhealthy	Tidak sehat
+Very unhealthy	Sangat tidak sehat
+Hazardous	Berbahaya
+low	rendah
+moderate	sedang
+high	tinggi
+very high	sangat tinggi
+extreme	ekstrem
+Change location	Ganti lokasi
+Enter a city and press Enter	Masukkan kota lalu tekan Enter
+Finding cities…	Mencari kota…
+No matches	Tidak ada yang cocok
+Choose a location for weather, air and sun data.	Pilih lokasi untuk data cuaca, udara, dan matahari.
+Back	Kembali
+Set location	Atur lokasi
+Now	Sekarang
+Hourly	Per jam
+Feels like	Terasa
+High / low	Tertinggi / terendah
+Rain chance	Peluang hujan
+Humidity	Kelembapan
+Pressure	Tekanan
+Visibility	Jarak pandang
+Clouds	Awan
+UV	UV
+No hourly forecast	Tidak ada prakiraan per jam
+No 7-day forecast	Tidak ada prakiraan 7 hari
+Fine dust PM2.5	Debu halus PM2.5
+Coarse dust PM10	Debu kasar PM10
+Ozone (O₃)	Ozon (O₃)
+Nitrogen dioxide (NO₂)	Nitrogen dioksida (NO₂)
+Sulfur dioxide (SO₂)	Sulfur dioksida (SO₂)
+Carbon monoxide (CO)	Karbon monoksida (CO)
+Rise	Terbit
+Set	Terbenam
+Solar noon	Tengah hari
+same as today	sama dengan hari ini
+longer	lebih lama
+shorter	lebih singkat
+Tomorrow	Besok
+Peak UV	UV tertinggi
+Daylight	Siang hari
+{place} · offline, as of {at}	{place} · offline, per {at}
+{place} · as of {at}	{place} · per {at}
+Search failed: {err}	Pencarian gagal: {err}
+Could not load data ({err})	Data tidak bisa dimuat ({err})
+Loading data for {}…	Memuat data untuk {}…
+Wind {}	Angin {}
+gusts {}	embusan {}
+24 hr temperature · {} – {}	Suhu 24 jam · {} – {}
+Rain chance · peak {max_rain}%	Peluang hujan · puncak {max_rain}%
+Next 12 hr · {min_v} – {max_v}	12 jam ke depan · {min_v} – {max_v}
+Under 50 good, over 100 poor · {at}	Di bawah 50 baik, di atas 100 buruk · {at}
+{}h {:02}m	{} j {:02} m
+{label} in {}	{label} dalam {}
+{1}s {0}	{1} dtk {0}
+{mins} min {}	{mins} mnt {}
+Folk verse	Pantun rakyat
+No quotes yet	Belum ada kutipan
+Next	Berikutnya
+Copy	Salin
+Stand up for a bit	Berdirilah sebentar
+running	berjalan
+paused	dijeda
+ready	siap
+Stop	Berhenti
+Lap	Putaran
+Resume	Lanjutkan
+Start	Mulai
+Exam 15/6 or Tet 1/1 lunar	Ujian 15/6 atau Tet 1/1 lunar
+days	hari
+past	lewat
+Past	Lewat
+Invalid date	Tanggal tidak valid
+Enter a name and date below, then press Enter.	Masukkan nama dan tanggal di bawah, lalu tekan Enter.
+25 min	25 mnt
+50 min	50 mnt
+90 min	90 mnt
+off	mati
+choose an interval below	pilih interval di bawah
+min	mnt
+Next break	Istirahat berikutnya
+Just took a break	Baru saja istirahat
+same time	waktu sama
+ahead	lebih cepat
+behind	lebih lambat
+Yesterday	Kemarin
+Add cities in Settings.	Tambahkan kota di Pengaturan.
+Unknown time zone	Zona waktu tidak dikenal
+{}d left	sisa {} hari
+{rest} min left	sisa {rest} mnt
+{} hr left	sisa {} jam
+{}h {}m left	sisa {} jam {} mnt
+Year {}	Tahun {}
+{}.{tenths}	{},{tenths}
+Lap {}	Putaran {}
+{sm}/{sd}/{sy} · lunar {1}/{0}	{sd}/{sm}/{sy} · imlek {0}/{1}
+{sm}/{sd}/{sy}	{sd}/{sm}/{sy}
+{diff} days	{diff} hari
+every {every} min	tiap {every} mnt
+{left_min}m	{left_min} mnt
+{m} min {dir}	{m} mnt {dir}
+{h} hr {dir}	{h} jam {dir}
+{h}h {m}m {dir}	{h} jam {m} mnt {dir}
+Vietnam	Vietnam
+Thailand	Thailand
+Japan	Jepang
+South Korea	Korea Selatan
+China	Tiongkok
+Taiwan	Taiwan
+India	India
+United Arab Emirates	Uni Emirat Arab
+Saudi Arabia	Arab Saudi
+Egypt	Mesir
+South Africa	Afrika Selatan
+Morocco	Maroko
+UK	Inggris
+Portugal	Portugal
+France	Prancis
+Spain	Spanyol
+Belgium	Belgia
+Netherlands	Belanda
+Germany	Jerman
+Italy	Italia
+Switzerland	Swiss
+Austria	Austria
+Sweden	Swedia
+Czechia	Ceko
+Poland	Polandia
+Greece	Yunani
+Finland	Finlandia
+Ukraine	Ukraina
+Turkey	Turki
+Russia	Rusia
+United States	Amerika Serikat
+Australia	Australia
+AA pass	Lulus AA
+AA large	AA teks besar
+AA fail	Gagal AA
+Pick color	Ambil warna
+Click above, then pick a color on your screen.	Klik di atas, lalu pilih warna di layar.
+On white	Di putih
+On black	Di hitam
+Click to copy	Klik untuk menyalin
+Contrast	Kontras
+picking	memilih
+Recent	Terbaru
+Hash	Hash
+Unix time	Waktu Unix
+Bases	Basis
+Missing closing delimiter	Pemisah penutup tidak ada
+JSON syntax error	Kesalahan sintaks JSON
+Invalid JSON	JSON tidak valid
+Paste JSON, press Enter	Tempel JSON, tekan Enter
+Minify or indent, keeping key order and numbers.	Ringkas atau beri indentasi, urutan kunci dan angka tetap.
+Indent	Indentasi
+Minify	Ringkas
+Enter text or Base64, press Enter	Masukkan teks atau Base64, tekan Enter
+Encode and decode Base64 per RFC 4648.	Enkode dan dekode Base64 menurut RFC 4648.
+Encode	Enkode
+Decode	Dekode
+Decode (hex)	Dekode (hex)
+Invalid Base64	Base64 tidak valid
+Enter text or URL, press Enter	Masukkan teks atau URL, tekan Enter
+Percent encoding and decoding per RFC 3986.	Enkode dan dekode persen menurut RFC 3986.
+Enter text to hash, press Enter	Masukkan teks untuk di-hash, tekan Enter
+MD5, SHA-1 and SHA-256. Click a row to copy.	MD5, SHA-1, dan SHA-256. Klik baris untuk menyalin.
+New	Baru
+Click a row to copy. For IDs only. Never use as secrets.	Klik baris untuk menyalin. Hanya untuk ID. Jangan dipakai sebagai rahasia.
+Unix time or 2026-12-24 14:05	Waktu Unix atau 2026-12-24 14:05
+Invalid timestamp	Stempel waktu tidak valid
+Try 1798095900 or 2026-12-24 14:05	Coba 1798095900 atau 2026-12-24 14:05
+Milliseconds	Milidetik
+Showing current time. Enter Unix time or a date and time.	Menampilkan waktu saat ini. Masukkan waktu Unix atau tanggal dan jam.
+Try 255, 0xff, 0b1010, 0o377	Coba 255, 0xff, 0b1010, 0o377
+Convert bases 2, 8, 10 and 16. Supports 0b, 0o, 0x.	Konversi basis 2, 8, 10, dan 16. Mendukung 0b, 0o, 0x.
+Invalid integer	Bilangan bulat tidak valid
+Use 0b, 0o, 0x or decimal	Gunakan 0b, 0o, 0x, atau desimal
+Binary (2)	Biner (2)
+Octal (8)	Oktal (8)
+Decimal (10)	Desimal (10)
+Hex (16)	Heks (16)
+Enter text, press Enter	Masukkan teks, tekan Enter
+Count characters and words, strip accents and change case.	Hitung karakter dan kata, hapus aksen, ubah huruf besar/kecil.
+Chars	Karakter
+Words	Kata
+Strip accents	Hapus aksen
+JWT needs three dot-separated parts	JWT harus terdiri dari tiga bagian yang dipisah titik
+Missing JWT payload	Payload JWT tidak ada
+Missing JWT signature	Tanda tangan JWT tidak ada
+Too many JWT parts	Bagian JWT terlalu banyak
+Invalid JWT header JSON	JSON header JWT tidak valid
+Invalid JWT payload JSON	JSON payload JWT tidak valid
+Paste JWT, press Enter	Tempel JWT, tekan Enter
+Read only. Signature not verified.	Hanya baca. Tanda tangan tidak diverifikasi.
+Header	Header
+Payload	Payload
+Invalid JWT	JWT tidak valid
+{line_count} lines	{line_count} baris
+Line {line}, column {col}	Baris {line}, kolom {col}
+\n… ({} more lines)	\n… ({} baris lagi)
+{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}	{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}
+{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}.{sub:03}	{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}.{sub:03}
+Local ({})	Lokal ({})
+Expired · {dt}	Kedaluwarsa · {dt}
+Expires {dt}	Berakhir {dt}
+Base64 length must be divisible by 4	Panjang Base64 harus habis dibagi 4
+Invalid Base64url length	Panjang Base64url tidak valid
+Invalid '=' padding	Padding '=' tidak valid
+Invalid Base64 length	Panjang Base64 tidak valid
+Nonzero padding bits	Bit padding bukan nol
+Missing hex digit after '%'	Digit heks setelah '%' tidak ada
+Invalid percent escape	Escape persen tidak valid
+Decoded text is not valid UTF-8	Teks hasil dekode bukan UTF-8 yang valid
+Enter e.g. 5 km, 1.5 GB, 72 F	Mis. 5 km, 1.5 GB, 72 F
+{from_text} · base 16 px	{from_text} · basis 16 px
+Invalid input “{s}”. Try 5 km, 1.5 GB, 72 F.	Masukan “{s}” tidak valid. Coba 5 km, 1.5 GB, 72 F.
+Unknown unit “{unit_part}”	Satuan “{unit_part}” tidak dikenal
+Length	Panjang
+Millimeter	Milimeter
+Centimeter	Sentimeter
+Meter	Meter
+Kilometer	Kilometer
+Mile	Mil
+Weight	Berat
+Milligram	Miligram
+Gram	Gram
+Kilogram	Kilogram
+Tonne	Ton
+Storage	Penyimpanan
+Millisecond	Milidetik
+Second	Detik
+Minute	Menit
+Hour	Jam
+d	h
+Day	Hari
+wk	mgg
+Week	Minggu
+Temperature	Suhu
+Celsius	Celsius
+Fahrenheit	Fahrenheit
+Speed	Kecepatan
+Meters/second	Meter/detik
+Kilometers/hour	Kilometer/jam
+Miles/hour	Mil/jam
+Knots	Knot
+Area	Luas
+Square millimeter	Milimeter persegi
+Square centimeter	Sentimeter persegi
+Square meter	Meter persegi
+Hectare	Hektare
+Square kilometer	Kilometer persegi
+Square foot	Kaki persegi
+Acre	Acre
+Volume	Volume
+Milliliter	Mililiter
+Liter	Liter
+Cubic meter	Meter kubik
+US cup	Cup AS
+US gallon	Galon AS
+Angle	Sudut
+deg	der
+Degree	Derajat
+turn	putaran
+Turn	Putaran
+Open teleprompter	Buka teleprompter
+New note, press Enter to save	Catatan baru, tekan Enter untuk menyimpan
+No notes yet	Belum ada catatan
+Copied {hex}	{hex} disalin
+Check your input method for accented letters	Periksa metode input untuk huruf beraksen
+Use at least 8 characters	Gunakan minimal 8 karakter
+Use up to 63 characters	Gunakan maksimal 63 karakter
+Wrong password, try again	Kata sandi salah, coba lagi
+Windows blocked profile changes	Windows memblokir perubahan profil
+Could not connect. Check password or signal	Tidak bisa terhubung. Periksa kata sandi atau sinyal
+Copied {what}	{what} disalin
+Connected to {name}	Terhubung ke {name}
+Could not connect to {name}	Tidak bisa terhubung ke {name}
+app menu	menu aplikasi
+app group menu	menu grup aplikasi
+app group row	baris grup aplikasi
+app window card	kartu jendela aplikasi
+nothing open	tidak ada yang terbuka
+Alt+Tab took focus	Alt+Tab mengambil fokus
+Hovering over the pill took focus	Mengarahkan ke Pill mengambil fokus
+Hovering did not open panel	Mengarahkan kursor tidak membuka panel
+Panel stayed open after leaving pill	Panel tetap terbuka setelah kursor meninggalkan Pill
+Memory above baseline	Memori di atas patokan
+Settings stayed open	Pengaturan tetap terbuka
+{hidden} hidden windows	{hidden} jendela tersembunyi
+Alt+Tab failed with {windows} windows	Alt+Tab gagal dengan {windows} jendela
+Settings did not open {tab:?}	Pengaturan tidak membuka {tab:?}
+Opened {}, got {}	Membuka {}, mendapat {}
+{} has {pop_frames} frames	{} memiliki {pop_frames} frame
+Show bar	Tampilkan bilah
+Show pill	Tampilkan Pill
+Saved	Tersimpan
+Save failed	Gagal menyimpan
+Enter a script	Masukkan naskah
+Microphone unavailable	Mikrofon tidak tersedia
+Split into shorter scripts	Bagi menjadi naskah lebih pendek
+Capture protection unavailable	Perlindungan dari perekaman tidak tersedia
+Edit	Edit
+Restart	Mulai ulang
+Restart [start over]	Mulai ulang
+Pause	Jeda
+Play	Putar
+New script	Naskah baru
+Title	Judul
+Paste or type a script…	Tempel atau ketik naskah…
+Shift + Enter for a new line	Shift + Enter untuk baris baru
+Hide during screen sharing	Sembunyikan saat berbagi layar
+Pause when I stop speaking	Jeda saat saya berhenti bicara
+Confirm delete	Konfirmasi hapus
+Delete	Hapus
+Save	Simpan
+Speed {}	Kecepatan {}
+Window	Jendela
+Back to cards	Kembali ke kartu
+More workspaces	Ruang kerja lainnya
+Click to update the administrator helper	Klik untuk memperbarui pembantu administrator
+This game runs as administrator, so Windows keeps Alt+Tab	Game ini berjalan sebagai administrator, jadi Alt+Tab tetap dipegang Windows
+Not changed. Approve the prompt with this same account.	Tidak diubah. Setujui permintaan dengan akun yang sama.
+Bug report details copied.	Detail laporan bug disalin.
+Could not copy. Please try again.	Gagal menyalin. Coba lagi.
+Could not record shortcut	Pintasan tidak bisa direkam
+Could not capture the screen	Layar tidak bisa ditangkap
+Could not copy the image	Gambar tidak bisa disalin
+Image copied	Gambar disalin
+Could not export the image	Gambar tidak bisa diekspor
+Could not encode the PNG	PNG tidak bisa dibuat
+Could not save the image	Gambar tidak bisa disimpan
+Could not force quit this app	Aplikasi ini tidak bisa ditutup paksa
+Could not read an icon from that file	Ikon dari file itu tidak bisa dibaca
+Could not change the volume	Volume tidak bisa diubah
+Could not back up or reset settings	Pengaturan tidak bisa dicadangkan atau direset
+Settings reset, some credentials remain	Pengaturan direset, sebagian kredensial masih ada
+Settings reset and backed up	Pengaturan direset dan dicadangkan
+Settings imported and applied. The old ones are in config.before-import.toml.	Pengaturan diimpor dan diterapkan. Yang lama ada di config.before-import.toml.
+Cannot open scripts	Skrip tidak bisa dibuka
+Could not reopen the screenshot	Tangkapan layar tidak bisa dibuka lagi
+Could not open the tray menu. Open the app directly.	Menu baki tidak bisa dibuka. Buka aplikasinya langsung.
+Could not import settings: {err}	Pengaturan tidak bisa diimpor: {err}
+Could not scan	Tidak bisa memindai
+No QR code found	Kode QR tidak ditemukan
+No text found	Teks tidak ditemukan
+Could not start scan	Pemindaian tidak bisa dimulai
+Scanning QR codes…	Memindai kode QR…
+Recognizing text…	Mengenali teks…
+Copy failed	Gagal menyalin
+Could not open link	Tautan tidak bisa dibuka
+Pilune terminal	Terminal Pilune
+A command is running. Exit Pilune and stop it?	Ada perintah yang berjalan. Keluar dari Pilune dan menghentikannya?
+Administrator tab cancelled	Tab administrator dibatalkan
+Could not open terminal	Terminal tidak bisa dibuka
+New chat	Chat baru
+What would you like to ask?	Apa yang ingin ditanyakan?
+Type a question below to start.	Ketik pertanyaan di bawah untuk memulai.
+Replying…	Menjawab…
+Ask a question…	Ajukan pertanyaan…
+Send	Kirim
+Enter to send	Enter untuk mengirim
+Shift+Enter for a new line	Shift+Enter untuk baris baru
+New windows go side by side. Click to turn	Jendela baru berdampingan. Klik untuk mengubah
+New windows go below each other. Click to turn	Jendela baru bersusun ke bawah. Klik untuk mengubah
+Turn the tiling direction	Ubah arah ubin
+More apps	Aplikasi lainnya
+Switch keyboard	Ganti keyboard
+Switch Windows keyboard (Win + Space)	Ganti keyboard Windows (Win + Spasi)
+Hidden icons	Ikon tersembunyi
+Workspace {}	Ruang kerja {}
+{}, new messages	{}, pesan baru
+Group ({} apps)	Grup ({} aplikasi)
+{} is using the mic	{} sedang memakai mikrofon
+{} is using the camera	{} sedang memakai kamera
+{unread} new notifications	{unread} notifikasi baru
+Rent	Sewa
+Paused	Dijeda
+trial ends today	uji coba berakhir hari ini
+renews today	diperpanjang hari ini
++  Add	+  Tambah
+Next 12 months	12 bulan ke depan
+Deleted · Undo	Dihapus · Urungkan
+Add a subscription to get renewal reminders.	Tambahkan langganan untuk mendapat pengingat perpanjangan.
+Cancel	Batal
+Search or enter a name	Cari atau masukkan nama
+Pick date	Pilih tanggal
+Amount (optional)	Jumlah (opsional)
+3 mo	3 bln
+6 mo	6 bln
+Year	Tahun
+Every … months	Tiap … bulan
+Renewal date	Tanggal perpanjangan
+Days in advance	Hari sebelumnya
+Trial ends	Uji coba berakhir
+Note (optional)	Catatan (opsional)
+Never enter card numbers or passwords.	Jangan pernah memasukkan nomor kartu atau kata sandi.
+In {left} days	{left} hari lagi
+{} days ago	{} hari lalu
+Trial ends · {status}	Uji coba · {status}
+trial ends in {left} days	uji coba berakhir {left} hari lagi
+renews in {left} days	diperpanjang {left} hari lagi
+Month {m}	Bulan {m}
+View	Lihat
+Per thread	Per thread
+60 seconds ago	60 detik lalu
+now	sekarang
+Top users	Pemakai teratas
+Other display	Layar lain
+No display connected	Tidak ada layar tersambung
+Compute	Komputasi
+Memory	Memori
+In use	Terpakai
+Standby	Siaga
+Free	Kosong
+Choose areas	Pilih area
+Cleaning	Membersihkan
+Cleanup complete	Pembersihan selesai
+Clean now	Bersihkan sekarang
+No cleanups yet	Belum pernah dibersihkan
+Trim unused pages	Pangkas halaman yang tidak dipakai
+Reload as needed	Dimuat ulang bila perlu
+Write to disk now	Tulis ke disk sekarang
+Windows also clears this	Windows juga membersihkan ini
+Apps may lag when reopened	Aplikasi mungkin lambat saat dibuka lagi
+Disk writes may cause lag	Penulisan ke disk bisa memperlambat
+Skip both areas that may cause lag	Lewati dua area yang bisa memperlambat
+All but the first area need administrator rights	Semua area kecuali yang pertama memerlukan hak administrator
+Other tools	Alat lain
+No AI tools found. Install Claude Code or Codex and sign in. For Antigravity desktop, install the agy CLI and sign in to see usage.	Alat AI tidak ditemukan. Pasang Claude Code atau Codex lalu masuk. Untuk Antigravity desktop, pasang agy CLI dan masuk untuk melihat pemakaian.
+AI settings	Pengaturan AI
+Used	Terpakai
+Cached	Dari cache
+Claude tokens today	Token Claude hari ini
+No tools responding	Tidak ada alat yang merespons
+Claude and GPT	Claude dan GPT
+signed out	belum masuk
+unavailable	tidak tersedia
+no data	tidak ada data
+left	tersisa
+unused	belum dipakai
+Mark read	Tandai dibaca
+Done	Selesai
+Mark all read	Tandai semua dibaca
+Clear all	Hapus semua
+No notifications	Tidak ada notifikasi
+No hidden icons	Tidak ada ikon tersembunyi
+Drag icons here to hide	Seret ikon ke sini untuk menyembunyikan
+Drag to the bar to keep visible	Seret ke bilah agar tetap terlihat
+All windows closed	Semua jendela ditutup
+Previous	Sebelumnya
+Empty group	Grup kosong
+Not responding	Tidak merespons
+New window	Jendela baru
+Unpin from bar	Lepas dari bilah
+Pin to bar	Sematkan ke bilah
+Unpin from Start	Lepas dari Start
+Pin to Start	Sematkan ke Start
+Hide from bar	Sembunyikan dari bilah
+Change icon	Ganti ikon
+Reset icon	Reset ikon
+Close window	Tutup jendela
+Close all windows	Tutup semua jendela
+Press again to quit	Tekan lagi untuk menutup
+Force quit	Tutup paksa
+Open folder	Buka folder
+Choose a destination	Pilih tujuan
+Run as administrator	Jalankan sebagai administrator
+Open file location	Buka lokasi file
+Hide from Start	Sembunyikan dari Start
+Uninstall	Hapus instalan
+Take out of folder	Keluarkan dari folder
+Create or add to folder	Buat atau tambah ke folder
+Press a power key	Tekan tombol daya
+Esc to go back	Esc untuk kembali
+Terminal (admin)	Terminal (Admin)
+Disk management	Manajemen disk
+Device manager	Pengelola perangkat
+Sleep	Tidur
+Sleep [button]	Tidur
+Show all hidden windows	Tampilkan semua jendela tersembunyi
+Hibernate	Hibernasi
+Sign out	Keluar
+Sign out?	Keluar?
+Restart?	Mulai ulang?
+Shut down	Matikan
+Shut down [button]	Matikan
+Shut down?	Matikan?
+Bar settings	Pengaturan bilah
+Show on bar	Tampilkan di bilah
+Move to	Pindahkan ke
+Remove from bar	Hapus dari bilah
+Show in pill	Tampilkan di Pill
+Plugin settings	Pengaturan plugin
+Add widget	Tambah widget
+Lock widgets in place	Kunci posisi widget
+Hide pill temporarily	Sembunyikan Pill sementara
+Hide bar and pill temporarily	Sembunyikan bilah dan Pill sementara
+Edit pill and notch	Edit Pill dan takik
+Hide Windows taskbar	Sembunyikan taskbar Windows
+Show Windows taskbar	Tampilkan taskbar Windows
+Group name	Nama grup
+Save group name	Simpan nama grup
+Rename	Ganti nama
+Open all	Buka semua
+No icons left	Tidak ada ikon tersisa
+Hide from tray	Sembunyikan dari baki
+{n} threads	{n} thread
+{n} threads, {} GHz	{n} thread, {} GHz
+Display {}	Layar {}
+{}, asleep	{}, tidur
+No memory freed at {when}	Tidak ada memori yang dikosongkan pada {when}
+Freed {freed} at {when}	{freed} dikosongkan pada {when}
+Freed {freed} at {when}, {left} after 60 s	{freed} dikosongkan pada {when}, {left} setelah 60 dtk
+Claude tokens since {hh}:{mm:02}	Token Claude sejak {hh}:{mm:02}
+{}B	{} M
+{}M	{} jt
+{}K	{} rb
+Last update at {at}	Pembaruan terakhir pukul {at}
+{} and {last}	{} dan {last}
+{who} reported at {at}	{who} melapor pukul {at}
+as of {}	per {}
+unavailable, {}	tidak tersedia, {}
+Week {used}%	Minggu {used}%
+5h {used5}%	5 j {used5}%
+{left}% left	Sisa {left}%
+resets {}	reset {}
+limit reached, resets in {reset}	batas tercapai, reset dalam {reset}
+runs out in {}	habis dalam {}
+resets in {reset}	reset dalam {reset}
+out until {day}	habis sampai {day}
+may run out before {day}	bisa habis sebelum {day}
+enough until {day}	cukup sampai {day}
+runs out in {} at this rate	dengan laju ini habis dalam {}
+about {per_day}% a day until then	sekitar {per_day}% per hari sampai saat itu
+5h {}%, week {}%	5 j {}%, minggu {}%
+5h {}%	5 j {}%
+Week {}%	Minggu {}%
+{} accounts	{} akun
+Account {}	Akun {}
+Close {name}	Tutup {name}
+Group {}	Grup {}
+{} apps	{} aplikasi
+{} windows	{} jendela
+Quit {name}	Keluar dari {name}
+Enable agent status	Aktifkan status agen
+Nothing copied	Belum ada yang disalin
+All up	Semua aktif
+No open ports	Tidak ada port terbuka
+Stop?	Hentikan?
+stopped	berhenti
+Run	Jalankan
+No servers tracked	Tidak ada server yang dipantau
+Checked every minute. Add URLs in the config file	Diperiksa tiap menit. Tambahkan URL di file konfigurasi
+Error	Galat
+No pinned items	Tidak ada item tersemat
+Enter paste · 1–9 quick paste · Ctrl+P pin · Space preview	Enter tempel · 1–9 tempel cepat · Ctrl+P sematkan · Spasi pratinjau
+Downloaded	Diunduh
+Search clipboard	Cari di papan klip
+Clear search	Hapus pencarian
+Undo	Urungkan
+Undo delete	Urungkan hapus
+Command	Perintah
+Link	Tautan
+Color	Warna
+Image	Gambar
+Just copied	Baru disalin
+Preview	Pratinjau
+Preview (Space)	Pratinjau (Spasi)
+Unpin	Lepas sematan
+Pin	Sematkan
+Unpin (Ctrl+P)	Lepas sematan (Ctrl+P)
+Pin (Ctrl+P)	Sematkan (Ctrl+P)
+Delete item	Hapus item
+Delete (Del)	Hapus (Del)
+Loading…	Memuat…
+Showing the first 200 KB. Too long to transform.	Menampilkan 200 KB pertama. Terlalu panjang untuk diubah.
+Result	Hasil
+Transform	Ubah
+Copy result	Salin hasil
+Original	Asli
+Paste	Tempel
+Paste plain text	Tempel teks biasa
+Zoom out	Perkecil
+Zoom in	Perbesar
+Resize image	Ubah ukuran gambar
+Paste path	Tempel jalur
+today, same as yesterday	hari ini, sama seperti kemarin
+Get notified when selected tools finish or need approval.	Dapatkan notifikasi saat alat pilihan selesai atau memerlukan persetujuan.
+No supported AI tools found	Alat AI yang didukung tidak ditemukan
+Pilune backs up the config and adds one line. Turn off to remove it	Pilune mencadangkan konfigurasi dan menambah satu baris. Matikan untuk menghapusnya
+Installed	Terpasang
+Inactive	Tidak aktif
+just started	baru dimulai
+Checking worktrees…	Memeriksa worktree…
+Git branches are kept.	Branch Git tetap disimpan.
+Files ignored by .gitignore will also be deleted.	File yang diabaikan .gitignore juga akan dihapus.
+Failed. Check the branch name and Git status.	Gagal. Periksa nama branch dan status Git.
+New branch, Enter to create	Branch baru, Enter untuk membuat
+Remove merged worktrees	Hapus worktree yang sudah digabung
+Merged	Digabung
+Copy path	Salin jalur
+{} files	{} file
+{} unpushed	{} belum di-push
+{} ports	{} port
+{} containers	{} container
+{} items	{} item
+{down} down	{down} mati
+{} up	{} aktif
+Confirm stop on port {}	Konfirmasi hentikan port {}
+Stop port {}	Hentikan port {}
+ports {joined}	port {joined}
+Deleted: {line}	Dihapus: {line}
+Result: {fix_name}	Hasil: {fix_name}
+{}h this week	{} jam minggu ini
+{} this week	{} minggu ini
+today, {} more than yesterday	hari ini, {} lebih banyak dari kemarin
+today, {} less than yesterday	hari ini, {} lebih sedikit dari kemarin
+{h}h	{h} j
+{h}h {m}m	{h} j {m} m
+up {} min	aktif {} mnt
+up {}h	aktif {} jam
+up {}d	aktif {} hari
+Delete {} worktrees?	Hapus {} worktree?
+{n} uncommitted files	{n} file belum di-commit
+{a} ahead, {b} behind main	{a} di depan, {b} di belakang main
+Edited {} · {size}	Diedit {} · {size}
+Main	Utama
+Second [display]	Kedua
+Starting…	Menyalakan…
+Stopping…	Mematikan…
+Windows denied access	Windows menolak akses
+Blocked by policy	Diblokir kebijakan
+No connection	Tidak ada koneksi
+Unsupported	Tidak didukung
+Unavailable	Tidak tersedia
+Hotspot	Hotspot
+Mobile data	Data seluler
+Restricted	Dibatasi
+Mobile hotspot	Hotspot seluler
+Network name	Nama jaringan
+Show	Tampilkan
+Hide	Sembunyikan
+Password	Kata sandi
+Open hotspot settings	Buka pengaturan hotspot
+Connected	Terhubung
+View status	Lihat status
+No devices	Tidak ada perangkat
+Disconnected	Terputus
+Ethernet	Ethernet
+Airplane	Pesawat
+Stay awake	Tetap aktif
+Choose how to stay awake	Pilih cara tetap aktif
+Quiet	Senyap
+Night light	Cahaya malam
+Night light [button]	Cahaya malam
+Until agent finishes	Sampai agen selesai
+Until disabled	Sampai dimatikan
+Laptop only	Hanya laptop
+Main only	Hanya utama
+Duplicate	Duplikat
+Extend	Perluas
+External only	Hanya eksternal
+Second only	Hanya kedua
+Details	Detail
+Mic	Mik
+Computer	Komputer
+No battery data	Tanpa data baterai
+Batteries	Baterai
+Saver	Hemat
+Devices	Perangkat
+Charging	Mengisi daya
+View all batteries	Lihat semua baterai
+1 device without battery data	1 perangkat tanpa data baterai
+Capture	Tangkap
+Lock	Kunci
+Lock [button]	Kunci
+Turn on Wi-Fi	Nyalakan Wi-Fi
+Add or forget Wi-Fi networks	Tambah atau lupakan jaringan Wi-Fi
+Wi-Fi is off	Wi-Fi mati
+Allow location access to see nearby Wi-Fi networks.	Izinkan akses lokasi untuk melihat jaringan Wi-Fi di sekitar.
+Open location settings	Buka pengaturan lokasi
+WLAN AutoConfig is not running.	WLAN AutoConfig tidak berjalan.
+Wi-Fi settings	Pengaturan Wi-Fi
+No Wi-Fi adapter found.	Adaptor Wi-Fi tidak ditemukan.
+Windows could not read Wi-Fi status.	Windows tidak bisa membaca status Wi-Fi.
+Other networks	Jaringan lain
+Nearby networks	Jaringan sekitar
+No networks found	Jaringan tidak ditemukan
+Connected, secured	Terhubung, aman
+Connected, open	Terhubung, terbuka
+Disconnect	Putuskan
+Hide password	Sembunyikan sandi
+Blocked by Windows	Diblokir Windows
+Show password	Tampilkan sandi
+Copy password	Salin sandi
+Copy IP address	Salin alamat IP
+IP address	Alamat IP
+Security	Keamanan
+Protocol	Protokol
+Band	Pita
+Signal	Sinyal
+Receive speed	Kecepatan terima
+Send speed	Kecepatan kirim
+Subnet mask	Subnet mask
+Gateway	Gateway
+gateway	gateway
+Local MAC	MAC lokal
+Router MAC	MAC router
+IPv6 address	Alamat IPv6
+Connecting…	Menghubungkan…
+Wi-Fi password	Kata sandi Wi-Fi
+Join network	Gabung jaringan
+Turn on Bluetooth	Nyalakan Bluetooth
+Bluetooth is off	Bluetooth mati
+Timed out. Try pairing again.	Waktu habis. Coba sandingkan lagi.
+Pairing failed. Check the code and try again.	Penyandingan gagal. Periksa kode lalu coba lagi.
+Could not forget this device. Try again.	Perangkat ini tidak bisa dilupakan. Coba lagi.
+Could not change connection. Try Settings.	Koneksi tidak bisa diubah. Coba lewat Pengaturan.
+Your devices	Perangkat Anda
+No paired devices	Tidak ada perangkat tersanding
+Connect	Hubungkan
+Forget	Lupakan
+Turn on to reconnect	Nyalakan untuk terhubung lagi
+Connect via device or Settings	Hubungkan dari perangkat atau Pengaturan
+Other devices	Perangkat lain
+Scan unavailable. Check Settings.	Pemindaian tidak tersedia. Periksa Pengaturan.
+Scanning… Put your device in pairing mode.	Memindai… Aktifkan mode penyandingan di perangkat Anda.
+Available	Tersedia
+Pair	Sandingkan
+Pairing…	Menyandingkan…
+Forget this device? You’ll need to pair again.	Lupakan perangkat ini? Anda perlu menyandingkannya lagi.
+Forgetting device…	Melupakan perangkat…
+Do both devices show this code?	Apakah kedua perangkat menampilkan kode ini?
+Pair with this device?	Sandingkan dengan perangkat ini?
+Select Pair, then type this code on the device.	Pilih Sandingkan, lalu ketik kode ini di perangkat.
+Type this code on the device and press Enter.	Ketik kode ini di perangkat lalu tekan Enter.
+Enter the device PIN (1 to 16 digits).	Masukkan PIN perangkat (1 sampai 16 digit).
+PIN	PIN
+Audio devices unavailable	Perangkat audio tidak tersedia
+Unmute mic	Bunyikan mik
+Mic sensitivity	Sensitivitas mik
+Display unavailable	Layar tidak tersedia
+Dark mode for apps	Mode gelap untuk aplikasi
+Keep	Pertahankan
+Mode	Mode
+Power mode unavailable	Mode daya tidak tersedia
+Power plans	Rencana daya
+More power settings	Pengaturan daya lainnya
+1 hour	1 jam
+Stops auto-sleep. You can still choose Sleep.	Mencegah tidur otomatis. Anda tetap bisa memilih Tidur.
+On · {n} connected	Nyala · {n} terhubung
+Open {name}	Buka {name}
+{} devices	{} perangkat
+Until {}	Sampai {}
+{} brightness	Kecerahan {}
+Charging · {p}%	Mengisi daya · {p}%
+Low · {p}%	Lemah · {p}%
+Charging · {}	Mengisi daya · {}
+{n} devices without battery data	{n} perangkat tanpa data baterai
+{name}, channel {channel}	{name}, kanal {channel}
+Copy {said}	Salin {said}
+Join {}	Gabung {}
+Connected · {p}%	Terhubung · {p}%
+{} volume	Volume {}
+Keep {} Hz? Revert in {left}s	Pertahankan {} Hz? Kembali dalam {left} dtk
+Return to desktop	Kembalikan ke desktop
+Docked in pill	Ada di Pill
+Has open windows	Ada jendela terbuka
+Not running	Tidak berjalan
+{name}, page {n} of {count}	{name}, halaman {n} dari {count}
+Drop here to keep {app_name} in the pill	Lepaskan di sini untuk menyimpan {app_name} di Pill
+ ago	 lalu
+clean	bersih
+No Git projects found	Proyek Git tidak ditemukan
+View worktrees	Lihat worktree
+Other projects	Proyek lain
+Open in T3 Code	Buka di T3 Code
+Open in VS Code	Buka di VS Code
+Open terminal	Buka terminal
+Sign in to see PRs and CI.	Masuk untuk melihat PR dan CI.
+Sign in to GitHub	Masuk ke GitHub
+Install GitHub CLI and sign in to see PRs and CI.	Pasang GitHub CLI dan masuk untuk melihat PR dan CI.
+Get GitHub CLI	Dapatkan GitHub CLI
+to review	perlu direview
+Open PRs	PR terbuka
+Includes local private repos and other branches.	Termasuk repo privat lokal dan branch lain.
+Your review	Review Anda
+Your PRs	PR Anda
+Open GitHub	Buka GitHub
+Monday	Senin
+Tuesday	Selasa
+Wednesday	Rabu
+Thursday	Kamis
+Friday	Jumat
+Saturday	Sabtu
+Sunday	Minggu
+No commits	Tidak ada commit
+Art	Seni
+Nature	Alam
+Minimal	Minimal
+Mine	Milik saya
+Offline with no saved images	Offline dan tidak ada gambar tersimpan
+No images in folder	Tidak ada gambar di folder
+No images	Tidak ada gambar
+Shuffle	Acak
+Restore	Pulihkan
+Browse	Telusuri
+CC0 art from Cleveland Museum of Art	Karya CC0 dari Cleveland Museum of Art
+From wallhaven.cc	Dari wallhaven.cc
+{} uncommitted files	{} file belum di-commit
+{} unpushed commits	{} commit belum di-push
+{n} worktrees	{n} worktree
+{today} local commits today	{today} commit lokal hari ini
+unavailable, as of {}	tidak tersedia, per {}
+{short}	{short}
+{n} commits	{n} commit
+{weekday}, {month} {d}, {y} · {count}	{weekday}, {d} {month} {y} · {count}
+{repo} #{}, CI passed	{repo} #{}, CI lolos
+{repo} #{}, CI running	{repo} #{}, CI berjalan
+{repo} #{}, {} tests failed	{repo} #{}, {} pengujian gagal
+{} commits	{} commit
+{} today	{} hari ini
+Lyrics	Lirik
+Lyrics are off	Lirik nonaktif
+Enable lyrics	Aktifkan lirik
+Music paused	Musik dijeda
+Looking for lyrics…	Mencari lirik…
+Could not load lyrics	Lirik tidak bisa dimuat
+No lyrics found	Lirik tidak ditemukan
+Try again	Coba lagi
+No music playing	Tidak ada musik
+Copy line	Salin baris
+Copy all	Salin semua
+Close	Tutup
+Unsynced lyrics	Lirik tidak sinkron
+Follow	Ikuti
+Share · JPEG 1280	Bagikan · JPEG 1280
+Width 1920	Lebar 1920
+Width 1280	Lebar 1280
+Convert to JPEG	Konversi ke JPEG
+Convert to PNG	Konversi ke PNG
+Home	Beranda
+Starts with Windows, click to turn off	Mulai bersama Windows, klik untuk mematikan
+Arrange tiles	Atur ubin
+Weather unavailable	Cuaca tidak tersedia
+Loading weather…	Memuat cuaca…
+Open calendar	Buka kalender
+No events	Tidak ada acara
+See calendar	Lihat kalender
+Add: dentist at 15:00, or a task	Tambah: dokter gigi pukul 15:00, atau tugas
+Seek	Geser posisi
+Choose what to show here	Pilih yang ditampilkan di sini
+No tiles yet	Belum ada ubin
+Add pill tile	Tambah ubin Pill
+Open scripts	Buka naskah
+Open to view	Buka untuk melihat
+No agents yet	Belum ada agen
+5h	5 j
+Claude and GPT · 5h	Claude dan GPT · 5 j
+Claude and GPT · week	Claude dan GPT · minggu
+Signed out	Belum masuk
+Set a timer	Atur timer
+Start a session	Mulai sesi
+Focus	Fokus
+No tasks yet	Belum ada tugas
+Agent status settings	Pengaturan status agen
+from T3 Code	dari T3 Code
+Running	Berjalan
+Just finished	Baru selesai
+needs input	perlu jawaban
+needs command approval	perlu persetujuan perintah
+Failed	Gagal
+Choose apps and websites to block in Settings → Apps.	Pilih aplikasi dan situs yang diblokir di Pengaturan → Aplikasi.
+Custom minutes	Menit lain
+Not yet	Belum
+5 min break, 15 after 4 sessions	Istirahat 5 mnt, 15 setelah 4 sesi
+Automatic breaks	Istirahat otomatis
+Add task	Tambah tugas
+Pin list to screen	Sematkan daftar ke layar
+Pin task to screen	Sematkan tugas ke layar
+Pinned to-do list	Daftar tugas tersemat
+Pinned task	Tugas tersemat
+Focus for 25 min	Fokus 25 menit
+Delete task	Hapus tugas
+Select none	Batal pilih
+Select all	Pilih semua
+Select	Pilih
+Reply…	Balas…
+Dismissed	Ditutup
+Arrange windows	Atur jendela
+Restore positions	Pulihkan posisi
+Name this layout to save window positions	Beri nama tata letak ini untuk menyimpan posisi jendela
+Remove layout	Hapus tata letak
+No files yet	Belum ada file
+Preview unavailable	Pratinjau tidak tersedia
+Drop files on the pill to keep them here	Taruh file di Pill untuk menyimpannya di sini
+Ctrl/Shift to select and drag multiple files. Press Space to preview.	Ctrl/Shift untuk memilih dan menyeret beberapa file. Spasi untuk pratinjau.
+Sort by rule	Sortir menurut aturan
+Remove	Hapus
+Missing	Hilang
+Rescan	Pindai ulang
+Scanning…	Memindai…
+Scan stopped	Pemindaian dihentikan
+Nothing to clean	Tidak ada yang perlu dibersihkan
+Admin scan failed	Pemindaian admin gagal
+Recycle bin changed since the scan. Scan again	Recycle Bin berubah sejak dipindai. Pindai lagi
+Windows · Admin	Windows · Admin
+Development	Pengembangan
+Browsers and apps	Browser dan aplikasi
+Requires administrator rights	Memerlukan hak administrator
+Scan	Pindai
+scanning	memindai
+Page {}	Halaman {}
+Delete {}	Hapus {}
+{extra} more	{extra} lagi
+{n} today	{n} hari ini
+{waiting} pending	{waiting} menunggu
+{running} running	{running} berjalan
+{} just finished	{} baru selesai
+{}% used	{}% terpakai
+resets at {}	reset pukul {}
+{} tasks	{} tugas
+{n} new	{n} baru
+{}, failed	{}, gagal
+ends at {}	selesai pukul {}
+Finished “{}”?	Selesai “{}”?
+Today · {today}	Hari ini · {today}
+7 days · {sum}	7 hari · {sum}
+{open} tasks	{open} tugas
+{n} selected	{n} dipilih
+Selected: {title}	Dipilih: {title}
+Not selected: {title}	Tidak dipilih: {title}
+Dismiss: {title}	Tutup: {title}
+{count} selected	{count} dipilih
+Missing · {}	Hilang · {}
+Folder · {}	Folder · {}
+{} used {} · free {} · selected {}	{} terpakai {} · kosong {} · dipilih {}
+Freed {}	{} dikosongkan
+Kept {} in use or changed	{} dibiarkan karena dipakai atau berubah
+Cleaning {}	Membersihkan {}
+Scanning, {} found	Memindai, {} ditemukan
+Press again to permanently delete {}	Tekan lagi untuk menghapus {} selamanya
+Clean {}	Bersihkan {}
+Terminal waiting	Terminal menunggu
+Open waiting tab	Buka tab yang menunggu
+What's new	Yang baru
+Dismiss	Tutup
+Back to work	Kembali bekerja
+Allow 5 min	Izinkan 5 mnt
+Time’s up	Waktu habis
+Focus session over	Sesi fokus selesai
+using old settings	memakai pengaturan lama
+Invalid config file	File konfigurasi tidak valid
+Drop on shelf	Taruh di rak
+Downloaded 	Diunduh 
+Click to redraw	Klik untuk menggambar ulang
+{} needs input	{} perlu jawaban
+{} needs approval	{} perlu persetujuan
+{} failed	{} gagal
+{} finished	{} selesai
+{detail}, using old settings	{detail}, memakai pengaturan lama
+{count} tests failed	{count} pengujian gagal
+{}, branch {}	{}, branch {}
+{} not responding	{} tidak merespons
+in {mins} min	dalam {mins} mnt
+Drop a file to see which app holds it	Taruh file untuk melihat aplikasi yang memakainya
+Find a name or paste a path	Cari nama atau tempel jalur
+Open task manager	Buka Task Manager
+Loading processes…	Memuat proses…
+No matching processes	Tidak ada proses yang cocok
+Show child processes	Tampilkan proses turunan
+Path unavailable	Jalur tidak tersedia
+Press again	Tekan lagi
+End	Akhiri
+Threads	Thread
+Locked file	File terkunci
+Checking which app holds this file…	Memeriksa aplikasi yang memakai file ini…
+File not found at this path	File tidak ditemukan di jalur ini
+Network path check timed out	Pemeriksaan jalur jaringan kehabisan waktu
+No app holds this file	Tidak ada aplikasi yang memakai file ini
+{secs}s	{secs} dtk
+{mins} min	{mins} mnt
+{hours}h {rem_m}m	{hours} j {rem_m} m
+{days}d {rem_h}h	{days} h {rem_h} j
+{} ({group_count} processes)	{} ({group_count} proses)
+Avatars on the bar. Point at them for voice controls	Avatar di bilah. Arahkan kursor untuk kontrol suara
+Only the app owner and invited testers can sign in. Discord may deny RPC access.	Hanya pemilik aplikasi dan penguji yang diundang yang bisa masuk. Discord dapat menolak akses RPC.
+View only	Hanya lihat
+Sign-in needed	Perlu masuk
+Discord no longer accepts the last sign-in	Discord tidak lagi menerima sesi masuk terakhir
+Sign in	Masuk
+Open the guide	Buka panduan
+Waiting for Discord	Menunggu Discord
+Connects once Discord is open	Terhubung begitu Discord dibuka
+Paste the Application ID, digits only	Tempel Application ID, angka saja
+Create a Discord app	Buat aplikasi Discord
+Free. Choose New Application and name it Pilune	Gratis. Pilih New Application dan beri nama Pilune
+Open Discord site	Buka situs Discord
+Copy the Application ID	Salin Application ID
+On the General Information page of the new app	Di halaman General Information aplikasi baru
+An Application ID has 17 to 20 digits. Copy it again in step 2.	Application ID terdiri dari 17 sampai 20 digit. Salin lagi di langkah 2.
+Open OAuth2 page	Buka halaman OAuth2
+Turn on Public Client	Aktifkan Public Client
+On the OAuth2 page of the app	Di halaman OAuth2 aplikasi
+Add this address under Redirects, then save	Tambahkan alamat ini di Redirects, lalu simpan
+Allow voice controls	Izinkan kontrol suara
+Choose Authorize in the Discord window	Pilih Authorize di jendela Discord
+Discord must be open on this PC	Discord harus terbuka di PC ini
+Connect and agree in Discord	Hubungkan dan setujui di Discord
+Pilune does not need the Client Secret. Do not paste it anywhere.	Pilune tidak memerlukan Client Secret. Jangan tempel di mana pun.
+Only sender, subject and date are read. Sign-in details stay on this PC.	Hanya pengirim, subjek, dan tanggal yang dibaca. Data masuk tetap di PC ini.
+Mailbox	Kotak surat
+Invalid address	Alamat tidak valid
+Sign-in required	Perlu masuk
+Retrying	Mencoba lagi
+Checking	Memeriksa
+Sign in again	Masuk lagi
+Add mailbox	Tambah kotak surat
+Removing…	Menghapus…
+Turn on 2-Step Verification for Google.	Aktifkan Verifikasi 2 Langkah Google.
+2-Step Verification	Verifikasi 2 Langkah
+Create an app password for Pilune.	Buat sandi aplikasi untuk Pilune.
+Create password	Buat sandi
+Turn on two-factor authentication for Apple.	Aktifkan autentikasi dua faktor Apple.
+Show instructions	Tampilkan petunjuk
+Create an app-specific password in Sign-In and Security.	Buat kata sandi khusus app di Masuk dan Keamanan.
+Apple Account	Akun Apple
+Open Yahoo Account Security.	Buka Keamanan Akun Yahoo.
+Under External connections, choose Create app password.	Di External connections, pilih Create app password.
+Choose a mail service	Pilih layanan email
+Continue in your browser…	Lanjutkan di browser…
+Checking your mailbox…	Memeriksa kotak surat Anda…
+Work, school or custom domain	Kantor, sekolah, atau domain sendiri
+Use an app password	Gunakan sandi aplikasi
+Microsoft sign-in is unavailable in this build.	Masuk dengan Microsoft tidak tersedia di build ini.
+Sign in with Google	Masuk dengan Google
+Sign in with Microsoft	Masuk dengan Microsoft
+Use your browser to sign in	Masuk lewat browser
+Can’t sign in? Use an app password	Tidak bisa masuk? Gunakan sandi aplikasi
+Email address	Alamat email
+App password	Sandi aplikasi
+Set up the server manually	Atur server secara manual
+Mail server	Server email
+Port	Port
+Sign-in name	Nama masuk
+Blank if same as email	Kosongkan jika sama dengan email
+None	Tidak ada
+This server is outside a private network. Without encryption, your password and mail are sent in plain text over the Internet. Choose SSL/TLS or STARTTLS.	Server ini di luar jaringan pribadi. Tanpa enkripsi, kata sandi dan email Anda dikirim sebagai teks biasa lewat internet. Pilih SSL/TLS atau STARTTLS.
+Your password and mail are sent unencrypted. Use only on a private network.	Kata sandi dan email dikirim tanpa enkripsi. Gunakan hanya di jaringan pribadi.
+Check and save	Periksa dan simpan
+Check and add	Periksa dan tambah
+Always	Selalu
+Maximized	Maksimal
+Overlap	Bertumpuk
+Floating	Mengambang
+Theme	Tema
+Small	Kecil
+Large	Besar
+Extra large	Sangat besar
+Choose	Pilih
+Windows taskbar is visible	Taskbar Windows terlihat
+It will return when you exit Pilune	Akan kembali saat Anda keluar dari Pilune
+Hide it	Sembunyikan
+Most asked	Paling sering dicari
+Recently changed	Baru diubah
+Edit Start and shortcuts	Edit Start dan pintasan
+Edit apps on the bar	Edit aplikasi di bilah
+Widgets	Widget
+Edit widgets on the bar	Edit widget di bilah
+Edit the clock and calendar	Edit jam dan kalender
+Edit the pill and notch	Edit Pill dan takik
+Change the wallpaper	Ganti wallpaper
+{} · Previously: {}	{} · Sebelumnya: {}
+Changed from default: {}	Diubah dari bawaan: {}
+Use gestures in Pilune	Gunakan gestur di Pilune
+Nothing	Tidak ada
+Switch apps	Ganti aplikasi
+Search	Cari
+Control Center	Pusat Kontrol
+System tray	Baki sistem
+Previous / next workspace	Ruang kerja sebelumnya / berikutnya
+Play / pause	Putar / jeda
+Previous / next track	Lagu sebelumnya / berikutnya
+Terminal	Terminal
+Task Manager	Task Manager
+Four fingers	Empat jari
+Three fingers	Tiga jari
+Windows also uses three-finger swipes. Set them to Nothing there.	Windows juga memakai usapan tiga jari. Atur ke Tidak ada di sana.
+Windows also uses four-finger swipes. Set them to Nothing there.	Windows juga memakai usapan empat jari. Atur ke Tidak ada di sana.
+Windows also uses three-finger taps. Set them to Nothing there.	Windows juga memakai ketukan tiga jari. Atur ke Tidak ada di sana.
+Windows also uses four-finger taps. Set them to Nothing there.	Windows juga memakai ketukan empat jari. Atur ke Tidak ada di sana.
+Swipe left / right	Usap kiri / kanan
+Swipe up	Usap ke atas
+Swipe down	Usap ke bawah
+Tap	Ketuk
+Touchpad gestures	Gestur touchpad
+Related settings	Pengaturan terkait
+Find settings	Cari pengaturan
+Theme gallery	Galeri tema
+Undo reset	Urungkan reset
+Reset	Reset
+Reset this page	Reset halaman ini
+Reset this page’s preferences. Undo before leaving this page.	Reset preferensi halaman ini. Bisa diurungkan sebelum meninggalkan halaman.
+Minimize	Minimalkan
+Maximize or restore	Maksimalkan atau pulihkan
+Advanced	Lanjutan
+Try a shorter term like “color”, “music” or “hide bar”.	Coba istilah lebih pendek seperti “warna”, “musik”, atau “sembunyikan bilah”.
+Changed from default	Diubah dari bawaan
+Options for multiple displays appear when you connect another screen.	Opsi untuk beberapa layar muncul saat Anda menyambungkan layar lain.
+Multiple displays	Beberapa layar
+The helper is outdated or did not start	Pembantu usang atau tidak berjalan
+Update	Perbarui
+Shortcuts in elevated games, closing elevated apps, deep RAM cleanup. Windows asks once	Pintasan di game dengan hak admin, menutup aplikasi admin, pembersihan RAM mendalam. Windows bertanya sekali
+Keep the bar on at least one display	Bilah harus ada di minimal satu layar
+Enter a city, e.g. Hanoi	Masukkan kota, mis. Jakarta
+Choose a city once for weather, air quality and sunrise	Pilih kota sekali untuk cuaca, kualitas udara, dan matahari terbit
+Change	Ubah
+No places found.	Tempat tidak ditemukan.
+Bottom corner	Sudut bawah
+Right corner	Sudut kanan
+hidden because the bar is full	tersembunyi karena bilah penuh
+nothing to show yet	belum ada yang ditampilkan
+ and 	 dan 
+Drag to an edge, the pill or the status icons. Drag out to remove. Works on the bar too.	Seret ke tepi, Pill, atau ikon status. Seret keluar untuk menghapus. Bisa juga langsung di bilah.
+Top	Atas
+Upper part	Bagian atas
+Lower part	Bagian bawah
+Bottom	Bawah
+Place on the bar	Tempat di bilah
+On the bar	Di bilah
+Reads from GlazeWM on this PC. The list is hidden while disconnected.	Membaca dari GlazeWM di PC ini. Daftar disembunyikan saat terputus.
+Open plugin settings	Buka pengaturan plugin
+This widget has no options of its own.	Widget ini tidak punya opsi sendiri.
+Find widgets	Cari widget
+Customize pill	Sesuaikan Pill
+Installed plugins	Plugin terpasang
+Show fewer	Tampilkan sedikit
+Show all widgets	Tampilkan semua widget
+More plugins	Plugin lainnya
+No widgets found.	Widget tidak ditemukan.
+In pill	Di Pill
+Frosted glass is unavailable.	Kaca buram tidak tersedia.
+Pilune uses wallpaper colors.	Pilune memakai warna wallpaper.
+Windows transparency is off	Transparansi Windows mati
+Enable transparency effects for frosted glass	Aktifkan efek transparansi untuk kaca buram
+Battery saver is on	Penghemat baterai aktif
+Plug in or disable battery saver to restore frosted glass	Sambungkan daya atau matikan penghemat baterai untuk mengembalikan kaca buram
+Remote Desktop active	Desktop Jarak Jauh aktif
+Frosted glass resumes when you return to this PC	Kaca buram kembali saat Anda kembali ke PC ini
+Set to 0% for a transparent bar	Atur ke 0% untuk bilah transparan
+Edge gap	Jarak dari tepi
+Left and right	Kiri dan kanan
+Catppuccin, Nord, Dracula, Tokyo Night and more, all built in	Catppuccin, Nord, Dracula, Tokyo Night, dan lainnya, semua sudah tersedia
+Undo theme	Urungkan tema
+Preview live on the bar, panels, cards and Start	Pratinjau langsung di bilah, panel, kartu, dan Start
+Blur the image behind the glass	Buramkan gambar di balik kaca
+Adjust the tint to keep text readable	Atur rona agar teks tetap terbaca
+Opacity	Opasitas
+Theme color intensity on glass	Kekuatan warna tema pada kaca
+E.g. #1a202c (blank for theme color)	Mis. #1a202c (kosong untuk warna tema)
+Pick screen color	Ambil warna layar
+Blue	Biru
+Teal	Toska
+Green	Hijau
+Yellow	Kuning
+Orange	Oranye
+Pink	Merah muda
+Purple	Ungu
+Use theme	Ikuti tema
+Pick screen accent	Ambil aksen dari layar
+E.g. #ff8800	Mis. #ff8800
+Restore both theme background colors	Pulihkan kedua warna latar tema
+Reset colors	Reset warna
+Darkened for contrast	Digelapkan demi kontras
+More options	Opsi lainnya
+Adjust corners. Circles and pills stay rounded	Atur sudut. Lingkaran dan Pill tetap bulat
+Add a 1 px border to bars, pills, panels, cards and menus	Tambahkan garis tepi 1 px pada bilah, Pill, panel, kartu, dan menu
+Dark	Gelap
+Light	Terang
+Follow Windows	Ikuti Windows
+Use the active app icon color for the bar	Pakai warna ikon aplikasi aktif untuk bilah
+Match Windows	Sama seperti Windows
+Windows follows your PC's language list	“Sama seperti Windows” mengikuti daftar bahasa PC Anda
+Size and text	Ukuran dan teks
+Resize the bar and panels	Ubah ukuran bilah dan panel
+Light weight	Tipis
+Regular	Biasa
+Bold	Tebal
+Motion	Gerakan
+Bounce like a spring or stop smoothly at the target	Memantul seperti pegas atau berhenti halus di tujuan
+Bounce	Memantul
+Smooth	Halus
+Slow	Lambat
+Fast	Cepat
+Click to replay	Klik untuk memutar ulang
+Follows Windows Settings > Accessibility > Visual effects > Animation effects.	Mengikuti Pengaturan Windows > Aksesibilitas > Efek visual > Efek animasi.
+Theme name	Nama tema
+Keep these colors for later	Simpan warna ini untuk nanti
+Save as theme	Simpan sebagai tema
+New theme name	Nama tema baru
+Press again to delete	Tekan lagi untuk menghapus
+My themes	Tema saya
+pilune-1:… only stores colors and numbers	pilune-1:… hanya menyimpan warna dan angka
+Copy code	Salin kode
+Paste code	Tempel kode
+Enter code	Masukkan kode
+Paste pilune-1:… and click Apply	Tempel pilune-1:… lalu klik Terapkan
+Apply	Terapkan
+Share	Bagikan
+Find a theme or author…	Cari tema atau pembuat…
+No matching themes.	Tidak ada tema yang cocok.
+Loading themes…	Memuat tema…
+Left	Kiri
+Right	Kanan
+Position	Posisi
+At start	Di awal
+Center	Tengah
+At end	Di akhir
+Position and size	Posisi dan ukuran
+Round corners by the floating bar	Bulatkan sudut di dekat bilah mengambang
+Mask two maximized window corners in black.	Tutupi dua sudut jendela maksimal dengan hitam.
+Auto-hide	Sembunyi otomatis
+Per display	Per layar
+Touch the edge for 0.3 s to reveal the bar without taking game input	Sentuh tepi 0,3 dtk untuk menampilkan bilah tanpa mengambil input game
+Fullscreen	Layar penuh
+Edge	Tepi
+Scroll over a playing app for its volume. Ctrl for brightness, Shift for 1% steps.	Gulir di atas aplikasi yang memutar suara untuk volumenya. Ctrl untuk kecerahan, Shift untuk langkah 1%.
+Icons open their own page	Ikon membuka halamannya sendiri
+Wi-Fi, sound, battery and the clock, instead of the control center	Wi-Fi, suara, baterai, dan jam, bukan pusat kontrol
+Bottom corner shows desktop	Sudut bawah menampilkan desktop
+Press again to restore windows	Tekan lagi untuk memulihkan jendela
+Widgets on the bar can no longer be dragged by accident	Widget di bilah tidak lagi terseret tanpa sengaja
+Bar mouse actions	Aksi mouse di bilah
+Shadow and speed	Bayangan dan kecepatan
+Slide	Geser
+Instant	Instan
+Delay	Jeda
+Notification bell	Lonceng notifikasi
+When off, notifications show on the pill	Jika mati, notifikasi tampil di Pill
+Status icons	Ikon status
+In the panel	Di panel
+Hidden	Tersembunyi
+Tray icons	Ikon baki
+Pilune workspaces (experimental)	Ruang kerja Pilune (eksperimental)
+Pilune hides windows on other workspaces. Use the button below to show them all.	Pilune menyembunyikan jendela di ruang kerja lain. Gunakan tombol di bawah untuk menampilkan semuanya.
+Paused while GlazeWM is running.	Dijeda selama GlazeWM berjalan.
+Window management is unavailable.	Pengelolaan jendela tidak tersedia.
+Click to switch, right-click to send a window.	Klik untuk beralih, klik kanan untuk mengirim jendela.
+Layout of workspaces	Tata letak ruang kerja
+Waiting apps appear at the screen edge.	Aplikasi yang menunggu tampil di tepi layar.
+Stage (experimental)	Stage (eksperimental)
+Card position	Posisi kartu
+Cards move to avoid the bar.	Kartu bergeser untuk menghindari bilah.
+Click empty desktop	Klik desktop kosong
+Send all apps on this display to the column.	Kirim semua aplikasi di layar ini ke kolom.
+Reads settings on preview only. Shell commands are skipped.	Membaca pengaturan hanya saat pratinjau. Perintah shell dilewati.
+Could not read GlazeWM settings.	Pengaturan GlazeWM tidak bisa dibaca.
+Workspace shortcuts (1–9)	Pintasan ruang kerja (1–9)
+Tiling (experimental)	Ubin jendela (eksperimental)
+Tile windows automatically	Susun jendela otomatis
+Manual layouts pause automatic tiling.	Tata letak manual menjeda penyusunan otomatis.
+Add Shift to send a window.	Tambahkan Shift untuk mengirim jendela.
+Alt+Tab on the current workspace	Alt+Tab di ruang kerja saat ini
+Bar apps	Aplikasi bilah
+App names are only shown on horizontal bars.	Nama aplikasi hanya tampil di bilah horizontal.
+Hide labels if space is tight	Sembunyikan nama jika ruang sempit
+Show browser profiles on icons	Tampilkan profil browser di ikon
+One icon per window	Satu ikon per jendela
+Hover over a running app	Arahkan ke aplikasi yang berjalan
+Close the last active window	Tutup jendela yang terakhir aktif
+Middle-click	Klik tengah
+Right-click an app on the bar to pin or unpin it.	Klik kanan aplikasi di bilah untuk menyematkan atau melepasnya.
+Uninstalled	Sudah dihapus
+Return apps to main row	Kembalikan aplikasi ke baris utama
+Save only app names and minutes locally	Simpan hanya nama aplikasi dan menit secara lokal
+Count editors and apps you add	Hitung editor dan aplikasi yang Anda tambahkan
+App name, e.g. Figma	Nama aplikasi, mis. Figma
+Changing all displays	Mengubah semua layar
+Your own picture	Gambar Anda sendiri
+Click a display to change only it, click again for all	Klik satu layar untuk mengubahnya saja, klik lagi untuk semua
+Choose a file, or pick from the gallery below	Pilih file, atau ambil dari galeri di bawah
+Choose file	Pilih file
+Check your connection or choose a local picture.	Periksa koneksi atau pilih gambar lokal.
+No pictures here. Choose another folder below.	Tidak ada gambar di sini. Pilih folder lain di bawah.
+Loading pictures… You can also choose a local file.	Memuat gambar… Anda juga bisa memilih file lokal.
+Windows Pictures	Gambar Windows
+Float away from edge	Mengambang dari tepi
+Attach like a MacBook	Menempel seperti MacBook
+appears during playback	muncul saat pemutaran
+appears after setting a location in Calendar and weather	muncul setelah lokasi diatur di Kalender dan cuaca
+appears when tools report agent status	muncul saat alat melaporkan status agen
+appears for active repos	muncul untuk repo aktif
+appears when usage is available	muncul saat data pemakaian tersedia
+appears for local servers	muncul untuk server lokal
+appears after copying	muncul setelah menyalin
+appears for files on the shelf	muncul jika ada file di rak
+appears for files to sort	muncul jika ada file untuk disortir
+appears with two or more windows	muncul dengan dua jendela atau lebih
+appears after coding this week	muncul setelah ngoding minggu ini
+appears for monitored addresses	muncul untuk alamat yang dipantau
+yields to the active timer	memberi tempat bagi timer yang aktif
+Drop an item here	Lepaskan item di sini
+Open an app to add it to the pill.	Buka aplikasi untuk menambahkannya ke Pill.
+Open apps	Aplikasi terbuka
+Add plugin	Tambah plugin
+Outside pill	Di luar Pill
+Delete this page and return its tiles?	Hapus halaman ini dan kembalikan ubinnya?
+Delete page	Hapus halaman
+Page name	Nama halaman
++ Add page	+ Tambah halaman
++ Lyrics	+ Lirik
+Tiles	Ubin
++ App	+ Aplikasi
+Drag to a page number to move a tile, or outside to remove it.	Seret ke nomor halaman untuk memindahkan ubin, atau keluar untuk menghapusnya.
+on pill and bar	di Pill dan bilah
+in pill	di Pill
+Remove from pill	Hapus dari Pill
+Reserve space, keep maximized windows clear	Sediakan tempat, jendela maksimal tidak tertutup
+Overlay apps and hide at the edge. Touch to show	Di atas aplikasi dan bersembunyi di tepi. Sentuh untuk menampilkan
+Separate pill	Pill terpisah
+Always show	Selalu tampil
+3 s	3 dtk
+5 s	5 dtk
+10 s	10 dtk
+Hide only when music stops	Sembunyikan hanya saat musik berhenti
+Then hide the pill	Lalu sembunyikan Pill
+Hide after	Sembunyikan setelah
+Separate for more lyric space	Dipisah agar lirik lebih leluasa
+Center on bar	Di tengah bilah
+Use	Pakai
+Open panel	Buka panel
+Hover	Arahkan
+Click	Klik
+Menu buttons on the hover panel	Tombol menu di panel saat diarahkan
+Keep 30 copies in RAM. Encrypt pinned items on this PC	Simpan 30 salinan di RAM. Item tersemat dienkripsi di PC ini
+Show synced lyrics on the pill using Better Lyrics and LRCLIB.	Tampilkan lirik tersinkron di Pill memakai Better Lyrics dan LRCLIB.
+Uses romanization when available	Memakai romanisasi jika tersedia
+Romanized	Romanisasi
+Both	Keduanya
+Show Apple Music animations in the music tile	Tampilkan animasi Apple Music di ubin musik
+Music tile	Ubin musik
+Panel	Panel
+Apple artwork size	Ukuran sampul Apple
+Low 360	Rendah 360
+Mid 486	Sedang 486
+High 768	Tinggi 768
+Show alerts for less time	Tampilkan notifikasi lebih singkat
+Show alerts for longer	Tampilkan notifikasi lebih lama
+Hides the Windows corner banner and keeps the sound	Menyembunyikan banner sudut Windows dan tetap membunyikan suara
+Click the icon for the list. Calls always show	Klik ikon untuk melihat daftar. Panggilan selalu tampil
+Back to the icon after a few seconds, never over fullscreen apps	Kembali ke ikon setelah beberapa detik, tidak pernah di atas aplikasi layar penuh
+3 to 15 seconds	3 sampai 15 detik
+Show browser download progress and completion	Tampilkan progres dan selesainya unduhan browser
+Mute app	Senyapkan aplikasi
+App name, e.g. Zalo	Nama aplikasi, mis. Zalo
+Default: Windows Downloads	Bawaan: Unduhan Windows
+Use hyperdownload when running. Otherwise use Pilune	Pakai hyperdownload jika berjalan. Jika tidak, pakai Pilune
+Key required	Perlu kunci
+Enter name	Masukkan nama
+Ready to use	Siap dipakai
+Setup required	Perlu diatur
+No custom plugins yet. Add one to the folder below and select Reload.	Belum ada plugin kustom. Tambahkan ke folder di bawah lalu pilih Muat ulang.
+Open plugins folder	Buka folder plugin
+Reload	Muat ulang
+Yours	Milik Anda
+Hide API key	Sembunyikan kunci API
+Use API key	Gunakan kunci API
+Use only if already signed in on this PC	Gunakan hanya jika sudah masuk di PC ini
+Pilune checks access before connecting.	Pilune memeriksa akses sebelum terhubung.
+Choose the lowest spending limit	Pilih batas pengeluaran terendah
+This key can spend credits. Pilune only checks the balance.	Kunci ini bisa membelanjakan kredit. Pilune hanya memeriksa saldo.
+Waiting for browser approval	Menunggu persetujuan di browser
+Signed in	Sudah masuk
+Signing out only removes the local key	Keluar hanya menghapus kunci lokal
+Manage keys	Kelola kunci
+Signing out	Sedang keluar
+Open page	Buka halaman
+Get key	Dapatkan kunci
+Guide	Panduan
+Use copied key?	Pakai kunci yang disalin?
+Saved in Windows	Disimpan di Windows
+Checked and saved	Diperiksa dan disimpan
+Saves after a successful check	Disimpan setelah pemeriksaan berhasil
+Check	Periksa
+Loads when you open the panel	Dimuat saat Anda membuka panel
+Windows are only minimized during focus. Allow 5 minutes from the pill.	Jendela hanya diminimalkan selama fokus. Izinkan 5 menit dari Pill.
+Domain, e.g. facebook.com	Domain, mis. facebook.com
+Enter the domain without a path.	Masukkan domain tanpa jalur.
+Find an open or installed app	Cari aplikasi yang terbuka atau terpasang
+Add	Tambah
+Add app	Tambah aplikasi
+Kept for 90 days, only on this PC	Disimpan 90 hari, hanya di PC ini
+Block during focus	Blokir selama fokus
+Keep session when hidden	Pertahankan sesi saat disembunyikan
+Win and a letter	Win dan satu huruf
+Terminal shell	Shell terminal
+Windows asks for each tab	Windows bertanya untuk tiap tab
+Terminal font size	Ukuran font terminal
+Type to filter windows	Ketik untuk menyaring jendela
+Previews	Pratinjau
+Icons	Ikon
+All displays	Semua layar
+Pointer display	Layar penunjuk
+Quick taps still switch	Ketukan cepat tetap beralih
+Block Win alone in fullscreen apps	Blokir tombol Win saja di aplikasi layar penuh
+Open Start ready to type, also with Win+Q	Buka Start siap mengetik, juga dengan Win+Q
+Replace Windows clipboard history	Menggantikan riwayat papan klip Windows
+Clipboard off. Enable under Pill	Papan klip mati. Aktifkan di bagian Pill
+Replace Windows notifications	Menggantikan notifikasi Windows
+Quick settings	Pengaturan cepat
+Replace Windows quick settings	Menggantikan pengaturan cepat Windows
+Use arrow keys to move between icons	Gunakan tombol panah untuk berpindah antar ikon
+System tools menu	Menu alat sistem
+System tools and power	Alat sistem dan daya
+Off opens Windows Task Manager	Jika mati, membuka Task Manager Windows
+Shift opens a new window	Shift membuka jendela baru
+Off uses Windows volume controls	Jika mati, memakai kontrol volume Windows
+No hidden apps. Right-click an app in Start and choose Hide from Start.	Tidak ada aplikasi tersembunyi. Klik kanan aplikasi di Start lalu pilih Sembunyikan dari Start.
+Removed	Dihapus
+Off opens Windows Start	Jika mati, membuka Start Windows
+Hide projects and recent files on Start home	Sembunyikan proyek dan file terbaru di beranda Start
+Profile picture	Foto profil
+Use {} for the search term	Gunakan {} untuk istilah pencarian
+Add folder	Tambah folder
+Folder containing repos	Folder berisi repo
+Leave blank to find projects from VS Code and T3 Code history.	Kosongkan untuk mencari proyek dari riwayat VS Code dan T3 Code.
+Press a shortcut	Tekan pintasan
+Record	Rekam
+Capture directly with Pilune on Print Screen	Tangkap langsung dengan Pilune lewat Print Screen
+Default: Pictures\\Pilune	Bawaan: Pictures\\Pilune
+Local OCR. Names may contain private text.	OCR lokal. Nama bisa memuat teks pribadi.
+Set default	Jadikan bawaan
+ex Example https://example.org/?q={}	ex Example https://example.org/?q={}
+Type !g and a query for Google. Add a unique prefix, name and HTTPS URL with {}.	Ketik !g dan kueri untuk Google. Tambahkan awalan unik, nama, dan URL HTTPS dengan {}.
+Add engine	Tambah mesin
+Custom search engines	Mesin pencari kustom
+Tool default	Bawaan alat
+Model name	Nama model
+Filter by name…	Saring menurut nama…
+Cannot verify Cursor CLI. Install it from cursor.com and retry.	Cursor CLI tidak bisa diverifikasi. Pasang dari cursor.com lalu coba lagi.
+Cursor CLI is not on this PC	Cursor CLI tidak ada di PC ini
+Pilune will install the command-code package from npm, then open a window for you to sign in.	Pilune akan memasang paket command-code dari npm, lalu membuka jendela untuk masuk.
+Install and sign in	Pasang dan masuk
+Command Code CLI is not on this PC	Command Code CLI tidak ada di PC ini
+Install	Pasang
+Command Code needs Node.js 22 or newer	Command Code memerlukan Node.js 22 atau lebih baru
+Uses winget, Windows asks for administrator rights	Memakai winget, Windows meminta hak administrator
+Install Node.js	Pasang Node.js
+Not signed in	Belum masuk
+Installing…	Memasang…
+Waiting for you to sign in…	Menunggu Anda masuk…
+Provider	Penyedia
+When off, query Claude Code, Codex and Antigravity directly	Jika mati, langsung bertanya ke Claude Code, Codex, dan Antigravity
+Reads Cursor's sign-in file on this PC and sends it only to Cursor	Membaca file masuk Cursor di PC ini dan mengirimnya hanya ke Cursor
+Reads Command Code's sign-in file on this PC and sends it only to Command Code	Membaca file masuk Command Code di PC ini dan mengirimnya hanya ke Command Code
+Antigravity app usage	Pemakaian aplikasi Antigravity
+Without agy, Pilune asks the Antigravity app on this PC	Tanpa agy, Pilune bertanya ke aplikasi Antigravity di PC ini
+Turn off MCP	Matikan MCP
+Reading…	Membaca…
+Retry	Coba lagi
+Profile name	Nama profil
+New profile	Profil baru
+Delete profile	Hapus profil
+Remove?	Hapus?
+Add server	Tambah server
+Import from another tool	Impor dari alat lain
+No MCP servers found.	Server MCP tidak ditemukan.
+Already added	Sudah ditambahkan
+The AI can call every tool of these servers without asking.	AI dapat memanggil semua alat server ini tanpa bertanya.
+Turn off Run commands to use servers with keys.	Matikan Jalankan perintah untuk memakai server yang punya kunci.
+Use a public URL. Enter keys only as header values.	Gunakan URL publik. Masukkan kunci hanya sebagai nilai header.
+Server name	Nama server
+Letters, digits, - and _	Huruf, angka, - dan _
+HTTPS URL	URL HTTPS
+Header name	Nama header
+Value	Nilai
+Value entered	Nilai dimasukkan
+No value yet	Belum ada nilai
+Name	Nama
+Add value	Tambah nilai
+Chats stay in memory and disappear when Pilune exits.	Chat tetap di memori dan hilang saat Pilune ditutup.
+Blank for off	Kosong untuk mematikan
+Search the web	Cari di web
+Searches and URLs may be shared externally.	Pencarian dan URL bisa dibagikan ke luar.
+Cursor keeps its own copy of the chat on this PC.	Cursor menyimpan salinan chat sendiri di PC ini.
+Pilune requests read-only mode but cannot prevent file writes.	Pilune meminta mode hanya-baca tetapi tidak bisa mencegah penulisan file.
+Full HTTPS URL including path	URL HTTPS lengkap termasuk jalur
+Saved by URL in Windows	Disimpan di Windows menurut URL
+Enter key	Masukkan kunci
+Sending shares the full chat with the AI provider. Changing chat settings clears it.	Mengirim akan membagikan seluruh chat ke penyedia AI. Mengubah pengaturan chat akan menghapusnya.
+Claude Code permissions	Izin Claude Code
+Claude may receive file contents.	Claude bisa menerima isi file.
+Claude can overwrite files without asking.	Claude bisa menimpa file tanpa bertanya.
+Commands have your full access, even with the switches above off.	Perintah punya akses penuh Anda, meski sakelar di atas mati.
+Blank for a temporary folder	Kosong untuk folder sementara
+The working folder does not limit access.	Folder kerja tidak membatasi akses.
+Sign in with gh first	Masuk dengan gh dulu
+Name and URL, e.g. api https://…	Nama dan URL, mis. api https://…
+Add command	Tambah perintah
+Name = command, e.g. Dev = wt -d {project} npm run dev	Nama = perintah, mis. Dev = wt -d {project} npm run dev
+Commands appear in Quick actions. {project} is the open project folder.	Perintah tampil di Aksi cepat. {project} adalah folder proyek yang terbuka.
+Add program	Tambah program
+File name, e.g. caddy.exe	Nama file, mis. caddy.exe
+Bar clock	Jam di bilah
+Show AM or PM	Tampilkan AM atau PM
+12/26	26/12
+Dec 26	26 Des
+12/26/2026	26/12/2026
+Time above date	Waktu di atas tanggal
+URL saved in Windows	URL disimpan di Windows
+For the calendar, home tile and date pill	Untuk kalender, ubin beranda, dan tanggal di Pill
+Gregorian	Masehi
+Jalali	Jalali
+Hijri	Hijriah
+For month, week and seven-day charts	Untuk grafik bulan, minggu, dan tujuh hari
+First reminder	Pengingat pertama
+Second reminder	Pengingat kedua
+Keep Gregorian dates	Pertahankan tanggal Masehi
+Both dates side by side, with Gregorian months	Kedua tanggal berdampingan, dengan bulan Masehi
+Name and URL, e.g. Work https://….ics	Nama dan URL, mis. Kerja https://….ics
+Google Calendar settings > calendar > copy secret iCal address. Outlook settings > Shared calendars > Publish > copy ICS link.	Pengaturan Google Kalender > kalender > salin alamat rahasia iCal. Pengaturan Outlook > Kalender bersama > Terbitkan > salin tautan ICS.
+Manage renewals and reminders	Kelola perpanjangan dan pengingat
+Add feed	Tambah feed
+Paste an RSS or Atom link, e.g. https://hnrss.org/frontpage	Tempel tautan RSS atau Atom, mis. https://hnrss.org/frontpage
+Unknown zone. Remove and reselect	Zona tidak dikenal. Hapus dan pilih lagi
+Add city	Tambah kota
+City or country, e.g. Paris, Germany	Kota atau negara, mis. Paris, Jerman
+Not found. Try a large city in the same zone or a country.	Tidak ditemukan. Coba kota besar di zona yang sama atau negara.
+Cache, temp files, old builds	Cache, file sementara, build lama
+Days without Git changes	Hari tanpa perubahan Git
+Full path	Jalur lengkap
+Always skip areas that may cause lag	Selalu lewati area yang bisa memperlambat
+Auto-clean	Bersih otomatis
+Areas	Area
+File name, e.g. obs64.exe	Nama file, mis. obs64.exe
+Chat	Chat
+Send the chat to your provider on Send	Chat dikirim ke penyedia Anda saat menekan Kirim
+Claude Code, Codex, Antigravity or T3 Code queries its provider	Claude Code, Codex, Antigravity, atau T3 Code bertanya ke penyedianya
+Discord voice	Suara Discord
+discord.com to sign in, cdn.discordapp.com for avatars	discord.com untuk masuk, cdn.discordapp.com untuk avatar
+Better Lyrics receives title, artist, length and album. LRCLIB receives the first three on fallback.	Better Lyrics menerima judul, artis, durasi, dan album. LRCLIB menerima tiga yang pertama sebagai cadangan.
+itunes.apple.com and music.apple.com get artist, album and song on album change	itunes.apple.com dan music.apple.com mendapat artis, album, dan lagu saat album berganti
+Monitor servers	Pantau server
+Your URLs every minute	URL Anda tiap menit
+Each calendar URL every 15 min	Tiap URL kalender setiap 15 mnt
+Automatic updates	Pembaruan otomatis
+github.com once a day, nothing about you is sent	github.com sekali sehari, tidak ada data tentang Anda yang dikirim
+Pilune collects no usage statistics and sends nothing to its developers. These are all destinations for your current settings.	Pilune tidak mengumpulkan statistik pemakaian dan tidak mengirim apa pun ke pengembangnya. Ini semua tujuan untuk pengaturan Anda saat ini.
+Task history	Riwayat tugas
+App names and CPU, RAM, disk and GPU stats per minute, local for up to 30 days	Nama aplikasi dan statistik CPU, RAM, disk, dan GPU per menit, lokal hingga 30 hari
+Delete all task history on this PC	Hapus semua riwayat tugas di PC ini
+Clear history	Hapus riwayat
+Local data	Data lokal
+Store up to 200 MB locally. Remember missing artwork for 7 days	Simpan hingga 200 MB secara lokal. Ingat sampul yang tidak ada selama 7 hari
+Clear cache	Hapus cache
+Notifications, sign-in codes, clipboard, mail subjects and Tools input stay in RAM. Windows Credential Manager stores API keys, calendar URLs and mail app passwords.	Notifikasi, kode masuk, papan klip, subjek email, dan masukan Alat tetap di RAM. Windows Credential Manager menyimpan kunci API, URL kalender, dan sandi aplikasi email.
+Save a .pilune file without email addresses, private paths or secrets	Simpan file .pilune tanpa alamat email, jalur pribadi, atau rahasia
+Validate, back up to config.before-import.toml and apply immediately	Periksa, cadangkan ke config.before-import.toml, dan langsung terapkan
+Transfer settings	Pindahkan pengaturan
+Pilune will back up settings and reset appearance, shortcuts, layout and connections. Notes, history, scripts and images stay.	Pilune akan mencadangkan pengaturan lalu mereset tampilan, pintasan, tata letak, dan koneksi. Catatan, riwayat, naskah, dan gambar tetap ada.
+Delete Pilune credentials too	Hapus juga kredensial Pilune
+Includes API keys and calendar URLs. This cannot be undone.	Termasuk kunci API dan URL kalender. Ini tidak bisa diurungkan.
+Delete credentials	Hapus kredensial
+Confirm reset	Konfirmasi reset
+Restore all defaults	Kembalikan semua ke bawaan
+Pilune backs up your settings first and asks once more	Pilune mencadangkan pengaturan dulu dan bertanya sekali lagi
+All settings live here. You can edit them manually	Semua pengaturan ada di sini. Bisa diedit manual
+Opens as soon as you sign in	Terbuka begitu Anda masuk
+Visible	Terlihat
+Hidden until Pilune exits	Tersembunyi sampai Pilune ditutup
+Restore Windows taskbar now	Pulihkan taskbar Windows sekarang
+Exit	Keluar
+Use efficiency mode for Start, Search and Widgets while the taskbar is hidden	Gunakan mode efisiensi untuk Start, Pencarian, dan Widget saat taskbar tersembunyi
+Release notes in English	Catatan rilis dalam bahasa Inggris
+Asks GitHub once a day	Bertanya ke GitHub sekali sehari
+System details and error codes. Nothing is sent.	Detail sistem dan kode galat. Tidak ada yang dikirim.
+Copy bug report details	Salin detail laporan bug
+Update now	Perbarui sekarang
+Automatic updates on	Pembaruan otomatis aktif
+Automatic updates off	Pembaruan otomatis mati
+Not checked yet	Belum diperiksa
+Bar on display {}	Bilah di layar {}
+Remove {name}	Hapus {name}
+{} dimmed clusters above	{} grup redup di atas
+Bar full. Remove some items or move {who} closer to the pill.	Bilah penuh. Hapus sebagian item atau pindahkan {who} lebih dekat ke Pill.
+{} settings	Pengaturan {}
+{held} widgets already in the pill are hidden here.	{held} widget yang sudah ada di Pill disembunyikan di sini.
+Remove {name} from bar	Hapus {name} dari bilah
+{name} in pill	{name} di Pill
+Add {name} to bar	Tambahkan {name} ke bilah
+{name} theme	Tema {name}
+In use: {} ({})	Dipakai: {} ({})
+Browse {total_str} themes	Telusuri {total_str} tema
+Background: {}	Latar: {}
+Select {}	Pilih {}
+{} (theme)	{} (tema)
+Pick {name} on screen	Ambil {name} di layar
+Confirm delete {}	Konfirmasi hapus {}
+Use {} theme	Gunakan tema {}
+Filter {label}	Saring {label}
+Skipped {} entries	{} entri dilewati
+Group: {}	Grup: {}
+Select display {}	Pilih layar {}
+Changing display {}	Mengubah layar {}
+{name} shape	Bentuk {name}
+Add {name} to pill	Tambahkan {name} ke Pill
+Run {}	Jalankan {}
+Send to {}	Kirim ke {}
+Use {tool} session	Gunakan sesi {tool}
+Using {tool}	Memakai {tool}
+Sign in to {}	Masuk ke {}
+Saved · {data}	Tersimpan · {data}
+{} engine	Mesin {}
+Remove {}	Hapus {}
+Add {}	Tambah {}
+{} every 5 min	{} tiap 5 mnt
+Version {}	Versi {}
+Last checked {}	Terakhir diperiksa {}
+GitHub rate limit. Try again at {time}	Batas permintaan GitHub. Coba lagi pukul {time}
+Drag to select	Seret untuk memilih
+· Click window · F full screen · Esc cancel	· Klik jendela · F layar penuh · Esc batal
+Undo (Ctrl+Z)	Urungkan (Ctrl+Z)
+Redo (Ctrl+Y)	Ulangi (Ctrl+Y)
+Get text	Ambil teks
+Scan QR	Pindai QR
+Cancel (Esc)	Batal (Esc)
+Thin	Tipis
+Thick	Tebal
+Typing · Enter done · Esc cancel	Mengetik · Enter selesai · Esc batal
+Drag to select · Double-click for a line	Seret untuk memilih · Klik dua kali untuk satu baris
+Copy selected	Salin pilihan
+Open link	Buka tautan
+Exit (Esc)	Keluar (Esc)
+Color {}	Warna {}
+Rules	Aturan
+Sort	Sortir
+No folders. Click + to add one	Tidak ada folder. Klik + untuk menambah
+Last sort was interrupted	Penyortiran terakhir terputus
+Cannot sort this folder	Folder ini tidak bisa disortir
+Scanning folder…	Memindai folder…
+Cannot undo yet	Belum bisa diurungkan
+No files moved	Tidak ada file yang dipindahkan
+All tidy. No files to sort	Semua rapi. Tidak ada file untuk disortir
+files	file
+Undone	Diurungkan
+No rules	Tidak ada aturan
+No rules match this file	Tidak ada aturan yang cocok dengan file ini
+New rule	Aturan baru
+Auto-sort new files	Sortir file baru otomatis
+Working…	Memproses…
+Skip this file	Lewati file ini
+Make rule from file	Buat aturan dari file
+Top rules run first	Aturan teratas dijalankan dulu
+Presets	Prasetel
+By type	Per jenis
+Sort into 6 folders by type	Sortir ke 6 folder menurut jenis
+One folder per month, e.g. 2026-12	Satu folder per bulan, mis. 2026-12
+Clear rules for this folder	Hapus aturan folder ini
+Exclude	Kecualikan
+E.g. *.bak	Mis. *.bak
+Rule name	Nama aturan
+Match all	Cocok semua
+Match any	Cocok salah satu
+Remove condition	Hapus syarat
+Open file	Buka file
+Change condition	Ubah syarat
+Change operator	Ubah operator
+Days	Hari
+Domain	Domain
+Phrase	Frasa
+Add condition	Tambah syarat
+Destination	Tujuan
+Name or path	Nama atau jalur
+Pick folder	Pilih folder
+Delete rule	Hapus aturan
+Choose a folder with +, then add a sorting rule.	Pilih folder dengan +, lalu tambahkan aturan sortir.
+Folder {name}	Folder {name}
+{fname} · {moved} files moved	{fname} · {moved} file dipindahkan
+Restored {count} files	{count} file dipulihkan
+Moved {count} files	{count} file dipindahkan
+Skipped {} files:	{} file dilewati:
+{n} files	{n} file
+Select group {}	Pilih grup {}
+Open group {}	Buka grup {}
+Rule \"{}\"	Aturan \"{}\"
+New rule for {name}	Aturan baru untuk {name}
+Skipped {count} files: {first_reason}	{count} file dilewati: {first_reason}
+Move {checked} files	Pindahkan {checked} file
+Toggle {}	Nyala/matikan {}
+{} files match in {}	{} file cocok di {}
+{} matched earlier rules	{} cocok dengan aturan sebelumnya
+And {} more	Dan {} lagi
+Row {} · {}	Baris {} · {}
+Enter to group  ·  Ctrl+Enter to move	Enter untuk mengelompokkan  ·  Ctrl+Enter untuk memindahkan
+Enter to move	Enter untuk memindahkan
+Ctrl+P move  ·  Del take out  ·  Shift+Enter rename	Ctrl+P pindah  ·  Del keluarkan  ·  Shift+Enter ganti nama
+Close menu	Tutup menu
+Folder name	Nama folder
+Find apps, projects, files or commands	Cari aplikasi, proyek, file, atau perintah
+All apps	Semua aplikasi
+, clean	, bersih
+Open in VS Code:	Buka di VS Code:
+Open terminal:	Buka terminal:
+select	pilih
+Steam game	Game Steam
+In Pilune	Di Pilune
+Start now	Mulai sekarang
+Open in browser	Buka di browser
+Administrator	Administrator
+File location	Lokasi file
+Unpin Start	Lepas Start
+Unpin bar	Lepas bilah
+Preview (F3)	Pratinjau (F3)
+Windows tools	Alat Windows
+Calculator	Hitungan
+Local port	Port lokal
+Calendar event	Acara kalender
+Draft question	Draf pertanyaan
+Search web	Cari di web
+Choose picture	Pilih gambar
+Windows account	Akun Windows
+Initials	Inisial
+Folder {}, {} apps	Folder {}, {} aplikasi
+, {} uncommitted files	, {} file belum di-commit
+, {} unpushed commits	, {} commit belum di-push
+Jump to {}	Lompat ke {}
+Project, {}	Proyek, {}
+{n} min timer	Timer {n} mnt
+Focus for {n} min	Fokus selama {n} mnt
+Ask AI: {q}	Tanya AI: {q}
+Search web for “{q}”	Cari “{q}” di web
+Use {}	Gunakan {}
+Minimized	Diminimalkan
+No matching windows	Tidak ada jendela yang cocok
+Type to find a window	Ketik untuk mencari jendela
+next	berikutnya
+jump to	lompat ke
+close	tutup
+{} · {}	{} · {}
+Just recorded	Baru dicatat
+History off	Riwayat mati
+Asleep	Tidur
+Pilune samples every minute and combines samples into 10-minute intervals after 24 hours. The chart appears after a minute.	Pilune mencatat sampel tiap menit dan menggabungkannya per 10 menit setelah 24 jam. Grafik muncul setelah satu menit.
+Enable history in Settings → Privacy to track CPU, RAM, disk and GPU.	Aktifkan riwayat di Pengaturan → Privasi untuk memantau CPU, RAM, disk, dan GPU.
+No history yet	Belum ada riwayat
+App data is not recorded during sleep.	Data aplikasi tidak dicatat saat tidur.
+The PC shut down or restarted during this time.	PC mati atau dimulai ulang pada waktu ini.
+No significant app activity at this time	Tidak ada aktivitas aplikasi yang berarti saat itu
+Find port, address, domain or app (Ctrl+F)	Cari port, alamat, domain, atau aplikasi (Ctrl+F)
+Type	Jenis
+Local address	Alamat lokal
+Remote address	Alamat jarak jauh
+Loading TCP and UDP…	Memuat TCP dan UDP…
+No connections yet	Belum ada koneksi
+No matching connections	Tidak ada koneksi yang cocok
+End process	Akhiri proses
+Copy local address	Salin alamat lokal
+Copy remote address	Salin alamat jarak jauh
+Resolve	Cari nama
+Find…	Cari…
+Find app (Ctrl+F)	Cari aplikasi (Ctrl+F)
+Refresh	Segarkan
+Reload startup list	Muat ulang daftar startup
+Source	Sumber
+Loading startup items…	Memuat item startup…
+No startup items	Tidak ada item startup
+Missing file	File tidak ada
+On (policy)	Nyala (kebijakan)
+Off (policy)	Mati (kebijakan)
+Changing…	Mengubah…
+Needs administrator rights (pilune-clean)	Perlu hak administrator (pilune-clean)
+Toggle startup with Windows	Alihkan mulai bersama Windows
+Disable startup	Matikan startup
+Enable startup	Aktifkan startup
+Remove from startup	Hapus dari startup
+{wd}, {month} {day} {h:02}:{m:02}	{wd}, {day}/{month} {h:02}:{m:02}
+Peak {}	Puncak {}
+Asleep at {tip_time}	Tidur pukul {tip_time}
+Shutdown at {tip_time}	Mati pukul {tip_time}
+{} by {} · Click a point for the top 5 apps	{} · {} · Klik satu titik untuk 5 aplikasi teratas
+Asleep at {time_s} ({})	Tidur pukul {time_s} ({})
+Shutdown at {time_s} ({})	Mati pukul {time_s} ({})
+ · {} min average	 · rata-rata {} mnt
+CPU {} · RAM {} · Disk {} · GPU {}	CPU {} · RAM {} · Disk {} · GPU {}
+Top 5 {} at {time_s}{span_note}	5 teratas {} pukul {time_s}{span_note}
+Sort by {label}	Urutkan menurut {label}
+{} (lookup…)	{} (mencari…)
+{} (unnamed)	{} (tanpa nama)
+Open http://localhost:{}	Buka http://localhost:{}
+Remove broken ({n})	Hapus yang rusak ({n})
+Remove broken entries ({n})?	Hapus entri rusak ({n})?
+Remove startup entries with missing files ({n})?	Hapus entri startup yang filenya tidak ada ({n})?
+Disable {}	Matikan {}
+Enable {}	Aktifkan {}
+Remove {} from startup	Hapus {} dari startup
+Open location of {}	Buka lokasi {}
+Tasks	Tugas
+Open Windows Task Manager	Buka Task Manager Windows
+Find name, PID, path or :port (Ctrl+F)	Cari nama, PID, jalur, atau :port (Ctrl+F)
+Paused (Ctrl)	Dijeda (Ctrl)
+Details pane	Panel detail
+Toggle details (Enter)	Tampilkan/sembunyikan detail (Enter)
+Press Delete again or confirm to end this process?	Tekan Delete lagi atau konfirmasi untuk mengakhiri proses ini
+Windows or Pilune needs this process, so it cannot be ended.	Windows atau Pilune memerlukan proses ini, jadi tidak bisa diakhiri.
+Confirm end	Konfirmasi
+Admin	Admin
+Handle count keeps rising	Jumlah handle terus naik
+Close details	Tutup detail
+Select a process for details.	Pilih proses untuk melihat detail.
+Process exited	Proses sudah berakhir
+Unsigned	Tidak bertanda tangan
+Pending…	Menunggu…
+Reading command…	Membaca perintah…
+Cannot read command line	Tidak bisa membaca baris perintah
+Parent	Induk
+Handles	Handle
+Priority	Prioritas
+Private RAM	RAM privat
+Open ports	Port terbuka
+Path	Jalur
+Command line	Baris perintah
+60 s	60 dtk
+No disks found	Disk tidak ditemukan
+No adapters found	Adaptor tidak ditemukan
+No GPU found	GPU tidak ditemukan
+Processor	Prosesor
+P · Performance	P · Performa
+E · Efficiency	E · Efisiensi
+Base clock	Clock dasar
+Committed	Ter-commit
+Slots	Slot
+Memory (RAM)	Memori (RAM)
+Memory layout	Susunan memori
+Fixed disk	Disk tetap
+Active time	Waktu aktif
+Read speed	Kecepatan baca
+Write speed	Kecepatan tulis
+Avg. latency	Latensi rata-rata
+Capacity	Kapasitas
+Link speed	Kecepatan tautan
+Received	Diterima
+Sent	Terkirim
+IPv4 address	Alamat IPv4
+Usage	Pemakaian
+Dedicated GPU RAM	RAM GPU khusus
+{} processes	{} proses
+{} samples	{} sampel
+{} connections	{} koneksi
+{} startup items	{} item startup
+{} selected	{} dipilih
+End tree ({n} processes)?	Akhiri pohon proses ({n} proses)?
+End {n} selected processes?	Akhiri {n} proses terpilih?
+ Skipped {} protected processes.	 {} proses terlindungi dilewati.
+PID {} (exited)	PID {} (sudah berakhir)
+Read {} · Write {}	Baca {} · Tulis {}
+Total read {} · write {}	Total baca {} · tulis {}
+Signed by {who}	Ditandatangani oleh {who}
+End ({})	Akhiri ({})
+End tree ({})	Akhiri pohon ({})
+Per core ({n} threads)	Per inti ({n} thread)
+{} / {} slots	{} / {} slot
+Partition {}	Partisi {}
+Stop command and close tab?	Hentikan perintah dan tutup tab?
+Close tab	Tutup tab
+Pasting lines may run commands. Continue?	Menempel baris bisa menjalankan perintah. Lanjutkan?
+Select tab	Pilih tab
+New tab	Tab baru
+Administrator tab	Tab administrator
+Pin terminal	Sematkan terminal
+Put on the bar	Taruh di bilah
+Leave	Keluar
+Unmute	Nyalakan mik
+Microphone volume	Volume mikrofon
+Undeafen	Nyalakan suara
+Deafen	Matikan suara
+Sound volume	Volume suara
+You are not in a voice channel	Anda tidak berada di kanal suara
+Discord: {n} people in the voice channel	Discord: {n} orang di kanal suara
+Volume of {}	Volume {}
+Hear {} again	Dengar {} lagi
+Stop hearing {}	Berhenti mendengar {}
+Click to set up	Klik untuk mengatur
+error	galat
+Widget unavailable	Widget tidak tersedia
+Setup incomplete.	Pengaturan belum selesai.
+Read all	Baca semua
+Previous month	Bulan sebelumnya
+Next month	Bulan berikutnya
+Paste http, https or magnet link…	Tempel tautan http, https, atau magnet…
+Get	Unduh
+No downloads. Paste a link and press Enter to start.	Tidak ada unduhan. Tempel tautan lalu tekan Enter untuk mulai.
+Connected to hyperdownload.	Terhubung ke hyperdownload.
+Seeding	Menyemai
+As of {}	Per {}
+Selected: {}	Dipilih: {}
+Not selected: {}	Tidak dipilih: {}
+Complete {}	Selesaikan {}
+Column {}	Kolom {}
+Error · {err}	Galat · {err}
+Could not open shortcut	Tidak bisa membuka pintasan
+Empty ID	ID kosong
+Profile unknown	Profil tidak diketahui
+Executable missing	File program tidak ada
+Could not save the key in Credential Manager.	Tidak bisa menyimpan kunci di Credential Manager.
+No reply. Check your connection and try again	Tidak ada balasan. Periksa koneksi lalu coba lagi
+Sign in again or check your API key	Masuk lagi atau periksa kunci API
+Usage limit reached. Try later	Batas pemakaian tercapai. Coba nanti
+Check your sign-in and AI settings	Periksa status masuk dan pengaturan AI
+Reply too long. Stopped	Balasan terlalu panjang. Dihentikan
+Enter a full HTTPS URL and model in Settings	Masukkan URL HTTPS lengkap dan model di Pengaturan
+Selected AI tool not found. Install it in Settings > Ask AI.	Alat AI terpilih tidak ditemukan. Pasang di Pengaturan > Tanya AI.
+Selected AI tool not found	Alat AI terpilih tidak ditemukan
+No model list.	Tidak ada daftar model.
+Could not load models.	Tidak bisa memuat model.
+Use the native Claude Code executable for tools.	Gunakan program native Claude Code untuk alat.
+Another tool is being installed or signed in.	Alat lain sedang dipasang atau dimasuki.
+Could not check this tool.	Tidak bisa memeriksa alat ini.
+Install failed. Check your connection and try again.	Pemasangan gagal. Periksa koneksi lalu coba lagi.
+Node.js was not installed. Get it from nodejs.org, then try again.	Node.js tidak terpasang. Unduh dari nodejs.org lalu coba lagi.
+Sign-in did not finish.	Proses masuk belum selesai.
+Choose an existing local folder without links.	Pilih folder lokal yang ada tanpa tautan.
+Could not close the elevated app	Tidak bisa menutup aplikasi berhak administrator
+Still open. The app may be waiting for your answer	Masih terbuka. Aplikasi mungkin menunggu jawaban Anda
+Item no longer in Clipboard	Item sudah tidak ada di papan klip
+Pin up to 50 items	Sematkan hingga 50 item
+Could not save pinned items	Tidak bisa menyimpan item tersemat
+Could not load pins. Saving disabled	Tidak bisa memuat sematan. Penyimpanan dimatikan
+Pins changed in another session	Sematan berubah di sesi lain
+Could not encrypt pins	Tidak bisa mengenkripsi sematan
+Copied. Press Ctrl+V to paste	Disalin. Tekan Ctrl+V untuk menempel
+Image {w} × {h}	Gambar {w} × {h}
+{name} and {} more	{name} dan {} lagi
+Could not change power plan	Tidak bisa mengubah paket daya
+Windows blocked the radio change	Windows memblokir perubahan radio
+Could not disconnect Wi-Fi	Tidak bisa memutus Wi-Fi
+Open, encrypted	Terbuka, terenkripsi
+Could not start container	Tidak bisa memulai container
+Could not stop container	Tidak bisa menghentikan container
+Idle agent	Agen menganggur
+Could not close port {port}	Tidak bisa menutup port {port}
+Not enough disk space	Ruang disk tidak cukup
+Download missing from Pilune records	Unduhan tidak ada di catatan Pilune
+Invalid state path	Jalur status tidak valid
+Partial file does not match record	File parsial tidak cocok dengan catatan
+No target folder	Tidak ada folder tujuan
+Cannot create temp file	Tidak bisa membuat file sementara
+Server file keeps changing	File di server terus berubah
+Download incomplete	Unduhan belum lengkap
+206 missing Content-Range	206 tanpa Content-Range
+Wrong Content-Range offset	Offset Content-Range salah
+Content-Length and Content-Range differ	Content-Length dan Content-Range berbeda
+Connection keeps dropping	Koneksi terus terputus
+Disk write failed	Gagal menulis ke disk
+Data exceeds Content-Length	Data melebihi Content-Length
+Missing temporary file handle	Handle file sementara tidak ada
+Cannot sync to disk: {e}	Tidak bisa menyinkronkan ke disk: {e}
+HTTP {}	HTTP {}
+Short of Content-Length ({offset}/{exp})	Kurang dari Content-Length ({offset}/{exp})
+Invalid rpc.json	rpc.json tidak valid
+Missing rpc.json port or key	Port atau kunci rpc.json tidak ada
+hd.state missing downloads	hd.state tanpa downloads
+aria2.addUri returned no gid	aria2.addUri tidak mengembalikan gid
+aria2.addTorrent returned no gid	aria2.addTorrent tidak mengembalikan gid
+Invalid JSON-RPC response	Respons JSON-RPC tidak valid
+Hyperdownload error	Galat Hyperdownload
+JSON-RPC result missing	Hasil JSON-RPC tidak ada
+Hyperdownload reply too large	Balasan Hyperdownload terlalu besar
+HTTP headers missing	Header HTTP tidak ada
+Hyperdownload denied RPC request	Hyperdownload menolak permintaan RPC
+Missing chunk newline	Baris baru chunk tidak ada
+Invalid chunk size	Ukuran chunk tidak valid
+Non-hex chunk size	Ukuran chunk bukan hex
+Truncated chunk	Chunk terpotong
+Chunked reply too large	Balasan chunked terlalu besar
+Download failed	Unduhan gagal
+Magnet and .torrent links require hyperdownload to be running	Tautan magnet dan .torrent memerlukan hyperdownload yang sedang berjalan
+Could not send torrent. Check that hyperdownload is running	Tidak bisa mengirim torrent. Pastikan hyperdownload berjalan
+Invalid link. Use http, https, magnet or .torrent	Tautan tidak valid. Gunakan http, https, magnet, atau .torrent
+Torrent too large	Torrent terlalu besar
+Partial file changed or belongs to another download. Stopped to avoid overwriting it	File parsial berubah atau milik unduhan lain. Dihentikan agar tidak tertimpa
+Restart · {}	Ulang dari awal · {}
+Invalid filename	Nama file tidak valid
+Path outside target folder	Jalur di luar folder tujuan
+No free filename	Tidak ada nama file yang bebas
+Stopped	Dihentikan
+Read timed out	Waktu baca habis
+HTTPS to HTTP redirect blocked	Pengalihan HTTPS ke HTTP diblokir
+Over 10 redirects	Lebih dari 10 pengalihan
+Redirect missing Location	Pengalihan tanpa Location
+HTTP {status}	HTTP {status}
+Partial file is a link or not a regular file	File parsial berupa tautan atau bukan file biasa
+Partial file replaced	File parsial diganti
+Download state replaced or linked	Status unduhan diganti atau berupa tautan
+State file changed	File status berubah
+Invalid range	Rentang tidak valid
+Range exceeds total size	Rentang melebihi ukuran total
+Ranges without total size	Rentang tanpa ukuran total
+Ranges on empty file	Rentang pada file kosong
+Ranges must start at zero	Rentang harus mulai dari nol
+Ranges overlap or leave gaps	Rentang tumpang tindih atau bercelah
+Ranges do not cover file	Rentang tidak mencakup file
+Unsupported state version	Versi status tidak didukung
+Invalid state file	File status tidak valid
+No unique backup name for damaged file	Tidak ada nama cadangan unik untuk file rusak
+No unique backup name	Tidak ada nama cadangan unik
+Could not save settings	Tidak bisa menyimpan pengaturan
+Empty settings file	File pengaturan kosong
+UTF-8 required	Harus UTF-8
+empty file	file kosong
+No unique temporary file name	Tidak ada nama file sementara yang unik
+Settings just changed	Pengaturan baru saja berubah
+Save failed. Retrying	Gagal menyimpan. Mencoba lagi
+Could not read settings: {e}	Tidak bisa membaca pengaturan: {e}
+Could not export file: {e}	Tidak bisa mengekspor file: {e}
+Could not read import file: {e}	Tidak bisa membaca file impor: {e}
+Could not lock settings for import: {e}	Tidak bisa mengunci pengaturan untuk impor: {e}
+Could not read settings for backup: {e}	Tidak bisa membaca pengaturan untuk cadangan: {e}
+Could not create backup: {e}	Tidak bisa membuat cadangan: {e}
+Could not back up settings: {e}	Tidak bisa mencadangkan pengaturan: {e}
+Could not save new settings: {e}	Tidak bisa menyimpan pengaturan baru: {e}
+Damaged data saved as {name}	Data rusak disimpan sebagai {name}
+Could not read {stem}, saved to {}	Tidak bisa membaca {stem}, disimpan ke {}
+Controller	Kontroler
+Missing Google JSON key	Kunci JSON Google tidak ada
+Cannot read JSON key	Tidak bisa membaca kunci JSON
+Key path is not a file	Jalur kunci bukan file
+JSON key too large or empty	Kunci JSON terlalu besar atau kosong
+Cannot pack JSON key	Tidak bisa mengemas kunci JSON
+Key exceeds Credential Manager's 2,560-byte limit. Use a 2048-bit RSA key	Kunci melebihi batas 2.560 byte Credential Manager. Gunakan kunci RSA 2048-bit
+JSON key missing client_email or private_key	Kunci JSON tanpa client_email atau private_key
+Invalid client_email in key	client_email di kunci tidak valid
+Missing private_key	private_key tidak ada
+Missing Google scope	Scope Google tidak ada
+Cannot create JWT payload	Tidak bisa membuat payload JWT
+Google sign-in timed out	Waktu masuk Google habis
+Unexpected Google redirect	Pengalihan Google tidak terduga
+Cannot reach Google sign-in	Tidak bisa menghubungi layanan masuk Google
+Invalid or rejected Google service account	Akun layanan Google tidak valid atau ditolak
+Invalid Google login response	Respons masuk Google tidak valid
+Google omitted access_token	Google tidak mengirim access_token
+CNG SHA-256 failed	CNG SHA-256 gagal
+Cannot open CNG RSA	Tidak bisa membuka CNG RSA
+Cannot import RSA key	Tidak bisa mengimpor kunci RSA
+Cannot size JWT signature	Tidak bisa menentukan ukuran tanda tangan JWT
+Cannot sign RS256 JWT	Tidak bisa menandatangani JWT RS256
+Extra RSA key data	Data berlebih pada kunci RSA
+Use a two-prime RSA key	Gunakan kunci RSA dua bilangan prima
+Short or invalid RSA key	Kunci RSA terlalu pendek atau tidak valid
+Invalid RSA key	Kunci RSA tidak valid
+Extra PKCS#8 data	Data PKCS#8 berlebih
+Unsupported PKCS#8	PKCS#8 tidak didukung
+Not an RSA key	Bukan kunci RSA
+Missing PEM footer	Penutup PEM tidak ada
+Use PEM PKCS#8 for private_key	Gunakan PEM PKCS#8 untuk private_key
+Truncated DER	DER terpotong
+Invalid DER structure	Struktur DER tidak valid
+Invalid DER length	Panjang DER tidak valid
+Invalid RSA integer	Bilangan RSA tidak valid
+Invalid PEM Base64	Base64 PEM tidak valid
+Google token failed (HTTP {code})	Token Google gagal (HTTP {code})
+HID device	Perangkat HID
+Keyboard	Keyboard
+Cannot open agent status channel	Tidak bisa membuka kanal status agen
+Cannot read or save hooks. Check the JSON file	Tidak bisa membaca atau menyimpan hook. Periksa file JSON
+Domain blocked	Domain diblokir
+Invalid HTTP method	Metode HTTP tidak valid
+Invalid HTTP header	Header HTTP tidak valid
+Connection timed out	Waktu koneksi habis
+Body too large	Isi kiriman terlalu besar
+Too many redirects	Terlalu banyak pengalihan
+Missing redirect URL	URL pengalihan tidak ada
+Redirect to blocked domain	Pengalihan ke domain yang diblokir
+Cross-domain redirect	Pengalihan ke domain lain
+Content too large	Konten terlalu besar
+Invalid URL	URL tidak valid
+Image size overflow	Ukuran gambar melampaui batas
+Empty image	Gambar kosong
+Could not create memory stream	Tidak bisa membuat aliran memori
+Missing PNG frame	Frame PNG tidak ada
+PNG encoder rejected 32bppBGRA	Encoder PNG menolak 32bppBGRA
+PNG too large	PNG terlalu besar
+Incomplete PNG data	Data PNG tidak lengkap
+Icon file missing	File ikon tidak ada
+Invalid path	Jalur tidak valid
+Use .png, .ico, .exe or .lnk	Gunakan .png, .ico, .exe, atau .lnk
+Could not read selected image	Tidak bisa membaca gambar terpilih
+Choose a writable local folder outside system folders. The Pilune folder must be empty or the current installation.	Pilih folder lokal yang bisa ditulisi di luar folder sistem. Folder Pilune harus kosong atau berisi instalasi saat ini.
+Choose where to install Pilune	Pilih lokasi pemasangan Pilune
+Pilune runs at sign-in. Continue only if other users cannot change files in this folder.	Pilune berjalan saat masuk. Lanjutkan hanya jika pengguna lain tidak bisa mengubah file di folder ini.
+Timed out waiting for Pilune to stop	Waktu habis saat menunggu Pilune berhenti
+Timed out waiting for the taskbar guard	Waktu habis saat menunggu penjaga taskbar
+Could not restore the Windows taskbar	Tidak bisa memulihkan taskbar Windows
+This build has no embedded Pilune binaries	Build ini tidak memuat file program Pilune
+Allow the administrator prompt to remove the helper, then try again.	Izinkan permintaan administrator untuk menghapus pembantu, lalu coba lagi.
+Uninstall Pilune	Copot Pilune
+Could not create ComCtl32 v6 context	Tidak bisa membuat konteks ComCtl32 v6
+Could not load ComCtl32 v6	Tidak bisa memuat ComCtl32 v6
+TaskDialogIndirect missing from comctl32.dll	TaskDialogIndirect tidak ada di comctl32.dll
+Uninstall Pilune?	Copot Pilune?
+Pilune will stop, restore the Windows taskbar and disconnect from Start and AI tools.	Pilune akan berhenti, memulihkan taskbar Windows, serta memutus sambungan dari Start dan alat AI.
+Delete settings and saved keys	Hapus pengaturan dan kunci tersimpan
+WaitForSingleObject failed	WaitForSingleObject gagal
+Could not update program files: {e}	Tidak bisa memperbarui file program: {e}
+Could not create Start shortcut: {e}	Tidak bisa membuat pintasan Start: {e}
+Could not register uninstaller: {e}	Tidak bisa mendaftarkan pencopot: {e}
+Could not set launch at startup: {e}	Tidak bisa mengatur mulai otomatis: {e}
+Installed, but could not open Pilune: {e}	Terpasang, tetapi Pilune tidak bisa dibuka: {e}
+Could not update hooks for {}. Check tool settings	Tidak bisa memperbarui hook untuk {}. Periksa pengaturan alat
+Could not remove startup entry: {e}	Tidak bisa menghapus entri startup: {e}
+Could not remove settings: {e}	Tidak bisa menghapus pengaturan: {e}
+Could not remove data: {e}	Tidak bisa menghapus data: {e}
+Could not clear Credential Manager keys: {e}	Tidak bisa menghapus kunci dari Credential Manager: {e}
+Could not finish uninstalling Pilune: {e}	Tidak bisa menyelesaikan pencopotan Pilune: {e}
+Could not create manifest: {e}	Tidak bisa membuat manifes: {e}
+Could not load comctl32.dll v6: {e}	Tidak bisa memuat comctl32.dll v6: {e}
+TaskDialogIndirect failed: {e}	TaskDialogIndirect gagal: {e}
+Signed in. You can close this page	Sudah masuk. Halaman ini boleh ditutup
+Invalid sign-in response	Respons masuk tidak valid
+Session expired. Sign in again	Sesi berakhir. Masuk lagi
+Sign-in cancelled	Proses masuk dibatalkan
+Could not reach sign-in server	Tidak bisa menghubungi server masuk
+Random number failed	Gagal membuat angka acak
+Sign-in denied	Proses masuk ditolak
+Sign-in timed out after 5 min	Waktu masuk habis setelah 5 mnt
+Could not update Windows credentials	Tidak bisa memperbarui kredensial Windows
+Removed locally. Check service permissions	Dihapus secara lokal. Periksa izin di layanan
+Could not open login port	Tidak bisa membuka port masuk
+Could not save key in Credential Manager	Tidak bisa menyimpan kunci di Credential Manager
+Could not open browser	Tidak bisa membuka browser
+Plugin removed	Plugin dihapus
+Could not read data	Tidak bisa membaca data
+Invalid plugin name	Nama plugin tidak valid
+Cannot read data. Please try again	Tidak bisa membaca data. Coba lagi
+Check the name and account permissions	Periksa nama dan izin akun
+Plugin changed. Reopen this page	Plugin berubah. Buka ulang halaman ini
+Enter the store domain ending in .myshopify.com	Masukkan domain toko yang berakhiran .myshopify.com
+Sign out before changing the key	Keluar dulu sebelum mengubah kunci
+Remove the saved key before switching to a local session	Hapus kunci tersimpan sebelum beralih ke sesi lokal
+Choose your Google key file	Pilih file kunci Google Anda
+No data received. Try again	Tidak ada data diterima. Coba lagi
+Windows could not save the key. Try again	Windows tidak bisa menyimpan kunci. Coba lagi
+Timed out. Check your connection and retry	Waktu habis. Periksa koneksi lalu coba lagi
+Response over 4 MB	Respons lebih dari 4 MB
+Cannot connect. Check your internet connection	Tidak bisa terhubung. Periksa koneksi internet
+Key expired. Create a new key or sign in again	Kunci kedaluwarsa. Buat kunci baru atau masuk lagi
+Invalid key. Copy the entire key again	Kunci tidak valid. Salin lagi seluruh kunci
+Read access denied. Check the permissions	Akses baca ditolak. Periksa izinnya
+Not found. Check the name or ID	Tidak ditemukan. Periksa nama atau ID
+Check your plan and balance	Periksa paket dan saldo Anda
+Too many requests. Try again later	Terlalu banyak permintaan. Coba lagi nanti
+Unreadable response. Try again	Respons tidak terbaca. Coba lagi
+Google JSON key missing	Kunci JSON Google tidak ada
+Command plugin needs its own folder	Plugin perintah memerlukan folder sendiri
+Cannot use the local session. Check sign-in and read access or use an API key.	Tidak bisa memakai sesi lokal. Periksa status masuk dan akses baca atau gunakan kunci API.
+Enter an organization on sentry.io	Masukkan organisasi di sentry.io
+Output is not JSON	Keluaran bukan JSON
+Empty command	Perintah kosong
+Could not create process group	Tidak bisa membuat grup proses
+Command failed	Perintah gagal
+Could not limit command	Tidak bisa membatasi perintah
+Cannot read command output	Tidak bisa membaca keluaran perintah
+Output over 1 MB	Keluaran lebih dari 1 MB
+Command timed out	Waktu perintah habis
+Fill in “{}”	Isi “{}”
+Service busy. Try again later ({status})	Layanan sibuk. Coba lagi nanti ({status})
+Could not change efficiency mode	Tidak bisa mengubah mode efisiensi
+Cannot change efficiency mode for this process	Mode efisiensi proses ini tidak bisa diubah
+Process access denied	Akses proses ditolak
+Process changed or is critical	Proses berubah atau bersifat kritis
+Could not set low priority	Tidak bisa mengatur prioritas rendah
+Could not restore priority	Tidak bisa memulihkan prioritas
+Busy. Try later	Sibuk. Coba nanti
+Cannot start file check	Tidak bisa memulai pemeriksaan file
+No file check result	Tidak ada hasil pemeriksaan file
+Could not end process	Tidak bisa mengakhiri proses
+RmStartSession error {}	Galat RmStartSession {}
+RmRegisterResources error {}	Galat RmRegisterResources {}
+RmGetList error {}	Galat RmGetList {}
+Project folder missing	Folder proyek tidak ada
+VS Code not found	VS Code tidak ditemukan
+PowerShell not found	PowerShell tidak ditemukan
+File shelf save failed. Retrying	Gagal menyimpan rak file. Mencoba lagi
+Parent folder missing	Folder induk tidak ada
+Larger image skipped	Gambar yang lebih besar dilewati
+Cannot process image. Limit 24 MP, 48 MB	Tidak bisa memproses gambar. Batas 24 MP, 48 MB
+{} to {}	{} menjadi {}
+Cannot read image	Tidak bisa membaca gambar
+No text found, name unchanged	Teks tidak ditemukan, nama tetap
+Image name unchanged	Nama gambar tetap
+Only original Pilune captures can be renamed	Hanya tangkapan asli Pilune yang bisa diganti namanya
+Cannot rename image	Tidak bisa mengganti nama gambar
+Install an OCR language pack	Pasang paket bahasa OCR
+No text found in image	Tidak ada teks di gambar
+Image buffer too small	Buffer gambar terlalu kecil
+Cannot create PNG frame	Tidak bisa membuat frame PNG
+Empty PNG data	Data PNG kosong
+Cannot open input stream	Tidak bisa membuka aliran masukan
+Invalid image size	Ukuran gambar tidak valid
+Cannot create history file	Tidak bisa membuat file riwayat
+You moved this file	Anda memindahkan file ini
+Move to Recycle Bin cancelled	Pemindahan ke Recycle Bin dibatalkan
+Auto-sort stopped	Sortir otomatis dihentikan
+Empty target filename	Nama file tujuan kosong
+Target folder renamed or replaced	Folder tujuan diganti nama atau ditukar
+Cannot list NTFS streams	Tidak bisa mendaftar aliran NTFS
+Missing target drive	Drive tujuan tidak ada
+Link or junction in target path	Ada tautan atau junction di jalur tujuan
+File replaced target folder	File menggantikan folder tujuan
+Invalid new folder	Folder baru tidak valid
+Invalid target path component	Bagian jalur tujuan tidak valid
+Target redirected	Tujuan dialihkan
+Cannot copy folders across drives	Tidak bisa menyalin folder antar drive
+Cannot read Zone.Identifier	Tidak bisa membaca Zone.Identifier
+No unique temporary target file	Tidak ada nama unik untuk file sementara tujuan
+Invalid temporary file	File sementara tidak valid
+File changed during copy	File berubah saat disalin
+Copy identity changed	Identitas salinan berubah
+File in use or inaccessible	File sedang dipakai atau tidak bisa diakses
+Link or reparse point	Tautan atau reparse point
+File replaced since preview	File diganti sejak pratinjau
+File changed since preview	File berubah sejak pratinjau
+File path changed since preview	Jalur file berubah sejak pratinjau
+Invalid target path	Jalur tujuan tidak valid
+Skipped group. Cannot move it across drives	Grup dilewati. Tidak bisa dipindahkan antar drive
+Name conflict. Cannot restore moved file	Nama bentrok. File yang dipindahkan tidak bisa dipulihkan
+Too many name conflicts	Terlalu banyak nama bentrok
+Cannot auto-delete folders	Folder tidak bisa dihapus otomatis
+File changed before deletion	File berubah sebelum dihapus
+Cannot verify recycled file. Journal left open	Tidak bisa memverifikasi file di Recycle Bin. Jurnal dibiarkan terbuka
+Undo blocked. Target is a link	Urungkan diblokir. Tujuan berupa tautan
+Original name taken. No overwrite	Nama asal sudah dipakai. Tidak ditimpa
+Invalid original path	Jalur asal tidak valid
+Only completed sorts can be undone	Hanya penyortiran yang selesai yang bisa diurungkan
+Sort already undone	Penyortiran sudah diurungkan
+Unknown restore path for recycled file	Jalur pemulihan file di Recycle Bin tidak diketahui
+Unknown Recycle Bin restore path	Jalur pemulihan Recycle Bin tidak diketahui
+Skipped NTFS stream {stream_name} to avoid data loss	Aliran NTFS {stream_name} dilewati agar data tidak hilang
+Cannot check target folder: {e}	Tidak bisa memeriksa folder tujuan: {e}
+Cannot create target folder: {e}	Tidak bisa membuat folder tujuan: {e}
+Cannot open new folder: {e}	Tidak bisa membuka folder baru: {e}
+Cannot check new folder: {e}	Tidak bisa memeriksa folder baru: {e}
+Cannot log new folder: {e}	Tidak bisa mencatat folder baru: {e}
+Cannot access target: {e}	Tidak bisa mengakses tujuan: {e}
+Cannot open target: {e}	Tidak bisa membuka tujuan: {e}
+Cannot read target details: {e}	Tidak bisa membaca detail tujuan: {e}
+Cannot read file details: {e}	Tidak bisa membaca detail file: {e}
+Cannot write journal: {e}	Tidak bisa menulis jurnal: {e}
+Log error: {e}	Galat log: {e}
+Cannot move across drives: {e}	Tidak bisa memindahkan antar drive: {e}
+Cannot rename across drives: {e}	Tidak bisa mengganti nama antar drive: {e}
+Cannot move file: {e}	Tidak bisa memindahkan file: {e}
+Journal error. Stopped to preserve undo: {e}	Galat jurnal. Dihentikan agar tetap bisa diurungkan: {e}
+Cannot move to Recycle Bin: {e}	Tidak bisa memindahkan ke Recycle Bin: {e}
+Cannot close journal: {e}	Tidak bisa menutup jurnal: {e}
+Cannot open file for undo: {e}	Tidak bisa membuka file untuk diurungkan: {e}
+Cannot restore drive: {e}	Tidak bisa memulihkan drive: {e}
+Cannot restore file: {e}	Tidak bisa memulihkan file: {e}
+Sort {run_id} missing	Penyortiran {run_id} tidak ada
+Cannot log undo: {e}	Tidak bisa mencatat pengurungan: {e}
+Undo log error: {e}	Galat log pengurungan: {e}
+Cannot close undo log: {e}	Tidak bisa menutup log pengurungan: {e}
+Open journal {run_id} missing	Jurnal terbuka {run_id} tidak ada
+Cannot update log: {e}	Tidak bisa memperbarui log: {e}
+Cannot verify location (expected {})	Tidak bisa memverifikasi lokasi (seharusnya {})
+Cannot open log: {e}	Tidak bisa membuka log: {e}
+Cannot close recovery log: {e}	Tidak bisa menutup log pemulihan: {e}
+Journal error. Stopped	Galat jurnal. Dihentikan
+Invalid record before journal closed. Check manually	Catatan tidak valid sebelum jurnal ditutup. Periksa manual
+Cannot watch network drives	Tidak bisa memantau drive jaringan
+Folder must be on a local drive	Folder harus berada di drive lokal
+Cannot watch removable drives	Tidak bisa memantau drive lepasan
+Unsupported drive type	Jenis drive tidak didukung
+Use an absolute folder path	Gunakan jalur folder lengkap
+Cannot sort drive root	Tidak bisa menyortir root drive
+Select a folder	Pilih folder
+Cannot sort links or junctions	Tidak bisa menyortir tautan atau junction
+Cannot sort the user profile root	Tidak bisa menyortir root profil pengguna
+Cannot sort system or app folders	Tidak bisa menyortir folder sistem atau aplikasi
+Cannot sort a source project	Tidak bisa menyortir proyek kode
+Cannot sort inside a Git project	Tidak bisa menyortir di dalam proyek Git
+Cannot open folder: {e}	Tidak bisa membuka folder: {e}
+Cannot read folder info: {e}	Tidak bisa membaca info folder: {e}
+Cannot read folder {}: {e}	Tidak bisa membaca folder {}: {e}
+Limit of 63 watched folders reached	Batas 63 folder yang dipantau tercapai
+Cannot watch folder: {e}	Tidak bisa memantau folder: {e}
+Watch stopped: {e}	Pemantauan berhenti: {e}
+Choose a folder to sort	Pilih folder untuk disortir
+Choose target folder	Pilih folder tujuan
+Cannot find parent folder	Folder induk tidak ditemukan
+No rule matches this file	Tidak ada aturan yang cocok dengan file ini
+Cannot save sort rules: {e}	Tidak bisa menyimpan aturan sortir: {e}
+Cannot read sort.toml: {e}	Tidak bisa membaca sort.toml: {e}
+Could not load or save the profile picture	Tidak bisa memuat atau menyimpan foto profil
+Invalid Steam app ID	ID aplikasi Steam tidak valid
+Old updates	Pembaruan lama
+Delivery optimization	Pengoptimalan pengiriman
+Previous Windows	Windows sebelumnya
+Setup temp files	File sementara penyiapan
+Upgrade leftovers	Sisa upgrade
+Upgrade logs	Log upgrade
+Setup logs	Log penyiapan
+Crash dumps	Dump kerusakan
+Minidumps	Minidump
+Windows temp files	File sementara Windows
+Permanent · Cannot restore previous Windows	Permanen · Windows sebelumnya tidak bisa dipulihkan
+Permanent · Administrator rights needed	Permanen · Perlu hak administrator
+Your temp files	File sementara Anda
+Thumbnails	Gambar mini
+Shader cache	Cache shader
+App error reports	Laporan galat aplikasi
+npm logs	Log npm
+Safe · Over 24 hours old	Aman · Lebih dari 24 jam
+Safe · Windows rebuilds	Aman · Dibuat ulang Windows
+Safe · Graphics	Aman · Grafis
+Permanent · Crash logs	Permanen · Log kerusakan
+Download again · Tool cache	Unduh lagi · Cache alat
+Safe · Logs	Aman · Log
+Safe · App rebuilds	Aman · Dibuat ulang aplikasi
+Safe · Old versions	Aman · Versi lama
+Download again · Build cache	Unduh lagi · Cache build
+Download again · Build folders	Unduh lagi · Folder build
+Offline site data	Data situs offline
+May delete offline site data · Close browser before cleanup	Bisa menghapus data situs offline · Tutup browser sebelum membersihkan
+{note} · Close {name} to remove more	{note} · Tutup {name} untuk menghapus lebih banyak
+Pilune is keeping this PC awake	Pilune menjaga PC ini tetap aktif
+Another bar holds the taskbar space	Bilah lain menempati ruang taskbar
+No display found	Layar tidak ditemukan
+Windows taskbar not found	Taskbar Windows tidak ditemukan
+SetWinEventHook failed	SetWinEventHook gagal
+ABM_NEW failed	ABM_NEW gagal
+Bar helper	Pembantu bilah
+Bar helper unresponsive	Pembantu bilah tidak merespons
+RegisterWindowMessageW failed	RegisterWindowMessageW gagal
+RegisterClassW failed	RegisterClassW gagal
+No display is ready for Pilune	Belum ada layar yang siap untuk Pilune
+Cannot reserve bar space	Tidak bisa menyediakan ruang bilah
+Invalid guard PID	PID penjaga tidak valid
+Guard stopped	Penjaga berhenti
+Another taskbar guard is running	Penjaga taskbar lain sedang berjalan
+Cannot create Explorer listener	Tidak bisa membuat pendengar Explorer
+Windows taskbar is still visible	Taskbar Windows masih terlihat
+Taskbar thread stopped unexpectedly	Thread taskbar berhenti tiba-tiba
+WaitForMultipleObjects failed	WaitForMultipleObjects gagal
+{name} holds the taskbar space	{name} menempati ruang taskbar
+Bar helper: {e}	Pembantu bilah: {e}
+Cannot start taskbar thread: {e}	Tidak bisa memulai thread taskbar: {e}
+System (Idle)	Sistem (Idle)
+Locked by system policy	Dikunci oleh kebijakan sistem
+Cannot toggle scheduled task	Tidak bisa mengalihkan tugas terjadwal
+Startup entry changed. Refresh the list	Entri startup berubah. Segarkan daftar
+Cannot send startup ID	Tidak bisa mengirim ID startup
+Administrator helper timed out	Waktu pembantu administrator habis
+Could not read result	Tidak bisa membaca hasil
+Cannot toggle startup entry	Tidak bisa mengalihkan entri startup
+Cannot start elevation	Tidak bisa meminta hak administrator
+Cannot open pilune-clean channel	Tidak bisa membuka kanal pilune-clean
+pilune-clean.exe missing	pilune-clean.exe tidak ada
+Administrator access cancelled or denied	Akses administrator dibatalkan atau ditolak
+Cannot reach pilune-clean	Tidak bisa menghubungi pilune-clean
+No startup list from helper	Tidak ada daftar startup dari pembantu
+Invalid Store app ID	ID aplikasi Store tidak valid
+Invalid startup ID	ID startup tidak valid
+Cannot open startup key (code {})	Tidak bisa membuka kunci startup (kode {})
+Cannot save startup state (code {})	Tidak bisa menyimpan status startup (kode {})
+Cannot save Store app state (code {})	Tidak bisa menyimpan status aplikasi Store (kode {})
+Cannot change priority for this process	Prioritas proses ini tidak bisa diubah
+Cannot change priority	Tidak bisa mengubah prioritas
+Task history cleared	Riwayat tugas dihapus
+Disk {} ({})	Disk {} ({})
+Could not remove {failed} startup item(s). Check files and permissions.	{failed} item startup tidak bisa dihapus. Periksa file dan izinnya.
+Could not end {failed} processes	{failed} proses tidak bisa diakhiri
+The download failed its integrity check	Unduhan gagal dalam pemeriksaan integritas
+The release has no usable installer	Rilis ini tidak punya penginstal yang bisa dipakai
+GitHub returned HTTP {status}	GitHub mengembalikan HTTP {status}
+GitHub returned HTTP {}	GitHub mengembalikan HTTP {}
+Updated to Pilune {CURRENT}	Diperbarui ke Pilune {CURRENT}
+Schroon Mountain after a storm	Gunung Schroon setelah badai
+Low tide at Pourville	Air surut di Pourville
+The great plane trees	Pohon platan besar
+Water lilies (Agapanthus)	Teratai (Agapanthus)
+Woodland near L'Hermitage	Hutan dekat L'Hermitage
+Wilderness twilight	Senja di alam liar
+The burning of Parliament	Kebakaran Gedung Parlemen
+Morning after a sea storm	Pagi setelah badai laut
+Gardener's house at Antibes	Rumah tukang kebun di Antibes
+Home in the wilderness	Rumah di alam liar
+Sunset on the Oise	Matahari terbenam di Oise
+October in the White Mountains	Oktober di White Mountains
+View of Florence	Pemandangan Florence
+Vale of Kashmir	Lembah Kashmir
+Landscape with hay wagon	Lanskap dengan gerobak jerami
+Sunny autumn day	Hari musim gugur yang cerah
+Riverside castle	Kastel di tepi sungai
+Windmill landscape	Lanskap kincir angin
+La Cervara, Roman countryside	La Cervara, pedesaan Roma
+Saint-André near Marseille	Saint-André dekat Marseille
+Arkville landscape	Lanskap Arkville
+Italian landscape	Lanskap Italia
+Mountain stream	Sungai pegunungan
+Could not empty Recycle Bin. Review and confirm again	Tidak bisa mengosongkan Recycle Bin. Periksa dan konfirmasi lagi
+Calendar server error	Galat server kalender
+Can't connect. Check the server, port and security.	Tidak bisa terhubung. Periksa server, port, dan keamanan.
+Choose Outlook to sign in with Microsoft.	Pilih Outlook untuk masuk dengan Microsoft.
+Removed locally. Revoke Pilune access in your Google Account.	Dihapus secara lokal. Cabut akses Pilune di Akun Google Anda.
+Sign-in is unavailable in this build.	Fitur masuk tidak tersedia di build ini.
+Sign in again.	Masuk lagi.
+Session expired. Sign in again.	Sesi berakhir. Masuk lagi.
+Could not get the email address.	Tidak bisa mendapatkan alamat email.
+Choose the same account to reconnect.	Pilih akun yang sama untuk menyambung ulang.
+You’re offline. Check your connection and try again.	Anda offline. Periksa koneksi lalu coba lagi.
+Use an app password instead of your usual password.	Gunakan sandi aplikasi, bukan sandi biasa.
+Check your email and use an app password, not the usual password.	Periksa email dan gunakan sandi aplikasi, bukan sandi biasa.
+Check your email address and password.	Periksa alamat email dan sandi.
+Cannot open the inbox. Check that IMAP is enabled.	Tidak bisa membuka kotak masuk. Pastikan IMAP aktif.
+Server busy. Try again in a few minutes.	Server sibuk. Coba lagi beberapa menit lagi.
+Server not responding. Check your connection and retry.	Server tidak merespons. Periksa koneksi lalu coba lagi.
+Could not read mail. Check your permissions.	Tidak bisa membaca email. Periksa izin Anda.
+Reply too large	Balasan terlalu besar
+Mail server error	Galat server email
+Connection failed	Koneksi gagal
+Cancelled	Dibatalkan
+Could not remove old Windows credentials.	Tidak bisa menghapus kredensial Windows lama.
+Cannot save mailbox settings	Tidak bisa menyimpan pengaturan kotak surat
+Mailbox removed. Could not clear Windows password	Kotak surat dihapus. Sandi di Windows tidak bisa dihapus
+Cannot save password in Windows	Tidak bisa menyimpan sandi di Windows
+Cannot save settings or restore password	Tidak bisa menyimpan pengaturan atau memulihkan sandi
+Missing IMAP server	Server IMAP belum diisi
+Invalid exchange rates	Kurs tidak valid
+Rates missing	Kurs tidak ada
+No valid feeds	Tidak ada feed yang valid
+Logitech device	Perangkat Logitech
+Cannot reach ipwho.is	Tidak bisa menghubungi ipwho.is
+Invalid ipwho.is response	Respons ipwho.is tidak valid
+No external IP	Tidak ada IP eksternal
+No IP in response	Tidak ada IP dalam respons
+ipwho.is returned {}	ipwho.is mengembalikan {}
+Invalid weather data	Data cuaca tidak valid
+Invalid air quality data	Data kualitas udara tidak valid
+No air quality reading	Tidak ada data kualitas udara
+Invalid location data	Data lokasi tidak valid
+Main worktree	Worktree utama
+Locked	Terkunci
+Folder missing	Folder tidak ada
+Detached HEAD	HEAD terlepas
+No branch	Tidak ada branch
+Cannot read folder	Tidak bisa membaca folder
+Unknown main branch	Branch utama tidak diketahui
+Main branch	Branch utama
+Files unchecked	File belum diperiksa
+Uncommitted files	File belum di-commit
+Process or agent running	Proses atau agen sedang berjalan
+Stash not verified	Stash belum diverifikasi
+Merge or push unverified	Merge atau push belum diverifikasi
+Processes unchecked	Proses belum diperiksa
+Pilune setup	Penyiapan Pilune
+Closing the running version	Menutup versi yang berjalan
+Getting ready	Menyiapkan
+Copying Pilune	Menyalin Pilune
+Adding to Start	Menambahkan ke Start
+Opening Pilune	Membuka Pilune
+A compact, beautiful taskbar for Windows 11	Taskbar ringkas dan indah untuk Windows 11
+Everything stays as it is	Semuanya tetap seperti semula
+Settings, notes, history and connections	Pengaturan, catatan, riwayat, dan koneksi
+No administrator rights needed	Tidak perlu hak administrator
+Uninstall to get your old taskbar back	Copot untuk kembali ke taskbar lama
+Appears as soon as you sign in	Muncul begitu Anda masuk
+Updated	Diperbarui
+Pilune is opening. Hover the pill on the bar to see more.	Pilune sedang dibuka. Arahkan ke Pill di bilah untuk melihat lebih banyak.
+Installation failed	Pemasangan gagal
+Choose folder	Pilih folder
+Updating	Memperbarui
+Installing	Memasang
+Change…	Ubah…
+Version {old} to {}	Versi {old} ke {}
+Location: {}	Lokasi: {}
+About	Tentang
+Access work or school	Akses kantor atau sekolah
+Activation	Aktivasi
+Advanced network settings	Pengaturan jaringan tingkat lanjut
+Airplane mode	Mode pesawat
+All sound devices	Semua perangkat suara
+AutoPlay	AutoPlay
+Battery saver	Penghemat baterai
+Bluetooth & devices	Bluetooth & perangkat
+Camera privacy	Privasi kamera
+Cameras	Kamera
+Character Map	Peta Karakter
+Color filters	Filter warna
+Colors	Warna
+Computer Management	Manajemen Komputer
+Control Panel	Panel Kontrol
+Date & time	Tanggal & waktu
+Default apps	Aplikasi bawaan
+Device Manager	Pengelola Perangkat
+DirectX Diagnostic Tool	Alat Diagnostik DirectX
+Disk Cleanup	Pembersihan Disk
+Disk Management	Manajemen Disk
+Disks & volumes	Disk & volume
+Dynamic Lighting	Pencahayaan Dinamis
+Email & accounts	Email & akun
+Energy recommendations	Rekomendasi energi
+Environment Variables	Variabel Lingkungan
+Event Viewer	Penampil Peristiwa
+Fonts	Font
+For developers	Untuk pengembang
+Game Bar	Game Bar
+Game Mode	Mode Game
+Graphics settings	Pengaturan grafis
+Installed apps	Aplikasi terpasang
+Language & region	Bahasa & wilayah
+Lock screen	Layar kunci
+Magnifier	Kaca Pembesar
+Manage known networks	Kelola jaringan dikenal
+Microphone privacy	Privasi mikrofon
+Mobile devices	Perangkat seluler
+Multitasking	Multitasking
+Nearby sharing	Berbagi terdekat
+Network & internet	Jaringan & internet
+Network Connections	Koneksi Jaringan
+On-Screen Keyboard	Keyboard di Layar
+Optional features	Fitur opsional
+Other users	Pengguna lain
+Pen & Windows Ink	Pena & Windows Ink
+Performance Monitor	Pemantau Performa
+Personalization	Personalisasi
+Power & battery	Daya & baterai
+Power Options	Opsi Daya
+Printers & scanners	Printer & pemindai
+Privacy	Privasi
+Programs and Features	Program dan Fitur
+Projecting to this PC	Memproyeksikan ke PC ini
+Proxy	Proksi
+Recovery	Pemulihan
+Registry Editor	Editor Registri
+Remote Desktop	Desktop Jarak Jauh
+Remote Desktop Connection	Koneksi Desktop Jarak Jauh
+Resource Monitor	Pemantau Sumber Daya
+Searching Windows	Mencari di Windows
+Services	Layanan
+Sign-in options	Opsi masuk
+Sound (Control Panel)	Suara (Panel Kontrol)
+Startup apps	Aplikasi startup
+Storage Sense	Sensor Penyimpanan
+System Configuration	Konfigurasi Sistem
+System Information	Informasi Sistem
+System Properties	Properti Sistem
+Task Scheduler	Penjadwal Tugas
+Taskbar	Taskbar
+Text size	Ukuran teks
+Themes	Tema
+Touchpad	Touchpad
+Troubleshoot	Pecahkan masalah
+Typing	Pengetikan
+USB	USB
+Update history	Riwayat pembaruan
+VPN	VPN
+Video playback	Pemutaran video
+Visual effects	Efek visual
+Volume mixer	Mixer volume
+Windows Defender Firewall	Windows Defender Firewall
+Windows Features	Fitur Windows
+Windows Update	Windows Update
+Windows backup	Pencadangan Windows
+Your info	Info Anda
+Fine-tune app position	Atur halus posisi aplikasi
+Anywhere in the free space of the bar	Di mana saja di ruang kosong bilah

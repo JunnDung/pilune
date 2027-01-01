@@ -48,7 +48,6 @@ Widgets on the bar can no longer be dragged by accident	Çubuktaki araçlar art�
 , clean	, temiz
 , {} uncommitted files	, {} işlenmemiş dosya
 , {} unpushed commits	, {} gönderilmemiş commit
-.	,
 0 min	0 dk
 1 device without battery data	Pil verisi olmayan 1 cihaz
 1 hour	1 saat
@@ -322,7 +321,7 @@ By month	Aya göre
 By type	Türe göre
 CC0 art from Cleveland Museum of Art	Cleveland Sanat Müzesi'nden CC0 eserler
 CNG SHA-256 failed	CNG SHA-256 başarısız
-CPU {} · RAM {} · Disk {} · GPU {}	
+CPU {} · RAM {} · Disk {} · GPU {}	CPU {} · RAM {} · Disk {} · GPU {}
 CPU, GPU and RAM usage. Free up RAM	CPU, GPU ve RAM kullanımı. RAM boşalt
 Cache, temp files, old builds	Önbellek, geçici dosyalar, eski derlemeler
 Cached	Önbellek
@@ -560,6 +559,7 @@ Click to redraw	Yeniden çizmek için tıkla
 Click to replay	Tekrar oynatmak için tıkla
 Click to set up	Kurmak için tıkla
 Clipboard	Pano
+Clipboard [button]	Pano
 Clipboard (Win+V)	Pano (Win+V)
 Clipboard history	Pano geçmişi
 Clipboard off. Enable under Pill	Pano kapalı. Pill sekmesinden aç
@@ -788,7 +788,7 @@ Days	Gün
 Days in advance	Kaç gün önce
 Days until a date	Bir tarihe kalan gün
 Days without Git changes	Git değişikliği olmayan gün sayısı
-Dec 26	
+Dec 26	26 Ara
 Decimal (10)	Onlu (10)
 Decode	Çöz
 Decode (hex)	Çöz (hex)
@@ -846,13 +846,13 @@ Disabled	Devre dışı
 Disconnect	Bağlantıyı kes
 Disconnected	Bağlantı kesildi
 Discord: 2 new messages	Discord: 2 yeni mesaj
-Disk	
+Disk	Disk
 Disk Cleanup	Disk Temizleme
 Disk Management	Disk Yönetimi
 Disk management	Disk yönetimi
 Disk write failed	diske yazma başarısız
 Disk writes may cause lag	Diske yazma gecikmeye yol açabilir
-Disk {} ({})	
+Disk {} ({})	Disk {} ({})
 Disks & volumes	Diskler ve birimler
 Dismiss	Kapat
 Dismiss: {title}	Kapat: {title}
@@ -880,6 +880,7 @@ Download failed	indirme başarısız
 Download incomplete	İndirme tamamlanmadı
 Download missing from Pilune records	İndirme Pilune kayıtlarında yok
 Download state replaced or linked	İndirme durumu değiştirildi veya bağlantı haline geldi
+Downloaded	İndirildi
 Downloaded 	İndirildi 
 Downloaded from	İndirildiği yer
 Downloading version {version}, {percent}%	Sürüm {version} indiriliyor, %{percent}
@@ -991,7 +992,7 @@ Environment Variables	Ortam Değişkenleri
 Error	Hata
 Error · {err}	Hata · {err}
 Established	Kurulu
-Ethernet	
+Ethernet	Ethernet
 Event Viewer	Olay Görüntüleyicisi
 Every … months	Her … ayda bir
 Everything stays as it is	Her şey olduğu gibi kalır
@@ -1075,6 +1076,7 @@ Focus session over	Odak oturumu bitti
 Focus timer	Odak zamanlayıcısı
 Fog	Sisli
 Folder	Klasör
+File	Dosya
 Folder containing repos	Depoları içeren klasör
 Folder missing	Klasör eksik
 Folder must be on a local drive	Klasör yerel bir sürücüde olmalıdır
@@ -1116,7 +1118,7 @@ Full moon	Dolunay
 Full path	Tam yol
 Fullscreen	Tam ekran
 FxSound: on	FxSound: açık
-Game Bar	
+Game Bar	Game Bar
 Game Mode	Oyun Modu
 Gardener's house at Antibes	Antibes'te bahçıvan evi
 Gateway	Ağ geçidi
@@ -1151,7 +1153,7 @@ Google omitted access_token	Google access_token döndürmedi
 Google sign-in requires request	Google ile oturum açma request gerektirir
 Google sign-in timed out	Google oturum açma zaman aşımına uğradı
 Google token failed (HTTP {code})	Google jetonu alınamadı (HTTP {code})
-Gram	
+Gram	Gram
 Graphics settings	Grafik ayarları
 Greece	Yunanistan
 Green	Yeşil
@@ -1164,8 +1166,8 @@ Guard stopped	Koruyucu durduruldu
 Guide	Kılavuz
 HID device	HID aygıtı
 HTTP headers missing	HTTP üstbilgileri eksik
-HTTP {status}	
-HTTP {}	
+HTTP {status}	HTTP {status}
+HTTP {}	HTTP {}
 HTTPS to HTTP redirect blocked	HTTPS'ten HTTP'ye yönlendirme engellendi
 Handle count keeps rising	İşleyici sayısı artmaya devam ediyor
 Handles	İşleyiciler
@@ -1380,7 +1382,7 @@ Key required	Anahtar gerekli
 Keyboard	Klavye
 Keyboard hints	Klavye ipuçları
 Keyboard shortcuts	Klavye kısayolları
-Kilogram	
+Kilogram	Kilogram
 Kilometer	Kilometre
 Kilometers/hour	Kilometre/saat
 Kitchen Gods’ Day	Mutfak Tanrıları Günü
@@ -1429,6 +1431,7 @@ Link or junction in target path	Hedef yolda bağlantı veya kavşak var
 Link or reparse point	Bağlantı veya yeniden ayrıştırma noktası
 Link speed	Bağlantı hızı
 Links	Bağlantılar
+Files	Dosyalar
 Liquid glass	Sıvı cam
 List	Liste
 Listening	Dinliyor
@@ -1455,6 +1458,7 @@ Local port	Yerel port
 Local servers and containers	Yerel sunucular ve konteynerler
 Location: {}	Konum: {}
 Lock	Kilitle
+Lock [button]	Kilitle
 Lock PC	Bilgisayarı kilitle
 Lock screen	Kilit ekranı
 Locked	Kilitli
@@ -1543,7 +1547,7 @@ Minidumps	Mini dökümler
 Minify	Küçült
 Minify JSON	JSON küçült
 Minify or indent, keeping key order and numbers.	Anahtar sırasını ve sayıları koruyarak küçült veya girintile.
-Minimal	
+Minimal	Minimal
 Minimize	Küçült
 Minimized	Simge durumunda
 Minute	Dakika
@@ -1573,7 +1577,7 @@ Missing · {}	Eksik · {}
 Mobile devices	Mobil cihazlar
 Mobile hotspot	Mobil etkin nokta
 Mode	Mod
-Model	
+Model	Model
 Moderate	Orta
 Modified list	Değiştirilenler listesi
 Mon	Pzt
@@ -1668,6 +1672,7 @@ Next full moon	Sonraki dolunay
 Next month	Sonraki ay
 Next new moon	Sonraki yeni ay
 Night light	Gece ışığı
+Night light [button]	Gece ışığı
 Nitrogen dioxide (NO₂)	Azot dioksit (NO₂)
 No 7-day forecast	7 günlük tahmin yok
 No GPU found	GPU bulunamadı
@@ -1768,7 +1773,7 @@ No windows to save	Kaydedilecek pencere yok
 Non-hex chunk size	onaltılık olmayan parça boyutu
 None	Yok
 Nonzero padding bits	Sıfır olmayan doldurma bitleri
-Normal	
+Normal	Normal
 Not an RSA key	RSA anahtarı değil
 Not changed. Approve the prompt with this same account.	Değiştirilmedi. İstemi aynı hesapla onayla.
 Not checked yet	Henüz denetlenmedi
@@ -1882,6 +1887,7 @@ Other tools	Diğer araçlar
 Other users	Diğer kullanıcılar
 Outline	Kenarlık
 Output	Çıkış
+Output [sound]	Çıkış
 Output is not JSON	çıktı JSON değil
 Output over 1 MB	çıktı 1 MB'ı aşıyor
 Outside pill	Pill dışında
@@ -1893,9 +1899,9 @@ Overlay apps and hide at the edge. Touch to show	Uygulamaların üstünde dur ve
 Overview	Genel Bakış
 Ozone (O₃)	Ozon (O₃)
 P · Performance	P · Performans
-PC	
+PC	PC
 PID {} (exited)	PID {} (kapandı)
-PIN	
+PIN	PIN
 PNG encoder rejected 32bppBGRA	PNG kodlayıcı 32bppBGRA biçimini reddetti
 PNG too large	PNG çok büyük
 Page name	Sayfa adı
@@ -1904,7 +1910,7 @@ Pair	Eşleştir
 Pair with this device?	Bu cihazla eşleştirilsin mi?
 Pairing failed. Check the code and try again.	Eşleştirme başarısız. Kodu kontrol edip tekrar dene.
 Pairing…	Eşleştiriliyor…
-Panel	
+Panel	Panel
 Panel pages	Panel sayfaları
 Panel stayed open after leaving pill	Pill'den ayrıldıktan sonra panel açık kaldı
 Panel tiles	Panel karoları
@@ -2209,6 +2215,7 @@ Resolve	Çözümle
 Resource Monitor	Kaynak İzleyicisi
 Response over 4 MB	yanıt 4 MB'ı aşıyor
 Restart	Yeniden başlat
+Restart [start over]	Baştan başla
 Restart · {}	Yeniden başlat · {}
 Restart?	Yeniden başlatılsın mı?
 Restore	Geri yükle
@@ -2359,6 +2366,7 @@ Set up the server manually	Sunucuyu elle ayarla
 Set to 0% for a transparent bar	Saydam bir çubuk için %0 yap
 SetWinEventHook failed	SetWinEventHook başarısız
 Settings	Ayarlar
+Settings [button]	Ayarlar
 Settings did not open {tab:?}	Ayarlar {tab:?} sekmesini açmadı
 Settings exported. Secrets stay in Credential Manager.	Ayarlar dışa aktarıldı. Gizli anahtarlar Kimlik Bilgisi Yöneticisi'nde kalır.
 Settings exported. Skipped: {}. Secrets stay in Credential Manager.	Ayarlar dışa aktarıldı. Atlanan: {}. Gizli anahtarlar Kimlik Bilgisi Yöneticisi'nde kalır.
@@ -2414,6 +2422,7 @@ Showing current time. Enter Unix time or a date and time.	Şu anki saat gösteri
 Showing the first 200 KB. Too long to transform.	İlk 200 KB gösteriliyor. Dönüştürmek için çok uzun.
 Shuffle	Karıştır
 Shut down	Kapat
+Shut down [button]	Kapat
 Shut down?	Kapatılsın mı?
 Shutdown at {time_s} ({})	{time_s} saatinde kapalı ({})
 Shutdown at {tip_time}	{tip_time} saatinde kapalı
@@ -2458,6 +2467,7 @@ Skipped group. Cannot move it across drives	Grup atlandı. Sürücüler arasınd
 Skipped {count} files: {first_reason}	{count} dosya atlandı: {first_reason}
 Skipped {} files:	{} dosya atlandı:
 Sleep	Uyku
+Sleep [button]	Uyku
 Sleeping devices may need a mouse move or key press to report charge.	Uyuyan cihazların şarj bildirmesi için fare hareketi veya tuşa basma gerekebilir.
 Slide	Kayma
 Slide speed	Kayma hızı
@@ -2722,10 +2732,10 @@ UNC network paths are unsupported	UNC ağ yolları desteklenmiyor
 URL saved in Windows	URL Windows'a kaydedildi
 US cup	ABD su bardağı
 US gallon	ABD galonu
-USB	
+USB	USB
 USB speakers	USB hoparlör
 UTF-8 required	UTF-8 gerekli
-UV	
+UV	UV
 Ukraine	Ukrayna
 Unavailable	Kullanılamıyor
 Uncommitted files	İşlenmemiş dosyalar
@@ -2837,7 +2847,7 @@ Use {} theme	{} temasını kullan
 Used	Kullanılan
 Used {} / {} ({pct}%)	Kullanılan {} / {} (%{pct})
 Using {tool}	{tool} kullanılıyor
-VPN	
+VPN	VPN
 VS Code not found	VS Code bulunamadı
 Vale of Kashmir	Keşmir Vadisi
 Validate, back up to config.before-import.toml and apply immediately	Doğrula, config.before-import.toml olarak yedekle ve hemen uygula
@@ -2846,7 +2856,7 @@ Version {version} is ready to install	Sürüm {version} kuruluma hazır
 Version {}	Sürüm {}
 Very unhealthy	Çok sağlıksız
 Video playback	Video kayıttan yürütme
-Vietnam	
+Vietnam	Vietnam
 View	Görünüm
 View all batteries	Tüm pilleri gör
 View of Florence	Floransa manzarası
@@ -2892,7 +2902,7 @@ Weight	Ağırlık
 What would you like to ask?	Ne sormak istersin?
 When an app is fullscreen	Bir uygulama tam ekranken
 When off, query Claude Code, Codex and Antigravity directly	Kapalıyken Claude Code, Codex ve Antigravity doğrudan sorgulanır
-Wi-Fi	
+Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi kapalı
 Wi-Fi password	Wi-Fi parolası
 Wi-Fi settings	Wi-Fi ayarları
@@ -2914,7 +2924,7 @@ Windows Defender Firewall	Windows Defender Güvenlik Duvarı
 Windows Features	Windows Özellikleri
 Windows Pictures	Windows Resimler
 Windows Security	Windows Güvenliği
-Windows Update	
+Windows Update	Windows Update
 Windows also clears this	Windows da bunu temizler
 Windows are only minimized during focus. Allow 5 minutes from the pill.	Odak sırasında pencereler yalnızca küçültülür. Pill'den 5 dk izin verebilirsin.
 Windows asks for each tab	Windows her sekme için sorar
@@ -2974,7 +2984,7 @@ Yours	Seninkiler
 You’re offline. Check your connection and try again.	Çevrimdışısın. Bağlantını kontrol edip tekrar dene.
 Zoom in	Yakınlaştır
 Zoom out	Uzaklaştır
-[URL]	
+[URL]	[URL]
 [apps.icons] must be a table	[apps.icons] bir tablo olmalıdır
 [hidden]	[gizli]
 [{name}] must be a table	[{name}] bir tablo olmalıdır
@@ -3023,7 +3033,7 @@ as of {date_tag}	{date_tag} itibarıyla
 as of {}	{} itibarıyla
 asleep	uykuda
 behind	geri
-blog	
+blog	blog
 calendar URLs you add	eklediğin takvim URL'leri
 charging	şarj oluyor
 charging · full in {}	şarj oluyor · {} içinde dolu
@@ -3108,7 +3118,7 @@ local app paths ([apps], [start])	yerel uygulama yolları ([apps], [start])
 local paths in plugin settings ([plugin])	eklenti ayarlarındaki yerel yollar ([plugin])
 login rejected	oturum açma reddedildi
 login.tsx and 2 other files	login.tsx ve 2 diğer dosya
-login.tsx, web-app	
+login.tsx, web-app	login.tsx, web-app
 longer	uzun
 lost connection to mail server	posta sunucusuyla bağlantı kesildi
 low	düşük
@@ -3226,7 +3236,7 @@ use secrets only in headers, body and url	gizli alanları yalnızca headers, bod
 using old settings	eski ayarlar kullanılıyor
 very high	çok yüksek
 wallpapers	duvar kağıtları
-web-app	
+web-app	web-app
 wk	hafta
 yesterday	dün
 yields to the active timer	etkin zamanlayıcıya yer verir
@@ -3246,7 +3256,7 @@ yields to the active timer	etkin zamanlayıcıya yer verir
 {days}d	{days} gün
 {days}d {hours}h	{days} gün {hours} sa
 {days}d {rem_h}h	{days} gün {rem_h} sa
-{day}, {date}	
+{day}, {date}	{date}, {day}
 {detail}, using old settings	{detail}, eski ayarlar kullanılıyor
 {diff} days	{diff} gün
 {down} down	{down} kapalı
@@ -3268,7 +3278,6 @@ yields to the active timer	etkin zamanlayıcıya yer verir
 {h}h {m}m	{h} sa {m} dk
 {h}h {m}m left	{h} sa {m} dk kaldı
 {h}h {m}m {dir}	{h} sa {m} dk {dir}
-{i}.{f}	
 {label} in {}	{label} {} içinde
 {left_min}m	{left_min} dk
 {left}% left	%{left} kaldı
@@ -3312,8 +3321,7 @@ yields to the active timer	etkin zamanlayıcıya yer verir
 {rest} min left	{rest} dk kaldı
 {running} running	{running} çalışıyor
 {secs}s	{secs} sn
-{short}	
-{sign}{grouped}.{frac}	
+{short}	{short}
 {sm}/{sd}/{sy}	{sd}/{sm}/{sy}
 {sm}/{sd}/{sy} · lunar {1}/{0}	{sd}/{sm}/{sy} · ay takvimi {0}/{1}
 {today} local commits today	bugün {today} yerel commit
@@ -3659,7 +3667,7 @@ Skipped {} entries	{} giriş atlandı
 Could not read GlazeWM settings.	GlazeWM ayarları okunamadı.
 Press a power key	Güç işlemi için tuşa basın
 Esc to go back	Esc ile geri dön
-Second [display]	İkinci ekran
+Second [display]	İkinci
 Choose picture	Resim seç
 Windows account	Windows hesabı
 Initials	Baş harfler
@@ -3704,3 +3712,52 @@ Windows also uses four-finger swipes. Set them to Nothing there.	Windows da dör
 Windows also uses three-finger taps. Set them to Nothing there.	Windows da üç parmakla dokunmayı kullanıyor. Orada Hiçbir şey’i seçin.
 Windows also uses four-finger taps. Set them to Nothing there.	Windows da dört parmakla dokunmayı kullanıyor. Orada Hiçbir şey’i seçin.
 Terminal	Terminal
+Notification bell	Bildirim zili
+When off, notifications show on the pill	Kapalıyken bildirimler Pill'de görünür
+Jan	Oca
+Feb	Şub
+Mar	Mar
+Apr	Nis
+May	May
+Jun	Haz
+Jul	Tem
+Aug	Ağu
+Sep	Eyl
+Oct	Eki
+Nov	Kas
+Dec	Ara
+{month} {d}	{d} {month}
+{month} {d}, {y}	{d} {month} {y}
+{month} {view_y}	{month} {view_y}
+Fine-tune app position	Uygulama konumunu ince ayarla
+Anywhere in the free space of the bar	Çubuktaki boş alanın herhangi bir yerine
+App not running	Uygulama çalışmıyor
+Could not read the hotspot password	Mobil etkin nokta parolası okunamadı
+No page left. Delete one first	Boş sayfa kalmadı. Önce birini sil
+Could not save the window position. Check write access.	Pencere konumu kaydedilemedi. Yazma iznini kontrol et.
+This app runs as administrator, Pilune cannot move it	Bu uygulama yönetici olarak çalışıyor, Pilune onu taşıyamaz
+This window cannot be resized	Bu pencere yeniden boyutlandırılamaz
+server is already authenticated, STARTTLS is not available	sunucu zaten kimlik doğrulaması yaptı, STARTTLS kullanılamıyor
+unexpected data before TLS encryption	TLS şifrelemesinden önce beklenmeyen veri
+the server does not support STARTTLS	sunucu STARTTLS desteklemiyor
+Discord	Discord
+Avatars of people in the voice channel	Ses kanalındaki kişilerin avatarları
+discord.com and cdn.discordapp.com	discord.com ve cdn.discordapp.com
+Could not scan	Tarama yapılamadı
+No QR code found	QR kodu bulunamadı
+Could not start scan	Tarama başlatılamadı
+Scanning QR codes…	QR kodları taranıyor…
+Recognizing text…	Metin tanınıyor…
+Copy failed	Kopyalama başarısız
+Could not open link	Bağlantı açılamadı
+AI settings	AI ayarları
+Hide bar and pill temporarily	Çubuğu ve Pill'i geçici olarak gizle
+Drop here to keep {app_name} in the pill	{app_name} uygulamasını Pill'de tutmak için buraya bırak
+Gregorian	Miladi
+Jalali	Celali
+Scan QR	QR kodu tara
+Drag to select · Double-click for a line	Seçmek için sürükle · Satır seçmek için çift tıkla
+Copy selected	Seçileni kopyala
+Open link	Bağlantıyı aç
+Exit (Esc)	Çık (Esc)
+Ctrl+P move  ·  Del take out  ·  Shift+Enter rename	Ctrl+P taşı  ·  Del çıkar  ·  Shift+Enter yeniden adlandır

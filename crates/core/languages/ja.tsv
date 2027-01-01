@@ -1,0 +1,3763 @@
+日本語
+{} of {} tokens	{} / {} トークン
+{} tokens	{} トークン
+ AM	 AM
+ PM	 PM
+Discord confirmed revocation.	Discord がアクセス権の取り消しを確認しました。
+Signed out locally. Discord revocation is unconfirmed.	この PC でサインアウトしました。Discord でのアクセス権の取り消しは未確認です。
+Code copied	コードをコピーしました
+Copied	コピーしました
+Could not put this PC to sleep	PC をスリープ状態にできませんでした
+Could not free up RAM	メモリを解放できませんでした
+Partially cleared	一部を削除しました
+Request sent	リクエストを送信しました
+Could not send	送信できませんでした
+Check your reply	返信内容を確認してください
+App not running	アプリが起動していません
+New message	新着メッセージ
+{1}/{0}	{1}/{0}
+{} {}	{} {}
+{1}/{0}/{2}	{2}/{1}/{0}
+{day}, {date}	{date}（{day}）
+{name} is blocked	{name} はブロックされています
+Invalid config, {at}	設定に誤りがあります（{at}）
+Charging {}%	充電中 {}%
+ · full in about {}	 · あと約 {} で満充電
+Unplugged {}%	電源を切断しました {}%
+{}% battery left	バッテリー残量 {}%
+Copy failed, try again	コピーできませんでした。もう一度お試しください
+The model name is not valid.	モデル名が無効です。
+Please shorten your question	質問を短くしてください
+No JSON data	JSON データがありません
+Invalid Base64 padding '='	Base64 のパディング「=」が無効です
+Invalid Base64 length or '=' position	Base64 の長さまたは「=」の位置が無効です
+Invalid Base64 character	Base64 で使えない文字です
+Decoded Base64 is not valid UTF-8	Base64 のデコード結果が正しい UTF-8 ではありません
+Truncated URL escape after '%'	「%」以降の URL エスケープが不完全です
+Invalid hex digit after '%'	「%」の後に無効な 16 進数があります
+Decoded URL is not valid UTF-8	URL のデコード結果が正しい UTF-8 ではありません
+Invalid JSON at line {}, column {}	{} 行 {} 列目の JSON に誤りがあります
+Format JSON	JSON を整形
+Minify JSON	JSON を圧縮
+Decode Base64	Base64 をデコード
+Encode Base64	Base64 にエンコード
+Decode URL	URL をデコード
+Encode URL	URL をエンコード
+Trim whitespace	前後の空白を削除
+Uppercase	大文字に変換
+Lowercase	小文字に変換
+Sort lines	行を並べ替え
+Remove duplicates	重複を削除
+All	すべて
+Text	テキスト
+Code	コード
+Links	リンク
+Files	ファイル
+Images	画像
+Pinned	ピン留め済み
+Preview only. Source exceeds 200 KB.	200 KB を超えるためプレビューのみ表示します。
+Only text can be pinned	ピン留めできるのはテキストのみです
+Pin up to {MAX_PINNED_CLIPS} items	ピン留めは {MAX_PINNED_CLIPS} 件までです
+Nothing to undo	元に戻せる操作はありません
+Already reset	リセット済みです
+Default	既定
+On	オン
+Off	オフ
+Do nothing	何もしない
+Show desktop	デスクトップを表示
+Task manager	タスク マネージャー
+Mute	ミュート
+Screenshot	スクリーンショット
+Open Start	スタートを開く
+Hide bar	バーを隠す
+Check shell, Win key, font, size (8–40), height (0.15–0.9) and terminal command.	シェル、Win キー、フォント、サイズ（8～40）、高さ（0.15～0.9）、ターミナルのコマンドを確認してください。
+[apps.icons] must be a table	[apps.icons] はテーブルで指定してください
+Settings exported. Secrets stay in Credential Manager.	設定をエクスポートしました。機密情報は資格情報マネージャーに保持されます。
+Settings are not valid	設定に誤りがあります
+email addresses ([mail].accounts)	メール アドレス（[mail].accounts）
+linked calendars ([calendar].sources)	連携中のカレンダー（[calendar].sources）
+wallpapers	壁紙
+screenshots	スクリーンショット
+downloads	ダウンロード
+project folder ([start].project_folders)	プロジェクト フォルダー（[start].project_folders）
+custom app icons ([apps.icons])	カスタム アプリ アイコン（[apps.icons]）
+local app paths ([apps], [start])	ローカル アプリのパス（[apps], [start]）
+keys that start local files ([tiling].keys)	ローカル ファイルを開くキー（[tiling].keys）
+local paths in plugin settings ([plugin])	プラグイン設定のローカル パス（[plugin]）
+line {line}: {}	{line} 行目：{}
+[{section}] must be a table	[{section}] はテーブルで指定してください
+Settings exported. Skipped: {}. Secrets stay in Credential Manager.	設定をエクスポートしました。スキップした項目：{}。機密情報は資格情報マネージャーに保持されます。
+{name} folder ([{section}].folder)	{name} フォルダー（[{section}].folder）
+[{name}] must be a table	[{name}] はテーブルで指定してください
+Could not read the hotspot password	ホットスポットのパスワードを読み取れませんでした
+Could not update the saved Discord login.	保存済みの Discord ログイン情報を更新できませんでした。
+Voice subscription failed. Reconnecting.	ボイスの通知を受信できません。再接続しています。
+Could not leave the channel. Resyncing.	チャンネルから退出できませんでした。再同期しています。
+Discord is not running. Open Discord and try again.	Discord を起動してからもう一度お試しください。
+Invalid Client ID or Discord rejected it. Check step 2.	Client ID が無効か、Discord に拒否されました。手順 2 を確認してください。
+You did not approve in the Discord window.	Discord のウィンドウで承認されませんでした。
+Public Client or redirect http://127.0.0.1 is missing on OAuth2. Repeat steps 3 and 4.	OAuth2 に Public Client またはリダイレクト先 http://127.0.0.1 が設定されていません。手順 3 と 4 をやり直してください。
+This account cannot use the app. Add a tester on the Developer portal.	このアカウントではアプリを使用できません。Developer Portal でテスターを追加してください。
+Could not reach the network to sign in to Discord.	ネットワークに接続できないため、Discord にサインインできませんでした。
+Could not connect to Discord. Try again later.	Discord に接続できませんでした。しばらくしてからお試しください。
+No page left. Delete one first	ページ数の上限に達しました。先に 1 ページ削除してください
+This window cannot be kept in the pill	このウィンドウはピルに格納できません
+Could not save the window position. Check write access.	ウィンドウの位置を保存できませんでした。書き込み権限を確認してください。
+This app runs as administrator, Pilune cannot move it	管理者として実行中のアプリは Pilune で移動できません
+This window cannot be resized	このウィンドウのサイズは変更できません
+The window has closed	ウィンドウは閉じられました
+0 min	0 分
+just now	たった今
+yesterday	昨日
+Mon	月
+Tue	火
+Wed	水
+Thu	木
+Fri	金
+Sat	土
+Sun	日
+Jan	1月
+Feb	2月
+Mar	3月
+Apr	4月
+May	5月
+Jun	6月
+Jul	7月
+Aug	8月
+Sep	9月
+Oct	10月
+Nov	11月
+Dec	12月
+Good morning	おはようございます
+Good afternoon	こんにちは
+Good evening	こんばんは
+{}d	{} 日
+{m} min	{m} 分
+{h} hr	{h} 時間
+{h} hr {m} min	{h} 時間 {m} 分
+{} min ago	{} 分前
+{} hr ago	{} 時間前
+{}d ago	{} 日前
+{month} {d}	{month}{d}日
+{month} {d}, {y}	{y}年{month}{d}日
+The file is empty	ファイルが空です
+Two columns	2 列
+Three columns	3 列
+One large, two small	大 1、小 2
+Grid	グリッド
+No windows to save	保存するウィンドウがありません
+Limit of 12 layouts. Remove one first.	レイアウトは 12 件までです。先に 1 件削除してください。
+Layout saved	レイアウトを保存しました
+Layout {i}	レイアウト {i}
+Wallpaper	壁紙
+Vivid wallpaper	鮮やかな壁紙
+Frosted glass	すりガラス
+Solid	単色
+Liquid glass	リキッドガラス
+Mica	マイカ
+Mica dark	ダーク マイカ
+Acrylic	アクリル
+Use a subtle tint from each wallpaper with low CPU use.	CPU 負荷を抑えながら、各壁紙の色をほんのり反映します。
+Use richer colors from the wallpaper.	壁紙の色をより鮮やかに反映します。
+Blur the background of the bar, panels, cards and Start.	バー、パネル、カード、スタートの背景をぼかします。
+Use the theme color. Lowest resource use.	テーマの色を使います。リソース消費が最も少なくなります。
+Light blur with a softly lit glass edge.	軽くぼかし、ガラスの縁を柔らかく光らせます。
+Blur the wallpaper at each panel’s position.	各パネルの背後にある壁紙をぼかします。
+Use a darker Mica surface.	暗めのマイカを使います。
+Blur live content with richer color and fine grain.	背後の映像をリアルタイムでぼかし、色に深みと細かな粒状感を加えます。
+Square	角丸なし
+Medium	中
+Round	丸
+Theme code too long (128 characters max)	テーマ コードが長すぎます（最大 128 文字）
+No theme code to paste	貼り付けるテーマ コードがありません
+Invalid theme code characters	テーマ コードに無効な文字があります
+Pilune codes must start with pilune-1:	Pilune のコードは pilune-1: で始めてください
+Missing colon after the version	バージョンの後にコロンがありません
+Invalid or incomplete theme code	テーマ コードが無効または不完全です
+Wrong amount of theme data	テーマ データの長さが正しくありません
+Incomplete or invalid code (checksum mismatch)	コードが不完全または無効です（チェックサム不一致）
+Invalid theme flags	テーマのフラグが無効です
+Invalid corner radius	角の半径が無効です
+Invalid background material	背景の素材が無効です
+Glass settings must be within 0–100	ガラスの設定は 0～100 の範囲で指定してください
+Unsupported pilune-{ver} code. Use pilune-1.	pilune-{ver} には対応していません。pilune-1 を使ってください。
+Pure black	純黒
+Could not read the MCP file.	MCP ファイルを読み取れませんでした。
+Turned off	オフにしました
+Name cannot be used	この名前は使えません
+Uses variables, add it by hand	変数を含むため手動で追加してください
+MCP is not ready. Check your settings.	MCP の準備ができていません。設定を確認してください。
+MCP is missing a required value. Check your settings.	MCP の必須項目が未入力です。設定を確認してください。
+Name is already taken	この名前は使用中です
+invalid plugin.toml	plugin.toml が無効です
+missing plugin name	プラグイン名がありません
+missing source (request or command)	ソース（request または command）がありません
+choose either request or command	request と command のどちらか一方を指定してください
+invalid command	コマンドが無効です
+invalid setting name	設定名が無効です
+duplicate setting name	設定名が重複しています
+a secret cannot be a domain	機密情報をドメインには使えません
+secrets cannot appear in commands	コマンドに機密情報を含めることはできません
+use secrets only in headers, body and url	機密情報は headers、body、url でのみ使用できます
+sign-in needs a secret and a fixed HTTPS host	サインインには機密情報と固定の HTTPS ホストが必要です
+Google sign-in requires request	Google サインインには request が必要です
+Google key needs secret = true	Google キーには secret = true が必要です
+invalid Google scope	Google のスコープが無効です
+invalid stored field name	保存フィールド名が無効です
+duplicate stored field	保存フィールドが重複しています
+missing value	値がありません
+secrets are not allowed in remember	remember に機密情報は使えません
+MCP tool not allowed to read	MCP ツールに読み取り権限がありません
+MCP fallback must use the same host	MCP のフォールバックには同じホストを指定してください
+invalid request step name	リクエストのステップ名が無効です
+only send login tokens to a fixed HTTPS URL	ログイン トークンの送信先は固定の HTTPS URL に限られます
+only send Google tokens to Search Console or Analytics	Google トークンの送信先は Search Console または Analytics に限られます
+unsupported HTTP method	未対応の HTTP メソッドです
+invalid HTTP header name	HTTP ヘッダー名が無効です
+Steps require text and fixed HTTPS links only	Steps にはテキストと固定の HTTPS リンクのみ指定できます
+key page must use a fixed HTTPS URL	キーのページには固定の HTTPS URL を指定してください
+unknown request step	不明なリクエスト ステップです
+invalid HTTP header character	HTTP ヘッダーに無効な文字があります
+invalid JSON	JSON が無効です
+invalid URL	URL が無効です
+missing URL scheme	URL スキームがありません
+invalid domain	ドメインが無効です
+use a fixed scheme	固定のスキームを指定してください
+only HTTPS or http://localhost allowed	HTTPS または http://localhost のみ使用できます
+unmatched domain braces	ドメインの波かっこが対応していません
+use a fixed domain or a is_host field	固定ドメインまたは is_host フィールドを使ってください
+invalid configured domain	設定されたドメインが無効です
+invalid path	パスが無効です
+resolved URL does not match domain	解決後の URL がドメインと一致しません
+[hidden]	[非表示]
+[URL]	[URL]
+Apps	アプリ
+Background	背景
+Month	月
+Submit the project report	プロジェクト報告書を提出
+Return library books	図書館の本を返却
+Renew the domain	ドメインを更新
+Alex	Alex
+login.tsx, web-app	login.tsx, web-app
+Add the sign-in page	サインイン ページを追加
+UniKey: Vietnamese	UniKey：ベトナム語
+Docker: 2 containers running	Docker：コンテナー 2 個を実行中
+FxSound: on	FxSound：オン
+Discord: 2 new messages	Discord：新着メッセージ 2 件
+Safely remove hardware	ハードウェアの安全な取り外し
+web-app	web-app
+Fix the expired session	セッション切れを修正
+Write tests for the cart	カートのテストを作成
+7 tonight, I booked a table	今夜 7 時に席を予約したよ
+Campus library	大学図書館
+Your book is due on Saturday	本の返却期限は土曜日です
+Update finished	更新が完了しました
+Settings	設定
+Settings [button]	設定
+Photos	フォト
+Windows Security	Windows セキュリティ
+Clock	クロック
+Calendar	カレンダー
+Mail	メール
+blog	ブログ
+Project report.docx	Project report.docx
+Documents	ドキュメント
+Home 5G	自宅 5G
+Home 2.4G	自宅 2.4G
+Phone	スマートフォン
+Corner Cafe	街角のカフェ
+Headphones	ヘッドホン
+Mouse	マウス
+USB speakers	USB スピーカー
+Laptop speakers	ノート PC のスピーカー
+Main display	メイン ディスプレイ
+Balanced	バランス
+High performance	高パフォーマンス
+Power saver	省電力
+Round the cards in the main panel	メイン パネルのカードの角を丸くする
+Read usage when the card opens	カードを開いたときに使用量を取得
+Sign in with a one-time code	ワンタイム コードでサインイン
+Home page	ホーム ページ
+Docs	ドキュメント
+Image 1920 × 1080	画像 1920 × 1080
+Thanks, I got the patch and will review it today	ありがとう。パッチを受け取りました。今日中に確認します
+login.tsx and 2 other files	login.tsx と他 2 ファイル
+View of Schroon Mountain	シュルーン山の眺め
+Low Tide at Pourville	プールヴィルの干潮
+The Large Plane Trees	大きなプラタナス
+Water Lilies (Agapanthus)	睡蓮（アガパンサス）
+Edge of the Woods Near L'Hermitage	レルミタージュ近くの森のはずれ
+Mount Starr King, Yosemite	ヨセミテのスター・キング山
+Display	ディスプレイ
+Sound	サウンド
+Free up RAM	メモリを解放
+Window layouts	ウィンドウ レイアウト
+Pilune settings	Pilune の設定
+Other	その他
+Enter your mail server name to continue.	メール サーバー名を入力してください。
+Check the email address.	メール アドレスを確認してください。
+Check the server name.	サーバー名を確認してください。
+Enter the port in one place only.	ポートは 1 か所だけに入力してください。
+The port must be from 1 to 65535.	ポートは 1～65535 の範囲で指定してください。
+The sign-in name cannot contain spaces.	サインイン名に空白は使えません。
+Check the sign-in name.	サインイン名を確認してください。
+Enter a password.	パスワードを入力してください。
+Overview	概要
+Bar	バー
+Pill and panel	ピルとパネル
+Appearance	外観
+Notifications and focus	通知と集中
+Start, windows and keys	スタート、ウィンドウ、キー
+Time, mail and weather	時刻、メール、天気
+Files and cleanup	ファイルとクリーンアップ
+AI and coding	AI とコーディング
+Plugins and services	プラグインとサービス
+System	システム
+Quick access to common settings, screen map and recent changes	よく使う設定、画面配置、最近の変更をすぐに確認できます
+Position and hiding	位置と自動非表示
+Choose a screen edge, size, auto-hide and mouse actions	表示する画面の端、サイズ、自動非表示、マウス操作を設定します
+Apps on the bar	バーのアプリ
+Adjust app icon size, hover zoom, window grouping and previews	アイコンのサイズ、ホバー時の拡大、ウィンドウのグループ化とプレビューを設定します
+Bar widgets	バーのウィジェット
+Add, remove and arrange widget clusters on the bar	バーのウィジェット グループを追加、削除、並べ替えます
+Status and tray	状態とトレイ
+Choose corner status icons and restore hidden tray icons	端に表示する状態アイコンを選び、非表示のトレイ アイコンを元に戻します
+Shape and opening	形状と開き方
+Choose floating Pill or Notch, position, how the panel opens and clipboard	フローティング ピルとノッチの切り替え、位置、パネルの開き方、クリップボードを設定します
+Panel tiles	パネルのタイル
+Manage pages and arrange widget tiles inside the main panel	メイン パネルのページを管理し、ウィジェットのタイルを並べ替えます
+Music and lyrics	音楽と歌詞
+Turn on synced lyrics, animated cover art and album background	同期歌詞、動くジャケット、アルバム背景を有効にします
+Theme and colors	テーマと色
+Pick a theme, accent color, match active apps and save custom themes	テーマやアクセント カラーの選択、使用中のアプリとの色合わせ、テーマの保存ができます
+Glass and borders	ガラスと枠線
+Choose frosted glass material, adjust blur, corner roundness and outline	すりガラスの素材を選び、ぼかし、角の丸み、輪郭を調整します
+Text and motion	文字と動き
+Adjust text and UI size, font weight and animation feel	文字と UI のサイズ、文字の太さ、アニメーションの動きを調整します
+Set a local picture or pick from the wallpaper gallery per display	ディスプレイごとに PC 内の画像や壁紙ギャラリーから壁紙を選びます
+Notifications	通知
+Control how alerts appear on the Pill, duration and muted apps	ピルでの通知の表示方法と時間、ミュートするアプリを設定します
+Focus and screen time	集中とスクリーン タイム
+Block distracting websites and apps during focus and track PC time	集中中に気が散るサイトやアプリをブロックし、PC の使用時間を記録します
+Start and search	スタートと検索
+Use Pilune Start, pick a default web search engine and project folders	Pilune スタートの使用、既定の検索エンジン、プロジェクト フォルダーを設定します
+Window switcher (Alt+Tab)	ウィンドウ切り替え（Alt+Tab）
+Customize style, size and display scope of the Alt+Tab window switcher	Alt+Tab のデザイン、サイズ、表示対象を設定します
+Keyboard shortcuts	キーボード ショートカット
+Toggle global shortcuts for Pilune panels and block Win key in games	Pilune のパネルを開く共通ショートカットやゲーム中の Win キーの無効化を設定します
+Screenshots	スクリーンショット
+Choose capture tool, Print Screen behavior, shortcut and save folder	キャプチャ ツール、Print Screen の動作、ショートカット、保存先を設定します
+Quick terminal	クイック ターミナル
+Configure shortcut, shell, font and height for the drop-down Terminal	ドロップダウン ターミナルのショートカット、シェル、フォント、高さを設定します
+Clock and world time	時計と世界の時刻
+Format the bar clock and date, and add cities to the world clock	バーの時刻と日付の形式を設定し、世界時計に都市を追加します
+Calendar and reminders	カレンダーとリマインダー
+Show lunar dates, meeting reminders, external calendars and renewals	旧暦、会議のリマインダー、外部カレンダー、更新日を表示します
+Connect and manage email accounts to check unread mail from the bar	メール アカウントを追加、管理して、バーから未読メールを確認します
+Weather and news	天気とニュース
+Choose your weather city and manage RSS or Atom news feeds	天気を表示する都市を選び、RSS や Atom のニュース フィードを管理します
+Clean up PC and RAM	PC とメモリのクリーンアップ
+Scan junk files, auto-clean high RAM usage and exclude folders or apps	不要ファイルの検索、メモリ使用率が高いときの自動解放、除外対象の設定ができます
+Sort files	ファイルの整理
+Pick folders and set rules to automatically organize files	フォルダーを選び、ファイルを自動整理するルールを設定します
+Downloads	ダウンロード
+Choose where Pilune saves downloaded files and external downloaders	Pilune のダウンロード先と外部ダウンローダーを設定します
+AI usage and agents	AI 使用量とエージェント
+Choose AI quota sources and get notified when coding agents finish	AI 利用枠の取得元を選び、コーディング エージェントの完了通知を受け取ります
+Ask AI	AI に質問
+Enable quick Ask AI chat, set its shortcut and pick a provider	AI チャットを有効にし、ショートカットとプロバイダーを設定します
+GitHub, servers and dev tools	GitHub、サーバー、開発ツール
+Connect GitHub, monitor server URLs, add quick commands and dev ports	GitHub 連携、サーバー URL の監視、クイック コマンドや開発用ポートの追加ができます
+Connect web, store, finance and custom plugins to the bar or panel	Web、ストア、金融、独自のプラグインをバーやパネルに追加します
+Language	言語
+Choose the display language for Pilune	Pilune の表示言語を選びます
+Startup and Windows	起動と Windows
+Start with Windows, hide or restore Windows taskbar, admin rights and exit	自動起動、Windows タスク バーの表示、管理者権限、Pilune の終了を管理します
+Displays	ディスプレイ
+Choose which displays show the bar, widgets, open apps and notifications	バー、ウィジェット、開いているアプリ、通知を表示する画面を選びます
+Privacy and data	プライバシーとデータ
+Review active network connections and clear local history or caches	現在のネットワーク接続の確認や、PC 内の履歴とキャッシュの削除ができます
+Backup and reset	バックアップとリセット
+Export or import settings for another PC, open config.toml or reset all	別の PC との設定の移行、config.toml の表示、全設定のリセットができます
+Updates and about	更新とバージョン情報
+Check for updates, copy bug report details and view open source credits	更新の確認、不具合報告用の情報のコピー、オープン ソースのクレジットの確認ができます
+Bar position	バーの位置
+Bar height	バーの高さ
+Bar background opacity	バーの背景の不透明度
+Auto-hide bar	バーを自動的に隠す
+When an app is fullscreen	アプリの全画面表示中
+Scroll for volume	スクロールで音量調整
+Double-click empty space	空き領域をダブルクリック
+Middle-click empty space	空き領域を中クリック
+Right corner shows desktop	右端でデスクトップを表示
+Shadow	影
+Slide speed	スライド速度
+Show delay	表示までの待ち時間
+App icon size	アプリ アイコンのサイズ
+Icon spacing	アイコンの間隔
+Magnify icons on hover	ポイント時にアイコンを拡大
+Label open apps	開いているアプリにラベルを表示
+Separate icon for each window	ウィンドウごとにアイコンを表示
+Window previews	ウィンドウのプレビュー
+Middle-click icon	アイコンを中クリック
+Ungroup	グループ解除
+Apps hidden from bar	バーに表示しないアプリ
+Custom app icons	カスタム アプリ アイコン
+Widget gallery	ウィジェット ギャラリー
+Computer cluster stats	PC グループの統計項目
+Quota cluster tools	利用枠グループのツール
+Input	入力
+Wi-Fi	Wi-Fi
+Battery	バッテリー
+Battery percent	バッテリー残量（%）
+Date	日付
+Time	時刻
+Hidden icons arrow	非表示アイコンの矢印
+Hidden tray icons	非表示のトレイ アイコン
+Pill / Notch shape	ピル / ノッチの形状
+Pill position	ピルの位置
+Open panel on	パネルを開く操作
+Pill on opposite edge	反対側の端にピルを表示
+Keep visible while music plays	音楽の再生中は常に表示
+Show new alerts for	新着通知の表示時間
+Clipboard history	クリップボードの履歴
+Panel pages	パネルのページ
+Arrange panel tiles	パネルのタイルを並べ替え
+Synced lyrics on the pill	ピルに同期歌詞を表示
+Animated art	動くジャケット
+Album background	アルバム背景
+Animated art quality	動くジャケットの画質
+Preset themes	標準テーマ
+Match active app	使用中のアプリに色を合わせる
+Accent	アクセント カラー
+Save current theme	現在のテーマを保存
+Custom accent	独自のアクセント カラー
+Top color	上部の色
+Bottom color	下部の色
+Custom background	カスタム背景
+Share theme	テーマを共有
+Adjust glass	ガラスを調整
+Glass blur	ガラスのぼかし
+Glass tint	ガラスの色合い
+Glass color intensity	ガラスの色の濃さ
+Corners	角の丸み
+Outline	輪郭
+Text and UI size	文字と UI のサイズ
+Text weight	文字の太さ
+Motion style	動きのスタイル
+Motion speed	動きの速さ
+Preview motion	動きをプレビュー
+Target display	対象のディスプレイ
+Wallpaper gallery	壁紙ギャラリー
+My pictures folder	自分の画像フォルダー
+Notifications on the pill only	通知をピルにのみ表示
+Pill alert duration	ピルの通知表示時間
+Downloads on pill	ピルにダウンロードを表示
+Muted apps	ミュート中のアプリ
+Websites blocked during focus	集中中にブロックするサイト
+Apps blocked during focus	集中中にブロックするアプリ
+Focus history	集中の履歴
+Track PC use	PC の使用時間を記録
+Track coding time	コーディング時間を記録
+Extra coding apps	追加のコーディング アプリ
+Win key opens Pilune Start	Win キーで Pilune スタートを開く
+Pinned apps only	ピン留めしたアプリのみ
+Apps hidden from Start	スタートに表示しないアプリ
+Search engines	検索エンジン
+Custom search URL	カスタム検索 URL
+Project folders	プロジェクト フォルダー
+Use Pilune Alt+Tab window switcher	Pilune の Alt+Tab でウィンドウを切り替える
+Alt+Tab style	Alt+Tab のスタイル
+Alt+Tab size	Alt+Tab のサイズ
+Alt+Tab windows	Alt+Tab の対象ウィンドウ
+Dim unselected windows	選択していないウィンドウを暗くする
+Titles under previews	プレビューの下にタイトルを表示
+Keyboard hints	キー操作のヒント
+Alt+Tab delay	Alt+Tab の表示遅延
+Disable Win in games	ゲーム中は Win キーを無効化
+Search (Win+S)	検索（Win+S）
+Clipboard (Win+V)	クリップボード（Win+V）
+Notifications (Win+N)	通知（Win+N）
+Quick settings (Win+A)	クイック設定（Win+A）
+System tray (Win+B)	システム トレイ（Win+B）
+System tools menu (Win+X)	システム ツール メニュー（Win+X）
+Task manager (Ctrl+Shift+Esc)	タスク マネージャー（Ctrl+Shift+Esc）
+Bar apps (Win+1…9)	バーのアプリ（Win+1…9）
+Volume keys on pill	音量キーの操作をピルに表示
+Capture tool	キャプチャ ツール
+Print Screen opens Pilune	Print Screen で Pilune を開く
+Screenshot shortcut	スクリーンショットのショートカット
+Save folder	保存先フォルダー
+Name screenshots automatically	スクリーンショットに自動で名前を付ける
+Terminal shortcut	ターミナルのショートカット
+Shell	シェル
+Open terminal from Start and Projects in	スタートとプロジェクトから開くターミナル
+Always open as administrator	常に管理者として開く
+Terminal height	ターミナルの高さ
+Font	フォント
+Font size	フォント サイズ
+12-hour	12 時間制
+Seconds	秒
+Weekday	曜日
+Date format	日付の形式
+Two lines	2 行
+World clock	世界時計
+Custom date	日付のカスタム形式
+Lunar date	旧暦
+Week starts	週の始まり
+Meeting chime	会議の通知音
+First reminder (min)	1 回目の通知（分前）
+Second reminder (min)	2 回目の通知（分前）
+Add calendar	カレンダーを追加
+Subscription renewals	サブスクリプションの更新
+Mail accounts	メール アカウント
+Weather city	天気を表示する都市
+News	ニュース
+Scan junk	不要ファイルを検索
+Inactive projects	最近使っていないプロジェクト
+Exclude these folders	除外するフォルダー
+Auto-clean above 90% RAM	メモリ使用率が 90% を超えたら自動解放
+Background app memory	バックグラウンド アプリのメモリ
+Windows file cache	Windows ファイル キャッシュ
+Pending writes	書き込み待ち
+Low-priority standby list	優先度の低いスタンバイ リスト
+Registry cache	レジストリ キャッシュ
+Combine duplicate pages	重複するページを結合
+Entire standby list	スタンバイ リスト全体
+Modified list	変更済みリスト
+Exclude these apps	除外するアプリ
+Folders to sort	整理するフォルダー
+Sorting rules	整理ルール
+Rule presets	標準ルール
+Skip file patterns	除外するファイル パターン
+Pilune download folder	Pilune のダウンロード先
+Use hyperdownload	hyperdownload を使う
+Get AI usage from T3 Code	T3 Code から AI 使用量を取得
+Cursor usage	Cursor の使用量
+Command Code usage	Command Code の使用量
+Agent done or needs approval	エージェントの完了時または承認が必要なとき
+Enable Ask AI chat	AI チャットを有効にする
+Ask AI shortcut	「AI に質問」のショートカット
+AI provider	AI プロバイダー
+API type	API の種類
+API endpoint URL	API エンドポイント URL
+Model	モデル
+API key	API キー
+GitHub integration	GitHub 連携
+Servers to monitor	監視するサーバー
+Project quick commands	プロジェクトのクイック コマンド
+More dev ports	追加の開発用ポート
+Plugins folder	プラグイン フォルダー
+Plugin list	プラグイン一覧
+Sign in and check	サインインして確認
+Plugin placement	プラグインの配置
+Start with Windows	Windows と同時に起動
+Windows taskbar	Windows タスク バー
+Administrator rights	管理者権限
+Pause replaced Windows tools	置き換えた Windows ツールを一時停止
+Exit Pilune	Pilune を終了
+Show on other displays	他のディスプレイにも表示
+Display map	ディスプレイの配置
+Widgets shown on selected display	選択した画面に表示するウィジェット
+Only show apps on this display	この画面のアプリのみ表示
+Show notifications on display	通知を表示する画面
+Active network connections	現在のネットワーク接続
+Record task history	タスク履歴を記録
+Clear task history	タスク履歴を消去
+Animated art cache	動くジャケットのキャッシュ
+Export settings	設定をエクスポート
+Import settings	設定をインポート
+Config file	構成ファイル
+Reset settings	設定をリセット
+Check for updates	更新プログラムの確認
+Update automatically	自動更新
+Bug report	不具合の報告
+Open source credits	オープン ソースのクレジット
+Bar width	バーの幅
+App alignment	アプリの配置
+Read files	ファイルの読み取り
+Use the web	Web の利用
+Edit files	ファイルの編集
+Run commands	コマンドの実行
+Working folder	作業フォルダー
+MCP server profile	MCP サーバー プロファイル
+Brightness	明るさ
+Calendar system	暦の種類
+Include Pilune settings in screenshots	スクリーンショットに Pilune の設定を含める
+Lyrics script	歌詞の表記
+Corner radius	角の半径
+Collect behind a bar icon	バーのアイコンにまとめる
+Show new ones briefly	新着を一時的に表示
+Discord voice channel	Discord ボイスチャンネル
+Try another shortcut	別のショートカットを試してください
+Far left	左端
+Left of pill	ピルの左
+Right of pill	ピルの右
+Far right	右端
+Spacing	間隔
+Use an HTTPS URL without keys.	キーを含まない HTTPS URL を使ってください。
+Value is missing	値がありません
+Reading system details…	システム情報を取得しています…
+Animated cover cache cleared	動くジャケットのキャッシュを削除しました
+Shared theme applied	共有テーマを適用しました
+Release to let it float	離すとフローティング表示になります
+Status	状態
+{} (copy)	{}（コピー）
+Copied code: {code}	コードをコピーしました：{code}
+My theme {n}	マイテーマ {n}
+Release to remove {}	離すと {} を削除します
+Removed {} from the bar	バーから {} を削除しました
+Calendar {i}	カレンダー {i}
+Tray arrow	トレイの矢印
+Stored {count} files	ファイルを {count} 件保存しました
+Arrow	矢印
+Box	四角形
+Pen	ペン
+Number	番号
+Blur	ぼかし
+Marker	マーカー
+Undo rename	名前の変更を元に戻す
+No screenshots yet. Your last 20 will appear here for editing.	スクリーンショットはまだありません。ここで直近の 20 枚を編集できます。
+Resize	サイズ変更
+Name from content	内容から名前を付ける
+Screenshot renamed	スクリーンショットの名前を変更しました
+Image saved	画像を保存しました
+Recent ({})	最近の画像（{}）
+Music	音楽
+Archives	圧縮ファイル
+Installers	インストーラー
+Source code	ソース コード
+File type	ファイルの種類
+File name	ファイル名
+File age	経過日数
+Size	サイズ
+Downloaded from	ダウンロード元
+is	次に該当
+is not	次に該当しない
+contains	次を含む
+starts with	次で始まる
+ends with	次で終わる
+equals	次と一致
+excludes	次を含まない
+older than	次の日数を超える
+newer than	次の日数未満
+larger than	次より大きい
+smaller than	次より小さい
+from	次から取得
+not from	次以外から取得
+Select at least one file type	ファイルの種類を 1 つ以上選んでください
+Enter a file name keyword	ファイル名のキーワードを入力してください
+Enter a nonnegative whole number of days	日数は 0 以上の整数で入力してください
+Enter the download domain	ダウンロード元のドメインを入力してください
+Target	移動先
+Select or enter a destination	移動先を選択または入力してください
+Recycle bin	ごみ箱
+By month	月別
+Destination cannot be empty	移動先を指定してください
+Destination contains NUL	移動先に NUL が含まれています
+Destination cannot end with a dot or space	移動先の末尾にピリオドや空白は使えません
+UNC network paths are unsupported	UNC ネットワーク パスには対応していません
+Missing drive letter	ドライブ文字がありません
+Drive path must start with \\	ドライブのパスは \\ で始めてください
+Destination cannot contain '..'	移動先に「..」は使えません
+Relative destination cannot be empty	移動先の相対パスを指定してください
+Cannot sort to a drive root	ドライブ直下には整理できません
+Cannot find user folder	ユーザー フォルダーが見つかりません
+Missing keyword	キーワードがありません
+Wrong prefix	先頭が一致しません
+Wrong suffix	末尾が一致しません
+Name does not match	名前が一致しません
+Wrong file type	ファイルの種類が異なります
+Below size limit	サイズの下限未満です
+Above size limit	サイズの上限を超えています
+Different download site	ダウンロード元が異なります
+Excluded by rule	ルールで除外されています
+Rule disabled	ルールが無効です
+No conditions matched	一致する条件がありません
+Cannot auto-delete a companion folder	付随フォルダーは自動削除できません
+Too many duplicate names at destination	移動先に同名のファイルが多すぎます
+Size must be nonnegative	サイズは 0 以上で指定してください
+Use bytes or a size such as “10 MB”	バイト数または「10 MB」のように単位付きで指定してください
+`older_than` must be whole days	`older_than` の日数は整数で指定してください
+Invalid `older_than` days	`older_than` の日数が無効です
+`newer_than` must be whole days	`newer_than` の日数は整数で指定してください
+Invalid `newer_than` days	`newer_than` の日数が無効です
+Each `not` item must be a condition table	`not` の各項目は条件テーブルにしてください
+Each `not` item needs one condition	`not` の各項目に条件を 1 つ指定してください
+`not` needs one condition	`not` に条件を 1 つ指定してください
+`not` must be a table or table list	`not` はテーブルまたはテーブルの配列で指定してください
+`name` must be a string	`name` は文字列で指定してください
+`enabled` must be true/false	`enabled` は true/false で指定してください
+`any` must be true/false	`any` は true/false で指定してください
+`to` must be a path string	`to` はパスを表す文字列で指定してください
+`recycle_bin` must be true/false	`recycle_bin` は true/false で指定してください
+`when` must be a table list	`when` はテーブルの配列で指定してください
+Each `when` item must be a table	`when` の各項目はテーブルにしてください
+Cannot combine `to` and `recycle_bin = true`	`to` と `recycle_bin = true` は併用できません
+Missing `to` or `recycle_bin = true`	`to` または `recycle_bin = true` が必要です
+Use a `[[folder]]` table list	`[[folder]]` のテーブル配列を使ってください
+Missing valid `path`	有効な `path` がありません
+Use a `[[folder.rule]]` table list	`[[folder.rule]]` のテーブル配列を使ってください
+Enter size (e.g. 10 MB or 500 KB)	サイズを入力（例：10 MB、500 KB）
+Desktop	デスクトップ
+Pictures	ピクチャ
+Any type	すべての種類
+All other files	その他すべてのファイル
+ or 	 または 
+No rule matched this file	このファイルに一致するルールはありません
+Skipped by earlier rules:	先行ルールでスキップした理由：
+File not moved	ファイルは移動されませんでした
+Undoing…	元に戻しています…
+Restoring files…	ファイルを復元しています…
+Invalid folder name: {part}	フォルダー名が無効です：{part}
+Invalid folder after date expansion: {s}	日付展開後のフォルダーが無効です：{s}
+Not older than {d}d	経過日数が {d} 日以内
+Older than {d}d	経過日数が {d} 日を超過
+Destination does not exist: {base}	移動先が存在しません：{base}
+Invalid size: {text}	サイズが無効です：{text}
+Invalid size unit: {unit}	サイズの単位が無効です：{unit}
+Size out of range: {text}	サイズが範囲外です：{text}
+Field `{field}` must be a string list	`{field}` は文字列の配列で指定してください
+`{field}` items must be strings	`{field}` の各項目は文字列にしてください
+Invalid file type: {s}	ファイルの種類が無効です：{s}
+Unknown condition key `{other}`	不明な条件キー `{other}`
+TOML error on line {line}: {}	{line} 行目の TOML エラー：{}
+Type {}	種類：{}
+Name contains {joined}	名前に {joined} を含む
+Name starts with {joined}	名前が {joined} で始まる
+Name ends with {joined}	名前が {joined} で終わる
+Name is {joined}	名前が {joined} と一致
+older than {d}d	{d} 日を超過
+newer than {d}d	{d} 日未満
+larger than {}	{} より大きい
+smaller than {}	{} より小さい
+from {}	{} から取得
+except {}	{} を除く
+Matched rule “{name}”	ルール「{name}」に一致しました
+Sorted {count} files to {dest} · Undo	{count} 件を {dest} に整理しました · 元に戻す
+Sorted {count} files · Undo	{count} 件のファイルを整理しました · 元に戻す
+Undid {} files	{} 件のファイルを元に戻しました
+Moving {} files…	{} 件のファイルを移動しています…
+Added to calendar	カレンダーに追加しました
+Over 60 days ago	60 日以上前
+Task added	タスクを追加しました
+Folder	フォルダー
+File	ファイル
+Copied {value}	{value} をコピーしました
+1 hr	1 時間
+24 hr	24 時間
+7 days	7 日間
+30 days	30 日間
+Disk	ディスク
+Unknown	不明
+Processes	プロセス
+Performance	パフォーマンス
+History	履歴
+Connections	接続
+Startup	スタートアップ
+By app	アプリ別
+Tree	ツリー
+List	一覧
+Low	低
+Below normal	通常以下
+Normal	通常
+Above normal	通常以上
+High	高
+Listening	待ち受け中
+Established	確立済み
+Connecting	接続中
+Receiving	受信中
+Closing	切断中
+Close wait	終了待ち
+Time wait	時間待ち
+Closed	切断済み
+Registry (user)	レジストリ（ユーザー）
+Registry (machine)	レジストリ（コンピューター）
+Registry (32-bit machine)	レジストリ（コンピューター、32 ビット）
+Startup folder	スタートアップ フォルダー
+Startup folder (machine)	スタートアップ フォルダー（全ユーザー）
+Store apps	ストア アプリ
+Scheduled tasks	スケジュールされたタスク
+Enabled	有効
+Disabled	無効
+Downloads in the background, installs next time Pilune opens	バックグラウンドでダウンロードし、次回 Pilune の起動時にインストールします
+This copy is not installed. Use Pilune-Setup.exe to get updates	未インストール版です。更新するには Pilune-Setup.exe を使ってください
+Checking for updates…	更新プログラムを確認しています…
+You have the latest version	最新バージョンです
+No release has been published yet	まだリリースが公開されていません
+Downloading version {version}, {percent}%	バージョン {version} をダウンロード中（{percent}%）
+Version {version} is ready to install	バージョン {version} をインストールできます
+Update failed: {why}	更新できませんでした：{why}
+Pilune {version} is ready. Click to update	Pilune {version} の準備ができました。クリックして更新
+Release to put it on the bar	離すとバーに追加します
+{date_part} · All day	{date_part} · 終日
+{date_part} at {h:02}:{min:02}–{:02}:{:02}	{date_part} {h:02}:{min:02}～{:02}:{:02}
+Subscriptions	サブスクリプション
+Check name and note. Never enter card numbers.	名前とメモを確認してください。カード番号は絶対に入力しないでください。
+Enter a currency like VND, USD, EUR.	VND、USD、EUR などの通貨コードを入力してください。
+Check amount. VND has no decimal places.	金額を確認してください。VND に小数は使えません。
+Enter months, 0 for weekly.	月数を入力してください。毎週の場合は 0 です。
+Enter days in advance.	何日前に通知するか入力してください。
+Invalid date. Use DD/MM/YYYY.	日付が無効です。DD/MM/YYYY 形式で入力してください。
+{} {m}/{d}	{} {m}/{d}
+No messages yet	メッセージはまだありません
+Waiting for system clock	システム時計の準備を待っています
+Today	今日
+Holiday	祝日
+All day	終日
+Join	参加
+No events on this day	この日の予定はありません
+Some calendars could not load	一部のカレンダーを読み込めませんでした
+Link calendars in Settings	設定でカレンダーを連携
+Moon	月
+Next full moon	次の満月
+Next new moon	次の新月
+Moon age	月齢
+{1}/{0} · {2}	{1}/{0} · {2}
+{month} {view_y}	{view_y}年{month}
+Today, {m}/{d}	今日 {m}/{d}
+{w}, {m}/{d} · tomorrow	{m}/{d}（{w}）· 明日
+{w}, {m}/{d} · in {n}d	{m}/{d}（{w}）· {n} 日後
+{}% lit · lunar day {}	輝面比 {}% · 旧暦 {} 日
+{age} / 29.5 days	{age} / 29.5 日
+Paste http, https, magnet link…	http、https、magnet リンクを貼り付け…
+Use http, https, magnet or a .torrent file.	http、https、magnet または .torrent ファイルを使ってください。
+{}s left	残り {} 秒
+{m}m left	残り {m} 分
+{m}m {s}s left	残り {m} 分 {s} 秒
+{h}h left	残り {h} 時間
+{h}h {m}m left	残り {h} 時間 {m} 分
+{} {} {}	{} {} {}
+Muharram	ムハッラム
+Safar	サファル
+Rabi al-Awwal	ラビーウ・アルアウワル
+Rabi al-Thani	ラビーウ・アッサーニー
+Jumada al-Ula	ジュマーダー・アルウーラー
+Jumada al-Akhirah	ジュマーダー・アルアーヒラ
+Rajab	ラジャブ
+Shaban	シャアバーン
+Ramadan	ラマダーン
+Shawwal	シャウワール
+Dhu al-Qadah	ズー・アルカアダ
+Dhu al-Hijjah	ズー・アルヒッジャ
+(Untitled)	（無題）
+Farvardin	ファルヴァルディーン
+Ordibehesht	オルディーベヘシュト
+Khordad	ホルダード
+Tir	ティール
+Mordad	モルダード
+Shahrivar	シャフリーヴァル
+Mehr	メフル
+Aban	アーバーン
+Azar	アーザル
+Dey	デイ
+Bahman	バフマン
+Esfand	エスファンド
+month 1	正月
+month 12	12 月
+New Year’s Day	元日
+Reunification Day	南部解放・統一記念日
+Labour Day	メーデー
+National Day	建国記念日
+Lunar New Year	旧正月
+Tet, day 2	テト 2 日目
+Tet, day 3	テト 3 日目
+First full moon	元宵節
+Cold Food Festival	寒食節
+Hung Kings’ Day	フン王の命日
+Buddha’s Birthday	釈迦誕生日
+Dragon Boat Festival	端午節
+Vu Lan Festival	ヴーラン祭
+Mid-Autumn Festival	中秋節
+Kitchen Gods’ Day	かまどの神の日
+Lunar New Year’s Eve	旧暦の大みそか
+New moon	新月
+Waxing crescent	三日月
+First quarter	上弦の月
+Waxing gibbous	満ちていく月
+Full moon	満月
+Waning gibbous	欠けていく月
+Last quarter	下弦の月
+Waning crescent	有明の月
+lunar {1}/{0} (leap)	旧暦 閏{1}月{0}日
+lunar {1}/{0}	旧暦 {1}月{0}日
+leap month {m}	閏{m}月
+month {m}	{m}月
+Day {}	{} 日
+{day_prefix}, {month_name}, year {} · day {}	{0}年 {month_name} {day_prefix} · {1}日目
+Empty	空
+Full	満充電
+Mid	中
+No open projects	開いているプロジェクトはありません
+Reading network info…	ネットワーク情報を取得しています…
+↓ Download	↓ ダウンロード
+↑ Upload	↑ アップロード
+Download	ダウンロード
+Upload	アップロード
+Received since boot	起動後の受信量
+Sent since boot	起動後の送信量
+Adapter	アダプター
+Local IP	ローカル IP
+Offline	オフライン
+Checking public IP…	パブリック IP を確認しています…
+Public address	パブリック アドレス
+Public IP	パブリック IP
+ISP	ISP
+City	都市
+Copy IP	IP をコピー
+Checking…	確認しています…
+Refresh public IP	パブリック IP を更新
+Check public IP	パブリック IP を確認
+Pinging 1.1.1.1…	1.1.1.1 に ping を送信中…
+offline	オフライン
+reply from 1.1.1.1	1.1.1.1 から応答あり
+No reply	応答なし
+No reply from 1.1.1.1	1.1.1.1 から応答がありません
+Fastest	最速
+Typical	標準
+Slowest	最遅
+Jitter	ジッター
+Reading drives…	ドライブ情報を取得しています…
+free	空き
+Reading	読み取り
+Writing	書き込み
+Busy	使用中
+Clean up PC	PC をクリーンアップ
+Checking recycle bin…	ごみ箱を確認しています…
+Recycle bin is empty	ごみ箱は空です
+Open	開く
+Emptying…	空にしています…
+Press again to empty	もう一度押すと空になります
+charging	充電中
+Reading battery…	バッテリー情報を取得しています…
+none	なし
+No battery	バッテリーなし
+full	満充電
+plugged in	電源接続中
+on battery	バッテリー駆動中
+full · plugged in	満充電 · 電源接続中
+Output	出力
+Output [sound]	出力
+Power	電力
+Current	現在の容量
+Wear	劣化度
+Cycles	充電回数
+asleep	スリープ中
+no reading	測定値なし
+Bluetooth settings	Bluetooth 設定
+Copy device information	デバイス情報をコピー
+Reading batteries…	バッテリー残量を取得しています…
+No devices reporting battery levels.	バッテリー残量を取得できるデバイスがありません。
+Sleeping devices may need a mouse move or key press to report charge.	スリープ中のデバイスは、マウスを動かすかキーを押すと残量が表示される場合があります。
+Some devices do not report battery levels to Windows.	一部のデバイスは Windows にバッテリー残量を通知しません。
+Reading uptime…	稼働時間を取得しています…
+Started at	起動時刻
+since startup	起動から
+today	今日
+Last seven days	過去 7 日間
+Most used today	今日よく使ったアプリ
+Most used	よく使うアプリ
+Enable tracking in Settings, Apps	設定の「アプリ」で記録を有効にしてください
+No activity yet today	今日の使用記録はまだありません
+No data for this day	この日のデータはありません
+By hour	時間別
+Teleprompter	テレプロンプター
+On-screen keyboard	スクリーン キーボード
+Lock PC	PC をロック
+Windows settings	Windows の設定
+Custom commands	カスタム コマンド
+{}: {} left	{}：残り {}
+Last {} samples ({lost} lost), every 20s	直近 {} 回（損失 {lost} 回）、20 秒間隔
+Last {} samples, every 20s	直近 {} 回、20 秒間隔
+Used {} / {} ({pct}%)	使用済み {} / {}（{pct}%）
+{} free	空き {}
+items · {}	項目 · {}
+charging · full in {}	充電中 · あと {} で満充電
+{} left	残り {}
+{pct}% left	残り {pct}%
+{} / {} design	{} / 設計容量 {}
+{cycles} cycles	{cycles} 回
+{}, build {}	{}、ビルド {}
+Windows, build {}	Windows、ビルド {}
+{days}d {hours}h	{days} 日 {hours} 時間
+{days}d	{days} 日
+{hours}h {rem_mins}m	{hours} 時間 {rem_mins} 分
+{hours}h	{hours} 時間
+{rem_mins} min	{rem_mins} 分
+{hh:02}:{mm:02} today	今日 {hh:02}:{mm:02}
+{hh:02}:{mm:02} yesterday	昨日 {hh:02}:{mm:02}
+Pilune counts unread mail and fetches the sender, subject and date of up to 8 unread messages per account without marking them read.	Pilune は未読数を確認し、アカウントごとに最大 8 件の未読メールの差出人、件名、日付を取得します。メールは未読のままです。
+Enter only the email, IMAP host, optional port, security (STARTTLS or None) and sign-in name (user=name)	メール アドレス、IMAP ホスト、ポート（任意）、セキュリティ（STARTTLS または None）、サインイン名（user=name）のみ入力してください
+Enter an email address	メール アドレスを入力してください
+Invalid email address	メール アドレスが無効です
+Invalid IMAP host	IMAP ホストが無効です
+Microsoft no longer accepts app passwords	Microsoft ではアプリ パスワードが使えなくなりました
+lost connection to mail server	メール サーバーとの接続が切れました
+server disconnected	サーバーが接続を切断しました
+server disconnected during transfer	転送中にサーバーが接続を切断しました
+invalid IMAP response	IMAP の応答が無効です
+could not send mail command	メール コマンドを送信できませんでした
+server rejected login data	サーバーがログイン情報を拒否しました
+invalid server greeting	サーバーの初期応答が無効です
+mail server refused connection	メール サーバーが接続を拒否しました
+server is already authenticated, STARTTLS is not available	サーバーは認証済みのため STARTTLS を使えません
+unexpected data before TLS encryption	TLS 暗号化の前に予期しないデータを受信しました
+the server does not support STARTTLS	サーバーが STARTTLS に対応していません
+mail server busy	メール サーバーが混み合っています
+login rejected	ログインが拒否されました
+could not count unread mail	未読数を取得できませんでした
+could not read mail headers	メール ヘッダーを読み取れませんでした
+(Unknown sender)	（差出人不明）
+(No subject)	（件名なし）
+not set up	未設定
+Add a mailbox in Settings.	設定でメールボックスを追加してください。
+Add account	アカウントを追加
+unsupported	未対応
+Open settings	設定を開く
+loading	読み込み中
+Checking mail…	メールを確認しています…
+sign in again	再サインイン
+network error	ネットワーク エラー
+all caught up	未読なし
+unread	件未読
+Accounts	アカウント
+Latest mail	最新のメール
+all read	すべて既読
+all read · stale	すべて既読 · 前回の情報
+no password	パスワードなし
+all caught up · {}	未読なし · {}
+unread of {} · {}	件が未読（全 {} 件）· {}
+unread · {}	件が未読 · {}
+{base} · stale	{base} · 前回の情報
+all caught up · {} accounts	未読なし · {} アカウント
+unread · {} accounts	件が未読 · {} アカウント
+{} unread	未読 {} 件
+{} · stale	{} · 前回の情報
+Open {}	{} を開く
+ports	ポート
+none yet	まだありません
+all done	すべて完了
+pending	保留中
+PC	PC
+Date and time	日付と時刻
+Weather	天気
+Work	仕事
+Online	オンライン
+Change wallpaper on each display	ディスプレイごとに壁紙を変更
+openaccess-api.clevelandart.org, wallhaven.cc and their image servers	openaccess-api.clevelandart.org、wallhaven.cc と各画像サーバー
+Projects	プロジェクト
+Current branch and uncommitted files	現在のブランチと未コミットのファイル
+CPU, GPU and RAM usage. Free up RAM	CPU、GPU、メモリの使用率とメモリの解放
+AI usage	AI 使用量
+Remaining Claude, Codex and Antigravity usage	Claude、Codex、Antigravity の残り利用枠
+Pinned and open apps	ピン留めしたアプリと開いているアプリ
+Your PRs, reviews and CI	自分の PR、レビュー、CI
+api.github.com via gh	gh 経由で api.github.com に接続
+Workspaces	ワークスペース
+Read-only list from GlazeWM on this PC	この PC の GlazeWM から取得した一覧（読み取り専用）
+Dev ports	開発用ポート
+Local servers and containers	ローカル サーバーとコンテナー
+Servers	サーバー
+Check if your sites are up	サイトの稼働状況を確認
+sites you add	追加したサイト
+Coding time	コーディング時間
+Time spent coding today	今日のコーディング時間
+Tools	ツール
+JSON, Base64, URL, hashes, UUID, Unix time and bases	JSON、Base64、URL、ハッシュ、UUID、Unix 時間、基数変換
+Color picker	カラー ピッカー
+Pick a screen color and copy its code	画面上の色を選んでカラー コードをコピー
+Network	ネットワーク
+Transfer speed and IP address	転送速度と IP アドレス
+ipwho.is when you check your public IP	パブリック IP の確認時に ipwho.is に接続
+Latency	遅延
+Network response time	ネットワークの応答時間
+Scan for junk files	不要ファイルを検索
+Drives	ドライブ
+Free space and read/write speeds	空き容量と読み書きの速度
+Open or empty the recycle bin	ごみ箱を開く、または空にする
+Requires a system battery	PC にバッテリーが必要です
+Device batteries	デバイスのバッテリー
+Wireless headphones, mice and keyboards	ワイヤレス ヘッドホン、マウス、キーボード
+Uptime	稼働時間
+Time since startup	起動からの経過時間
+Screen time	スクリーン タイム
+Time spent in each app today	今日のアプリ別使用時間
+Shortcuts	ショートカット
+Screenshots, desktop, on-screen keyboard and more	スクリーンショット、デスクトップ、スクリーン キーボードなど
+Renewals and spending this month	今月の更新と支出
+Lunar dates and events from Google or Outlook	旧暦と Google や Outlook の予定
+calendar URLs you add	追加したカレンダーの URL
+Time in other cities	他の都市の時刻
+Timer	タイマー
+Count down and ring	カウントダウン終了時に音でお知らせ
+Focus timer	集中タイマー
+Mute notifications for 25 minutes	25 分間通知をミュート
+Stopwatch	ストップウォッチ
+Track time and laps	経過時間とラップを計測
+Countdown	カウントダウン
+Days until a date	指定日までの日数
+Eye breaks	目の休憩
+Reminders to stand up and move	立ち上がって体を動かす時間をお知らせ
+Time progress	時間の経過
+How much of the day, month and year has passed	今日、今月、今年がどれだけ過ぎたかを表示
+Now, hourly and the next seven days	現在の天気、時間別予報、週間予報
+api.open-meteo.com, geocoding-api.open-meteo.com for location search	api.open-meteo.com、場所の検索には geocoding-api.open-meteo.com
+Air quality	大気質
+AQI and pollutants	大気質指数（AQI）と汚染物質
+Sunrise, sunset and UV	日の出、日の入り、紫外線
+Tonight’s moon and the next full moon	今夜の月と次の満月
+To-do	やること
+Open tasks	未完了のタスク
+Scroll a script below the camera	カメラの下で原稿をスクロール
+Notes	メモ
+Click a note to copy it	メモをクリックしてコピー
+Clipboard	クリップボード
+Clipboard [button]	履歴
+Last 30 items	直近の 30 件
+File shelf	ファイル シェルフ
+Drop files on the pill for later	後で使うファイルをピルにドロップ
+Move files into folders by rule	ルールに従ってファイルをフォルダーに移動
+Capture, draw, extract text and see recent shots	画面の撮影、描画、文字の抽出、最近の画像の確認
+Parallel downloads, pause and resume with hyperdownload	hyperdownload で並列ダウンロード、一時停止、再開
+download URLs	ダウンロード URL
+Unit converter	単位変換
+Length, weight, storage, temperature and more	長さ、重さ、記憶容量、温度など
+Daily quote	今日のひと言
+A proverb or quote each day	毎日 1 つ、ことわざや名言を表示
+Exchange rates	為替レート
+Convert currencies including VND	VND などの通貨を換算
+Latest stories from your RSS feeds	RSS フィードの最新記事
+feeds you choose	選択したフィード
+Unread count and latest mail	未読数と最新のメール
+Mail services for your accounts	アカウントで使用するメール サービス
+Messages	メッセージ
+New messages from Zalo, Messenger, WhatsApp, Telegram and more	Zalo、Messenger、WhatsApp、Telegram などの新着メッセージ
+Discord	Discord
+Avatars of people in the voice channel	ボイスチャンネル参加者のアバター
+discord.com and cdn.discordapp.com	discord.com と cdn.discordapp.com
+Now playing	再生中
+Cover art, song title and playback controls	ジャケット、曲名、再生コントロール
+Agents	エージェント
+Running agents and pending approvals	実行中のエージェントと承認待ちの操作
+New app notifications	アプリからの新着通知
+Layouts	レイアウト
+Arrange windows and restore saved layouts	ウィンドウの整列と保存済みレイアウトの復元
+Network error	ネットワーク エラー
+Rates	レート
+Loading rates…	レートを取得しています…
+XAU (gold)	XAU（金）
+{m}/{d}	{m}/{d}
+Could not load rates ({err})	レートを取得できませんでした（{err}）
+No rate for {from} → {to}	{from} → {to} のレートがありません
+Enter amount ({from}), press Enter	金額（{from}）を入力して Enter キーを押してください
+Swap {from} ↔ {to}	{from} ↔ {to} を入れ替え
+Offline · {date_tag}	オフライン · {date_tag}
+Updated {date_tag}	{date_tag} に更新
+offline, {date_tag}	オフライン、{date_tag}
+as of {date_tag}	{date_tag} 時点
+30 days: {} – {} {to} · {tail}	30 日間：{}～{} {to} · {tail}
+Gold	金
+No feeds	フィードなし
+Add RSS or Atom feeds in Settings.	設定で RSS または Atom フィードを追加してください。
+Loading	読み込み中
+Loading news…	ニュースを読み込んでいます…
+No news	ニュースなし
+No news from selected feeds	選択したフィードにニュースはありません
+Could not load news ({err})	ニュースを読み込めませんでした（{err}）
+Offline · as of {at}	オフライン · {at} 時点
+As of {at}	{at} 時点
+Clear	快晴
+Mostly clear	晴れ
+Cloudy	曇り
+Overcast	本曇り
+Fog	霧
+Rime fog	着氷性の霧
+Light drizzle	弱い霧雨
+Drizzle	霧雨
+Heavy drizzle	強い霧雨
+Freezing drizzle	着氷性の霧雨
+Light rain	小雨
+Rain	雨
+Heavy rain	大雨
+Freezing rain	着氷性の雨
+Light snow	小雪
+Snow	雪
+Heavy snow	大雪
+Snow grains	霧雪
+Light showers	弱いにわか雨
+Showers	にわか雨
+Heavy showers	強いにわか雨
+Snow showers	にわか雪
+Heavy snow showers	強いにわか雪
+Thunder	雷
+Thunder and hail	雷とひょう
+Good	良好
+Moderate	普通
+Sensitive groups	敏感な方は注意
+Unhealthy	健康に悪い
+Very unhealthy	健康に非常に悪い
+Hazardous	危険
+low	弱い
+moderate	中程度
+high	強い
+very high	非常に強い
+extreme	極めて強い
+Change location	場所を変更
+Enter a city and press Enter	都市名を入力して Enter キーを押してください
+Finding cities…	都市を検索しています…
+No matches	一致する候補がありません
+Choose a location for weather, air and sun data.	天気、大気質、日照情報を表示する場所を選んでください。
+Back	戻る
+Set location	場所を設定
+Now	現在
+Hourly	時間別
+Feels like	体感温度
+High / low	最高 / 最低
+Rain chance	降水確率
+Humidity	湿度
+Pressure	気圧
+Visibility	視程
+Clouds	雲量
+UV	紫外線
+No hourly forecast	時間別予報がありません
+No 7-day forecast	週間予報がありません
+Fine dust PM2.5	微小粒子状物質 PM2.5
+Coarse dust PM10	浮遊粒子状物質 PM10
+Ozone (O₃)	オゾン（O₃）
+Nitrogen dioxide (NO₂)	二酸化窒素（NO₂）
+Sulfur dioxide (SO₂)	二酸化硫黄（SO₂）
+Carbon monoxide (CO)	一酸化炭素（CO）
+Rise	日の出
+Set	日の入り
+Solar noon	南中時刻
+same as today	今日と同じ
+longer	長くなります
+shorter	短くなります
+Tomorrow	明日
+Peak UV	紫外線のピーク
+Daylight	昼の長さ
+{place} · offline, as of {at}	{place} · オフライン、{at} 時点
+{place} · as of {at}	{place} · {at} 時点
+Search failed: {err}	検索できませんでした：{err}
+Could not load data ({err})	データを読み込めませんでした（{err}）
+Loading data for {}…	{} のデータを読み込んでいます…
+Wind {}	風 {}
+gusts {}	突風 {}
+24 hr temperature · {} – {}	24 時間の気温 · {}～{}
+Rain chance · peak {max_rain}%	降水確率 · 最大 {max_rain}%
+Next 12 hr · {min_v} – {max_v}	今後 12 時間 · {min_v}～{max_v}
+Under 50 good, over 100 poor · {at}	50 未満は良好、100 超は不良 · {at}
+{}h {:02}m	{} 時間 {:02} 分
+{label} in {}	{label}まであと {}
+{1}s {0}	{1} 秒{0}
+{mins} min {}	{mins} 分{}
+Folk verse	ベトナムの民謡
+No quotes yet	名言はまだありません
+Next	次へ
+Copy	コピー
+Stand up for a bit	少し立ち上がりましょう
+running	実行中
+paused	一時停止中
+ready	準備完了
+Stop	停止
+Lap	ラップ
+Resume	再開
+Start	開始
+Exam 15/6 or Tet 1/1 lunar	試験 15/6 または 旧正月 1/1 lunar
+days	日
+past	経過
+Past	過去
+Invalid date	無効な日付です
+Enter a name and date below, then press Enter.	下に名前と日付を入力して Enter キーを押してください。
+25 min	25 分
+50 min	50 分
+90 min	90 分
+off	オフ
+choose an interval below	下で間隔を選んでください
+min	分
+Next break	次の休憩
+Just took a break	休憩したばかりです
+same time	時差なし
+ahead	進んでいます
+behind	遅れています
+Yesterday	昨日
+Add cities in Settings.	設定で都市を追加してください。
+Unknown time zone	不明なタイム ゾーン
+{}d left	あと {} 日
+{rest} min left	残り {rest} 分
+{} hr left	残り {} 時間
+{}h {}m left	残り {} 時間 {} 分
+Year {}	{} 年
+{}.{tenths}	{}.{tenths}
+Lap {}	ラップ {}
+{sm}/{sd}/{sy} · lunar {1}/{0}	{sy}/{sm}/{sd} · 旧暦 {1}/{0}
+{sm}/{sd}/{sy}	{sy}/{sm}/{sd}
+{diff} days	{diff} 日
+every {every} min	{every} 分ごと
+{left_min}m	{left_min} 分
+{m} min {dir}	{m} 分{dir}
+{h} hr {dir}	{h} 時間{dir}
+{h}h {m}m {dir}	{h} 時間 {m} 分{dir}
+Vietnam	ベトナム
+Thailand	タイ
+Japan	日本
+South Korea	韓国
+China	中国
+Taiwan	台湾
+India	インド
+United Arab Emirates	アラブ首長国連邦
+Saudi Arabia	サウジアラビア
+Egypt	エジプト
+South Africa	南アフリカ
+Morocco	モロッコ
+UK	英国
+Portugal	ポルトガル
+France	フランス
+Spain	スペイン
+Belgium	ベルギー
+Netherlands	オランダ
+Germany	ドイツ
+Italy	イタリア
+Switzerland	スイス
+Austria	オーストリア
+Sweden	スウェーデン
+Czechia	チェコ
+Poland	ポーランド
+Greece	ギリシャ
+Finland	フィンランド
+Ukraine	ウクライナ
+Turkey	トルコ
+Russia	ロシア
+United States	米国
+Australia	オーストラリア
+AA pass	AA 適合
+AA large	AA 大きな文字のみ
+AA fail	AA 不適合
+Pick color	色を選択
+Click above, then pick a color on your screen.	上をクリックして画面上の色を選んでください。
+On white	白背景
+On black	黒背景
+Click to copy	クリックしてコピー
+Contrast	コントラスト
+picking	選択中
+Recent	最近使った項目
+Hash	ハッシュ
+Unix time	Unix 時間
+Bases	基数変換
+Missing closing delimiter	閉じ記号がありません
+JSON syntax error	JSON 構文エラー
+Invalid JSON	JSON が無効です
+Paste JSON, press Enter	JSON を貼り付けて Enter
+Minify or indent, keeping key order and numbers.	キーの順序と数値を保ったまま圧縮または整形します。
+Indent	整形
+Minify	圧縮
+Enter text or Base64, press Enter	テキストまたは Base64 を入力して Enter
+Encode and decode Base64 per RFC 4648.	RFC 4648 に準拠して Base64 をエンコード、デコードします。
+Encode	エンコード
+Decode	デコード
+Decode (hex)	デコード（16 進数）
+Invalid Base64	Base64 が無効です
+Enter text or URL, press Enter	テキストまたは URL を入力して Enter
+Percent encoding and decoding per RFC 3986.	RFC 3986 に準拠したパーセント エンコードとデコードです。
+Enter text to hash, press Enter	ハッシュ化するテキストを入力して Enter
+MD5, SHA-1 and SHA-256. Click a row to copy.	MD5、SHA-1、SHA-256。行をクリックしてコピーします。
+New	新規
+Click a row to copy. For IDs only. Never use as secrets.	行をクリックしてコピーします。ID 専用です。機密キーには使わないでください。
+Unix time or 2026-12-24 14:05	Unix 時間または 2026-12-24 14:05
+Invalid timestamp	タイムスタンプが無効です
+Try 1798095900 or 2026-12-24 14:05	例：1798095900 または 2026-12-24 14:05
+Milliseconds	ミリ秒
+Showing current time. Enter Unix time or a date and time.	現在時刻を表示しています。Unix 時間または日時を入力してください。
+Try 255, 0xff, 0b1010, 0o377	例：255、0xff、0b1010、0o377
+Convert bases 2, 8, 10 and 16. Supports 0b, 0o, 0x.	2、8、10、16 進数を相互変換します。0b、0o、0x に対応しています。
+Invalid integer	整数が無効です
+Use 0b, 0o, 0x or decimal	0b、0o、0x または 10 進数を使ってください
+Binary (2)	2 進数
+Octal (8)	8 進数
+Decimal (10)	10 進数
+Hex (16)	16 進数
+Enter text, press Enter	テキストを入力して Enter
+Count characters and words, strip accents and change case.	文字数と単語数の集計、アクセント記号の削除、大文字と小文字の変換ができます。
+Chars	文字数
+Words	単語数
+Strip accents	アクセント記号を削除
+JWT needs three dot-separated parts	JWT はピリオドで区切った 3 つの部分が必要です
+Missing JWT payload	JWT のペイロードがありません
+Missing JWT signature	JWT の署名がありません
+Too many JWT parts	JWT の区切りが多すぎます
+Invalid JWT header JSON	JWT ヘッダーの JSON が無効です
+Invalid JWT payload JSON	JWT ペイロードの JSON が無効です
+Paste JWT, press Enter	JWT を貼り付けて Enter
+Read only. Signature not verified.	読み取り専用です。署名は検証していません。
+Header	ヘッダー
+Payload	ペイロード
+Invalid JWT	JWT が無効です
+{line_count} lines	{line_count} 行
+Line {line}, column {col}	{line} 行 {col} 列目
+\n… ({} more lines)	\n…（ほか {} 行）
+{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}	{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}
+{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}.{sub:03}	{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}.{sub:03}
+Local ({})	現地時刻（{}）
+Expired · {dt}	期限切れ · {dt}
+Expires {dt}	有効期限 {dt}
+Base64 length must be divisible by 4	Base64 の長さは 4 の倍数にしてください
+Invalid Base64url length	Base64url の長さが無効です
+Invalid '=' padding	「=」のパディングが無効です
+Invalid Base64 length	Base64 の長さが無効です
+Nonzero padding bits	パディング ビットが 0 ではありません
+Missing hex digit after '%'	「%」の後に 16 進数がありません
+Invalid percent escape	パーセント エスケープが無効です
+Decoded text is not valid UTF-8	デコード結果が正しい UTF-8 ではありません
+Enter e.g. 5 km, 1.5 GB, 72 F	入力例：5 km、1.5 GB、72 F
+{from_text} · base 16 px	{from_text} · 基準 16 px
+Invalid input “{s}”. Try 5 km, 1.5 GB, 72 F.	「{s}」は無効です。例：5 km、1.5 GB、72 F。
+Unknown unit “{unit_part}”	不明な単位「{unit_part}」
+Length	長さ
+Millimeter	ミリメートル
+Centimeter	センチメートル
+Meter	メートル
+Kilometer	キロメートル
+Mile	マイル
+Weight	重さ
+Milligram	ミリグラム
+Gram	グラム
+Kilogram	キログラム
+Tonne	トン
+Storage	記憶容量
+Millisecond	ミリ秒
+Second	秒
+Minute	分
+Hour	時間
+d	日
+Day	日
+wk	週
+Week	週
+Temperature	温度
+Celsius	摂氏
+Fahrenheit	華氏
+Speed	速度
+Meters/second	メートル毎秒
+Kilometers/hour	キロメートル毎時
+Miles/hour	マイル毎時
+Knots	ノット
+Area	面積
+Square millimeter	平方ミリメートル
+Square centimeter	平方センチメートル
+Square meter	平方メートル
+Hectare	ヘクタール
+Square kilometer	平方キロメートル
+Square foot	平方フィート
+Acre	エーカー
+Volume	体積
+Milliliter	ミリリットル
+Liter	リットル
+Cubic meter	立方メートル
+US cup	米カップ
+US gallon	米ガロン
+Angle	角度
+deg	度
+Degree	度
+turn	回転
+Turn	回転
+Open teleprompter	テレプロンプターを開く
+New note, press Enter to save	新しいメモを入力して Enter で保存
+No notes yet	メモはまだありません
+Copied {hex}	{hex} をコピーしました
+Check your input method for accented letters	アクセント記号付きの文字の入力方法を確認してください
+Use at least 8 characters	8 文字以上で入力してください
+Use up to 63 characters	63 文字以内で入力してください
+Wrong password, try again	パスワードが違います。もう一度お試しください
+Windows blocked profile changes	Windows がプロファイルの変更をブロックしました
+Could not connect. Check password or signal	接続できませんでした。パスワードまたは電波状況を確認してください
+Copied {what}	{what} をコピーしました
+Connected to {name}	{name} に接続しました
+Could not connect to {name}	{name} に接続できませんでした
+app menu	アプリ メニュー
+app group menu	アプリ グループのメニュー
+app group row	アプリ グループの行
+app window card	アプリ ウィンドウのカード
+nothing open	何も開いていません
+Alt+Tab took focus	Alt+Tab にフォーカスが移りました
+Hovering over the pill took focus	ピルをポイントするとフォーカスが移りました
+Hovering did not open panel	ポイントしてもパネルが開きませんでした
+Panel stayed open after leaving pill	ピルからポインターを離してもパネルが開いたままです
+Memory above baseline	メモリ使用量が基準値を超えています
+Settings stayed open	設定が開いたままです
+{hidden} hidden windows	非表示のウィンドウ {hidden} 件
+Alt+Tab failed with {windows} windows	ウィンドウ {windows} 件で Alt+Tab が失敗しました
+Settings did not open {tab:?}	設定で {tab:?} が開きませんでした
+Opened {}, got {}	{} を開くと {} が表示されました
+{} has {pop_frames} frames	{} は {pop_frames} フレームです
+Show bar	バーを表示
+Show pill	ピルを表示
+Saved	保存しました
+Save failed	保存できませんでした
+Enter a script	原稿を入力してください
+Microphone unavailable	マイクを使用できません
+Split into shorter scripts	原稿を短く分けてください
+Capture protection unavailable	キャプチャ防止機能を使用できません
+Edit	編集
+Restart	再起動
+Restart [start over]	最初から
+Pause	一時停止
+Play	再生
+New script	新しい原稿
+Title	タイトル
+Paste or type a script…	原稿を貼り付けるか入力…
+Shift + Enter for a new line	Shift + Enter で改行
+Hide during screen sharing	画面共有中は非表示
+Pause when I stop speaking	話していない間は一時停止
+Confirm delete	削除の確認
+Delete	削除
+Save	保存
+Speed {}	速度 {}
+Window	ウィンドウ
+Back to cards	カードに戻る
+More workspaces	他のワークスペース
+Click to update the administrator helper	クリックして管理者権限ヘルパーを更新
+This game runs as administrator, so Windows keeps Alt+Tab	ゲームが管理者権限で実行されているため、Windows 標準の Alt+Tab が使われます
+Not changed. Approve the prompt with this same account.	変更されませんでした。同じアカウントで確認画面を承認してください。
+Bug report details copied.	不具合報告用の情報をコピーしました。
+Could not copy. Please try again.	コピーできませんでした。もう一度お試しください。
+Could not record shortcut	ショートカットを記録できませんでした
+Could not capture the screen	画面をキャプチャできませんでした
+Could not copy the image	画像をコピーできませんでした
+Image copied	画像をコピーしました
+Could not export the image	画像をエクスポートできませんでした
+Could not encode the PNG	PNG に変換できませんでした
+Could not save the image	画像を保存できませんでした
+Could not force quit this app	このアプリを強制終了できませんでした
+Could not read an icon from that file	ファイルからアイコンを読み取れませんでした
+Could not change the volume	音量を変更できませんでした
+Could not back up or reset settings	設定のバックアップまたはリセットができませんでした
+Settings reset, some credentials remain	設定をリセットしましたが、一部の資格情報が残っています
+Settings reset and backed up	設定をバックアップしてリセットしました
+Settings imported and applied. The old ones are in config.before-import.toml.	設定をインポートして適用しました。以前の設定は config.before-import.toml に保存されています。
+Cannot open scripts	スクリプトは開けません
+Could not reopen the screenshot	スクリーンショットを再度開けませんでした
+Could not open the tray menu. Open the app directly.	トレイ メニューを開けませんでした。アプリを直接開いてください。
+Could not import settings: {err}	設定をインポートできませんでした：{err}
+Could not scan	スキャンできませんでした
+No QR code found	QR コードが見つかりません
+No text found	テキストが見つかりません
+Could not start scan	スキャンを開始できませんでした
+Scanning QR codes…	QR コードをスキャンしています…
+Recognizing text…	文字を認識しています…
+Copy failed	コピーできませんでした
+Could not open link	リンクを開けませんでした
+Pilune terminal	Pilune ターミナル
+A command is running. Exit Pilune and stop it?	コマンドを実行中です。Pilune を終了してコマンドを停止しますか？
+Administrator tab cancelled	管理者タブの起動をキャンセルしました
+Could not open terminal	ターミナルを開けませんでした
+New chat	新しいチャット
+What would you like to ask?	何を聞きたいですか？
+Type a question below to start.	下に質問を入力して始めましょう。
+Replying…	回答中…
+Ask a question…	質問を入力…
+Send	送信
+Enter to send	Enter で送信
+Shift+Enter for a new line	Shift+Enter で改行
+New windows go side by side. Click to turn	新しいウィンドウを横に並べます。クリックで方向を変更
+New windows go below each other. Click to turn	新しいウィンドウを縦に並べます。クリックで方向を変更
+Turn the tiling direction	ウィンドウを並べる方向を変更
+More apps	その他のアプリ
+Switch keyboard	キーボードを切り替え
+Switch Windows keyboard (Win + Space)	Windows のキーボードを切り替え（Win + Space）
+Hidden icons	非表示のアイコン
+Workspace {}	ワークスペース {}
+{}, new messages	{}、新着メッセージあり
+Group ({} apps)	グループ（アプリ {} 個）
+{} is using the mic	{} がマイクを使用中です
+{} is using the camera	{} がカメラを使用中です
+{unread} new notifications	新着通知 {unread} 件
+Rent	家賃
+Paused	一時停止中
+trial ends today	本日試用終了
+renews today	本日更新
++  Add	+  追加
+Next 12 months	今後 12 か月
+Deleted · Undo	削除しました · 元に戻す
+Add a subscription to get renewal reminders.	サブスクリプションを追加すると、更新前に通知を受け取れます。
+Cancel	キャンセル
+Search or enter a name	検索または名前を入力
+Pick date	日付を選択
+Amount (optional)	金額（任意）
+3 mo	3 か月
+6 mo	6 か月
+Year	年
+Every … months	… か月ごと
+Renewal date	更新日
+Days in advance	何日前に通知するか
+Trial ends	試用終了日
+Note (optional)	メモ（任意）
+Never enter card numbers or passwords.	カード番号やパスワードは絶対に入力しないでください。
+In {left} days	{left} 日後
+{} days ago	{} 日前
+Trial ends · {status}	試用終了 · {status}
+trial ends in {left} days	あと {left} 日で試用終了
+renews in {left} days	あと {left} 日で更新
+Month {m}	{m} 月
+View	表示
+Per thread	スレッド別
+60 seconds ago	60 秒前
+now	現在
+Top users	使用量の多いアプリ
+Other display	他のディスプレイ
+No display connected	ディスプレイが接続されていません
+Compute	演算
+Memory	メモリ
+In use	使用中
+Standby	スタンバイ
+Free	空き
+Choose areas	対象を選択
+Cleaning	クリーンアップ中
+Cleanup complete	クリーンアップ完了
+Clean now	今すぐクリーンアップ
+No cleanups yet	まだ実行していません
+Trim unused pages	未使用ページを解放
+Reload as needed	必要時に再読み込み
+Write to disk now	今すぐディスクに書き込む
+Windows also clears this	Windows でも解放されます
+Apps may lag when reopened	アプリを再度開くときに遅くなる場合があります
+Disk writes may cause lag	ディスクへの書き込みで動作が遅くなる場合があります
+Skip both areas that may cause lag	動作が遅くなる可能性のある 2 項目を除外
+All but the first area need administrator rights	最初の項目以外は管理者権限が必要です
+Other tools	その他のツール
+No AI tools found. Install Claude Code or Codex and sign in. For Antigravity desktop, install the agy CLI and sign in to see usage.	AI ツールが見つかりません。Claude Code または Codex をインストールしてサインインしてください。デスクトップ版 Antigravity の使用量を確認するには、agy CLI をインストールしてサインインしてください。
+AI settings	AI 設定
+Used	使用済み
+Cached	キャッシュ済み
+Claude tokens today	今日の Claude トークン数
+No tools responding	応答するツールがありません
+Claude and GPT	Claude と GPT
+signed out	サインアウト済み
+unavailable	利用不可
+no data	データなし
+left	残り
+unused	未使用
+Mark read	既読にする
+Done	完了
+Mark all read	すべて既読にする
+Clear all	すべてクリア
+No notifications	通知はありません
+No hidden icons	非表示のアイコンはありません
+Drag icons here to hide	ここにアイコンをドラッグして非表示
+Drag to the bar to keep visible	常に表示するにはバーにドラッグ
+All windows closed	すべてのウィンドウを閉じました
+Previous	前へ
+Empty group	空のグループ
+Not responding	応答なし
+New window	新しいウィンドウ
+Unpin from bar	バーからピン留めを外す
+Pin to bar	バーにピン留めする
+Unpin from Start	スタートからピン留めを外す
+Pin to Start	スタートにピン留めする
+Hide from bar	バーで非表示
+Change icon	アイコンを変更
+Reset icon	アイコンをリセット
+Close window	ウィンドウを閉じる
+Close all windows	すべてのウィンドウを閉じる
+Press again to quit	もう一度押すと終了します
+Force quit	強制終了
+Open folder	フォルダーを開く
+Choose a destination	移動先を選択
+Run as administrator	管理者として実行
+Open file location	ファイルの場所を開く
+Hide from Start	スタートで非表示
+Uninstall	アンインストール
+Take out of folder	フォルダーから出す
+Create or add to folder	フォルダーを作成または追加先を選択
+Press a power key	電源操作のキーを押してください
+Esc to go back	Esc で戻る
+Terminal (admin)	ターミナル（管理者）
+Disk management	ディスクの管理
+Device manager	デバイス マネージャー
+Sleep	スリープ
+Sleep [button]	スリープ
+Show all hidden windows	非表示のウィンドウをすべて表示
+Hibernate	休止状態
+Sign out	サインアウト
+Sign out?	サインアウトしますか？
+Restart?	再起動しますか？
+Shut down	シャットダウン
+Shut down [button]	電源オフ
+Shut down?	シャットダウンしますか？
+Bar settings	バーの設定
+Show on bar	バーに表示
+Move to	移動先
+Remove from bar	バーから削除
+Show in pill	ピルに表示
+Plugin settings	プラグイン設定
+Add widget	ウィジェットを追加
+Lock widgets in place	ウィジェットの位置を固定
+Hide pill temporarily	ピルを一時的に隠す
+Hide bar and pill temporarily	バーとピルを一時的に隠す
+Edit pill and notch	ピルとノッチを編集
+Hide Windows taskbar	Windows タスク バーを隠す
+Show Windows taskbar	Windows タスク バーを表示
+Group name	グループ名
+Save group name	グループ名を保存
+Rename	名前の変更
+Open all	すべて開く
+No icons left	アイコンは残っていません
+Hide from tray	トレイで非表示
+{n} threads	{n} スレッド
+{n} threads, {} GHz	{n} スレッド、{} GHz
+Display {}	ディスプレイ {}
+{}, asleep	{}、スリープ中
+No memory freed at {when}	{when} に解放できたメモリはありません
+Freed {freed} at {when}	{when} に {freed} を解放しました
+Freed {freed} at {when}, {left} after 60 s	{when} に {freed} を解放、60 秒後の空き {left}
+Claude tokens since {hh}:{mm:02}	{hh}:{mm:02} 以降の Claude トークン数
+{}B	{}B
+{}M	{}M
+{}K	{}K
+Last update at {at}	最終更新 {at}
+{} and {last}	{} と {last}
+{who} reported at {at}	{who} が {at} に報告
+as of {}	{} 時点
+unavailable, {}	利用不可、{}
+Week {used}%	週間 {used}%
+5h {used5}%	5 時間 {used5}%
+{left}% left	残り {left}%
+resets {}	{} にリセット
+limit reached, resets in {reset}	上限に達しました。あと {reset} でリセット
+runs out in {}	あと {} で使い切ります
+resets in {reset}	あと {reset} でリセット
+out until {day}	{day} まで利用枠なし
+may run out before {day}	{day} までに使い切る可能性があります
+enough until {day}	{day} まで足ります
+runs out in {} at this rate	このペースではあと {} で使い切ります
+about {per_day}% a day until then	それまで 1 日約 {per_day}%
+5h {}%, week {}%	5 時間 {}%、週間 {}%
+5h {}%	5 時間 {}%
+Week {}%	週間 {}%
+{} accounts	{} アカウント
+Account {}	アカウント {}
+Close {name}	{name} を閉じる
+Group {}	グループ {}
+{} apps	アプリ {} 個
+{} windows	ウィンドウ {} 個
+Quit {name}	{name} を終了
+Enable agent status	エージェントの状態表示を有効にする
+Nothing copied	コピーした項目はありません
+All up	すべて稼働中
+No open ports	開いているポートはありません
+Stop?	停止しますか？
+stopped	停止済み
+Run	実行
+No servers tracked	監視中のサーバーはありません
+Checked every minute. Add URLs in the config file	毎分確認します。構成ファイルに URL を追加してください
+Error	エラー
+No pinned items	ピン留めした項目はありません
+Enter paste · 1–9 quick paste · Ctrl+P pin · Space preview	Enter 貼り付け · 1～9 即貼り付け · Ctrl+P ピン留め · Space プレビュー
+Downloaded	ダウンロード済み
+Search clipboard	クリップボードを検索
+Clear search	検索をクリア
+Undo	元に戻す
+Undo delete	削除を元に戻す
+Command	コマンド
+Link	リンク
+Color	色
+Image	画像
+Just copied	コピーしたばかりです
+Preview	プレビュー
+Preview (Space)	プレビュー（Space）
+Unpin	ピン留めを外す
+Pin	ピン留め
+Unpin (Ctrl+P)	ピン留めを外す（Ctrl+P）
+Pin (Ctrl+P)	ピン留め（Ctrl+P）
+Delete item	項目を削除
+Delete (Del)	削除（Del）
+Loading…	読み込み中…
+Showing the first 200 KB. Too long to transform.	先頭の 200 KB を表示しています。長すぎるため変換できません。
+Result	結果
+Transform	変換
+Copy result	結果をコピー
+Original	元の内容
+Paste	貼り付け
+Paste plain text	プレーン テキストで貼り付け
+Zoom out	縮小
+Zoom in	拡大
+Resize image	画像のサイズ変更
+Paste path	パスを貼り付け
+today, same as yesterday	今日は昨日と同じです
+Get notified when selected tools finish or need approval.	選択したツールの処理が完了したときや承認が必要なときに通知します。
+No supported AI tools found	対応する AI ツールが見つかりません
+Pilune backs up the config and adds one line. Turn off to remove it	設定をバックアップして 1 行追加します。オフにするとその行が削除されます
+Installed	インストール済み
+Inactive	非アクティブ
+just started	開始直後
+Checking worktrees…	作業ツリーを確認しています…
+Git branches are kept.	Git ブランチは残ります。
+Files ignored by .gitignore will also be deleted.	.gitignore で除外したファイルも削除されます。
+Failed. Check the branch name and Git status.	失敗しました。ブランチ名と Git の状態を確認してください。
+New branch, Enter to create	新しいブランチ名を入力して Enter で作成
+Remove merged worktrees	マージ済みの作業ツリーを削除
+Merged	マージ済み
+Copy path	パスをコピー
+{} files	ファイル {} 件
+{} unpushed	未プッシュ {} 件
+{} ports	ポート {} 個
+{} containers	コンテナー {} 個
+{} items	{} 件
+{down} down	停止 {down} 件
+{} up	稼働 {} 件
+Confirm stop on port {}	ポート {} での停止を確認
+Stop port {}	ポート {} を停止
+ports {joined}	ポート {joined}
+Deleted: {line}	削除しました：{line}
+Result: {fix_name}	結果：{fix_name}
+{}h this week	今週 {} 時間
+{} this week	今週 {}
+today, {} more than yesterday	今日は昨日より {} 多いです
+today, {} less than yesterday	今日は昨日より {} 少ないです
+{h}h	{h} 時間
+{h}h {m}m	{h} 時間 {m} 分
+up {} min	稼働 {} 分
+up {}h	稼働 {} 時間
+up {}d	稼働 {} 日
+Delete {} worktrees?	作業ツリーを {} 件削除しますか？
+{n} uncommitted files	未コミットのファイル {n} 件
+{a} ahead, {b} behind main	main より {a} コミット先行、{b} コミット遅れ
+Edited {} · {size}	編集日時 {} · {size}
+Main	メイン
+Second [display]	セカンド
+Starting…	起動中…
+Stopping…	停止中…
+Windows denied access	Windows がアクセスを拒否しました
+Blocked by policy	ポリシーでブロックされています
+No connection	接続なし
+Unsupported	未対応
+Unavailable	利用不可
+Hotspot	ホットスポット
+Mobile data	携帯データ通信
+Restricted	制限あり
+Mobile hotspot	モバイル ホットスポット
+Network name	ネットワーク名
+Show	表示
+Hide	非表示
+Password	パスワード
+Open hotspot settings	ホットスポットの設定を開く
+Connected	接続済み
+View status	状態を表示
+No devices	デバイスなし
+Disconnected	未接続
+Ethernet	イーサネット
+Airplane	機内モード
+Stay awake	スリープを防止
+Choose how to stay awake	スリープを防止する方法を選択
+Quiet	応答不可
+Night light	夜間モード
+Night light [button]	夜間モード
+Until agent finishes	エージェントの完了まで
+Until disabled	オフにするまで
+Laptop only	ノート PC のみ
+Main only	メインのみ
+Duplicate	複製
+Extend	拡張
+External only	外部のみ
+Second only	セカンド スクリーンのみ
+Details	詳細
+Mic	マイク
+Computer	コンピューター
+No battery data	バッテリー情報なし
+Batteries	バッテリー一覧
+Saver	節約機能
+Devices	デバイス
+Charging	充電中
+View all batteries	すべてのバッテリーを表示
+1 device without battery data	バッテリー情報のないデバイス 1 台
+Capture	キャプチャ
+Lock	ロック
+Lock [button]	ロック
+Turn on Wi-Fi	Wi-Fi をオンにする
+Add or forget Wi-Fi networks	Wi-Fi ネットワークの追加と削除
+Wi-Fi is off	Wi-Fi はオフです
+Allow location access to see nearby Wi-Fi networks.	周辺の Wi-Fi ネットワークを表示するには、位置情報へのアクセスを許可してください。
+Open location settings	位置情報の設定を開く
+WLAN AutoConfig is not running.	WLAN AutoConfig が実行されていません。
+Wi-Fi settings	Wi-Fi 設定
+No Wi-Fi adapter found.	Wi-Fi アダプターが見つかりません。
+Windows could not read Wi-Fi status.	Windows が Wi-Fi の状態を取得できませんでした。
+Other networks	その他のネットワーク
+Nearby networks	周辺のネットワーク
+No networks found	ネットワークが見つかりません
+Connected, secured	接続済み、セキュリティ保護あり
+Connected, open	接続済み、オープン
+Disconnect	切断
+Hide password	パスワードを隠す
+Blocked by Windows	Windows によってブロックされました
+Show password	パスワードを表示
+Copy password	パスワードをコピー
+Copy IP address	IP アドレスをコピー
+IP address	IP アドレス
+Security	セキュリティ
+Protocol	プロトコル
+Band	周波数帯
+Signal	信号強度
+Receive speed	受信速度
+Send speed	送信速度
+Subnet mask	サブネット マスク
+Gateway	ゲートウェイ
+gateway	ゲートウェイ
+Local MAC	この PC の MAC アドレス
+Router MAC	ルーターの MAC アドレス
+IPv6 address	IPv6 アドレス
+Connecting…	接続中…
+Wi-Fi password	Wi-Fi パスワード
+Join network	ネットワークに接続
+Turn on Bluetooth	Bluetooth をオンにする
+Bluetooth is off	Bluetooth はオフです
+Timed out. Try pairing again.	タイムアウトしました。もう一度ペアリングしてください。
+Pairing failed. Check the code and try again.	ペアリングできませんでした。コードを確認してもう一度お試しください。
+Could not forget this device. Try again.	このデバイスを削除できませんでした。もう一度お試しください。
+Could not change connection. Try Settings.	接続を変更できませんでした。「設定」からお試しください。
+Your devices	自分のデバイス
+No paired devices	ペアリング済みのデバイスはありません
+Connect	接続
+Forget	削除
+Turn on to reconnect	オンにして再接続
+Connect via device or Settings	デバイスまたは「設定」から接続
+Other devices	その他のデバイス
+Scan unavailable. Check Settings.	スキャンできません。「設定」を確認してください。
+Scanning… Put your device in pairing mode.	スキャン中です。デバイスをペアリング モードにしてください。
+Available	利用可能
+Pair	ペアリング
+Pairing…	ペアリング中…
+Forget this device? You’ll need to pair again.	このデバイスを削除しますか？再接続にはペアリングが必要です。
+Forgetting device…	デバイスを削除しています…
+Do both devices show this code?	両方のデバイスにこのコードが表示されていますか？
+Pair with this device?	このデバイスとペアリングしますか？
+Select Pair, then type this code on the device.	「ペアリング」を選び、デバイスでこのコードを入力してください。
+Type this code on the device and press Enter.	デバイスでこのコードを入力し、Enter キーを押してください。
+Enter the device PIN (1 to 16 digits).	デバイスの PIN（1～16 桁）を入力してください。
+PIN	PIN
+Audio devices unavailable	オーディオ デバイスを使用できません
+Unmute mic	マイクのミュートを解除
+Mic sensitivity	マイク感度
+Display unavailable	ディスプレイを使用できません
+Dark mode for apps	アプリのダーク モード
+Keep	維持
+Mode	モード
+Power mode unavailable	電源モードを使用できません
+Power plans	電源プラン
+More power settings	その他の電源設定
+1 hour	1 時間
+Stops auto-sleep. You can still choose Sleep.	自動スリープを防ぎます。手動でのスリープは可能です。
+On · {n} connected	オン · {n} 台接続中
+Open {name}	{name} を開く
+{} devices	デバイス {} 台
+Until {}	{} まで
+{} brightness	{} の明るさ
+Charging · {p}%	充電中 · {p}%
+Low · {p}%	残量低下 · {p}%
+Charging · {}	充電中 · {}
+{n} devices without battery data	バッテリー情報のないデバイス {n} 台
+{name}, channel {channel}	{name}、チャンネル {channel}
+Copy {said}	{said} をコピー
+Join {}	{} に接続
+Connected · {p}%	接続済み · {p}%
+{} volume	{} の音量
+Keep {} Hz? Revert in {left}s	{} Hz を維持しますか？あと {left} 秒で元に戻ります
+Return to desktop	デスクトップに戻す
+Docked in pill	ピルに格納中
+Has open windows	開いているウィンドウあり
+Not running	未起動
+{name}, page {n} of {count}	{name}、{count} ページ中 {n} ページ目
+Drop here to keep {app_name} in the pill	ここにドロップして {app_name} をピルに格納
+ ago	 前
+clean	変更なし
+No Git projects found	Git プロジェクトが見つかりません
+View worktrees	作業ツリーを表示
+Other projects	その他のプロジェクト
+Open in T3 Code	T3 Code で開く
+Open in VS Code	VS Code で開く
+Open terminal	ターミナルを開く
+Sign in to see PRs and CI.	サインインすると PR と CI を確認できます。
+Sign in to GitHub	GitHub にサインイン
+Install GitHub CLI and sign in to see PRs and CI.	GitHub CLI をインストールしてサインインすると PR と CI を確認できます。
+Get GitHub CLI	GitHub CLI を入手
+to review	レビュー待ち
+Open PRs	オープン中の PR
+Includes local private repos and other branches.	ローカルの非公開リポジトリと他のブランチを含みます。
+Your review	自分のレビュー
+Your PRs	自分の PR
+Open GitHub	GitHub を開く
+Monday	月曜日
+Tuesday	火曜日
+Wednesday	水曜日
+Thursday	木曜日
+Friday	金曜日
+Saturday	土曜日
+Sunday	日曜日
+No commits	コミットなし
+Art	アート
+Nature	自然
+Minimal	ミニマル
+Mine	自分の画像
+Offline with no saved images	オフラインで、保存済みの画像もありません
+No images in folder	フォルダーに画像がありません
+No images	画像なし
+Shuffle	シャッフル
+Restore	復元
+Browse	参照
+CC0 art from Cleveland Museum of Art	クリーブランド美術館の作品（CC0）
+From wallhaven.cc	wallhaven.cc 提供
+{} uncommitted files	未コミットのファイル {} 件
+{} unpushed commits	未プッシュのコミット {} 件
+{n} worktrees	作業ツリー {n} 件
+{today} local commits today	今日のローカル コミット {today} 件
+unavailable, as of {}	利用不可、{} 時点
+{short}	{short}
+{n} commits	{n} コミット
+{weekday}, {month} {d}, {y} · {count}	{y}年{month}{d}日（{weekday}）· {count}
+{repo} #{}, CI passed	{repo} #{}、CI 成功
+{repo} #{}, CI running	{repo} #{}、CI 実行中
+{repo} #{}, {} tests failed	{repo} #{}、テスト {} 件が失敗
+{} commits	{} コミット
+{} today	今日 {} 件
+Lyrics	歌詞
+Lyrics are off	歌詞はオフです
+Enable lyrics	歌詞を有効にする
+Music paused	音楽を一時停止中
+Looking for lyrics…	歌詞を検索しています…
+Could not load lyrics	歌詞を読み込めませんでした
+No lyrics found	歌詞が見つかりません
+Try again	再試行
+No music playing	再生中の音楽はありません
+Copy line	この行をコピー
+Copy all	すべてコピー
+Close	閉じる
+Unsynced lyrics	同期なしの歌詞
+Follow	自動追従
+Share · JPEG 1280	共有 · JPEG 1280
+Width 1920	幅 1920
+Width 1280	幅 1280
+Convert to JPEG	JPEG に変換
+Convert to PNG	PNG に変換
+Home	ホーム
+Starts with Windows, click to turn off	Windows と同時に起動します。クリックしてオフ
+Arrange tiles	タイルを並べ替え
+Weather unavailable	天気を取得できません
+Loading weather…	天気を取得しています…
+Open calendar	カレンダーを開く
+No events	予定なし
+See calendar	カレンダーを表示
+Add: dentist at 15:00, or a task	追加：15:00 に歯医者、またはタスク
+Seek	再生位置を変更
+Choose what to show here	ここに表示する項目を選択
+No tiles yet	タイルはまだありません
+Add pill tile	ピルのタイルを追加
+Open scripts	原稿を開く
+Open to view	開いて表示
+No agents yet	エージェントはまだありません
+5h	5 時間
+Claude and GPT · 5h	Claude と GPT · 5 時間
+Claude and GPT · week	Claude と GPT · 週間
+Signed out	サインアウト済み
+Set a timer	タイマーを設定
+Start a session	セッションを開始
+Focus	集中
+No tasks yet	タスクはまだありません
+Agent status settings	エージェントの状態表示の設定
+from T3 Code	T3 Code から取得
+Running	実行中
+Just finished	完了直後
+needs input	入力待ち
+needs command approval	コマンドの承認待ち
+Failed	失敗
+Choose apps and websites to block in Settings → Apps.	「設定」→「アプリ」でブロックするアプリとサイトを選んでください。
+Custom minutes	時間を指定（分）
+Not yet	まだです
+5 min break, 15 after 4 sessions	休憩は 5 分、4 セッションごとに 15 分
+Automatic breaks	自動休憩
+Add task	タスクを追加
+Pin list to screen	リストを画面にピン留め
+Pin task to screen	タスクを画面にピン留め
+Pinned to-do list	ピン留めしたやることリスト
+Pinned task	ピン留めしたタスク
+Focus for 25 min	25 分間集中
+Delete task	タスクを削除
+Select none	すべて選択解除
+Select all	すべて選択
+Select	選択
+Reply…	返信…
+Dismissed	閉じました
+Arrange windows	ウィンドウを整列
+Restore positions	位置を復元
+Name this layout to save window positions	ウィンドウの位置を保存するレイアウト名を入力
+Remove layout	レイアウトを削除
+No files yet	ファイルはまだありません
+Preview unavailable	プレビューできません
+Drop files on the pill to keep them here	ピルにファイルをドロップすると、ここに保管されます
+Ctrl/Shift to select and drag multiple files. Press Space to preview.	Ctrl または Shift で複数のファイルを選んでドラッグできます。Space でプレビューします。
+Sort by rule	ルールで整理
+Remove	削除
+Missing	見つかりません
+Rescan	再スキャン
+Scanning…	スキャン中…
+Scan stopped	スキャンを停止しました
+Nothing to clean	クリーンアップ対象はありません
+Admin scan failed	管理者権限でのスキャンに失敗しました
+Recycle bin changed since the scan. Scan again	スキャン後にごみ箱の内容が変わりました。再スキャンしてください
+Windows · Admin	Windows · 管理者
+Development	開発
+Browsers and apps	ブラウザーとアプリ
+Requires administrator rights	管理者権限が必要です
+Scan	スキャン
+scanning	スキャン中
+Page {}	ページ {}
+Delete {}	{} を削除
+{extra} more	ほか {extra} 件
+{n} today	今日 {n} 件
+{waiting} pending	保留中 {waiting} 件
+{running} running	実行中 {running} 件
+{} just finished	{} が完了しました
+{}% used	{}% 使用中
+resets at {}	{} にリセット
+{} tasks	タスク {} 件
+{n} new	新着 {n} 件
+{}, failed	{}、失敗
+ends at {}	{} に終了
+Finished “{}”?	「{}」は完了しましたか？
+Today · {today}	今日 · {today}
+7 days · {sum}	7 日間 · {sum}
+{open} tasks	タスク {open} 件
+{n} selected	{n} 件選択中
+Selected: {title}	選択済み：{title}
+Not selected: {title}	未選択：{title}
+Dismiss: {title}	閉じる：{title}
+{count} selected	{count} 件選択中
+Missing · {}	見つかりません · {}
+Folder · {}	フォルダー · {}
+{} used {} · free {} · selected {}	{} 使用済み {} · 空き {} · 選択中 {}
+Freed {}	{} を解放しました
+Kept {} in use or changed	使用中または変更済みのため {} を残しました
+Cleaning {}	{} をクリーンアップ中
+Scanning, {} found	スキャン中、{} 検出
+Press again to permanently delete {}	もう一度押すと {} を完全に削除します
+Clean {}	{} をクリーンアップ
+Terminal waiting	ターミナルが待機中です
+Open waiting tab	待機中のタブを開く
+What's new	新機能
+Dismiss	閉じる
+Back to work	作業に戻る
+Allow 5 min	5 分間許可
+Time’s up	時間です
+Focus session over	集中セッションが終了しました
+using old settings	以前の設定を使用中
+Invalid config file	構成ファイルに誤りがあります
+Drop on shelf	シェルフにドロップ
+Downloaded 	ダウンロード完了 
+Click to redraw	クリックして再描画
+{} needs input	{} が入力を待っています
+{} needs approval	{} の承認が必要です
+{} failed	{} が失敗しました
+{} finished	{} が完了しました
+{detail}, using old settings	{detail}、以前の設定を使用しています
+{count} tests failed	テスト {count} 件が失敗しました
+{}, branch {}	{}、ブランチ {}
+{} not responding	{} が応答していません
+in {mins} min	{mins} 分後
+Drop a file to see which app holds it	ファイルをドロップすると使用中のアプリを確認できます
+Find a name or paste a path	名前を検索またはパスを貼り付け
+Open task manager	タスク マネージャーを開く
+Loading processes…	プロセスを読み込んでいます…
+No matching processes	一致するプロセスがありません
+Show child processes	子プロセスを表示
+Path unavailable	パスを取得できません
+Press again	もう一度押してください
+End	終了
+Threads	スレッド
+Locked file	ロック中のファイル
+Checking which app holds this file…	このファイルを使用中のアプリを確認しています…
+File not found at this path	このパスにファイルが見つかりません
+Network path check timed out	ネットワーク パスの確認がタイムアウトしました
+No app holds this file	このファイルを使用中のアプリはありません
+{secs}s	{secs} 秒
+{mins} min	{mins} 分
+{hours}h {rem_m}m	{hours} 時間 {rem_m} 分
+{days}d {rem_h}h	{days} 日 {rem_h} 時間
+{} ({group_count} processes)	{}（{group_count} プロセス）
+Avatars on the bar. Point at them for voice controls	バーのアバターをポイントすると音声操作が表示されます
+Only the app owner and invited testers can sign in. Discord may deny RPC access.	サインインできるのはアプリの所有者と招待されたテスターのみです。Discord が RPC アクセスを拒否する場合があります。
+View only	表示のみ
+Sign-in needed	サインインが必要です
+Discord no longer accepts the last sign-in	前回のサインイン情報は Discord で無効になりました
+Sign in	サインイン
+Open the guide	ガイドを開く
+Waiting for Discord	Discord を待っています
+Connects once Discord is open	Discord を開くと接続します
+Paste the Application ID, digits only	Application ID を貼り付け（数字のみ）
+Create a Discord app	Discord アプリを作成
+Free. Choose New Application and name it Pilune	無料です。New Application を選び、Pilune と名付けます
+Open Discord site	Discord サイトを開く
+Copy the Application ID	Application ID をコピー
+On the General Information page of the new app	新しいアプリの General Information ページにあります
+An Application ID has 17 to 20 digits. Copy it again in step 2.	Application ID は 17～20 桁の数字です。手順 2 でもう一度コピーしてください。
+Open OAuth2 page	OAuth2 ページを開く
+Turn on Public Client	Public Client をオンにする
+On the OAuth2 page of the app	アプリの OAuth2 ページで設定します
+Add this address under Redirects, then save	Redirects にこのアドレスを追加して保存します
+Allow voice controls	音声操作を許可
+Choose Authorize in the Discord window	Discord のウィンドウで「認証」を選びます
+Discord must be open on this PC	この PC で Discord を開いてください
+Connect and agree in Discord	接続して Discord で承認
+Pilune does not need the Client Secret. Do not paste it anywhere.	Pilune に Client Secret は不要です。どこにも貼り付けないでください。
+Only sender, subject and date are read. Sign-in details stay on this PC.	差出人、件名、日付のみ読み取ります。サインイン情報はこの PC にのみ保存されます。
+Mailbox	メールボックス
+Invalid address	アドレスが無効です
+Sign-in required	サインインが必要です
+Retrying	再試行中
+Checking	確認中
+Sign in again	もう一度サインイン
+Add mailbox	メールボックスを追加
+Removing…	削除中…
+Turn on 2-Step Verification for Google.	Google の 2 段階認証を有効にしてください。
+2-Step Verification	2 段階認証
+Create an app password for Pilune.	Pilune 用のアプリ パスワードを作成してください。
+Create password	パスワードを作成
+Turn on two-factor authentication for Apple.	Apple の 2 ファクタ認証を有効にしてください。
+Show instructions	手順を表示
+Create an app-specific password in Sign-In and Security.	「サインインとセキュリティ」でアプリ用パスワードを作成してください。
+Apple Account	Apple Account
+Open Yahoo Account Security.	Yahoo のアカウント セキュリティを開いてください。
+Under External connections, choose Create app password.	「External connections」で「Create app password」を選んでください。
+Choose a mail service	メール サービスを選択
+Continue in your browser…	ブラウザーで続行してください…
+Checking your mailbox…	メールボックスを確認しています…
+Work, school or custom domain	職場、学校、独自ドメイン
+Use an app password	アプリ パスワードを使用
+Microsoft sign-in is unavailable in this build.	このビルドでは Microsoft サインインを利用できません。
+Sign in with Google	Google でサインイン
+Sign in with Microsoft	Microsoft でサインイン
+Use your browser to sign in	ブラウザーでサインイン
+Can’t sign in? Use an app password	サインインできない場合はアプリ パスワードを使用
+Email address	メール アドレス
+App password	アプリ パスワード
+Set up the server manually	サーバーを手動で設定
+Mail server	メール サーバー
+Port	ポート
+Sign-in name	サインイン名
+Blank if same as email	メール アドレスと同じ場合は空欄
+None	なし
+This server is outside a private network. Without encryption, your password and mail are sent in plain text over the Internet. Choose SSL/TLS or STARTTLS.	このサーバーはプライベート ネットワークの外部にあります。暗号化しないと、パスワードとメールが平文でインターネットに送信されます。SSL/TLS または STARTTLS を選んでください。
+Your password and mail are sent unencrypted. Use only on a private network.	パスワードとメールが暗号化されずに送信されます。プライベート ネットワークでのみ使用してください。
+Check and save	確認して保存
+Check and add	確認して追加
+Always	常に
+Maximized	最大化時
+Overlap	重なったとき
+Floating	フローティング
+Theme	テーマ
+Small	小
+Large	大
+Extra large	特大
+Choose	選択
+Windows taskbar is visible	Windows タスク バーが表示されています
+It will return when you exit Pilune	Pilune を終了すると再表示されます
+Hide it	非表示にする
+Most asked	よくある質問
+Recently changed	最近の変更
+Edit Start and shortcuts	スタートとショートカットを編集
+Edit apps on the bar	バーのアプリを編集
+Widgets	ウィジェット
+Edit widgets on the bar	バーのウィジェットを編集
+Edit the clock and calendar	時計とカレンダーを編集
+Edit the pill and notch	ピルとノッチを編集
+Change the wallpaper	壁紙を変更
+{} · Previously: {}	{} · 変更前：{}
+Changed from default: {}	既定から変更：{}
+Use gestures in Pilune	Pilune でジェスチャを使う
+Nothing	なし
+Switch apps	アプリを切り替え
+Search	検索
+Control Center	コントロール センター
+System tray	システム トレイ
+Previous / next workspace	前 / 次のワークスペース
+Play / pause	再生 / 一時停止
+Previous / next track	前 / 次の曲
+Terminal	ターミナル
+Task Manager	タスク マネージャー
+Four fingers	4 本指
+Three fingers	3 本指
+Windows also uses three-finger swipes. Set them to Nothing there.	Windows も 3 本指のスワイプを使います。Windows 側を「なし」にしてください。
+Windows also uses four-finger swipes. Set them to Nothing there.	Windows も 4 本指のスワイプを使います。Windows 側を「なし」にしてください。
+Windows also uses three-finger taps. Set them to Nothing there.	Windows も 3 本指のタップを使います。Windows 側を「なし」にしてください。
+Windows also uses four-finger taps. Set them to Nothing there.	Windows も 4 本指のタップを使います。Windows 側を「なし」にしてください。
+Swipe left / right	左右にスワイプ
+Swipe up	上にスワイプ
+Swipe down	下にスワイプ
+Tap	タップ
+Touchpad gestures	タッチパッド ジェスチャ
+Related settings	関連設定
+Find settings	設定の検索
+Theme gallery	テーマ ギャラリー
+Undo reset	リセットを元に戻す
+Reset	リセット
+Reset this page	このページをリセット
+Reset this page’s preferences. Undo before leaving this page.	このページの設定をリセットします。ページを離れるまでは元に戻せます。
+Minimize	最小化
+Maximize or restore	最大化または元に戻す
+Advanced	詳細設定
+Try a shorter term like “color”, “music” or “hide bar”.	「色」「音楽」「バーを隠す」など、短い語句でお試しください。
+Changed from default	既定から変更済み
+Options for multiple displays appear when you connect another screen.	別の画面を接続すると、マルチ ディスプレイの設定が表示されます。
+Multiple displays	マルチ ディスプレイ
+The helper is outdated or did not start	ヘルパーが古いか、起動していません
+Update	更新
+Shortcuts in elevated games, closing elevated apps, deep RAM cleanup. Windows asks once	管理者権限で動くゲームでのショートカット、管理者アプリの終了、メモリの徹底解放に使います。Windows の確認は 1 回だけです
+Keep the bar on at least one display	少なくとも 1 台の画面にバーを表示してください
+Enter a city, e.g. Hanoi	都市名を入力（例：Hanoi）
+Choose a city once for weather, air quality and sunrise	天気、大気質、日の出に共通の都市を選びます
+Change	変更
+No places found.	場所が見つかりませんでした。
+Bottom corner	下端の隅
+Right corner	右隅
+hidden because the bar is full	バーに空きがないため非表示
+nothing to show yet	まだ表示する項目がありません
+ and 	 と 
+Drag to an edge, the pill or the status icons. Drag out to remove. Works on the bar too.	端、ピル、状態アイコンにドラッグします。外にドラッグすると削除できます。バーでも同じ操作ができます。
+Top	上
+Upper part	上部
+Lower part	下部
+Bottom	下
+Place on the bar	バーに配置
+On the bar	バーに表示中
+Reads from GlazeWM on this PC. The list is hidden while disconnected.	この PC の GlazeWM から読み取ります。未接続時は一覧を非表示にします。
+Open plugin settings	プラグイン設定を開く
+This widget has no options of its own.	このウィジェットに固有の設定はありません。
+Find widgets	ウィジェットを検索
+Customize pill	ピルをカスタマイズ
+Installed plugins	インストール済みのプラグイン
+Show fewer	表示を減らす
+Show all widgets	すべてのウィジェットを表示
+More plugins	その他のプラグイン
+No widgets found.	ウィジェットが見つかりませんでした。
+In pill	ピル内
+Frosted glass is unavailable.	すりガラスを利用できません。
+Pilune uses wallpaper colors.	壁紙の色を使います。
+Windows transparency is off	Windows の透明効果がオフです
+Enable transparency effects for frosted glass	すりガラスを使うには透明効果をオンにしてください
+Battery saver is on	バッテリー節約機能がオンです
+Plug in or disable battery saver to restore frosted glass	電源に接続するか、バッテリー節約機能をオフにするとすりガラスに戻ります
+Remote Desktop active	リモート デスクトップを使用中
+Frosted glass resumes when you return to this PC	この PC に戻るとすりガラスが再び有効になります
+Set to 0% for a transparent bar	0% にするとバーが透明になります
+Edge gap	画面端との間隔
+Left and right	左右
+Catppuccin, Nord, Dracula, Tokyo Night and more, all built in	Catppuccin、Nord、Dracula、Tokyo Night などを標準搭載
+Undo theme	テーマを元に戻す
+Preview live on the bar, panels, cards and Start	バー、パネル、カード、スタートにリアルタイムで反映します
+Blur the image behind the glass	ガラスの背後の画像をぼかします
+Adjust the tint to keep text readable	文字が読みやすくなるように色合いを調整します
+Opacity	不透明度
+Theme color intensity on glass	ガラスに反映するテーマ色の濃さ
+E.g. #1a202c (blank for theme color)	例：#1a202c（空欄でテーマ色）
+Pick screen color	画面から色を選択
+Blue	青
+Teal	青緑
+Green	緑
+Yellow	黄
+Orange	オレンジ
+Pink	ピンク
+Purple	紫
+Use theme	テーマを使用
+Pick screen accent	画面からアクセント カラーを選択
+E.g. #ff8800	例：#ff8800
+Restore both theme background colors	テーマの 2 つの背景色を元に戻します
+Reset colors	色をリセット
+Darkened for contrast	コントラスト確保のため暗くしました
+More options	その他のオプション
+Adjust corners. Circles and pills stay rounded	角の丸みを調整します。円とピルの丸みは変わりません
+Add a 1 px border to bars, pills, panels, cards and menus	バー、ピル、パネル、カード、メニューに 1 px の枠線を追加します
+Dark	ダーク
+Light	ライト
+Follow Windows	Windows に合わせる
+Use the active app icon color for the bar	使用中のアプリのアイコン色をバーに反映します
+Match Windows	Windows と同じ
+Windows follows your PC's language list	Windows では PC の言語リストに従います
+Size and text	サイズと文字
+Resize the bar and panels	バーとパネルのサイズを変更します
+Light weight	細字
+Regular	標準
+Bold	太字
+Motion	動き
+Bounce like a spring or stop smoothly at the target	ばねのように弾ませるか、目的の位置で滑らかに止めます
+Bounce	バウンド
+Smooth	スムーズ
+Slow	遅い
+Fast	速い
+Click to replay	クリックして再生
+Follows Windows Settings > Accessibility > Visual effects > Animation effects.	Windows の「設定」→「アクセシビリティ」→「視覚効果」→「アニメーション効果」に従います。
+Theme name	テーマ名
+Keep these colors for later	後で使えるようにこの配色を保存します
+Save as theme	テーマとして保存
+New theme name	新しいテーマ名
+Press again to delete	もう一度押すと削除します
+My themes	マイテーマ
+pilune-1:… only stores colors and numbers	pilune-1:… に含まれるのは色と数値だけです
+Copy code	コードをコピー
+Paste code	コードを貼り付け
+Enter code	コードを入力
+Paste pilune-1:… and click Apply	pilune-1:… を貼り付けて「適用」をクリック
+Apply	適用
+Share	共有
+Find a theme or author…	テーマまたは作者を検索…
+No matching themes.	一致するテーマがありません。
+Loading themes…	テーマを読み込んでいます…
+Left	左
+Right	右
+Position	位置
+At start	先頭
+Center	中央
+At end	末尾
+Position and size	位置とサイズ
+Round corners by the floating bar	フローティング バー側の角を丸くする
+Mask two maximized window corners in black.	最大化したウィンドウの角 2 か所を黒で覆います。
+Auto-hide	自動的に隠す
+Per display	ディスプレイごと
+Touch the edge for 0.3 s to reveal the bar without taking game input	画面端に 0.3 秒触れると、ゲームの操作を妨げずにバーを表示します
+Fullscreen	全画面表示
+Edge	端
+Scroll over a playing app for its volume. Ctrl for brightness, Shift for 1% steps.	再生中のアプリ上でスクロールすると音量を調整できます。Ctrl で明るさ、Shift で 1% 刻みの調整になります。
+Icons open their own page	アイコンごとに専用ページを開く
+Wi-Fi, sound, battery and the clock, instead of the control center	コントロール センターの代わりに Wi-Fi、サウンド、バッテリー、時計のページを開きます
+Bottom corner shows desktop	下隅でデスクトップを表示
+Press again to restore windows	もう一度押すとウィンドウを元に戻します
+Widgets on the bar can no longer be dragged by accident	バーのウィジェットを誤ってドラッグするのを防ぎます
+Bar mouse actions	バーのマウス操作
+Shadow and speed	影と速度
+Slide	スライド
+Instant	即時
+Delay	遅延
+Notification bell	通知ベル
+When off, notifications show on the pill	オフにすると通知はピルに表示されます
+Status icons	状態アイコン
+In the panel	パネル内
+Hidden	非表示
+Tray icons	トレイ アイコン
+Pilune workspaces (experimental)	Pilune ワークスペース（試験機能）
+Pilune hides windows on other workspaces. Use the button below to show them all.	他のワークスペースのウィンドウは非表示になります。下のボタンですべて表示できます。
+Paused while GlazeWM is running.	GlazeWM の実行中は一時停止します。
+Window management is unavailable.	ウィンドウ管理を利用できません。
+Click to switch, right-click to send a window.	クリックで切り替え、右クリックでウィンドウを移動します。
+Layout of workspaces	ワークスペースの配置
+Waiting apps appear at the screen edge.	待機中のアプリを画面端に表示します。
+Stage (experimental)	ステージ（試験機能）
+Card position	カードの位置
+Cards move to avoid the bar.	バーと重ならないようにカードが移動します。
+Click empty desktop	デスクトップの空き領域をクリック
+Send all apps on this display to the column.	この画面の全アプリを列に移動します。
+Reads settings on preview only. Shell commands are skipped.	プレビュー時のみ設定を読み取ります。シェル コマンドは実行しません。
+Could not read GlazeWM settings.	GlazeWM の設定を読み取れませんでした。
+Workspace shortcuts (1–9)	ワークスペースのショートカット（1～9）
+Tiling (experimental)	タイル配置（試験機能）
+Tile windows automatically	ウィンドウを自動で並べる
+Manual layouts pause automatic tiling.	手動レイアウトを使うと自動配置は一時停止します。
+Add Shift to send a window.	Shift を加えるとウィンドウを移動します。
+Alt+Tab on the current workspace	現在のワークスペース内で Alt+Tab
+Bar apps	バーのアプリ
+App names are only shown on horizontal bars.	アプリ名は横向きのバーにのみ表示されます。
+Hide labels if space is tight	空きが少ないときはラベルを隠す
+Show browser profiles on icons	アイコンにブラウザーのプロファイルを表示
+One icon per window	ウィンドウごとに 1 つのアイコン
+Hover over a running app	起動中のアプリをポイント
+Close the last active window	最後に使用したウィンドウを閉じる
+Middle-click	中クリック
+Right-click an app on the bar to pin or unpin it.	バーのアプリを右クリックしてピン留めまたは解除できます。
+Uninstalled	アンインストール済み
+Return apps to main row	アプリをメインの行に戻す
+Save only app names and minutes locally	アプリ名と使用時間（分）のみ PC に保存します
+Count editors and apps you add	エディターと追加したアプリを集計します
+App name, e.g. Figma	アプリ名（例：Figma）
+Changing all displays	すべての画面を変更中
+Your own picture	自分の画像
+Click a display to change only it, click again for all	画面をクリックするとその画面だけ、もう一度クリックすると全画面が対象になります
+Choose a file, or pick from the gallery below	ファイルまたは下のギャラリーから選んでください
+Choose file	ファイルを選択
+Check your connection or choose a local picture.	接続を確認するか、PC 内の画像を選んでください。
+No pictures here. Choose another folder below.	画像がありません。下で別のフォルダーを選んでください。
+Loading pictures… You can also choose a local file.	画像を読み込んでいます… PC 内のファイルも選べます。
+Windows Pictures	Windows のピクチャ
+Float away from edge	画面端から離す
+Attach like a MacBook	MacBook のように端に付ける
+appears during playback	再生中に表示
+appears after setting a location in Calendar and weather	カレンダーと天気で場所を設定すると表示
+appears when tools report agent status	ツールからエージェントの状態を取得すると表示
+appears for active repos	作業中のリポジトリがあるときに表示
+appears when usage is available	使用量を取得できるときに表示
+appears for local servers	ローカル サーバーがあるときに表示
+appears after copying	コピー後に表示
+appears for files on the shelf	シェルフにファイルがあるときに表示
+appears for files to sort	整理するファイルがあるときに表示
+appears with two or more windows	ウィンドウが 2 つ以上あるときに表示
+appears after coding this week	今週コーディングすると表示
+appears for monitored addresses	監視中のアドレスがあるときに表示
+yields to the active timer	動作中のタイマーを優先
+Drop an item here	ここに項目をドロップ
+Open an app to add it to the pill.	ピルに追加するアプリを開いてください。
+Open apps	開いているアプリ
+Add plugin	プラグインを追加
+Outside pill	ピルの外
+Delete this page and return its tiles?	このページを削除してタイルを戻しますか？
+Delete page	ページを削除
+Page name	ページ名
++ Add page	+ ページを追加
++ Lyrics	+ 歌詞
+Tiles	タイル
++ App	+ アプリ
+Drag to a page number to move a tile, or outside to remove it.	タイルをページ番号にドラッグすると移動し、外にドラッグすると削除します。
+on pill and bar	ピルとバーに表示
+in pill	ピルに表示
+Remove from pill	ピルから削除
+Reserve space, keep maximized windows clear	専用領域を確保し、最大化したウィンドウとの重なりを防ぎます
+Overlay apps and hide at the edge. Touch to show	アプリに重ね、画面端に隠します。端に触れると表示します
+Separate pill	ピルを分離
+Always show	常に表示
+3 s	3 秒
+5 s	5 秒
+10 s	10 秒
+Hide only when music stops	音楽が止まったときだけ隠す
+Then hide the pill	その後ピルを隠す
+Hide after	非表示にするまでの時間
+Separate for more lyric space	ピルを分離して歌詞の表示領域を広げます
+Center on bar	バーの中央に配置
+Use	使用
+Open panel	パネルを開く
+Hover	ポイント
+Click	クリック
+Menu buttons on the hover panel	ポイントで開くパネルのメニュー ボタン
+Keep 30 copies in RAM. Encrypt pinned items on this PC	コピーした 30 件をメモリに保持し、ピン留めした項目をこの PC で暗号化します
+Show synced lyrics on the pill using Better Lyrics and LRCLIB.	Better Lyrics と LRCLIB を使ってピルに同期歌詞を表示します。
+Uses romanization when available	利用できる場合はローマ字表記を使います
+Romanized	ローマ字
+Both	両方
+Show Apple Music animations in the music tile	音楽タイルに Apple Music のアニメーションを表示
+Music tile	音楽タイル
+Panel	パネル
+Apple artwork size	Apple のジャケット サイズ
+Low 360	低 360
+Mid 486	中 486
+High 768	高 768
+Show alerts for less time	通知の表示時間を短くする
+Show alerts for longer	通知の表示時間を長くする
+Hides the Windows corner banner and keeps the sound	Windows の画面隅のバナーを隠し、通知音は残します
+Click the icon for the list. Calls always show	アイコンをクリックして一覧を表示します。着信は常に表示します
+Back to the icon after a few seconds, never over fullscreen apps	数秒後にアイコンに戻ります。全画面アプリには重なりません
+3 to 15 seconds	3～15 秒
+Show browser download progress and completion	ブラウザーのダウンロードの進捗と完了を表示
+Mute app	アプリをミュート
+App name, e.g. Zalo	アプリ名（例：Zalo）
+Default: Windows Downloads	既定：Windows のダウンロード
+Use hyperdownload when running. Otherwise use Pilune	hyperdownload の起動中はそちらを使い、それ以外は Pilune を使います
+Key required	キーが必要です
+Enter name	名前を入力
+Ready to use	使用できます
+Setup required	設定が必要です
+No custom plugins yet. Add one to the folder below and select Reload.	カスタム プラグインはまだありません。下のフォルダーに追加し、「再読み込み」を選んでください。
+Open plugins folder	プラグイン フォルダーを開く
+Reload	再読み込み
+Yours	自分のプラグイン
+Hide API key	API キーを隠す
+Use API key	API キーを使用
+Use only if already signed in on this PC	この PC でサインイン済みの場合のみ使用
+Pilune checks access before connecting.	接続前に Pilune がアクセス権を確認します。
+Choose the lowest spending limit	最も低い利用上限額を選んでください
+This key can spend credits. Pilune only checks the balance.	このキーはクレジットを消費できます。Pilune は残高の確認にのみ使います。
+Waiting for browser approval	ブラウザーでの承認待ち
+Signed in	サインイン済み
+Signing out only removes the local key	サインアウトするとこの PC のキーのみ削除されます
+Manage keys	キーを管理
+Signing out	サインアウト中
+Open page	ページを開く
+Get key	キーを取得
+Guide	ガイド
+Use copied key?	コピーしたキーを使いますか？
+Saved in Windows	Windows に保存済み
+Checked and saved	確認して保存しました
+Saves after a successful check	確認に成功すると保存します
+Check	確認
+Loads when you open the panel	パネルを開くと読み込みます
+Windows are only minimized during focus. Allow 5 minutes from the pill.	集中中はウィンドウを最小化するだけです。ピルから 5 分間の使用を許可できます。
+Domain, e.g. facebook.com	ドメイン（例：facebook.com）
+Enter the domain without a path.	パスを除いたドメインを入力してください。
+Find an open or installed app	起動中またはインストール済みのアプリを検索
+Add	追加
+Add app	アプリを追加
+Kept for 90 days, only on this PC	この PC にのみ 90 日間保存します
+Block during focus	集中中にブロック
+Keep session when hidden	非表示でもセッションを維持
+Win and a letter	Win と英字 1 文字
+Terminal shell	ターミナルのシェル
+Windows asks for each tab	タブごとに Windows の確認が表示されます
+Terminal font size	ターミナルのフォント サイズ
+Type to filter windows	入力してウィンドウを絞り込み
+Previews	プレビュー
+Icons	アイコン
+All displays	すべてのディスプレイ
+Pointer display	ポインターのある画面
+Quick taps still switch	短く押しても切り替わります
+Block Win alone in fullscreen apps	全画面アプリでは Win キー単独の操作を無効化
+Open Start ready to type, also with Win+Q	すぐに入力できる状態でスタートを開きます。Win+Q でも開けます
+Replace Windows clipboard history	Windows のクリップボード履歴を置き換える
+Clipboard off. Enable under Pill	クリップボードはオフです。「ピル」で有効にしてください
+Replace Windows notifications	Windows の通知を置き換える
+Quick settings	クイック設定
+Replace Windows quick settings	Windows のクイック設定を置き換える
+Use arrow keys to move between icons	方向キーでアイコン間を移動します
+System tools menu	システム ツール メニュー
+System tools and power	システム ツールと電源
+Off opens Windows Task Manager	オフの場合は Windows タスク マネージャーを開きます
+Shift opens a new window	Shift を押すと新しいウィンドウを開きます
+Off uses Windows volume controls	オフの場合は Windows の音量調整を使います
+No hidden apps. Right-click an app in Start and choose Hide from Start.	非表示のアプリはありません。スタートでアプリを右クリックし、「スタートで非表示」を選んでください。
+Removed	削除しました
+Off opens Windows Start	オフの場合は Windows のスタートを開きます
+Hide projects and recent files on Start home	スタートのホームでプロジェクトと最近使ったファイルを隠す
+Profile picture	プロフィール画像
+Use {} for the search term	検索語の位置に {} を使います
+Add folder	フォルダーを追加
+Folder containing repos	リポジトリを含むフォルダー
+Leave blank to find projects from VS Code and T3 Code history.	空欄の場合は VS Code と T3 Code の履歴からプロジェクトを探します。
+Press a shortcut	ショートカットを押してください
+Record	記録
+Capture directly with Pilune on Print Screen	Print Screen で Pilune が直接キャプチャ
+Default: Pictures\\Pilune	既定：Pictures\\Pilune
+Local OCR. Names may contain private text.	PC 内で文字を認識します。名前に個人情報が含まれる場合があります。
+Set default	既定に設定
+ex Example https://example.org/?q={}	ex 検索例 https://example.org/?q={}
+Type !g and a query for Google. Add a unique prefix, name and HTTPS URL with {}.	!g に続けて検索語を入力すると Google で検索します。固有の接頭辞、名前、{} を含む HTTPS URL を追加してください。
+Add engine	検索エンジンを追加
+Custom search engines	カスタム検索エンジン
+Tool default	ツールの既定値
+Model name	モデル名
+Filter by name…	名前で絞り込み…
+Cannot verify Cursor CLI. Install it from cursor.com and retry.	Cursor CLI を確認できません。cursor.com からインストールして再試行してください。
+Cursor CLI is not on this PC	この PC に Cursor CLI がありません
+Pilune will install the command-code package from npm, then open a window for you to sign in.	npm から command-code パッケージをインストールし、サインイン用のウィンドウを開きます。
+Install and sign in	インストールしてサインイン
+Command Code CLI is not on this PC	この PC に Command Code CLI がありません
+Install	インストール
+Command Code needs Node.js 22 or newer	Command Code には Node.js 22 以降が必要です
+Uses winget, Windows asks for administrator rights	winget を使います。Windows が管理者権限を求めます
+Install Node.js	Node.js をインストール
+Not signed in	未サインイン
+Installing…	インストール中…
+Waiting for you to sign in…	サインインを待っています…
+Provider	プロバイダー
+When off, query Claude Code, Codex and Antigravity directly	オフの場合は Claude Code、Codex、Antigravity に直接問い合わせます
+Reads Cursor's sign-in file on this PC and sends it only to Cursor	この PC の Cursor のサインイン ファイルを読み取り、Cursor にのみ送信します
+Reads Command Code's sign-in file on this PC and sends it only to Command Code	この PC の Command Code のサインイン ファイルを読み取り、Command Code にのみ送信します
+Antigravity app usage	Antigravity アプリの使用量
+Without agy, Pilune asks the Antigravity app on this PC	agy がない場合はこの PC の Antigravity アプリに問い合わせます
+Turn off MCP	MCP をオフにする
+Reading…	読み取り中…
+Retry	再試行
+Profile name	プロファイル名
+New profile	新しいプロファイル
+Delete profile	プロファイルを削除
+Remove?	削除しますか？
+Add server	サーバーを追加
+Import from another tool	他のツールからインポート
+No MCP servers found.	MCP サーバーが見つかりません。
+Already added	追加済み
+The AI can call every tool of these servers without asking.	AI はこれらのサーバーの全ツールを確認なしで呼び出せます。
+Turn off Run commands to use servers with keys.	キーを使うサーバーを利用するには「コマンドの実行」をオフにしてください。
+Use a public URL. Enter keys only as header values.	公開 URL を使ってください。キーはヘッダーの値にのみ入力してください。
+Server name	サーバー名
+Letters, digits, - and _	英字、数字、-、_
+HTTPS URL	HTTPS の URL
+Header name	ヘッダー名
+Value	値
+Value entered	入力済み
+No value yet	未入力
+Name	名前
+Add value	値を追加
+Chats stay in memory and disappear when Pilune exits.	チャットはメモリに保持され、Pilune を終了すると消えます。
+Blank for off	空欄でオフ
+Search the web	Web を検索
+Searches and URLs may be shared externally.	検索内容や URL が外部に共有される場合があります。
+Cursor keeps its own copy of the chat on this PC.	Cursor はこの PC にチャットのコピーを別途保存します。
+Pilune requests read-only mode but cannot prevent file writes.	Pilune は読み取り専用モードを要求しますが、ファイルへの書き込みを防ぐことはできません。
+Full HTTPS URL including path	パスを含む完全な HTTPS URL
+Saved by URL in Windows	URL ごとに Windows に保存します
+Enter key	キーを入力
+Sending shares the full chat with the AI provider. Changing chat settings clears it.	送信するとチャット全体が AI プロバイダーに共有されます。チャット設定を変更すると履歴が消えます。
+Claude Code permissions	Claude Code の権限
+Claude may receive file contents.	ファイルの内容が Claude に送信される場合があります。
+Claude can overwrite files without asking.	Claude は確認なしでファイルを上書きできます。
+Commands have your full access, even with the switches above off.	上のスイッチがオフでも、コマンドはユーザーと同じ権限ですべての操作を実行できます。
+Blank for a temporary folder	空欄で一時フォルダーを使用
+The working folder does not limit access.	作業フォルダーの指定ではアクセス範囲を制限できません。
+Sign in with gh first	先に gh でサインインしてください
+Name and URL, e.g. api https://…	名前と URL（例：api https://…）
+Add command	コマンドを追加
+Name = command, e.g. Dev = wt -d {project} npm run dev	名前 = コマンド（例：Dev = wt -d {project} npm run dev）
+Commands appear in Quick actions. {project} is the open project folder.	コマンドはクイック アクションに表示されます。{project} は開いているプロジェクトのフォルダーです。
+Add program	プログラムを追加
+File name, e.g. caddy.exe	ファイル名（例：caddy.exe）
+Bar clock	バーの時計
+Show AM or PM	午前または午後を表示
+12/26	12/26
+Dec 26	12月26日
+12/26/2026	2026/12/26
+Time above date	日付の上に時刻を表示
+URL saved in Windows	URL を Windows に保存しました
+For the calendar, home tile and date pill	カレンダー、ホーム タイル、日付ピルに適用
+Gregorian	グレゴリオ暦
+Jalali	ジャラーリー暦
+Hijri	ヒジュラ暦
+For month, week and seven-day charts	月、週、7 日間のグラフに適用
+First reminder	1 回目の通知
+Second reminder	2 回目の通知
+Keep Gregorian dates	グレゴリオ暦の日付を残す
+Both dates side by side, with Gregorian months	グレゴリオ暦の月に沿って両方の日付を併記します
+Name and URL, e.g. Work https://….ics	名前と URL（例：仕事 https://….ics）
+Google Calendar settings > calendar > copy secret iCal address. Outlook settings > Shared calendars > Publish > copy ICS link.	Google カレンダーの設定でカレンダーを選び、iCal 形式の非公開アドレスをコピーします。Outlook では設定の「共有予定表」→「公開」で ICS リンクをコピーします。
+Manage renewals and reminders	更新とリマインダーを管理
+Add feed	フィードを追加
+Paste an RSS or Atom link, e.g. https://hnrss.org/frontpage	RSS または Atom リンクを貼り付け（例：https://hnrss.org/frontpage）
+Unknown zone. Remove and reselect	不明なタイム ゾーンです。削除して選び直してください
+Add city	都市を追加
+City or country, e.g. Paris, Germany	都市名または国名（例：パリ、ドイツ）
+Not found. Try a large city in the same zone or a country.	見つかりません。同じ時間帯の大都市名か国名でお試しください。
+Cache, temp files, old builds	キャッシュ、一時ファイル、古いビルド
+Days without Git changes	Git で変更がない日数
+Full path	フル パス
+Always skip areas that may cause lag	動作が遅くなる可能性のある項目を常に除外
+Auto-clean	自動クリーンアップ
+Areas	対象項目
+File name, e.g. obs64.exe	ファイル名（例：obs64.exe）
+Chat	チャット
+Send the chat to your provider on Send	「送信」を押すとチャットをプロバイダーに送信します
+Claude Code, Codex, Antigravity or T3 Code queries its provider	Claude Code、Codex、Antigravity または T3 Code が各プロバイダーに問い合わせます
+Discord voice	Discord ボイス
+discord.com to sign in, cdn.discordapp.com for avatars	サインインには discord.com、アバターには cdn.discordapp.com を使います
+Better Lyrics receives title, artist, length and album. LRCLIB receives the first three on fallback.	Better Lyrics に曲名、アーティスト名、曲の長さ、アルバム名を送信します。代わりに LRCLIB を使う場合は最初の 3 項目を送信します。
+itunes.apple.com and music.apple.com get artist, album and song on album change	アルバムの変更時に itunes.apple.com と music.apple.com にアーティスト名、アルバム名、曲名を送信します
+Monitor servers	サーバー監視
+Your URLs every minute	指定した URL に毎分接続します
+Each calendar URL every 15 min	各カレンダーの URL に 15 分ごとに接続します
+Automatic updates	自動更新
+github.com once a day, nothing about you is sent	1 日 1 回 github.com に接続します。ユーザー情報は送信しません
+Pilune collects no usage statistics and sends nothing to its developers. These are all destinations for your current settings.	Pilune は使用統計を収集せず、開発者へのデータ送信も行いません。現在の設定での接続先は以下のとおりです。
+Task history	タスク履歴
+App names and CPU, RAM, disk and GPU stats per minute, local for up to 30 days	アプリ名と CPU、メモリ、ディスク、GPU の統計を毎分記録し、この PC に最大 30 日間保存します
+Delete all task history on this PC	この PC のタスク履歴をすべて削除します
+Clear history	履歴を消去
+Local data	ローカル データ
+Store up to 200 MB locally. Remember missing artwork for 7 days	この PC に最大 200 MB 保存します。ジャケットが見つからなかった場合は 7 日間その結果を保持します
+Clear cache	キャッシュを削除
+Notifications, sign-in codes, clipboard, mail subjects and Tools input stay in RAM. Windows Credential Manager stores API keys, calendar URLs and mail app passwords.	通知、サインイン コード、クリップボード、メールの件名、ツールへの入力はメモリに保持します。API キー、カレンダー URL、メールのアプリ パスワードは Windows 資格情報マネージャーに保存します。
+Save a .pilune file without email addresses, private paths or secrets	メール アドレス、個人用パス、機密情報を除いて .pilune ファイルに保存します
+Validate, back up to config.before-import.toml and apply immediately	検証し、config.before-import.toml にバックアップしてすぐに適用します
+Transfer settings	設定の移行
+Pilune will back up settings and reset appearance, shortcuts, layout and connections. Notes, history, scripts and images stay.	設定をバックアップし、外観、ショートカット、レイアウト、接続をリセットします。メモ、履歴、原稿、画像は残ります。
+Delete Pilune credentials too	Pilune の資格情報も削除する
+Includes API keys and calendar URLs. This cannot be undone.	API キーとカレンダー URL も含まれます。この操作は元に戻せません。
+Delete credentials	資格情報を削除
+Confirm reset	リセットを確定
+Restore all defaults	すべて既定に戻す
+Pilune backs up your settings first and asks once more	先に設定をバックアップし、もう一度確認します
+All settings live here. You can edit them manually	すべての設定がここに保存されます。手動で編集できます
+Opens as soon as you sign in	サインイン直後に起動します
+Visible	表示
+Hidden until Pilune exits	Pilune 終了まで非表示
+Restore Windows taskbar now	Windows タスク バーを今すぐ元に戻す
+Exit	終了
+Use efficiency mode for Start, Search and Widgets while the taskbar is hidden	タスク バーが非表示の間、スタート、検索、ウィジェットを効率モードで実行します
+Release notes in English	リリース ノート（英語）
+Asks GitHub once a day	1 日 1 回 GitHub に問い合わせます
+System details and error codes. Nothing is sent.	システム情報とエラー コードです。送信は行いません。
+Copy bug report details	不具合報告用の情報をコピー
+Update now	今すぐ更新
+Automatic updates on	自動更新オン
+Automatic updates off	自動更新オフ
+Not checked yet	未確認
+Bar on display {}	ディスプレイ {} のバー
+Remove {name}	{name} を削除
+{} dimmed clusters above	上のグループのうち {} 件が淡色表示です
+Bar full. Remove some items or move {who} closer to the pill.	バーに空きがありません。項目を減らすか、{who} をピルに近づけてください。
+{} settings	{} の設定
+{held} widgets already in the pill are hidden here.	ピル内のウィジェット {held} 件はここでは非表示です。
+Remove {name} from bar	バーから {name} を削除
+{name} in pill	ピル内の {name}
+Add {name} to bar	バーに {name} を追加
+{name} theme	{name} テーマ
+In use: {} ({})	使用中：{}（{}）
+Browse {total_str} themes	{total_str} 件のテーマを見る
+Background: {}	背景：{}
+Select {}	{} を選択
+{} (theme)	{}（テーマ）
+Pick {name} on screen	画面上で {name} を選択
+Confirm delete {}	{} の削除を確定
+Use {} theme	{} テーマを使用
+Filter {label}	{label} を絞り込み
+Skipped {} entries	{} 件をスキップしました
+Group: {}	グループ：{}
+Select display {}	ディスプレイ {} を選択
+Changing display {}	ディスプレイ {} を変更中
+{name} shape	{name} の形状
+Add {name} to pill	ピルに {name} を追加
+Run {}	{} を実行
+Send to {}	{} に送る
+Use {tool} session	{tool} のセッションを使用
+Using {tool}	{tool} を使用中
+Sign in to {}	{} にサインイン
+Saved · {data}	保存済み · {data}
+{} engine	{} 検索エンジン
+Remove {}	{} を削除
+Add {}	{} を追加
+{} every 5 min	5 分ごとに {}
+Version {}	バージョン {}
+Last checked {}	最終確認 {}
+GitHub rate limit. Try again at {time}	GitHub の利用上限に達しました。{time} に再試行してください
+Drag to select	ドラッグして選択
+· Click window · F full screen · Esc cancel	· クリックでウィンドウ選択 · F 全画面 · Esc キャンセル
+Undo (Ctrl+Z)	元に戻す（Ctrl+Z）
+Redo (Ctrl+Y)	やり直す（Ctrl+Y）
+Get text	文字を抽出
+Scan QR	QR をスキャン
+Cancel (Esc)	キャンセル（Esc）
+Thin	細い
+Thick	太い
+Typing · Enter done · Esc cancel	入力中 · Enter 確定 · Esc キャンセル
+Drag to select · Double-click for a line	ドラッグで選択 · ダブルクリックで 1 行選択
+Copy selected	選択範囲をコピー
+Open link	リンクを開く
+Exit (Esc)	終了（Esc）
+Color {}	色 {}
+Rules	ルール
+Sort	整理
+No folders. Click + to add one	フォルダーがありません。+ で追加してください
+Last sort was interrupted	前回の整理は中断されました
+Cannot sort this folder	このフォルダーは整理できません
+Scanning folder…	フォルダーをスキャンしています…
+Cannot undo yet	まだ元に戻せません
+No files moved	移動したファイルはありません
+All tidy. No files to sort	整理するファイルはありません
+files	ファイル
+Undone	元に戻しました
+No rules	ルールなし
+No rules match this file	このファイルに一致するルールはありません
+New rule	新しいルール
+Auto-sort new files	新しいファイルを自動整理
+Working…	処理中…
+Skip this file	このファイルをスキップ
+Make rule from file	ファイルからルールを作成
+Top rules run first	上のルールから順に実行します
+Presets	プリセット
+By type	種類別
+Sort into 6 folders by type	種類別に 6 つのフォルダーに整理します
+One folder per month, e.g. 2026-12	月ごとにフォルダーを作成します（例：2026-12）
+Clear rules for this folder	このフォルダーのルールを消去
+Exclude	除外
+E.g. *.bak	例：*.bak
+Rule name	ルール名
+Match all	すべてに一致
+Match any	いずれかに一致
+Remove condition	条件を削除
+Open file	ファイルを開く
+Change condition	条件を変更
+Change operator	演算子を変更
+Days	日数
+Domain	ドメイン
+Phrase	語句
+Add condition	条件を追加
+Destination	移動先
+Name or path	名前またはパス
+Pick folder	フォルダーを選択
+Delete rule	ルールを削除
+Choose a folder with +, then add a sorting rule.	+ でフォルダーを選び、整理ルールを追加してください。
+Folder {name}	フォルダー {name}
+{fname} · {moved} files moved	{fname} · ファイル {moved} 件を移動しました
+Restored {count} files	ファイル {count} 件を復元しました
+Moved {count} files	ファイル {count} 件を移動しました
+Skipped {} files:	ファイル {} 件をスキップしました：
+{n} files	ファイル {n} 件
+Select group {}	グループ {} を選択
+Open group {}	グループ {} を開く
+Rule \"{}\"	ルール \"{}\"
+New rule for {name}	{name} の新しいルール
+Skipped {count} files: {first_reason}	ファイル {count} 件をスキップしました：{first_reason}
+Move {checked} files	ファイル {checked} 件を移動
+Toggle {}	{} を切り替え
+{} files match in {}	{1} 内でファイル {0} 件が一致
+{} matched earlier rules	{} 件が先行ルールに一致
+And {} more	ほか {} 件
+Row {} · {}	{} 行目 · {}
+Enter to group  ·  Ctrl+Enter to move	Enter グループ化  ·  Ctrl+Enter 移動
+Enter to move	Enter で移動
+Ctrl+P move  ·  Del take out  ·  Shift+Enter rename	Ctrl+P 移動  ·  Del 取り出す  ·  Shift+Enter 名前の変更
+Close menu	メニューを閉じる
+Folder name	フォルダー名
+Find apps, projects, files or commands	アプリ、プロジェクト、ファイル、コマンドを検索
+All apps	すべてのアプリ
+, clean	、変更なし
+Open in VS Code:	VS Code で開く：
+Open terminal:	ターミナルを開く：
+select	選択
+Steam game	Steam ゲーム
+In Pilune	Pilune 内
+Start now	今すぐ開始
+Open in browser	ブラウザーで開く
+Administrator	管理者
+File location	ファイルの場所
+Unpin Start	スタートからピン留めを外す
+Unpin bar	バーからピン留めを外す
+Preview (F3)	プレビュー（F3）
+Windows tools	Windows ツール
+Calculator	電卓
+Local port	ローカル ポート
+Calendar event	カレンダーの予定
+Draft question	質問の下書き
+Search web	Web を検索
+Choose picture	画像を選択
+Windows account	Windows アカウント
+Initials	イニシャル
+Folder {}, {} apps	フォルダー {}、アプリ {} 個
+, {} uncommitted files	、未コミットのファイル {} 件
+, {} unpushed commits	、未プッシュのコミット {} 件
+Jump to {}	{} に移動
+Project, {}	プロジェクト、{}
+{n} min timer	{n} 分タイマー
+Focus for {n} min	{n} 分間集中
+Ask AI: {q}	AI に質問：{q}
+Search web for “{q}”	「{q}」を Web で検索
+Use {}	{} を使用
+Minimized	最小化中
+No matching windows	一致するウィンドウがありません
+Type to find a window	入力してウィンドウを検索
+next	次へ
+jump to	移動先
+close	閉じる
+{} · {}	{} · {}
+Just recorded	記録直後
+History off	履歴オフ
+Asleep	スリープ中
+Pilune samples every minute and combines samples into 10-minute intervals after 24 hours. The chart appears after a minute.	毎分記録し、24 時間後に 10 分単位で集計します。グラフは 1 分後に表示されます。
+Enable history in Settings → Privacy to track CPU, RAM, disk and GPU.	CPU、メモリ、ディスク、GPU を記録するには「設定」→「プライバシー」で履歴を有効にしてください。
+No history yet	履歴はまだありません
+App data is not recorded during sleep.	スリープ中はアプリのデータを記録しません。
+The PC shut down or restarted during this time.	この時間帯に PC がシャットダウンまたは再起動しました。
+No significant app activity at this time	この時点で目立ったアプリの動作はありません
+Find port, address, domain or app (Ctrl+F)	ポート、アドレス、ドメイン、アプリを検索（Ctrl+F）
+Type	種類
+Local address	ローカル アドレス
+Remote address	リモート アドレス
+Loading TCP and UDP…	TCP と UDP を読み込んでいます…
+No connections yet	接続はまだありません
+No matching connections	一致する接続がありません
+End process	プロセスの終了
+Copy local address	ローカル アドレスをコピー
+Copy remote address	リモート アドレスをコピー
+Resolve	名前解決
+Find…	検索…
+Find app (Ctrl+F)	アプリを検索（Ctrl+F）
+Refresh	更新
+Reload startup list	スタートアップ一覧を再読み込み
+Source	登録元
+Loading startup items…	スタートアップ項目を読み込んでいます…
+No startup items	スタートアップ項目がありません
+Missing file	ファイルが見つかりません
+On (policy)	オン（ポリシー）
+Off (policy)	オフ（ポリシー）
+Changing…	変更中…
+Needs administrator rights (pilune-clean)	管理者権限が必要です（pilune-clean）
+Toggle startup with Windows	Windows 起動時の自動実行を切り替え
+Disable startup	自動起動を無効化
+Enable startup	自動起動を有効化
+Remove from startup	スタートアップから削除
+{wd}, {month} {day} {h:02}:{m:02}	{month}{day}日（{wd}）{h:02}:{m:02}
+Peak {}	ピーク {}
+Asleep at {tip_time}	{tip_time} にスリープ
+Shutdown at {tip_time}	{tip_time} にシャットダウン
+{} by {} · Click a point for the top 5 apps	{}（{}）· グラフの点をクリックして上位 5 アプリを表示
+Asleep at {time_s} ({})	{time_s} にスリープ（{}）
+Shutdown at {time_s} ({})	{time_s} にシャットダウン（{}）
+ · {} min average	 · {} 分平均
+CPU {} · RAM {} · Disk {} · GPU {}	CPU {} · メモリ {} · ディスク {} · GPU {}
+Top 5 {} at {time_s}{span_note}	{time_s}{span_note} の {} 上位 5 件
+Sort by {label}	{label} で並べ替え
+{} (lookup…)	{}（検索中…）
+{} (unnamed)	{}（名前なし）
+Open http://localhost:{}	http://localhost:{} を開く
+Remove broken ({n})	無効な項目を削除（{n}）
+Remove broken entries ({n})?	無効な項目を削除しますか？（{n} 件）
+Remove startup entries with missing files ({n})?	ファイルが見つからないスタートアップ項目を削除しますか？（{n} 件）
+Disable {}	{} を無効化
+Enable {}	{} を有効化
+Remove {} from startup	スタートアップから {} を削除
+Open location of {}	{} の場所を開く
+Tasks	タスク
+Open Windows Task Manager	Windows タスク マネージャーを開く
+Find name, PID, path or :port (Ctrl+F)	名前、PID、パス、:ポートを検索（Ctrl+F）
+Paused (Ctrl)	一時停止中（Ctrl）
+Details pane	詳細ペイン
+Toggle details (Enter)	詳細を切り替え（Enter）
+Press Delete again or confirm to end this process?	このプロセスを終了しますか？もう一度 Delete を押すか、終了を確定してください。
+Windows or Pilune needs this process, so it cannot be ended.	Windows または Pilune に必要なプロセスのため終了できません。
+Confirm end	終了を確定
+Admin	管理者
+Handle count keeps rising	ハンドル数が増え続けています
+Close details	詳細を閉じる
+Select a process for details.	プロセスを選ぶと詳細が表示されます。
+Process exited	プロセスは終了しました
+Unsigned	署名なし
+Pending…	保留中…
+Reading command…	コマンドを読み取っています…
+Cannot read command line	コマンド ラインを読み取れません
+Parent	親プロセス
+Handles	ハンドル
+Priority	優先度
+Private RAM	専用メモリ
+Open ports	開いているポート
+Path	パス
+Command line	コマンド ライン
+60 s	60 秒
+No disks found	ディスクが見つかりません
+No adapters found	アダプターが見つかりません
+No GPU found	GPU が見つかりません
+Processor	プロセッサ
+P · Performance	P · 高性能
+E · Efficiency	E · 高効率
+Base clock	ベース クロック
+Committed	コミット済み
+Slots	スロット
+Memory (RAM)	メモリ（RAM）
+Memory layout	メモリ構成
+Fixed disk	固定ディスク
+Active time	アクティブな時間
+Read speed	読み取り速度
+Write speed	書き込み速度
+Avg. latency	平均応答時間
+Capacity	容量
+Link speed	リンク速度
+Received	受信
+Sent	送信
+IPv4 address	IPv4 アドレス
+Usage	使用率
+Dedicated GPU RAM	専用 GPU メモリ
+{} processes	{} プロセス
+{} samples	サンプル {} 件
+{} connections	接続 {} 件
+{} startup items	スタートアップ項目 {} 件
+{} selected	{} 件選択中
+End tree ({n} processes)?	プロセス ツリーを終了しますか？（{n} プロセス）
+End {n} selected processes?	選択した {n} 個のプロセスを終了しますか？
+ Skipped {} protected processes.	 保護されたプロセス {} 個をスキップしました。
+PID {} (exited)	PID {}（終了済み）
+Read {} · Write {}	読み取り {} · 書き込み {}
+Total read {} · write {}	合計 読み取り {} · 書き込み {}
+Signed by {who}	署名者：{who}
+End ({})	終了（{}）
+End tree ({})	ツリーを終了（{}）
+Per core ({n} threads)	コア別（{n} スレッド）
+{} / {} slots	{} / {} スロット
+Partition {}	パーティション {}
+Stop command and close tab?	コマンドを停止してタブを閉じますか？
+Close tab	タブを閉じる
+Pasting lines may run commands. Continue?	複数行を貼り付けるとコマンドが実行される場合があります。続行しますか？
+Select tab	タブを選択
+New tab	新しいタブ
+Administrator tab	管理者タブ
+Pin terminal	ターミナルをピン留め
+Put on the bar	バーに配置
+Leave	退出
+Unmute	ミュート解除
+Microphone volume	マイク音量
+Undeafen	スピーカーミュート解除
+Deafen	スピーカーミュート
+Sound volume	音量
+You are not in a voice channel	ボイスチャンネルに参加していません
+Discord: {n} people in the voice channel	Discord：ボイスチャンネルに {n} 人
+Volume of {}	{} の音量
+Hear {} again	{} の音声を再び聞く
+Stop hearing {}	{} の音声をミュート
+Click to set up	クリックして設定
+error	エラー
+Widget unavailable	ウィジェットを利用できません
+Setup incomplete.	設定が完了していません。
+Read all	すべて読む
+Previous month	前の月
+Next month	次の月
+Paste http, https or magnet link…	http、https、magnet リンクを貼り付け…
+Get	取得
+No downloads. Paste a link and press Enter to start.	ダウンロードはありません。リンクを貼り付けて Enter キーを押すと開始します。
+Connected to hyperdownload.	hyperdownload に接続しました。
+Seeding	シード中
+As of {}	{} 時点
+Selected: {}	選択済み：{}
+Not selected: {}	未選択：{}
+Complete {}	{} を完了
+Column {}	列 {}
+Error · {err}	エラー · {err}
+Could not open shortcut	ショートカットを開けませんでした
+Empty ID	ID が空です
+Profile unknown	不明なプロファイルです
+Executable missing	実行ファイルが見つかりません
+Could not save the key in Credential Manager.	資格情報マネージャーにキーを保存できませんでした。
+No reply. Check your connection and try again	応答がありません。接続を確認してもう一度お試しください
+Sign in again or check your API key	再度サインインするか API キーを確認してください
+Usage limit reached. Try later	利用上限に達しました。しばらくしてからお試しください
+Check your sign-in and AI settings	サインイン状況と AI 設定を確認してください
+Reply too long. Stopped	回答が長すぎるため停止しました
+Enter a full HTTPS URL and model in Settings	設定で完全な HTTPS URL とモデルを入力してください
+Selected AI tool not found. Install it in Settings > Ask AI.	選択した AI ツールが見つかりません。「設定」→「AI に質問」でインストールしてください。
+Selected AI tool not found	選択した AI ツールが見つかりません
+No model list.	モデル一覧がありません。
+Could not load models.	モデルを読み込めませんでした。
+Use the native Claude Code executable for tools.	ツールを使うにはネイティブ版 Claude Code の実行ファイルを使ってください。
+Another tool is being installed or signed in.	別のツールをインストール中またはサインイン中です。
+Could not check this tool.	このツールを確認できませんでした。
+Install failed. Check your connection and try again.	インストールできませんでした。接続を確認してもう一度お試しください。
+Node.js was not installed. Get it from nodejs.org, then try again.	Node.js がインストールされませんでした。nodejs.org から入手して再試行してください。
+Sign-in did not finish.	サインインが完了しませんでした。
+Choose an existing local folder without links.	リンクを含まない既存のローカル フォルダーを選んでください。
+Could not close the elevated app	管理者権限で動作中のアプリを閉じられませんでした
+Still open. The app may be waiting for your answer	まだ開いています。アプリが応答を待っている可能性があります
+Item no longer in Clipboard	クリップボードにこの項目はもうありません
+Pin up to 50 items	ピン留めは 50 件までです
+Could not save pinned items	ピン留めした項目を保存できませんでした
+Could not load pins. Saving disabled	ピン留めを読み込めないため保存を無効にしました
+Pins changed in another session	別のセッションでピン留めが変更されました
+Could not encrypt pins	ピン留めした項目を暗号化できませんでした
+Copied. Press Ctrl+V to paste	コピーしました。Ctrl+V で貼り付けます
+Image {w} × {h}	画像 {w} × {h}
+{name} and {} more	{name} ほか {} 件
+Could not change power plan	電源プランを変更できませんでした
+Windows blocked the radio change	Windows が無線設定の変更をブロックしました
+Could not disconnect Wi-Fi	Wi-Fi を切断できませんでした
+Open, encrypted	オープン、暗号化あり
+Could not start container	コンテナーを起動できませんでした
+Could not stop container	コンテナーを停止できませんでした
+Idle agent	待機中のエージェント
+Could not close port {port}	ポート {port} を閉じられませんでした
+Not enough disk space	ディスクの空き容量が不足しています
+Download missing from Pilune records	Pilune にダウンロードの記録がありません
+Invalid state path	状態ファイルのパスが無効です
+Partial file does not match record	ダウンロード途中のファイルが記録と一致しません
+No target folder	保存先フォルダーがありません
+Cannot create temp file	一時ファイルを作成できません
+Server file keeps changing	サーバー上のファイルが繰り返し変更されています
+Download incomplete	ダウンロードが完了していません
+206 missing Content-Range	206 応答に Content-Range がありません
+Wrong Content-Range offset	Content-Range の開始位置が正しくありません
+Content-Length and Content-Range differ	Content-Length と Content-Range が一致しません
+Connection keeps dropping	接続が繰り返し切断されます
+Disk write failed	ディスクに書き込めませんでした
+Data exceeds Content-Length	データが Content-Length を超えています
+Missing temporary file handle	一時ファイルのハンドルがありません
+Cannot sync to disk: {e}	ディスクに同期できません：{e}
+HTTP {}	HTTP {}
+Short of Content-Length ({offset}/{exp})	Content-Length に達していません（{offset}/{exp}）
+Invalid rpc.json	rpc.json が無効です
+Missing rpc.json port or key	rpc.json にポートまたはキーがありません
+hd.state missing downloads	hd.state に downloads がありません
+aria2.addUri returned no gid	aria2.addUri が gid を返しませんでした
+aria2.addTorrent returned no gid	aria2.addTorrent が gid を返しませんでした
+Invalid JSON-RPC response	JSON-RPC の応答が無効です
+Hyperdownload error	Hyperdownload エラー
+JSON-RPC result missing	JSON-RPC の結果がありません
+Hyperdownload reply too large	Hyperdownload の応答が大きすぎます
+HTTP headers missing	HTTP ヘッダーがありません
+Hyperdownload denied RPC request	Hyperdownload が RPC リクエストを拒否しました
+Missing chunk newline	チャンクの改行がありません
+Invalid chunk size	チャンク サイズが無効です
+Non-hex chunk size	チャンク サイズが 16 進数ではありません
+Truncated chunk	チャンクが途中で切れています
+Chunked reply too large	チャンク形式の応答が大きすぎます
+Download failed	ダウンロードできませんでした
+Magnet and .torrent links require hyperdownload to be running	magnet と .torrent のリンクには hyperdownload の起動が必要です
+Could not send torrent. Check that hyperdownload is running	トレントを送信できませんでした。hyperdownload が起動中か確認してください
+Invalid link. Use http, https, magnet or .torrent	リンクが無効です。http、https、magnet または .torrent を使ってください
+Torrent too large	トレントが大きすぎます
+Partial file changed or belongs to another download. Stopped to avoid overwriting it	途中のファイルが変更されたか、別のダウンロードのものです。上書きを防ぐため停止しました
+Restart · {}	再開 · {}
+Invalid filename	ファイル名が無効です
+Path outside target folder	保存先フォルダーの外を指すパスです
+No free filename	使用可能なファイル名がありません
+Stopped	停止済み
+Read timed out	読み取りがタイムアウトしました
+HTTPS to HTTP redirect blocked	HTTPS から HTTP へのリダイレクトをブロックしました
+Over 10 redirects	リダイレクトが 10 回を超えました
+Redirect missing Location	リダイレクトに Location がありません
+HTTP {status}	HTTP {status}
+Partial file is a link or not a regular file	途中のファイルがリンクか、通常のファイルではありません
+Partial file replaced	途中のファイルが置き換えられました
+Download state replaced or linked	ダウンロード状態ファイルが置き換えられたかリンクになっています
+State file changed	状態ファイルが変更されました
+Invalid range	範囲が無効です
+Range exceeds total size	範囲が合計サイズを超えています
+Ranges without total size	合計サイズのない範囲指定です
+Ranges on empty file	空のファイルに範囲が指定されています
+Ranges must start at zero	範囲は 0 から始めてください
+Ranges overlap or leave gaps	範囲に重複または抜けがあります
+Ranges do not cover file	範囲がファイル全体をカバーしていません
+Unsupported state version	未対応の状態ファイル バージョンです
+Invalid state file	状態ファイルが無効です
+No unique backup name for damaged file	破損ファイルのバックアップ名が重複します
+No unique backup name	バックアップ名が重複します
+Could not save settings	設定を保存できませんでした
+Empty settings file	設定ファイルが空です
+UTF-8 required	UTF-8 が必要です
+empty file	空のファイルです
+No unique temporary file name	一時ファイル名が重複します
+Settings just changed	設定が変更された直後です
+Save failed. Retrying	保存できませんでした。再試行しています
+Could not read settings: {e}	設定を読み取れませんでした：{e}
+Could not export file: {e}	ファイルをエクスポートできませんでした：{e}
+Could not read import file: {e}	インポート ファイルを読み取れませんでした：{e}
+Could not lock settings for import: {e}	インポートのために設定をロックできませんでした：{e}
+Could not read settings for backup: {e}	バックアップ用に設定を読み取れませんでした：{e}
+Could not create backup: {e}	バックアップを作成できませんでした：{e}
+Could not back up settings: {e}	設定をバックアップできませんでした：{e}
+Could not save new settings: {e}	新しい設定を保存できませんでした：{e}
+Damaged data saved as {name}	破損したデータを {name} として保存しました
+Could not read {stem}, saved to {}	{stem} を読み取れなかったため {} に保存しました
+Controller	コントローラー
+Missing Google JSON key	Google の JSON キーがありません
+Cannot read JSON key	JSON キーを読み取れません
+Key path is not a file	キーのパスがファイルを指していません
+JSON key too large or empty	JSON キーが大きすぎるか空です
+Cannot pack JSON key	JSON キーを圧縮できません
+Key exceeds Credential Manager's 2,560-byte limit. Use a 2048-bit RSA key	キーが資格情報マネージャーの上限（2,560 バイト）を超えています。2048 ビットの RSA キーを使ってください
+JSON key missing client_email or private_key	JSON キーに client_email または private_key がありません
+Invalid client_email in key	キーの client_email が無効です
+Missing private_key	private_key がありません
+Missing Google scope	Google のスコープがありません
+Cannot create JWT payload	JWT ペイロードを作成できません
+Google sign-in timed out	Google サインインがタイムアウトしました
+Unexpected Google redirect	Google から予期しないリダイレクトを受け取りました
+Cannot reach Google sign-in	Google サインインに接続できません
+Invalid or rejected Google service account	Google サービス アカウントが無効か拒否されました
+Invalid Google login response	Google のログイン応答が無効です
+Google omitted access_token	Google が access_token を返しませんでした
+CNG SHA-256 failed	CNG の SHA-256 処理に失敗しました
+Cannot open CNG RSA	CNG RSA を開けません
+Cannot import RSA key	RSA キーをインポートできません
+Cannot size JWT signature	JWT 署名のサイズを取得できません
+Cannot sign RS256 JWT	RS256 で JWT に署名できません
+Extra RSA key data	RSA キーに余分なデータがあります
+Use a two-prime RSA key	素数を 2 つ使う RSA キーを指定してください
+Short or invalid RSA key	RSA キーが短すぎるか無効です
+Invalid RSA key	RSA キーが無効です
+Extra PKCS#8 data	PKCS#8 に余分なデータがあります
+Unsupported PKCS#8	未対応の PKCS#8 です
+Not an RSA key	RSA キーではありません
+Missing PEM footer	PEM の終了行がありません
+Use PEM PKCS#8 for private_key	private_key には PEM 形式の PKCS#8 を使ってください
+Truncated DER	DER が途中で切れています
+Invalid DER structure	DER の構造が無効です
+Invalid DER length	DER の長さが無効です
+Invalid RSA integer	RSA の整数値が無効です
+Invalid PEM Base64	PEM の Base64 が無効です
+Google token failed (HTTP {code})	Google トークンの取得に失敗しました（HTTP {code}）
+HID device	HID デバイス
+Keyboard	キーボード
+Cannot open agent status channel	エージェントの状態通知チャンネルを開けません
+Cannot read or save hooks. Check the JSON file	フックの読み取りまたは保存ができません。JSON ファイルを確認してください
+Domain blocked	ドメインがブロックされています
+Invalid HTTP method	HTTP メソッドが無効です
+Invalid HTTP header	HTTP ヘッダーが無効です
+Connection timed out	接続がタイムアウトしました
+Body too large	本文が大きすぎます
+Too many redirects	リダイレクトが多すぎます
+Missing redirect URL	リダイレクト先の URL がありません
+Redirect to blocked domain	ブロックされたドメインへのリダイレクトです
+Cross-domain redirect	別のドメインへのリダイレクトです
+Content too large	コンテンツが大きすぎます
+Invalid URL	URL が無効です
+Image size overflow	画像サイズが上限を超えています
+Empty image	画像が空です
+Could not create memory stream	メモリ ストリームを作成できませんでした
+Missing PNG frame	PNG フレームがありません
+PNG encoder rejected 32bppBGRA	PNG エンコーダーが 32bppBGRA を拒否しました
+PNG too large	PNG が大きすぎます
+Incomplete PNG data	PNG データが不完全です
+Icon file missing	アイコン ファイルがありません
+Invalid path	パスが無効です
+Use .png, .ico, .exe or .lnk	.png、.ico、.exe、.lnk のいずれかを使ってください
+Could not read selected image	選択した画像を読み取れませんでした
+Choose a writable local folder outside system folders. The Pilune folder must be empty or the current installation.	システム フォルダー以外で書き込み可能なローカル フォルダーを選んでください。Pilune フォルダーは空か、現在のインストール先である必要があります。
+Choose where to install Pilune	Pilune のインストール先を選択
+Pilune runs at sign-in. Continue only if other users cannot change files in this folder.	Pilune はサインイン時に起動します。他のユーザーがこのフォルダーのファイルを変更できない場合のみ続行してください。
+Timed out waiting for Pilune to stop	Pilune の停止待ちがタイムアウトしました
+Timed out waiting for the taskbar guard	タスク バー保護機能の応答待ちがタイムアウトしました
+Could not restore the Windows taskbar	Windows タスク バーを復元できませんでした
+This build has no embedded Pilune binaries	このビルドには Pilune のバイナリが含まれていません
+Allow the administrator prompt to remove the helper, then try again.	管理者権限の確認画面でヘルパーの削除を許可してから、再試行してください。
+Uninstall Pilune	Pilune をアンインストール
+Could not create ComCtl32 v6 context	ComCtl32 v6 のコンテキストを作成できませんでした
+Could not load ComCtl32 v6	ComCtl32 v6 を読み込めませんでした
+TaskDialogIndirect missing from comctl32.dll	comctl32.dll に TaskDialogIndirect がありません
+Uninstall Pilune?	Pilune をアンインストールしますか？
+Pilune will stop, restore the Windows taskbar and disconnect from Start and AI tools.	Pilune を停止し、Windows タスク バーを元に戻して、スタートと AI ツールとの連携を解除します。
+Delete settings and saved keys	設定と保存済みのキーを削除
+WaitForSingleObject failed	WaitForSingleObject が失敗しました
+Could not update program files: {e}	プログラム ファイルを更新できませんでした：{e}
+Could not create Start shortcut: {e}	スタートのショートカットを作成できませんでした：{e}
+Could not register uninstaller: {e}	アンインストーラーを登録できませんでした：{e}
+Could not set launch at startup: {e}	自動起動を設定できませんでした：{e}
+Installed, but could not open Pilune: {e}	インストールしましたが Pilune を起動できませんでした：{e}
+Could not update hooks for {}. Check tool settings	{} のフックを更新できませんでした。ツールの設定を確認してください
+Could not remove startup entry: {e}	スタートアップ項目を削除できませんでした：{e}
+Could not remove settings: {e}	設定を削除できませんでした：{e}
+Could not remove data: {e}	データを削除できませんでした：{e}
+Could not clear Credential Manager keys: {e}	資格情報マネージャーのキーを削除できませんでした：{e}
+Could not finish uninstalling Pilune: {e}	Pilune のアンインストールを完了できませんでした：{e}
+Could not create manifest: {e}	マニフェストを作成できませんでした：{e}
+Could not load comctl32.dll v6: {e}	comctl32.dll v6 を読み込めませんでした：{e}
+TaskDialogIndirect failed: {e}	TaskDialogIndirect が失敗しました：{e}
+Signed in. You can close this page	サインインしました。このページを閉じてください
+Invalid sign-in response	サインインの応答が無効です
+Session expired. Sign in again	セッションの有効期限が切れました。もう一度サインインしてください
+Sign-in cancelled	サインインをキャンセルしました
+Could not reach sign-in server	サインイン サーバーに接続できませんでした
+Random number failed	乱数の生成に失敗しました
+Sign-in denied	サインインが拒否されました
+Sign-in timed out after 5 min	サインインが 5 分でタイムアウトしました
+Could not update Windows credentials	Windows の資格情報を更新できませんでした
+Removed locally. Check service permissions	この PC から削除しました。サービスのアクセス許可を確認してください
+Could not open login port	ログイン用ポートを開けませんでした
+Could not save key in Credential Manager	資格情報マネージャーにキーを保存できませんでした
+Could not open browser	ブラウザーを開けませんでした
+Plugin removed	プラグインを削除しました
+Could not read data	データを読み取れませんでした
+Invalid plugin name	プラグイン名が無効です
+Cannot read data. Please try again	データを読み取れません。もう一度お試しください
+Check the name and account permissions	名前とアカウントの権限を確認してください
+Plugin changed. Reopen this page	プラグインが変更されました。このページを開き直してください
+Enter the store domain ending in .myshopify.com	.myshopify.com で終わるストアのドメインを入力してください
+Sign out before changing the key	キーを変更する前にサインアウトしてください
+Remove the saved key before switching to a local session	ローカル セッションに切り替える前に保存済みのキーを削除してください
+Choose your Google key file	Google のキー ファイルを選択
+No data received. Try again	データを受信できませんでした。もう一度お試しください
+Windows could not save the key. Try again	Windows にキーを保存できませんでした。もう一度お試しください
+Timed out. Check your connection and retry	タイムアウトしました。接続を確認して再試行してください
+Response over 4 MB	応答が 4 MB を超えています
+Cannot connect. Check your internet connection	接続できません。インターネット接続を確認してください
+Key expired. Create a new key or sign in again	キーの有効期限が切れました。新しいキーを作成するか、再度サインインしてください
+Invalid key. Copy the entire key again	キーが無効です。キー全体をもう一度コピーしてください
+Read access denied. Check the permissions	読み取りが拒否されました。権限を確認してください
+Not found. Check the name or ID	見つかりません。名前または ID を確認してください
+Check your plan and balance	プランと残高を確認してください
+Too many requests. Try again later	リクエストが多すぎます。しばらくしてからお試しください
+Unreadable response. Try again	応答を読み取れません。もう一度お試しください
+Google JSON key missing	Google の JSON キーがありません
+Command plugin needs its own folder	コマンド プラグインには専用フォルダーが必要です
+Cannot use the local session. Check sign-in and read access or use an API key.	ローカル セッションを使えません。サインイン状況と読み取り権限を確認するか、API キーを使ってください。
+Enter an organization on sentry.io	sentry.io の組織名を入力してください
+Output is not JSON	出力が JSON ではありません
+Empty command	コマンドが空です
+Could not create process group	プロセス グループを作成できませんでした
+Command failed	コマンドが失敗しました
+Could not limit command	コマンドを制限できませんでした
+Cannot read command output	コマンドの出力を読み取れません
+Output over 1 MB	出力が 1 MB を超えています
+Command timed out	コマンドがタイムアウトしました
+Fill in “{}”	「{}」を入力してください
+Service busy. Try again later ({status})	サービスが混み合っています。しばらくしてからお試しください（{status}）
+Could not change efficiency mode	効率モードを変更できませんでした
+Cannot change efficiency mode for this process	このプロセスの効率モードは変更できません
+Process access denied	プロセスへのアクセスが拒否されました
+Process changed or is critical	プロセスが変更されたか、重要なプロセスです
+Could not set low priority	優先度を低く設定できませんでした
+Could not restore priority	優先度を元に戻せませんでした
+Busy. Try later	処理中です。しばらくしてからお試しください
+Cannot start file check	ファイルの確認を開始できません
+No file check result	ファイルの確認結果がありません
+Could not end process	プロセスを終了できませんでした
+RmStartSession error {}	RmStartSession エラー {}
+RmRegisterResources error {}	RmRegisterResources エラー {}
+RmGetList error {}	RmGetList エラー {}
+Project folder missing	プロジェクト フォルダーが見つかりません
+VS Code not found	VS Code が見つかりません
+PowerShell not found	PowerShell が見つかりません
+File shelf save failed. Retrying	ファイル シェルフを保存できませんでした。再試行しています
+Parent folder missing	親フォルダーが見つかりません
+Larger image skipped	大きい画像をスキップしました
+Cannot process image. Limit 24 MP, 48 MB	画像を処理できません。上限は 2,400 万画素、48 MB です
+{} to {}	{} から {} へ
+Cannot read image	画像を読み取れません
+No text found, name unchanged	文字が見つからないため名前を変更しませんでした
+Image name unchanged	画像名は変更されませんでした
+Only original Pilune captures can be renamed	名前を変更できるのは Pilune で撮影した元画像のみです
+Cannot rename image	画像名を変更できません
+Install an OCR language pack	OCR 言語パックをインストールしてください
+No text found in image	画像内に文字が見つかりません
+Image buffer too small	画像バッファーが小さすぎます
+Cannot create PNG frame	PNG フレームを作成できません
+Empty PNG data	PNG データが空です
+Cannot open input stream	入力ストリームを開けません
+Invalid image size	画像サイズが無効です
+Cannot create history file	履歴ファイルを作成できません
+You moved this file	このファイルは手動で移動されました
+Move to Recycle Bin cancelled	ごみ箱への移動をキャンセルしました
+Auto-sort stopped	自動整理を停止しました
+Empty target filename	移動先ファイル名が空です
+Target folder renamed or replaced	移動先フォルダーの名前が変更されたか、フォルダーが置き換えられました
+Cannot list NTFS streams	NTFS ストリームを一覧表示できません
+Missing target drive	移動先ドライブが見つかりません
+Link or junction in target path	移動先パスにリンクまたはジャンクションがあります
+File replaced target folder	移動先フォルダーがファイルに置き換えられました
+Invalid new folder	新しいフォルダーが無効です
+Invalid target path component	移動先パスに無効な部分があります
+Target redirected	移動先がリダイレクトされました
+Cannot copy folders across drives	別のドライブにフォルダーをコピーできません
+Cannot read Zone.Identifier	Zone.Identifier を読み取れません
+No unique temporary target file	移動先の一時ファイル名が重複します
+Invalid temporary file	一時ファイルが無効です
+File changed during copy	コピー中にファイルが変更されました
+Copy identity changed	コピーの識別情報が変わりました
+File in use or inaccessible	ファイルが使用中か、アクセスできません
+Link or reparse point	リンクまたは再解析ポイントです
+File replaced since preview	プレビュー後にファイルが置き換えられました
+File changed since preview	プレビュー後にファイルが変更されました
+File path changed since preview	プレビュー後にファイルのパスが変わりました
+Invalid target path	移動先パスが無効です
+Skipped group. Cannot move it across drives	別のドライブには移動できないためグループをスキップしました
+Name conflict. Cannot restore moved file	同名の項目があるため移動したファイルを復元できません
+Too many name conflicts	名前の重複が多すぎます
+Cannot auto-delete folders	フォルダーは自動削除できません
+File changed before deletion	削除前にファイルが変更されました
+Cannot verify recycled file. Journal left open	ごみ箱のファイルを確認できないためジャーナルを開いたままにしました
+Undo blocked. Target is a link	移動先がリンクのため元に戻せません
+Original name taken. No overwrite	元の名前は使用中です。上書きしません
+Invalid original path	元のパスが無効です
+Only completed sorts can be undone	完了した整理のみ元に戻せます
+Sort already undone	整理は既に元に戻されています
+Unknown restore path for recycled file	ごみ箱に移動したファイルの復元先が不明です
+Unknown Recycle Bin restore path	ごみ箱からの復元先が不明です
+Skipped NTFS stream {stream_name} to avoid data loss	データの損失を防ぐため NTFS ストリーム {stream_name} をスキップしました
+Cannot check target folder: {e}	移動先フォルダーを確認できません：{e}
+Cannot create target folder: {e}	移動先フォルダーを作成できません：{e}
+Cannot open new folder: {e}	新しいフォルダーを開けません：{e}
+Cannot check new folder: {e}	新しいフォルダーを確認できません：{e}
+Cannot log new folder: {e}	新しいフォルダーを記録できません：{e}
+Cannot access target: {e}	移動先にアクセスできません：{e}
+Cannot open target: {e}	移動先を開けません：{e}
+Cannot read target details: {e}	移動先の詳細を読み取れません：{e}
+Cannot read file details: {e}	ファイルの詳細を読み取れません：{e}
+Cannot write journal: {e}	ジャーナルに書き込めません：{e}
+Log error: {e}	ログ エラー：{e}
+Cannot move across drives: {e}	別のドライブに移動できません：{e}
+Cannot rename across drives: {e}	ドライブをまたいで名前を変更できません：{e}
+Cannot move file: {e}	ファイルを移動できません：{e}
+Journal error. Stopped to preserve undo: {e}	ジャーナル エラーです。元に戻せるように処理を停止しました：{e}
+Cannot move to Recycle Bin: {e}	ごみ箱に移動できません：{e}
+Cannot close journal: {e}	ジャーナルを閉じられません：{e}
+Cannot open file for undo: {e}	元に戻すためのファイルを開けません：{e}
+Cannot restore drive: {e}	ドライブを復元できません：{e}
+Cannot restore file: {e}	ファイルを復元できません：{e}
+Sort {run_id} missing	整理記録 {run_id} が見つかりません
+Cannot log undo: {e}	元に戻す操作を記録できません：{e}
+Undo log error: {e}	復元ログのエラー：{e}
+Cannot close undo log: {e}	復元ログを閉じられません：{e}
+Open journal {run_id} missing	未完了のジャーナル {run_id} が見つかりません
+Cannot update log: {e}	ログを更新できません：{e}
+Cannot verify location (expected {})	場所を確認できません（想定：{}）
+Cannot open log: {e}	ログを開けません：{e}
+Cannot close recovery log: {e}	回復ログを閉じられません：{e}
+Journal error. Stopped	ジャーナル エラーのため停止しました
+Invalid record before journal closed. Check manually	ジャーナルを閉じる前に無効な記録が見つかりました。手動で確認してください
+Cannot watch network drives	ネットワーク ドライブは監視できません
+Folder must be on a local drive	ローカル ドライブ上のフォルダーを指定してください
+Cannot watch removable drives	リムーバブル ドライブは監視できません
+Unsupported drive type	未対応のドライブの種類です
+Use an absolute folder path	フォルダーの絶対パスを指定してください
+Cannot sort drive root	ドライブ直下は整理できません
+Select a folder	フォルダーを選択
+Cannot sort links or junctions	リンクやジャンクションは整理できません
+Cannot sort the user profile root	ユーザー プロファイル直下は整理できません
+Cannot sort system or app folders	システムやアプリのフォルダーは整理できません
+Cannot sort a source project	ソース コードのプロジェクトは整理できません
+Cannot sort inside a Git project	Git プロジェクト内は整理できません
+Cannot open folder: {e}	フォルダーを開けません：{e}
+Cannot read folder info: {e}	フォルダー情報を読み取れません：{e}
+Cannot read folder {}: {e}	フォルダー {} を読み取れません：{e}
+Limit of 63 watched folders reached	監視できるフォルダーは 63 件までです
+Cannot watch folder: {e}	フォルダーを監視できません：{e}
+Watch stopped: {e}	監視を停止しました：{e}
+Choose a folder to sort	整理するフォルダーを選択
+Choose target folder	移動先フォルダーを選択
+Cannot find parent folder	親フォルダーが見つかりません
+No rule matches this file	このファイルに一致するルールはありません
+Cannot save sort rules: {e}	整理ルールを保存できません：{e}
+Cannot read sort.toml: {e}	sort.toml を読み取れません：{e}
+Could not load or save the profile picture	プロフィール画像の読み込みまたは保存ができませんでした
+Invalid Steam app ID	Steam アプリ ID が無効です
+Old updates	古い更新プログラム
+Delivery optimization	配信の最適化
+Previous Windows	以前の Windows
+Setup temp files	セットアップの一時ファイル
+Upgrade leftovers	アップグレードの残存ファイル
+Upgrade logs	アップグレード ログ
+Setup logs	セットアップ ログ
+Crash dumps	クラッシュ ダンプ
+Minidumps	ミニダンプ
+Windows temp files	Windows の一時ファイル
+Permanent · Cannot restore previous Windows	完全削除 · 以前の Windows に戻せなくなります
+Permanent · Administrator rights needed	完全削除 · 管理者権限が必要です
+Your temp files	ユーザーの一時ファイル
+Thumbnails	サムネイル
+Shader cache	シェーダー キャッシュ
+App error reports	アプリのエラー報告
+npm logs	npm ログ
+Safe · Over 24 hours old	安全 · 24 時間以上経過
+Safe · Windows rebuilds	安全 · Windows が再作成
+Safe · Graphics	安全 · グラフィックス
+Permanent · Crash logs	完全削除 · クラッシュ ログ
+Download again · Tool cache	再ダウンロード · ツールのキャッシュ
+Safe · Logs	安全 · ログ
+Safe · App rebuilds	安全 · アプリが再作成
+Safe · Old versions	安全 · 古いバージョン
+Download again · Build cache	再ダウンロード · ビルド キャッシュ
+Download again · Build folders	再ダウンロード · ビルド フォルダー
+Offline site data	サイトのオフライン データ
+May delete offline site data · Close browser before cleanup	サイトのオフライン データが削除される場合があります · 先にブラウザーを閉じてください
+{note} · Close {name} to remove more	{note} · {name} を閉じるとさらに削除できます
+Pilune is keeping this PC awake	Pilune がこの PC のスリープを防止しています
+Another bar holds the taskbar space	別のバーがタスク バーの領域を使用しています
+No display found	ディスプレイが見つかりません
+Windows taskbar not found	Windows タスク バーが見つかりません
+SetWinEventHook failed	SetWinEventHook が失敗しました
+ABM_NEW failed	ABM_NEW が失敗しました
+Bar helper	バー ヘルパー
+Bar helper unresponsive	バー ヘルパーが応答していません
+RegisterWindowMessageW failed	RegisterWindowMessageW が失敗しました
+RegisterClassW failed	RegisterClassW が失敗しました
+No display is ready for Pilune	Pilune で使えるディスプレイがありません
+Cannot reserve bar space	バーの領域を確保できません
+Invalid guard PID	保護プロセスの PID が無効です
+Guard stopped	保護プロセスが停止しました
+Another taskbar guard is running	別のタスク バー保護プロセスが実行中です
+Cannot create Explorer listener	エクスプローラーのリスナーを作成できません
+Windows taskbar is still visible	Windows タスク バーがまだ表示されています
+Taskbar thread stopped unexpectedly	タスク バーのスレッドが予期せず停止しました
+WaitForMultipleObjects failed	WaitForMultipleObjects が失敗しました
+{name} holds the taskbar space	{name} がタスク バーの領域を使用しています
+Bar helper: {e}	バー ヘルパー：{e}
+Cannot start taskbar thread: {e}	タスク バーのスレッドを開始できません：{e}
+System (Idle)	システム（アイドル）
+Locked by system policy	システム ポリシーによりロックされています
+Cannot toggle scheduled task	スケジュールされたタスクを切り替えられません
+Startup entry changed. Refresh the list	スタートアップ項目が変更されました。一覧を更新してください
+Cannot send startup ID	スタートアップ ID を送信できません
+Administrator helper timed out	管理者権限ヘルパーがタイムアウトしました
+Could not read result	結果を読み取れませんでした
+Cannot toggle startup entry	スタートアップ項目を切り替えられません
+Cannot start elevation	管理者への昇格を開始できません
+Cannot open pilune-clean channel	pilune-clean の通信チャンネルを開けません
+pilune-clean.exe missing	pilune-clean.exe が見つかりません
+Administrator access cancelled or denied	管理者権限の要求がキャンセルまたは拒否されました
+Cannot reach pilune-clean	pilune-clean に接続できません
+No startup list from helper	ヘルパーからスタートアップ一覧を取得できません
+Invalid Store app ID	ストア アプリ ID が無効です
+Invalid startup ID	スタートアップ ID が無効です
+Cannot open startup key (code {})	スタートアップ キーを開けません（コード {}）
+Cannot save startup state (code {})	スタートアップの状態を保存できません（コード {}）
+Cannot save Store app state (code {})	ストア アプリの状態を保存できません（コード {}）
+Cannot change priority for this process	このプロセスの優先度は変更できません
+Cannot change priority	優先度を変更できません
+Task history cleared	タスク履歴を消去しました
+Disk {} ({})	ディスク {}（{}）
+Could not remove {failed} startup item(s). Check files and permissions.	スタートアップ項目 {failed} 件を削除できませんでした。ファイルと権限を確認してください。
+Could not end {failed} processes	{failed} 個のプロセスを終了できませんでした
+The download failed its integrity check	ダウンロードしたファイルの整合性を確認できませんでした
+The release has no usable installer	このリリースには使用可能なインストーラーがありません
+GitHub returned HTTP {status}	GitHub が HTTP {status} を返しました
+GitHub returned HTTP {}	GitHub が HTTP {} を返しました
+Updated to Pilune {CURRENT}	Pilune {CURRENT} に更新しました
+Schroon Mountain after a storm	嵐の後のシュルーン山
+Low tide at Pourville	プールヴィルの干潮
+The great plane trees	大きなプラタナス
+Water lilies (Agapanthus)	睡蓮（アガパンサス）
+Woodland near L'Hermitage	レルミタージュ近くの森
+Wilderness twilight	荒野のたそがれ
+The burning of Parliament	国会議事堂の火災
+Morning after a sea storm	海の嵐の翌朝
+Gardener's house at Antibes	アンティーブの庭師の家
+Home in the wilderness	荒野の家
+Sunset on the Oise	オワーズ川の夕暮れ
+October in the White Mountains	ホワイト山地の十月
+View of Florence	フィレンツェの眺め
+Vale of Kashmir	カシミール渓谷
+Landscape with hay wagon	干し草を積んだ荷車のある風景
+Sunny autumn day	晴れた秋の日
+Riverside castle	川辺の城
+Windmill landscape	風車のある風景
+La Cervara, Roman countryside	ローマ郊外のラ・チェルヴァーラ
+Saint-André near Marseille	マルセイユ近郊のサン＝タンドレ
+Arkville landscape	アークヴィルの風景
+Italian landscape	イタリアの風景
+Mountain stream	渓流
+Could not empty Recycle Bin. Review and confirm again	ごみ箱を空にできませんでした。内容を確認してもう一度確定してください
+Calendar server error	カレンダー サーバー エラー
+Can't connect. Check the server, port and security.	接続できません。サーバー、ポート、セキュリティを確認してください。
+Choose Outlook to sign in with Microsoft.	Microsoft でサインインするには Outlook を選んでください。
+Removed locally. Revoke Pilune access in your Google Account.	この PC から削除しました。Google アカウントで Pilune のアクセス権を取り消してください。
+Sign-in is unavailable in this build.	このビルドではサインインできません。
+Sign in again.	もう一度サインインしてください。
+Session expired. Sign in again.	セッションの有効期限が切れました。もう一度サインインしてください。
+Could not get the email address.	メール アドレスを取得できませんでした。
+Choose the same account to reconnect.	再接続するには同じアカウントを選んでください。
+You’re offline. Check your connection and try again.	オフラインです。接続を確認してもう一度お試しください。
+Use an app password instead of your usual password.	通常のパスワードではなくアプリ パスワードを使ってください。
+Check your email and use an app password, not the usual password.	メール アドレスを確認し、通常のパスワードではなくアプリ パスワードを使ってください。
+Check your email address and password.	メール アドレスとパスワードを確認してください。
+Cannot open the inbox. Check that IMAP is enabled.	受信トレイを開けません。IMAP が有効か確認してください。
+Server busy. Try again in a few minutes.	サーバーが混み合っています。数分後にもう一度お試しください。
+Server not responding. Check your connection and retry.	サーバーが応答していません。接続を確認して再試行してください。
+Could not read mail. Check your permissions.	メールを読み取れませんでした。権限を確認してください。
+Reply too large	応答が大きすぎます
+Mail server error	メール サーバー エラー
+Connection failed	接続できませんでした
+Cancelled	キャンセルしました
+Could not remove old Windows credentials.	古い Windows 資格情報を削除できませんでした。
+Cannot save mailbox settings	メールボックスの設定を保存できません
+Mailbox removed. Could not clear Windows password	メールボックスを削除しましたが、Windows に保存されたパスワードを削除できませんでした
+Cannot save password in Windows	Windows にパスワードを保存できません
+Cannot save settings or restore password	設定を保存できず、パスワードも復元できません
+Missing IMAP server	IMAP サーバーが指定されていません
+Invalid exchange rates	為替レートが無効です
+Rates missing	レートがありません
+No valid feeds	有効なフィードがありません
+Logitech device	Logitech デバイス
+Cannot reach ipwho.is	ipwho.is に接続できません
+Invalid ipwho.is response	ipwho.is の応答が無効です
+No external IP	外部 IP アドレスがありません
+No IP in response	応答に IP アドレスがありません
+ipwho.is returned {}	ipwho.is が {} を返しました
+Invalid weather data	天気データが無効です
+Invalid air quality data	大気質データが無効です
+No air quality reading	大気質の測定値がありません
+Invalid location data	位置情報が無効です
+Main worktree	メインの作業ツリー
+Locked	ロック中
+Folder missing	フォルダーが見つかりません
+Detached HEAD	HEAD が分離状態です
+No branch	ブランチなし
+Cannot read folder	フォルダーを読み取れません
+Unknown main branch	メイン ブランチが不明です
+Main branch	メイン ブランチ
+Files unchecked	ファイル未確認
+Uncommitted files	未コミットのファイル
+Process or agent running	プロセスまたはエージェントが実行中です
+Stash not verified	スタッシュ未確認
+Merge or push unverified	マージまたはプッシュ未確認
+Processes unchecked	プロセス未確認
+Pilune setup	Pilune セットアップ
+Closing the running version	実行中のバージョンを終了しています
+Getting ready	準備しています
+Copying Pilune	Pilune をコピーしています
+Adding to Start	スタートに追加しています
+Opening Pilune	Pilune を起動しています
+A compact, beautiful taskbar for Windows 11	Windows 11 のためのコンパクトで美しいタスク バー
+Everything stays as it is	すべてそのまま引き継ぎます
+Settings, notes, history and connections	設定、メモ、履歴、接続
+No administrator rights needed	管理者権限は不要です
+Uninstall to get your old taskbar back	アンインストールすると元のタスク バーに戻ります
+Appears as soon as you sign in	サインインするとすぐに表示されます
+Updated	更新しました
+Pilune is opening. Hover the pill on the bar to see more.	Pilune を起動しています。バーのピルをポイントすると詳細が表示されます。
+Installation failed	インストールできませんでした
+Choose folder	フォルダーを選択
+Updating	更新中
+Installing	インストール中
+Change…	変更…
+Version {old} to {}	バージョン {old} から {} へ
+Location: {}	場所：{}
+About	バージョン情報
+Access work or school	職場または学校にアクセスする
+Activation	ライセンス認証
+Advanced network settings	ネットワークの詳細設定
+Airplane mode	機内モード
+All sound devices	すべてのサウンド デバイス
+AutoPlay	自動再生
+Battery saver	バッテリー節約機能
+Bluetooth & devices	Bluetooth とデバイス
+Camera privacy	カメラのプライバシー
+Cameras	カメラ
+Character Map	文字コード表
+Color filters	カラー フィルター
+Colors	色
+Computer Management	コンピューターの管理
+Control Panel	コントロール パネル
+Date & time	日付と時刻
+Default apps	既定のアプリ
+Device Manager	デバイス マネージャー
+DirectX Diagnostic Tool	DirectX 診断ツール
+Disk Cleanup	ディスク クリーンアップ
+Disk Management	ディスクの管理
+Disks & volumes	ディスクとボリューム
+Dynamic Lighting	動的ライティング
+Email & accounts	メールとアカウント
+Energy recommendations	エネルギーに関する推奨事項
+Environment Variables	環境変数
+Event Viewer	イベント ビューアー
+Fonts	フォント
+For developers	開発者向け
+Game Bar	ゲーム バー
+Game Mode	ゲーム モード
+Graphics settings	グラフィックの設定
+Installed apps	インストールされているアプリ
+Language & region	言語と地域
+Lock screen	ロック画面
+Magnifier	拡大鏡
+Manage known networks	既知のネットワークの管理
+Microphone privacy	マイクのプライバシー
+Mobile devices	モバイル デバイス
+Multitasking	マルチタスク
+Nearby sharing	近距離共有
+Network & internet	ネットワークとインターネット
+Network Connections	ネットワーク接続
+On-Screen Keyboard	スクリーン キーボード
+Optional features	オプション機能
+Other users	その他のユーザー
+Pen & Windows Ink	ペンと Windows Ink
+Performance Monitor	パフォーマンス モニター
+Personalization	個人用設定
+Power & battery	電源とバッテリー
+Power Options	電源オプション
+Printers & scanners	プリンターとスキャナー
+Privacy	プライバシー
+Programs and Features	プログラムと機能
+Projecting to this PC	この PC へのプロジェクション
+Proxy	プロキシ
+Recovery	回復
+Registry Editor	レジストリ エディター
+Remote Desktop	リモート デスクトップ
+Remote Desktop Connection	リモート デスクトップ接続
+Resource Monitor	リソース モニター
+Searching Windows	Windows の検索
+Services	サービス
+Sign-in options	サインイン オプション
+Sound (Control Panel)	サウンド（コントロール パネル）
+Startup apps	スタートアップ アプリ
+Storage Sense	ストレージ センサー
+System Configuration	システム構成
+System Information	システム情報
+System Properties	システムのプロパティ
+Task Scheduler	タスク スケジューラ
+Taskbar	タスク バー
+Text size	テキストのサイズ
+Themes	テーマ
+Touchpad	タッチパッド
+Troubleshoot	トラブルシューティング
+Typing	入力
+USB	USB
+Update history	更新の履歴
+VPN	VPN
+Video playback	ビデオの再生
+Visual effects	視覚効果
+Volume mixer	音量ミキサー
+Windows Defender Firewall	Windows Defender ファイアウォール
+Windows Features	Windows の機能
+Windows Update	Windows Update
+Windows backup	Windows バックアップ
+Your info	ユーザーの情報
+Fine-tune app position	アプリの位置を微調整
+Anywhere in the free space of the bar	バーの空いている場所ならどこでも

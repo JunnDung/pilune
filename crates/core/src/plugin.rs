@@ -1934,9 +1934,9 @@ fn apply_filter(val: Value, filter: &str, root: &Value, item: Option<&Value>, no
         "ago" => parse_timestamp(&val).map_or(Value::Null, |ts| Value::String(fmt::ago(ts, now.unix))),
         "date" => parse_ymd(&val, now.tz).map_or(Value::Null, |(y, m, d)| {
             let s = if arg.is_some_and(|a| a.trim() == "year") {
-                crate::t!(format!("{d}/{m}/{y}"), format!("{} {d}, {y}", fmt::month(m)))
+                crate::t!(format!("{d}/{m}/{y}"), fmt::month_day_year(y, m, d))
             } else {
-                crate::t!(format!("{d}/{m}"), format!("{} {d}", fmt::month(m)))
+                crate::t!(format!("{d}/{m}"), fmt::month_day(m, d))
             };
             Value::String(s)
         }),
@@ -2145,16 +2145,16 @@ fn format_vi(v: f64, decimals: usize) -> String {
     }
     out.push_str(&grouped);
     if let Some(f) = frac_part {
-        out.push(crate::t!(',', '.'));
+        out.push_str(crate::lang::decimal());
         out.push_str(f);
     }
     out
 }
 
 fn trim_decimal(s: &str) -> String {
-    if let Some((i, f)) = s.split_once(crate::t!(',', '.')) {
+    if let Some((i, f)) = s.split_once(crate::lang::decimal()) {
         let f = f.trim_end_matches('0');
-        if f.is_empty() { i.to_string() } else { crate::tf!("{i},{f}", "{i}.{f}") }
+        if f.is_empty() { i.to_string() } else { format!("{i}{}{f}", crate::lang::decimal()) }
     } else {
         s.to_string()
     }

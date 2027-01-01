@@ -25,7 +25,7 @@ use windows::Win32::Graphics::Dwm::{
     DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute,
 };
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITORINFO, MONITOR_DEFAULTTONEAREST, MonitorFromWindow};
-use windows::Win32::Storage::EnhancedStorage::{PKEY_AppUserModel_ID, PKEY_Link_TargetParsingPath};
+use windows::Win32::Storage::EnhancedStorage::{PKEY_AppUserModel_ID, PKEY_Link_Arguments, PKEY_Link_TargetParsingPath};
 use windows::Win32::Storage::FileSystem::{
     GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW, WIN32_FIND_DATAW,
 };
@@ -88,6 +88,9 @@ const ICON_PX: u32 = 48;
 const LARGE_ICON_PX: u32 = 96;
 const TIMER_REFRESH: usize = 1;
 const TIMER_FRAME: usize = 2;
+const TIMER_FULLSCREEN: usize = 3;
+// Chromium may change its style and DWM bounds in separate compositor frames.
+const FULLSCREEN_SETTLE_MS: [u32; 2] = [150, 450];
 /// Nhịp xem khung cửa sổ đang dùng trong lúc chuột di chuyển.
 const FRAME_MS: u32 = 150;
 /// Con trỏ đứng yên chừng này nhịp thì nghe sự kiện trở lại.
@@ -150,6 +153,8 @@ struct MetaEntry {
     tried_window_icon: bool,
     /// File chạy mà mục trong menu Start trỏ tới, chỉ có khi app được nhận dạng bằng AppUserModelID.
     target: Option<String>,
+    /// Arguments of the shortcut, to tell a plain browser pin from one of a profile or web app.
+    args: String,
 }
 
 #[derive(Clone, Debug)]
@@ -185,6 +190,10 @@ struct Inner {
     /// File chạy -> AppUserModelID của app đã ghim. App tự đặt mã lúc chạy thì từ ngoài chỉ thấy file chạy,
     /// nên phải đối chiếu mới biết cửa sổ thuộc về app ghim nào.
     alias: HashMap<String, String>,
+    /// The profile whose windows sit on a plain browser pin.
+    browser_claims: HashMap<String, String>,
+    /// Apps hidden from the bar. A hidden profile never moves onto a visible pin.
+    hidden: Vec<String>,
     last_apps: Option<Vec<AppEntry>>,
     front_icons: Vec<Option<Pic>>,
     large_icons: HashMap<String, Pic>,
@@ -192,6 +201,7 @@ struct Inner {
     last_bounds: Vec<(MonitorId, bool, Rect)>,
     last_fullscreen: Vec<bool>,
     exclusive_probe: Option<(WindowId, Frame, bool)>,
+    fullscreen_checks: usize,
     fg_hwnd: WindowId,
     fg_hook: Option<HWINEVENTHOOK>,
     fg_hook_target: (u32, u32),
@@ -311,6 +321,8 @@ impl Apps {
             hwnd_cache: HashMap::new(),
             meta: HashMap::new(),
             alias: HashMap::new(),
+            browser_claims: HashMap::new(),
+            hidden: vec![],
             last_apps: None,
             front_icons: Vec::new(),
             large_icons: HashMap::new(),
@@ -318,6 +330,7 @@ impl Apps {
             last_bounds: vec![],
             last_fullscreen: initial_fs,
             exclusive_probe: None,
+            fullscreen_checks: 0,
             fg_hwnd: 0,
             fg_hook: None,
             fg_hook_target: (0, 0),
@@ -381,7 +394,7 @@ impl Apps {
         // SAFETY: Read the current foreground again after unlock, even if activation was missed.
         let fg = if away { HWND::default() } else { unsafe { GetForegroundWindow() } };
         st.sync_fg_location_hook(fg, &Rc::downgrade(&self.inner));
-        if !away { st.schedule_refresh(RefreshKind::Fast); }
+        if away { st.arm_fullscreen_check(0); } else { st.schedule_refresh(RefreshKind::Fast); }
     }
 
     pub fn watch_bounds(&self, on: bool) {
@@ -418,6 +431,7 @@ impl Apps {
             }
             st.profile_options = Some((pins, config.dock.browser_profiles));
             st.profiles_dirty = true;
+            st.hidden.clone_from(&config.apps.hidden);
         }
         self.pinned(&ids);
     }
@@ -493,6 +507,7 @@ impl Drop for Apps {
             unsafe {
                 let _ = KillTimer(Some(hwnd), TIMER_REFRESH);
                 let _ = KillTimer(Some(hwnd), TIMER_FRAME);
+                let _ = KillTimer(Some(hwnd), TIMER_FULLSCREEN);
                 let _ = DeregisterShellHookWindow(hwnd);
                 if IsWindow(Some(hwnd)).as_bool() {
                     let _ = DestroyWindow(hwnd);
@@ -599,6 +614,8 @@ impl Inner {
         // SAFETY: helper_hwnd thuộc luồng này. Hook được gỡ ở nhịp đầu, không gỡ ngay trong lời gọi của chính nó.
         if unsafe { SetTimer(Some(self.helper_hwnd), TIMER_FRAME, interval, None) } != 0 {
             self.frame_watch = Some(FrameWatch { frame: frame_of(self.fg_hwnd), cursor: cursor_at(), still: 0 });
+            // The first sample may already include a resize whose hook was missed.
+            self.arm_fullscreen_check(0);
         }
     }
 
@@ -826,10 +843,11 @@ impl Inner {
                 let side = |p: &Pic| p.0.w.max(p.0.h);
                 let large_icon = icon.as_ref().filter(|p| side(p) < LARGE_ICON_PX)
                     .and_then(|small| icon_at(LARGE_ICON_PX).filter(|p| side(p) > side(small)));
-                let target = link.and_then(|l| l.target.clone()).or_else(|| {
-                    let path = Path::new(&id);
-                    if is_shortcut(path) { read_shortcut(path)?.target } else { link_target(&id) }
-                });
+                let own = (link.is_none() && is_shortcut(Path::new(&id))).then(|| read_shortcut(Path::new(&id))).flatten();
+                let (target, args) = link.or(own.as_ref())
+                    .and_then(|l| Some((l.target.clone()?, l.args.clone())))
+                    .or_else(|| link_target(&id).map(|target| (target, link_args(&id))))
+                    .map_or_else(Default::default, |(target, args)| (Some(target), args));
                 resolved.push((
                     id,
                     MetaEntry {
@@ -838,6 +856,7 @@ impl Inner {
                         large_icon,
                         tried_window_icon: hwnd_raw.is_some(),
                         target,
+                        args,
                     },
                 ));
             }
@@ -958,6 +977,7 @@ impl Inner {
                 }
             }
         }
+        self.adopt_browser_windows(&mut raw_windows, &mut meta_requests);
         self.steam_parents.retain(|pid, _| live_pids.contains(pid));
         self.pid_cache.retain(|pid, _| live_pids.contains(pid));
         self.ensure_meta_batch(meta_requests);
@@ -1024,6 +1044,35 @@ impl Inner {
 
         self.update_fullscreen(&all_own);
         self.sync_docked_fullscreen();
+        self.arm_fullscreen_check(0);
+    }
+
+    /// Put the windows of a browser profile without its own pin on the pin of that browser, as the Windows taskbar does.
+    fn adopt_browser_windows(&mut self, windows: &mut [RawWindow], metas: &mut [(String, Option<String>, Option<HWND>)]) {
+        let loose: Vec<_> = windows.iter().filter_map(|w| {
+            let profile = self.hwnd_cache.get(&w.id)?.1.profile.as_ref()?;
+            (profile.fallback_id() == w.app_id && !self.pinned.contains(&w.app_id) && !self.hidden.contains(&w.app_id))
+                .then(|| (w.app_id.clone(), profile.exe().to_owned(), profile.folder()))
+        }).collect();
+        if loose.is_empty() {
+            self.browser_claims.clear();
+            return;
+        }
+        let pins: Vec<_> = self.pinned.iter().filter_map(|id| {
+            let (target, args) = match self.meta.get(id) {
+                Some(MetaState::Ready(m)) => (m.target.as_deref(), m.args.as_str()),
+                _ => (None, ""),
+            };
+            let exe = target.or_else(|| looks_like_path(id).then_some(id.as_str()))?;
+            Some(profiles::Pin { id, exe, args, used: windows.iter().any(|w| &w.app_id == id) })
+        }).collect();
+        let homes = profiles::adopt(&pins, &loose, &mut self.browser_claims);
+        for (w, meta) in windows.iter_mut().zip(metas) {
+            if let Some(id) = homes.get(&w.app_id) {
+                w.app_id.clone_from(id);
+                meta.0.clone_from(id);
+            }
+        }
     }
 
     fn sync_docked_fullscreen(&mut self) {
@@ -1053,6 +1102,33 @@ impl Inner {
             (self.emit)(Event::DrawerDockedFullscreen { window: wid, on });
         }
         self.drawer_docked_fs.retain(|w| self.drawer_docked.contains(w));
+    }
+
+    // A new transition replaces the previous deadline. No periodic idle polling.
+    fn arm_fullscreen_check(&mut self, step: usize) {
+        let hwnd = self.helper_hwnd;
+        if hwnd.is_invalid() { return; }
+        self.fullscreen_checks = 0;
+        // SAFETY: This thread owns the helper window and the timer has no callback.
+        unsafe {
+            if !self.away && let Some(&delay) = FULLSCREEN_SETTLE_MS.get(step) {
+                if SetTimer(Some(hwnd), TIMER_FULLSCREEN, delay, None) != 0 {
+                    self.fullscreen_checks = step + 1;
+                }
+            } else {
+                let _ = KillTimer(Some(hwnd), TIMER_FULLSCREEN);
+            }
+        }
+    }
+
+    fn recheck_fullscreen(&mut self) {
+        if self.fullscreen_checks == 0 { return; }
+        self.arm_fullscreen_check(self.fullscreen_checks);
+        if self.away { return; }
+        let mut own = self.own_hwnds.clone();
+        own.push(self.helper_hwnd.0 as isize);
+        self.update_fullscreen(&own);
+        self.sync_docked_fullscreen();
     }
 
     fn update_fullscreen(&mut self, all_own: &[WindowId]) {
@@ -1167,9 +1243,9 @@ impl Inner {
             let hwnd = HWND(wid as *mut c_void);
             self.sync_fg_location_hook(hwnd, weak);
             self.mark_used(wid);
-            if self.attention.remove(&wid) {
-                self.schedule_refresh(RefreshKind::Fast);
-            }
+            self.attention.remove(&wid);
+            // A fullscreen activation can be the only notification after a rapid F11 toggle.
+            self.schedule_refresh(RefreshKind::Fast);
         }
     }
 
@@ -1346,6 +1422,10 @@ unsafe extern "system" fn helper_wnd_proc(
         if let Ok(mut st) = rc.try_borrow_mut() {
             if msg == WM_TIMER && wparam.0 == TIMER_REFRESH {
                 st.on_timer();
+                return LRESULT(0);
+            }
+            if msg == WM_TIMER && wparam.0 == TIMER_FULLSCREEN {
+                st.recheck_fullscreen();
                 return LRESULT(0);
             }
             if msg == WM_TIMER && wparam.0 == TIMER_FRAME {
@@ -2159,6 +2239,7 @@ struct Shortcut {
     path: String,
     aumid: Option<String>,
     target: Option<String>,
+    args: String,
 }
 
 fn shortcut_for<'a>(links: &'a [Shortcut], id: &str) -> Option<&'a Shortcut> {
@@ -2287,9 +2368,11 @@ fn read_shortcut(path: &Path) -> Option<Shortcut> {
         pf.Load(PCWSTR(wide.as_ptr()), STGM_READ).ok()?;
 
         let aumid = link.cast::<IPropertyStore>().ok().and_then(|store| prop_store_aumid(&store));
-        let mut shortcut = Shortcut { path: path_str.to_owned(), aumid, target: None };
         // Shell mở trực tiếp .lnk và đọc icon từ chính file đó, không ghép lại dòng lệnh.
         let mut buf = [0u16; MAX_PATH as usize * 4];
+        // Cut off when too long. Only used to recognize browser shortcuts, never to start anything.
+        let args = link.GetArguments(&mut buf).map(|()| utf16_nul_to_string(&buf)).unwrap_or_default();
+        let mut shortcut = Shortcut { path: path_str.to_owned(), aumid, target: None, args };
         let mut find_data = WIN32_FIND_DATAW::default();
         for flags in [SLGP_RAWPATH.0 as u32, 0] {
             buf[0] = 0;
@@ -2550,7 +2633,7 @@ fn helper(h: HWND, style: WINDOW_EX_STYLE) -> bool {
     !real_size(&mut REAL_SIZE.lock().unwrap(), (h.0 as isize, pid), r)
 }
 
-fn inspect_candidate(h: HWND, own: &[WindowId], desktop: HWND, shell: HWND) -> Candidate {
+fn inspect_candidate(h: HWND, st: &EnumAppsState<'_>) -> Candidate {
     // Kiểm tra các điều kiện rẻ nhất trước để tránh gọi IPC sang DWM cho hàng trăm cửa sổ ẩn.
     // SAFETY: Chỉ truy vấn thuộc tính chỉ đọc trên HWND hợp lệ từ EnumWindows.
     unsafe {
@@ -2560,7 +2643,7 @@ fn inspect_candidate(h: HWND, own: &[WindowId], desktop: HWND, shell: HWND) -> C
                 ..Default::default()
             };
         }
-        let is_own = own.contains(&(h.0 as isize));
+        let is_own = st.own.contains(&(h.0 as isize));
         if is_own {
             return Candidate {
                 own: true,
@@ -2579,7 +2662,7 @@ fn inspect_candidate(h: HWND, own: &[WindowId], desktop: HWND, shell: HWND) -> C
                 ..Default::default()
             };
         }
-        let is_shell = h == desktop || h == shell || is_shell_class_name(h);
+        let is_shell = h == st.desktop || h == st.shell || is_shell_class_name(h);
         if is_shell {
             return Candidate {
                 shell: true,
@@ -2604,7 +2687,8 @@ fn inspect_candidate(h: HWND, own: &[WindowId], desktop: HWND, shell: HWND) -> C
         let retained = if cloak == DWM_CLOAKED_SHELL && store_frame(h) {
             let current = current_desktop(h);
             let titled = current && !read_window_title(h).trim().is_empty();
-            let live = titled && !small && suspended_frame(h);
+            // Windows keeps a closed Store app such as Settings asleep, with its frame and title still there.
+            let live = titled && !small && suspended_frame(h) && st.switchers.in_switchers(h.0 as isize) != Some(false);
             keep_store_window(cloak, small, current, titled, live)
         } else {
             false
@@ -2624,13 +2708,13 @@ fn inspect_candidate(h: HWND, own: &[WindowId], desktop: HWND, shell: HWND) -> C
     }
 }
 
-fn representative_window(h: HWND, app: bool, own: &[WindowId], desktop: HWND, shell: HWND) -> HWND {
+fn representative_window(h: HWND, app: bool, st: &EnumAppsState<'_>) -> HWND {
     // SAFETY: Đọc chuỗi chủ sở hữu và popup gần nhất, giới hạn 64 bước để không lặp vô hạn.
     unsafe {
         let mut root = h;
         for _ in 0..64 {
             // collect_app_window vừa kiểm tra HWND đầu tiên, kể cả trạng thái DWM.
-            let is_app = if root == h { app } else { inspect_candidate(root, own, desktop, shell).app };
+            let is_app = if root == h { app } else { inspect_candidate(root, st).app };
             if is_app { break; }
             let Ok(owner) = GetWindow(root, GW_OWNER) else {
                 break;
@@ -2647,7 +2731,7 @@ fn representative_window(h: HWND, app: bool, own: &[WindowId], desktop: HWND, sh
                 return None;
             }
             popup = next;
-            Some((next, inspect_candidate(next, own, desktop, shell)))
+            Some((next, inspect_candidate(next, st)))
         });
         choose_popup(root, chain.take(64))
     }
@@ -2658,6 +2742,7 @@ struct EnumAppsState<'a> {
     desktop: HWND,
     shell: HWND,
     list: Vec<(HWND, bool)>,
+    switchers: crate::cloak::Switchers,
 }
 
 unsafe extern "system" fn collect_app_window(h: HWND, data: LPARAM) -> BOOL {
@@ -2668,9 +2753,9 @@ unsafe extern "system" fn collect_app_window(h: HWND, data: LPARAM) -> BOOL {
 }
 
 fn collect_candidate(st: &mut EnumAppsState<'_>, h: HWND) {
-    let mut c = inspect_candidate(h, st.own, st.desktop, st.shell);
+    let mut c = inspect_candidate(h, st);
     if !c.hidden && !c.tool && !c.shell && !c.own && c.cloaked == 0 {
-        c.representative = representative_window(h, c.app, st.own, st.desktop, st.shell) == h;
+        c.representative = representative_window(h, c.app, st) == h;
         if c.switchable() {
             st.list.push((h, c.minimized));
         }
@@ -2697,7 +2782,7 @@ fn collect_missing_frames(
 fn store_frames_outside_desktop_band_are_collected_once() {
     let [first, second, third] = [1usize, 2, 3].map(|id| HWND(id as _));
     let mut st = EnumAppsState {
-        own: &[], desktop: HWND::default(), shell: HWND::default(), list: vec![(first, false)],
+        own: &[], desktop: HWND::default(), shell: HWND::default(), list: vec![(first, false)], switchers: Default::default(),
     };
     collect_missing_frames(&mut st, [first, second, third].into_iter(), |st, h| st.list.push((h, true)));
     assert_eq!(st.list, [(first, false), (second, true), (third, true)]);
@@ -2713,6 +2798,7 @@ fn app_window_states(own: &[WindowId]) -> Vec<(HWND, bool)> {
         desktop,
         shell,
         list: Vec::new(),
+        switchers: Default::default(),
     };
     // SAFETY: st sống suốt lời gọi đồng bộ EnumWindows.
     unsafe {
@@ -3207,6 +3293,17 @@ pub(crate) fn link_target(id: &str) -> Option<String> {
     }
 }
 
+fn link_args(id: &str) -> String {
+    let wide = encode_wide_nul(&format!("shell:AppsFolder\\{id}"));
+    // SAFETY: The string ends with NUL and outlives the call. `take_cotask_pwstr` frees the answer.
+    unsafe {
+        SHCreateItemFromParsingName::<_, _, IShellItem2>(PCWSTR(wide.as_ptr()), None).ok()
+            .and_then(|item| item.GetString(&PKEY_Link_Arguments).ok())
+            .and_then(take_cotask_pwstr)
+            .unwrap_or_default()
+    }
+}
+
 fn shell_item_display_name(parsing_name: &str) -> Option<String> {
     let wide = encode_wide_nul(parsing_name);
     // SAFETY: COM đã khởi tạo; wide kết thúc bằng NUL; chuỗi trả về được giải phóng bằng CoTaskMemFree.
@@ -3474,7 +3571,7 @@ fn perf_meta() {
     let mut meta = HashMap::new();
     for i in 0..500 {
         meta.insert(i.to_string(), MetaState::Ready(MetaEntry {
-            name: String::new(), icon: None, large_icon: None, tried_window_icon: false, target: None,
+            name: String::new(), icon: None, large_icon: None, tried_window_icon: false, target: None, args: String::new(),
         }));
     }
     meta.insert("pending".into(), MetaState::Pending);
@@ -3973,6 +4070,49 @@ pub(crate) mod tests {
                 EVENT_OBJECT_LOCATIONCHANGE, win, OBJID_CURSOR.0, 0,
             )
         };
+    }
+
+    #[test]
+    fn fullscreen_rechecks_settled_bounds_after_rapid_browser_transitions() {
+        std::thread::spawn(|| {
+            use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+            use windows::Win32::UI::WindowsAndMessaging::{SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos};
+            let name = windows::core::HSTRING::from(format!("PiluneFsTest{}", std::process::id()));
+            // SAFETY: Only the test thread uses this desktop, which never receives input.
+            unsafe {
+                let desk = CreateDesktopW(&name, None, None, Default::default(), 0x1ff, None).unwrap();
+                SetThreadDesktop(desk).unwrap();
+            }
+            let rect = Rect { x: 0, y: 0, w: 640, h: 400 };
+            let win = TestWindow::create(WS_EX_TOPMOST, WS_POPUP, "video", Rect { h: 350, ..rect }, None);
+            let worker = Worker::start();
+            let apps = Apps::start(&worker, Arc::new(|_| {}));
+            apps.screens(&[Screen {
+                info: MonitorInfo { rect, scale: 1., hz: 60 },
+                work: rect, handle: 0, adapter: (0, 0), device: "TEST".into(), key: String::new(),
+            }]);
+            let mut st = apps.inner.borrow_mut();
+            assert_eq!(st.last_fullscreen, [false]);
+            // Withhold location callbacks: only the follow-up probes see the final bounds.
+            for full in [true, false, true, false] {
+                st.scan_and_emit();
+                st.recheck_fullscreen();
+                assert_eq!(st.last_fullscreen, [!full]);
+                // SAFETY: Only resize the private window owned by this test.
+                unsafe {
+                    SetWindowPos(win.0, None, 0, 0, 640, if full { 400 } else { 350 }, SWP_NOACTIVATE | SWP_NOZORDER).unwrap();
+                }
+                st.recheck_fullscreen();
+                assert_eq!(st.last_fullscreen, [full]);
+                assert_eq!(st.fullscreen_checks, 0);
+            }
+            st.on_shell_hook(HSHELL_RUDEAPPACTIVATED, win.0.0 as isize, &Rc::downgrade(&apps.inner));
+            assert_eq!(st.pending_refresh, Some(RefreshKind::Fast));
+            st.on_timer();
+            st.away = true;
+            st.arm_fullscreen_check(0);
+            assert_eq!(st.fullscreen_checks, 0);
+        }).join().unwrap();
     }
 
     #[test]
@@ -4639,7 +4779,7 @@ mod profile_tests {
     #[test]
     fn profiles_keep_their_links() {
         let link = |path: &str, id: &str| Shortcut {
-            path: path.into(), aumid: Some(id.into()), target: Some("browser.exe".into())
+            path: path.into(), aumid: Some(id.into()), target: Some("browser.exe".into()), args: String::new()
         };
         let links = vec![link("a.lnk", "profile.a"), link("b.lnk", "profile.b")];
         assert_eq!(shortcut_for(&links,"profile.b").unwrap().path, "b.lnk");

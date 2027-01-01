@@ -1,6 +1,6 @@
 //! Giao diện cửa sổ cài đặt Pilune, dựng bằng cây [`Node`]. Màu lấy từ logo: nền tối ấm và vàng ánh trăng.
 
-use pilune_core::{t, tf};
+use pilune_core::{lang, t, tf};
 use std::sync::Arc;
 
 use pilune_core::color::{Color, WARN, WHITE};
@@ -29,6 +29,9 @@ const CHIP_HOVER: Color = MOON.alpha(0.18);
 pub enum Action {
     Change,
     ToggleAutostart,
+    /// Open or close the list of languages.
+    Languages(bool),
+    Language(&'static str),
     Start,
     Close,
 }
@@ -52,6 +55,8 @@ pub struct Model {
     pub autostart: bool,
     pub install_dir: String,
     pub version: String,
+    /// The list of languages is open.
+    pub languages: bool,
 }
 
 /// Các chặng, theo thứ tự của `install::Step`.
@@ -167,10 +172,11 @@ fn tile(kids: impl IntoIterator<Item = N>) -> N {
 
 /// Một dòng có icon, tên và lời giải thích.
 fn fact(name: &'static str, title: &str, sub: &str, right: Option<N>) -> N {
-    let words = col([text(title, 14.0, 600), text(sub, 13.0, 500).color(SOFT)]).gap(1.0).grow();
+    let width = W - 66.0 - if right.is_some() { 60.0 } else { 0.0 };
+    let words = col([text(title, 14.0, 600), multiline(sub, 13.0, 2, SOFT, width)]).gap(1.0).grow();
     let mut kids = vec![icon(name, 20.0).color(MOON), words];
     kids.extend(right);
-    row(kids).gap(14.0).align(Align::Center).h(Len::Px(56.0))
+    row(kids).gap(14.0).align(Align::Center).pad(0.0, 9.0, 0.0, 9.0)
 }
 
 /// Báo xong hoặc báo lỗi, phần giải thích được xuống dòng.
@@ -208,6 +214,53 @@ fn primary(label: &str, action: Option<Action>) -> N {
     }
 }
 
+/// Native name of the language in use. It opens the list.
+fn language_chip() -> N {
+    let code = lang::code();
+    let name = lang::all().find(|l| l.0 == code).map_or("English", |l| l.1);
+    row([icon("f-globe", 15.0).color(MOON), text(name, 13.0, 600), icon("f-chevron-down", 12.0).color(SOFT)])
+        .gap(8.0)
+        .h(Len::Px(28.0))
+        .pad(11.0, 0.0, 10.0, 0.0)
+        .align(Align::Center)
+        .radius(14.0)
+        .bg(CHIP)
+        .hover(CHIP_HOVER)
+        .button(format!("{}: {name}", t!("Ngôn ngữ", "Language")), Action::Languages(true))
+}
+
+fn language_list() -> N {
+    const GAP: f32 = 6.0;
+    const CELL: f32 = (W - GAP) / 2.0;
+    let code = lang::code();
+    let cells: Vec<N> = lang::all().map(|(id, name)| {
+        let on = id == code;
+        let mut kids = vec![text(name, 14.0, 600).color(if on { MOON } else { WHITE }), space()];
+        if on { kids.push(icon("f-checkmark", 15.0).color(MOON)); }
+        row(kids)
+            .size(CELL, 42.0)
+            .pad(14.0, 0.0, 12.0, 0.0)
+            .align(Align::Center)
+            .radius(13.0)
+            .bg(if on { CHIP_HOVER } else { TILE })
+            .hover(CHIP_HOVER)
+            .button(name, Action::Language(id))
+    }).collect();
+    let rows: Vec<N> = cells.chunks(2).map(|pair| row(pair.to_vec()).gap(GAP)).collect();
+    col([
+        text(t!("Ngôn ngữ", "Language"), 24.0, 600),
+        gap(18.0),
+        col(rows).gap(GAP),
+    ])
+    .pad(PAD, 4.0, PAD, 20.0)
+    .w(Len::Px(SIZE.0))
+    .h(Len::Px(SIZE.1 - 46.0))
+}
+
+fn window(top_bar: N, content: N) -> N {
+    col([top_bar, content]).size(SIZE.0, SIZE.1).fill(Fill::Down(vec![(0.0, TOP_BG), (SIZE.1, BOT_BG)]))
+}
+
 /// Cây giao diện đầy đủ của cửa sổ bộ cài.
 pub fn view(model: &Model, logo: &Pic) -> N {
     let updating = model.old.is_some();
@@ -222,7 +275,23 @@ pub fn view(model: &Model, logo: &Pic) -> N {
             .hover(CHIP_HOVER)
             .button(t!("Đóng", "Close"), Action::Close)
     };
-    let top_bar = row([space(), close]).w(Len::Px(SIZE.0)).h(Len::Px(46.0)).pad(14.0, 0.0, 14.0, 0.0);
+    let pick = matches!(model.phase, Phase::Ready | Phase::Error(_));
+    let choosing = pick && model.languages;
+    let left = if choosing {
+        row([icon("f-chevron-left", 14.0)])
+            .size(28.0, 28.0)
+            .center()
+            .radius(14.0)
+            .bg(CHIP)
+            .hover(CHIP_HOVER)
+            .button(t!("Quay lại", "Back"), Action::Languages(false))
+    } else if pick {
+        language_chip()
+    } else {
+        space()
+    };
+    let top_bar = row([left, space(), close]).w(Len::Px(SIZE.0)).h(Len::Px(46.0)).pad(14.0, 0.0, 14.0, 0.0).align(Align::Center);
+    if choosing { return window(top_bar, language_list()); }
 
     let version = match model.old.as_deref() {
         Some(old) if !old.is_empty() && old != model.version => tf!("Bản {old} lên {}", "Version {old} to {}", model.version),
@@ -291,7 +360,7 @@ pub fn view(model: &Model, logo: &Pic) -> N {
     .w(Len::Px(SIZE.0))
     .h(Len::Px(SIZE.1 - 46.0));
 
-    col([top_bar, content]).size(SIZE.0, SIZE.1).fill(Fill::Down(vec![(0.0, TOP_BG), (SIZE.1, BOT_BG)]))
+    window(top_bar, content)
 }
 
 /// Khung duy nhất cho cửa sổ `Win::window`.

@@ -109,6 +109,7 @@ pub struct Coding {
     pub containers: Option<Vec<Container>>,
     pub sites: Vec<Site>,
     pub clips: Vec<Clip>,
+    pub recent_downloads: Vec<crate::data::DownloadDone>,
     pub clip_ui: ClipUi,
     pub walls: Option<Walls>,
     pub tokens: Option<Tokens>,
@@ -417,6 +418,7 @@ impl App {
             }
             Action::ClipDrop(id) => self.clip_drop(now, id, fx),
             Action::ClipClear => {
+                c.recent_downloads.clear();
                 c.clips.retain(|x| x.pinned);
                 c.clip_ui.undo = None;
                 if c.clip_ui.preview.as_ref().is_some_and(|p| !c.clips.iter().any(|x| x.id == p.id)) {

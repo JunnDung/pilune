@@ -32,8 +32,12 @@ pub(crate) use pilune_core::msg::APP_SORT_GROUP;
 
 /// Icon ngay dưới chuột to gấp bấy nhiêu lần.
 const ZOOM: f32 = 1.65;
+fn dock_step(cx: &Cx) -> f32 {
+    if cx.edge.vertical() { side_step(cx) } else { slot_width(cx) }
+}
+
 /// Icon cách chuột từ ba ô trở lên thì giữ cỡ thường.
-fn reach(cx: &Cx) -> f32 { 3.0 * slot_width(cx) }
+fn reach(cx: &Cx) -> f32 { 3.0 * dock_step(cx) }
 /// Khe giữa các icon to nhất hẹp lại bấy nhiêu, để cụm không phình ra tới mức chạm vào pill.
 const SQUEEZE: f32 = 6.0;
 /// Hàng đứng yên khi icon phóng to, nên icon nở xuống dưới chứ không vượt mép trên của cụm.
@@ -167,7 +171,10 @@ fn body(cx: &Cx, c: Cluster) -> Node<Action> {
             Cluster::Widget("workspaces") => workspaces(cx),
             Cluster::Widget(id) => widget::cluster(cx, id).unwrap_or_else(|| row([])),
         };
-        let mut node = col([inner]).align(Align::Center).w(Len::Px(cx.thickness())).pad(0., 8., 0., 8.);
+        let (width, align) = if c == Cluster::Apps {
+            (dock_height(cx), side_align(cx))
+        } else { (cx.thickness(), Align::Center) };
+        let mut node = col([inner]).align(align).w(Len::Px(width)).pad(0., 8., 0., 8.);
         if !cx.notch() {
             node = node.fill(Fill::Fade(vec![(0., cx.theme().top), (1., cx.theme().deep)])).radius(17.);
         }
@@ -660,7 +667,8 @@ fn push(cx: &Cx, away: f32, zoom: f32) -> f32 {
     use std::f32::consts::{PI, TAU};
     let reach = reach(cx);
     let t = away.clamp(-reach, reach);
-    let most = (cx.app.bar_icon() * (zoom - 1.0) - SQUEEZE) / slot_width(cx);
+    let most = (cx.app.bar_icon() * (zoom - 1.0) - SQUEEZE) / dock_step(cx);
+    let most = if cx.edge.vertical() { most.max(0.) } else { most };
     cx.app.dock_progress() * most * (t * 0.5 + reach / TAU * (PI * t / reach).sin())
 }
 
@@ -702,6 +710,7 @@ fn slot_width(cx: &Cx) -> f32 {
 }
 
 pub(crate) fn dock_height(cx: &Cx) -> f32 {
+    if cx.edge.vertical() { return side_extent(cx, ZOOM).ceil(); }
     (bar_h(cx) + (bar_h(cx) + cx.app.bar_icon()) * 0.5 * (ZOOM - 1.)).ceil().max(DOCK_H)
 }
 
@@ -1061,23 +1070,18 @@ fn cluster_apps(cx: &Cx) -> Node<Action> {
     let sorting = label > 0. || cx.app.sorting.is_some() || cx.app.app_sorting.is_some();
     // Bề rộng ô thứ `i`, và độ phóng của icon trong ô.
     let size = |i: usize| {
-        if cx.edge.vertical() {
-            let step = side_step(cx);
-            let zoom = cx.pointer.filter(|_| !sorting && cx.app.config.dock.magnify != Magnify::Off)
-                .map(|p| icon_zoom(cx, (i as f32 + 0.5) * step - p, most.min((step.min(cx.thickness() - 6.) - 2.) / cx.app.bar_icon()).max(1.)));
-            return (step, zoom);
+        let step = dock_step(cx);
+        if sorting || (cx.edge.vertical() && cx.app.config.dock.magnify == Magnify::Off) {
+            return (step, None);
         }
-        if sorting {
-            return (slot_width(cx), None);
-        }
-        let x = i as f32 * slot_width(cx);
+        let x = i as f32 * step;
         let zooming = cx.app.dock.is_some_and(|d| d.monitor == cx.monitor);
         match cx.pointer {
             Some(p) => (
-                slot_width(cx) + push(cx, x + slot_width(cx) - p, most) - push(cx, x - p, most),
-                Some(icon_zoom(cx, x + slot_width(cx) * 0.5 - p, most)),
+                step + push(cx, x + step - p, most) - push(cx, x - p, most),
+                Some(icon_zoom(cx, x + step * 0.5 - p, most)),
             ),
-            None => (slot_width(cx), zooming.then_some(1.0)),
+            None => (step, zooming.then_some(1.0)),
         }
     };
 
@@ -1115,7 +1119,7 @@ fn cluster_apps(cx: &Cx) -> Node<Action> {
     }
 
     let pad = apps_pad(cx);
-    if cx.edge.vertical() { return col(kids).align(Align::Center); }
+    if cx.edge.vertical() { return col(kids).align(side_align(cx)); }
     island(cx, row(kids).align(Align::Start), pad, pad)
 }
 
@@ -1132,13 +1136,20 @@ fn dock_slot(
 ) -> Node<Action> {
     if cx.edge.vertical() {
         let width = cx.thickness();
-        let step = side_step(cx);
+        let side = cx.app.bar_icon();
+        let z = zoom.unwrap_or(1.);
+        let extent = side_extent(cx, z);
+        let align = side_align(cx);
         let mut layers = Vec::new();
-        if let Some(bg) = back { layers.push(bg); }
-        let image = image.size(width, step).center().key(key, Motion::Slide);
-        layers.push(if let Some(z) = zoom { image.zoom(z, step * 0.5) } else { image });
-        layers.extend(under.into_iter().map(|n| n.size(width, step)));
-        return stack(layers).size(width, step).center();
+        if let Some(bg) = back { layers.push(row([bg]).size(width, w).center()); }
+        // Windows uses the keyed layer for the input region. Keep it tight around the bitmap.
+        let image = image.size(side, side).center().key(key, Motion::Slide);
+        let image = if zoom.is_some() { image.zoom(z, side * 0.5) } else { image };
+        let offset = side_center(cx, z) - side * 0.5;
+        let (l, r) = if cx.edge == Edge::Left { (offset, 0.) } else { (0., offset) };
+        layers.push(row([image]).size(extent, w).pad(l, 0., r, 0.).justify(align).align(Align::Center));
+        layers.extend(under.into_iter().map(|n| n.size(width, w)));
+        return stack(layers).size(extent, w).justify(align).align(Align::Center);
     }
     let below = cx.below();
     let mut image = image.size(slot_width(cx), h).center().key(key, Motion::Slide);
@@ -1356,7 +1367,7 @@ fn group_slot(cx: &Cx, index: usize, name: &str, apps: &[&AppEntry], h: f32, siz
         under.push(indicator(cx, ind, iw));
     }
 
-    let label = if !name.is_empty() { name.to_string() } else { tf!("Nhóm ({} app)", "Group ({} apps)", apps.len()) };
+    let label = if !name.is_empty() { name.to_string() } else { tf!("Nhóm ({} app)", "Group ({} apps)" | "Group ({} app)" if apps.len() == 1, apps.len()) };
     dock_slot(back, image, Key::at("group", index), under, h, size, cx)
         .button(message_label(&label, new), Action::GroupClick(index))
         .on(Gesture::Right, Action::Open(Place::Menu(Menu::Group(index))))
@@ -1720,6 +1731,62 @@ fn side_step(cx: &Cx) -> f32 {
     slot_width(cx).max(32.)
 }
 
+fn side_align(cx: &Cx) -> Align {
+    if cx.edge == Edge::Left { Align::Start } else { Align::End }
+}
+
+// Mirror the horizontal dock's pivot without expanding the bitmap's input bounds.
+fn side_center(cx: &Cx, zoom: f32) -> f32 {
+    ZOOM_Y + (cx.thickness() * 0.5 - ZOOM_Y) * zoom
+}
+
+fn side_extent(cx: &Cx, zoom: f32) -> f32 {
+    cx.thickness().max(side_center(cx, zoom) + cx.app.bar_icon() * zoom * 0.5)
+}
+
+pub(crate) fn side_corner(cx: &Cx) -> f32 {
+    if cx.app.config.bar.desktop_corner { 12. } else { 0. }
+}
+
+/// Expand from the resting pointer coordinate, consuming gaps before moving neighbours.
+pub(crate) fn side_dock(cx: &Cx, places: &mut [(Cluster, RectF)]) -> Option<(f32, f32)> {
+    if cx.app.sorting.is_some() || cx.app.app_sorting.is_some() || cx.app.config.dock.magnify == Magnify::Off {
+        return None;
+    }
+    let y = cx.app.dock.filter(|d| d.monitor == cx.monitor)?.x? as f32;
+    let i = places.iter().position(|p| p.0 == Cluster::Apps)?;
+    let apps = places[i].1;
+    let span = |list: &[(Cluster, RectF)]| list.iter().map(|p| p.1.h + CLUSTER_GAP).sum::<f32>();
+    let bottom = cx.screen_h() - side_corner(cx);
+    let p = (y - apps.y - 8.).clamp(0., apps.h - 16.);
+    // A short list may need only a fraction of the full rise on its tighter side.
+    let want = zoom_most(cx);
+    let limit = |away, room: f32| {
+        let growth = push(cx, away, want);
+        if growth <= room || growth <= 0. { return want; }
+        let base = 1. + SQUEEZE / cx.app.bar_icon();
+        base + (want - base) * (room / growth).max(0.)
+    };
+    let above = limit(p, apps.y - span(&places[..i]));
+    let below = limit(apps.h - 16. - p, bottom - apps.y - apps.h - span(&places[i + 1..]));
+    let most = above.min(below);
+    let before = push(cx, p, most);
+    let after = push(cx, apps.h - 16. - p, most);
+    places[i].1.y -= before;
+    places[i].1.h += before + after;
+    let mut start = apps.y - before;
+    for (_, r) in places[..i].iter_mut().rev() {
+        r.y = r.y.min(start - CLUSTER_GAP - r.h);
+        start = r.y;
+    }
+    let mut end = apps.y + apps.h + after;
+    for (_, r) in &mut places[i + 1..] {
+        r.y = r.y.max(end + CLUSTER_GAP);
+        end = r.y + r.h;
+    }
+    Some((p, most))
+}
+
 /// Measure the fixed clusters first. Always budget Start and, if needed, More.
 pub(crate) fn side_layout(cx: &Cx) -> (usize, Vec<(Cluster, RectF)>) {
     // The four places in their order. A side bar has no pill, so the two upper and the two lower ones each join up.
@@ -1748,12 +1815,19 @@ pub(crate) fn side_layout(cx: &Cx) -> (usize, Vec<(Cluster, RectF)>) {
             .or_else(|| entries.iter().position(|e| e.0 == Cluster::Status)) else { break };
         entries.remove(i);
     }
-    let extra = room - used(&entries);
+    // Reserve only the growth that cannot fit in the outer margins. Keep the
+    // same overflow cutoff during a sweep and leave the desktop corner free.
+    let extra = (room - used(&entries)).max(0.);
+    let growth = if cx.app.reduced_motion || cx.app.config.dock.magnify == Magnify::Off { 0. } else {
+        ((zoom_most(cx) - 1.) * cx.app.bar_icon() - SQUEEZE).max(0.) * 1.5
+    };
+    let before = (growth - 14.).max(0.).min(extra);
+    let reserve = (before + (growth + side_corner(cx) - 14.).max(0.)).min(extra);
     let mut cap = 0;
     if let Some(apps) = entries.iter_mut().find(|e| e.0 == main) {
-            let slots = ((extra + apps.2 - 16.) / step).floor() as usize;
-            cap = if total < slots { total } else { slots.saturating_sub(2) };
-            apps.2 = 16. + step * (1 + cap + usize::from(cap < total)) as f32;
+        let slots = ((extra - reserve + apps.2 - 16.) / step).floor() as usize;
+        cap = if total < slots { total } else { slots.saturating_sub(2) };
+        apps.2 = 16. + step * (1 + cap + usize::from(cap < total)) as f32 + reserve;
     }
     let mut y = 14.;
     let mut end = cx.screen_h() - 14. + CLUSTER_GAP;
@@ -1767,13 +1841,17 @@ pub(crate) fn side_layout(cx: &Cx) -> (usize, Vec<(Cluster, RectF)>) {
     if cx.app.sorting.as_ref().is_none_or(|s| s.bar != Some(cx.monitor)) {
         align_apps(cx, &mut out, cx.screen_h(), 0.);
     }
+    if let Some((_, apps)) = out.iter_mut().find(|p| p.0 == main) {
+        apps.y += before;
+        apps.h -= reserve;
+    }
     (cap, out)
 }
 
 /// Keep the configured order. The pill and adjacent clusters bound the free interval.
 fn align_apps(cx: &Cx, places: &mut [(Cluster, RectF)], length: f32, pill: f32) {
     use pilune_core::config::AppAlignment;
-    let Some(alignment) = cx.app.config.bar.app_alignment else { return };
+    let Some(alignment) = cx.app.app_alignment() else { return };
     let Some(i) = places.iter().position(|p| p.0 == Cluster::Apps) else { return };
     let vertical = cx.edge.vertical();
     let axis = |r: RectF| if vertical { (r.y, r.h) } else { (r.x, r.w) };
@@ -1797,6 +1875,7 @@ fn align_apps(cx: &Cx, places: &mut [(Cluster, RectF)], length: f32, pill: f32) 
         AppAlignment::Center if cx.apart() => ((length - size) * 0.5).clamp(lo, (hi - size).max(lo)),
         AppAlignment::Center => (lo + hi - size) * 0.5,
         AppAlignment::End => hi - size,
+        AppAlignment::At(percent) => lo + (hi - size - lo) * f32::from(percent) / 100.,
     };
     if vertical { places[i].1.y = at; } else { places[i].1.x = at; }
 }

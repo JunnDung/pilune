@@ -153,7 +153,7 @@ pub(super) fn decimal1(v: f32) -> String {
         return "0".into();
     }
     let s = format!("{v:.1}");
-    s.strip_suffix(".0").map_or_else(|| s.replace('.', t!(",", ".")), str::to_string)
+    s.strip_suffix(".0").map_or_else(|| s.replace('.', pilune_core::lang::decimal()), str::to_string)
 }
 
 pub(super) fn pct1(v: f32) -> String {
@@ -192,7 +192,7 @@ fn ghz_text(mhz: u32) -> String {
     if mhz == 0 {
         return t!("Không rõ", "Unknown").into();
     }
-    format!("{:.2} GHz", f64::from(mhz) / 1000.0).replace('.', t!(",", "."))
+    format!("{:.2} GHz", f64::from(mhz) / 1000.0).replace('.', pilune_core::lang::decimal())
 }
 
 fn uptime_text(secs: u64) -> String {
@@ -335,7 +335,7 @@ fn sidebar(cx: &Cx, tm: &TaskMgrState, win_h: f32) -> N {
     let footer_summary = match tm.page {
         Page::Processes | Page::Performance => {
             if tm.loaded {
-                tf!("{} tiến trình", "{} processes", tm.procs.len())
+                tf!("{} tiến trình", "{} processes" | "{} process" if tm.procs.len() == 1, tm.procs.len())
             } else {
                 t!("Đang đọc…", "Loading…").into()
             }
@@ -344,12 +344,12 @@ fn sidebar(cx: &Cx, tm: &TaskMgrState, win_h: f32) -> N {
             if !cx.app.config.task_manager.history {
                 t!("Đang tắt ghi lịch sử", "History off").into()
             } else {
-                tf!("{} mẫu đã ghi", "{} samples", tm.history.records.len())
+                tf!("{} mẫu đã ghi", "{} samples" | "{} sample" if tm.history.records.len() == 1, tm.history.records.len())
             }
         }
         Page::Connections => {
             if tm.conn_loaded {
-                tf!("{} kết nối", "{} connections", tm.conn_rows().len())
+                tf!("{} kết nối", "{} connections" | "{} connection" if tm.conn_rows().len() == 1, tm.conn_rows().len())
             } else {
                 t!("Đang đọc…", "Loading…").into()
             }
@@ -515,7 +515,7 @@ fn summary_strip(cx: &Cx, tm: &TaskMgrState, inner_w: f32, tile_h: f32) -> N {
     let net_peak = net_vec.iter().copied().fold(512.0 * 1024.0, f32::max);
 
     let ram_sub = if s.ram_total > 0 {
-        format!("{:.1} GB", s.ram_used as f64 / (1u64 << 30) as f64).replace('.', t!(",", "."))
+        format!("{:.1} GB", s.ram_used as f64 / (1u64 << 30) as f64).replace('.', pilune_core::lang::decimal())
     } else {
         String::new()
     };
@@ -670,7 +670,7 @@ fn toolbar(cx: &Cx, tm: &TaskMgrState, inner_w: f32) -> N {
 pub(super) fn confirm_bar(conf: &ConfirmKill, inner_w: f32) -> N {
     let n = conf.targets.len();
     let mut msg = if conf.tree {
-        tf!("Kết thúc cả cây ({n} tiến trình)?", "End tree ({n} processes)?")
+        tf!("Kết thúc cả cây ({n} tiến trình)?", "End tree ({n} processes)?" | "End tree ({n} process)?" if n == 1)
     } else if n == 1 {
         t!("Bấm Delete lần nữa hoặc xác nhận để kết thúc tiến trình này?", "Press Delete again or confirm to end this process?").into()
     } else {
@@ -679,7 +679,7 @@ pub(super) fn confirm_bar(conf: &ConfirmKill, inner_w: f32) -> N {
     if n == 0 {
         msg = t!("Windows hoặc Pilune cần tiến trình này để chạy nên không kết thúc được.", "Windows or Pilune needs this process, so it cannot be ended.").into();
     } else if conf.skipped_protected > 0 {
-        msg.push_str(&tf!(" Đã bỏ qua {} tiến trình được bảo vệ.", " Skipped {} protected processes.", conf.skipped_protected));
+        msg.push_str(&tf!(" Đã bỏ qua {} tiến trình được bảo vệ.", " Skipped {} protected processes." | " Skipped {} protected process." if conf.skipped_protected == 1, conf.skipped_protected));
     }
     let mut kids = vec![icon("f-warning", 16.0).color(BAD), ellipsis(msg, 13.0, 600).color(WHITE).grow()];
     if n > 0 {
@@ -1636,7 +1636,7 @@ fn perf_cpu_body(
         let cw = (w - gap * (cols - 1) as f32) / cols as f32;
         let e_color = Color::rgb(0x66c2a5);
 
-        let mut head_parts = vec![text(tf!("Từng nhân ({n} luồng)", "Per core ({n} threads)"), 13.0, 600).color(MUTED)];
+        let mut head_parts = vec![text(tf!("Từng nhân ({n} luồng)", "Per core ({n} threads)" | "Per core ({n} thread)" if n == 1), 13.0, 600).color(MUTED)];
         if cpu.has_hybrid {
             head_parts.push(space());
             head_parts.push(mini_badge(t!("P · Nhân mạnh", "P · Performance"), accent, accent.alpha(0.18)));
@@ -1760,7 +1760,7 @@ fn perf_ram_body(
         t!("Không rõ", "Unknown").into()
     };
     let slots = if ram.slots_total > 0 {
-        tf!("{} / {} khe", "{} / {} slots", ram.slots_used, ram.slots_total)
+        tf!("{} / {} khe", "{} / {} slots" | "{} / {} slot" if ram.slots_total == 1, ram.slots_used, ram.slots_total)
     } else {
         t!("Không rõ", "Unknown").into()
     };

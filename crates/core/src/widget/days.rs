@@ -246,7 +246,7 @@ fn calendar(app: &App) -> Face {
     }
 
     let month = Month {
-        title: if let Some(v) = shown { format!("{} {}", v.name(), v.year) } else { crate::t!(format!("Tháng {view_m}, {view_y}"), format!("{} {view_y}", crate::fmt::month(view_m))) },
+        title: if let Some(v) = shown { format!("{} {}", v.name(), v.year) } else { crate::t!(format!("Tháng {view_m}, {view_y}"), { let month = crate::fmt::month(view_m); crate::tf!("{month} {view_y}", "{month} {view_y}") }) },
         days,
         back: Action::Widget(Do::Time(time::Do::MonthMove(-1))),
         next: Action::Widget(Do::Time(time::Do::MonthMove(1))),
@@ -259,9 +259,9 @@ fn calendar(app: &App) -> Face {
     let picked_dn = day_number(py, pm, pd);
     let pw = weekday_of(picked_dn);
     let day_heading = if crate::lang::english() {
-        let prefix = if picked == (c.year, c.month, c.day) { "Today" } else { cap_weekday(pw) };
-        let month = crate::fmt::month(pm);
-        if py == c.year { format!("{prefix}, {month} {pd}") } else { format!("{prefix}, {month} {pd}, {py}") }
+        let prefix = if picked == (c.year, c.month, c.day) { crate::t!("Hôm nay", "Today") } else { cap_weekday(pw) };
+        let date = if py == c.year { crate::fmt::month_day(pm, pd) } else { crate::fmt::month_day_year(py, pm, pd) };
+        crate::fmt::with_weekday(prefix, &date)
     } else if picked == (c.year, c.month, c.day) {
         format!("Hôm nay, {pd}/{pm}")
     } else if py == c.year {
@@ -390,7 +390,7 @@ fn moon(app: &App) -> Face {
             n => crate::tf!("{w}, {d}/{m} · {n} ngày nữa", "{w}, {m}/{d} · in {n}d"),
         }
     };
-    let age = format!("{:.1}", now_moon.age_days).replace('.', crate::t!(",", "."));
+    let age = format!("{:.1}", now_moon.age_days).replace('.', crate::lang::decimal());
 
     Face {
         chip,

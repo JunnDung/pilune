@@ -178,3 +178,28 @@ fn renders_all_clip_states_and_checks_layout() {
     app.on(110, Msg::Do(0, Action::ClipDrop(5)));
     check_and_save(&ink, &app, "store-undo");
 }
+
+#[test]
+fn download_rows_open_and_drag_without_changing_clipboard_shortcuts() {
+    let ink = Ink::new().unwrap();
+    let mut app = rich_clips_app(&ink);
+    app.coding.clips.clear();
+    let path = r"C:\Downloads\report.pdf";
+    app.on(11, Msg::Event(Event::DownloadDone(pilune_core::data::DownloadDone {
+        name: "report.pdf".into(), path: path.into(),
+    })));
+    for filter in [Filter::All, Filter::Files, Filter::Pinned] {
+        app.on(12, Msg::Do(0, Action::Clip(ClipDo::Filter(filter))));
+        let (node, laid) = check_and_save(&ink, &app, "recent-download");
+        let mut found = false;
+        walk_laid(&node, &laid, &mut |n, _| {
+            if let Some(drag) = &n.drag_file {
+                assert_eq!(drag.paths(), [path]);
+                assert!(n.on.iter().any(|(_, a)| a == &Action::FileOpen(path.into())));
+                found = true;
+            }
+        });
+        assert_eq!(found, filter != Filter::Pinned);
+        assert!(app.coding.shown_clips().is_empty());
+    }
+}

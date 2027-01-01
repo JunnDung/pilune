@@ -155,6 +155,7 @@ pub struct Settings {
     pub motion_pulse_until: Option<Ms>,
     pub wheel_preview: Option<u8>,
     pub background_opacity: Option<u8>,
+    pub app_position: Option<u8>,
     pub icon_spacing: Option<u8>,
     pub bar_size: Option<(bool, u8)>,
     pub side_width: Option<u8>,
@@ -502,6 +503,7 @@ pub enum Do {
     PreviewWheel(i32),
     StatusIcon(&'static str),
     BackgroundOpacity(u8),
+    AppPosition(u8),
     IconSpacing(u8),
     BarSize(bool, u8),
     SideWidth(u8),
@@ -919,6 +921,10 @@ impl App {
         let saved = self.config.bar.radius;
         let radius = self.settings.as_ref().and_then(|s| s.bar_radius).unwrap_or(saved);
         f32::from(radius).min(self.bar_height() * 0.5)
+    }
+
+    pub fn app_alignment(&self) -> Option<crate::config::AppAlignment> {
+        self.settings.as_ref().and_then(|s| s.app_position).map(crate::config::AppAlignment::At).or(self.config.bar.app_alignment)
     }
 
     pub fn background_opacity(&self) -> u8 {
@@ -1729,6 +1735,11 @@ impl App {
                     s.background_opacity = Some(value.min(100));
                 }
             }
+            Do::AppPosition(value) => {
+                if let Some(s) = &mut self.settings {
+                    s.app_position = Some(value.min(100));
+                }
+            }
             Do::IconSpacing(value) => {
                 let min = self.min_icon_spacing();
                 if let Some(s) = &mut self.settings {
@@ -1750,6 +1761,9 @@ impl App {
                 }
                 if let Some(value) = self.settings.as_mut().and_then(|s| s.background_opacity.take()) {
                     put(fx, "bar", "background_opacity", Value::Int(value.into()));
+                }
+                if let Some(value) = self.settings.as_mut().and_then(|s| s.app_position.take()) {
+                    put(fx, "bar", "app_alignment", Value::Int(value.into()));
                 }
                 if let Some((gap, value)) = self.settings.as_mut().and_then(|s| s.bar_style.take()) {
                     put(fx, "bar", if gap { "gap" } else { "shadow" }, Value::Int(value.into()));
@@ -3208,6 +3222,11 @@ mod tests {
         assert_eq!(app.config.bar.background_opacity, 100);
         app.settings_do(0, Do::FinishSize, &mut fx);
         assert!(fx.contains(&Effect::EditConfig(Edit::Put("bar".into(), "background_opacity".into(), Value::Int(0)))));
+        app.settings_do(0, Do::AppPosition(35), &mut fx);
+        assert_eq!(app.app_alignment(), Some(crate::config::AppAlignment::At(35)));
+        assert_eq!(app.config.bar.app_alignment, None);
+        app.settings_do(0, Do::FinishSize, &mut fx);
+        assert!(fx.contains(&Effect::EditConfig(Edit::Put("bar".into(), "app_alignment".into(), Value::Int(35)))));
     }
 
     #[test]

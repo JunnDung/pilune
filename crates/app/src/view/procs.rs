@@ -33,7 +33,7 @@ fn decimal1(v: f32) -> String {
         return "0%".into();
     }
     let s = format!("{v:.1}");
-    let clean = s.strip_suffix(".0").map_or_else(|| s.replace('.', t!(",", ".")), str::to_string);
+    let clean = s.strip_suffix(".0").map_or_else(|| s.replace('.', pilune_core::lang::decimal()), str::to_string);
     format!("{clean}%")
 }
 

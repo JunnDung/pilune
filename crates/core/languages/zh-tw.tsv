@@ -1,0 +1,3763 @@
+繁體中文（台灣）
+{} of {} tokens	{} / {} 個詞元
+{} tokens	{} 個詞元
+ AM	 上午
+ PM	 下午
+Discord confirmed revocation.	Discord 已確認撤銷授權。
+Signed out locally. Discord revocation is unconfirmed.	已在這台電腦登出，尚未確認 Discord 是否已撤銷授權。
+Code copied	已複製驗證碼
+Copied	已複製
+Could not put this PC to sleep	無法讓電腦進入睡眠
+Could not free up RAM	無法釋放記憶體
+Partially cleared	已清除部分項目
+Request sent	已送出要求
+Could not send	無法傳送
+Check your reply	請檢查回覆內容
+App not running	應用程式未執行
+New message	新訊息
+{1}/{0}	{1}/{0}
+{} {}	{} {}
+{1}/{0}/{2}	{2}/{1}/{0}
+{day}, {date}	{date}（{day}）
+{name} is blocked	已封鎖 {name}
+Invalid config, {at}	設定有誤，{at}
+Charging {}%	充電中 {}%
+ · full in about {}	 · 約 {} 後充飽
+Unplugged {}%	已拔除電源 {}%
+{}% battery left	剩餘電量 {}%
+Copy failed, try again	複製失敗，請再試一次
+The model name is not valid.	模型名稱無效。
+Please shorten your question	請縮短問題
+No JSON data	沒有 JSON 資料
+Invalid Base64 padding '='	Base64 填補字元「=」無效
+Invalid Base64 length or '=' position	Base64 長度或「=」的位置有誤
+Invalid Base64 character	無效的 Base64 字元
+Decoded Base64 is not valid UTF-8	Base64 解碼結果不是有效的 UTF-8
+Truncated URL escape after '%'	「%」後的 URL 跳脫序列不完整
+Invalid hex digit after '%'	「%」後的十六進位數字無效
+Decoded URL is not valid UTF-8	URL 解碼結果不是有效的 UTF-8
+Invalid JSON at line {}, column {}	JSON 第 {} 行第 {} 欄有誤
+Format JSON	格式化 JSON
+Minify JSON	壓縮 JSON
+Decode Base64	Base64 解碼
+Encode Base64	Base64 編碼
+Decode URL	URL 解碼
+Encode URL	URL 編碼
+Trim whitespace	去除頭尾空白
+Uppercase	轉成大寫
+Lowercase	轉成小寫
+Sort lines	逐行排序
+Remove duplicates	移除重複項目
+All	全部
+Text	文字
+Code	程式碼
+Links	連結
+Files	檔案
+Images	圖片
+Pinned	已釘選
+Preview only. Source exceeds 200 KB.	原始內容超過 200 KB，僅供預覽。
+Only text can be pinned	只能釘選文字
+Pin up to {MAX_PINNED_CLIPS} items	最多可釘選 {MAX_PINNED_CLIPS} 個項目
+Nothing to undo	沒有可復原的操作
+Already reset	已重設
+Default	預設
+On	開啟
+Off	關閉
+Do nothing	不採取任何動作
+Show desktop	顯示桌面
+Task manager	工作管理員
+Mute	靜音
+Screenshot	螢幕擷取畫面
+Open Start	開啟 [開始]
+Hide bar	隱藏工具列
+Check shell, Win key, font, size (8–40), height (0.15–0.9) and terminal command.	請檢查殼層、Win 鍵、字型、大小（8–40）、高度（0.15–0.9）和終端機命令。
+[apps.icons] must be a table	[apps.icons] 必須是資料表
+Settings exported. Secrets stay in Credential Manager.	已匯出設定。機密資料仍保留在認證管理員中。
+Settings are not valid	設定無效
+email addresses ([mail].accounts)	電子郵件地址（[mail].accounts）
+linked calendars ([calendar].sources)	已連結的行事曆（[calendar].sources）
+wallpapers	桌布
+screenshots	螢幕擷取畫面
+downloads	下載
+project folder ([start].project_folders)	專案資料夾（[start].project_folders）
+custom app icons ([apps.icons])	自訂應用程式圖示（[apps.icons]）
+local app paths ([apps], [start])	本機應用程式路徑（[apps], [start]）
+keys that start local files ([tiling].keys)	開啟本機檔案的按鍵（[tiling].keys）
+local paths in plugin settings ([plugin])	外掛程式設定中的本機路徑（[plugin]）
+line {line}: {}	第 {line} 行：{}
+[{section}] must be a table	[{section}] 必須是資料表
+Settings exported. Skipped: {}. Secrets stay in Credential Manager.	已匯出設定。已略過：{}。機密資料仍保留在認證管理員中。
+{name} folder ([{section}].folder)	{name} 資料夾（[{section}].folder）
+[{name}] must be a table	[{name}] 必須是資料表
+Could not read the hotspot password	無法讀取熱點密碼
+Could not update the saved Discord login.	無法更新已儲存的 Discord 登入資訊。
+Voice subscription failed. Reconnecting.	無法訂閱語音狀態，正在重新連線。
+Could not leave the channel. Resyncing.	無法離開頻道，正在重新同步。
+Discord is not running. Open Discord and try again.	Discord 未執行。請開啟 Discord 後再試一次。
+Invalid Client ID or Discord rejected it. Check step 2.	Client ID 無效或遭 Discord 拒絕。請檢查步驟 2。
+You did not approve in the Discord window.	你尚未在 Discord 視窗中核准。
+Public Client or redirect http://127.0.0.1 is missing on OAuth2. Repeat steps 3 and 4.	OAuth2 未設定 Public Client 或重新導向網址 http://127.0.0.1。請重做步驟 3 和 4。
+This account cannot use the app. Add a tester on the Developer portal.	此帳戶無法使用這個應用程式。請在 Developer Portal 新增測試人員。
+Could not reach the network to sign in to Discord.	無法連上網路以登入 Discord。
+Could not connect to Discord. Try again later.	無法連線至 Discord。請稍後再試。
+No page left. Delete one first	頁數已達上限，請先刪除一頁
+This window cannot be kept in the pill	無法將此視窗收進動態膠囊
+Could not save the window position. Check write access.	無法儲存視窗位置。請檢查寫入權限。
+This app runs as administrator, Pilune cannot move it	此應用程式以系統管理員身分執行，Pilune 無法移動它
+This window cannot be resized	無法調整此視窗的大小
+The window has closed	視窗已關閉
+0 min	0 分鐘
+just now	剛剛
+yesterday	昨天
+Mon	週一
+Tue	週二
+Wed	週三
+Thu	週四
+Fri	週五
+Sat	週六
+Sun	週日
+Jan	1月
+Feb	2月
+Mar	3月
+Apr	4月
+May	5月
+Jun	6月
+Jul	7月
+Aug	8月
+Sep	9月
+Oct	10月
+Nov	11月
+Dec	12月
+Good morning	早安
+Good afternoon	午安
+Good evening	晚安
+{}d	{} 天
+{m} min	{m} 分鐘
+{h} hr	{h} 小時
+{h} hr {m} min	{h} 小時 {m} 分鐘
+{} min ago	{} 分鐘前
+{} hr ago	{} 小時前
+{}d ago	{} 天前
+{month} {d}	{month}{d}日
+{month} {d}, {y}	{y}年{month}{d}日
+The file is empty	檔案是空的
+Two columns	兩欄
+Three columns	三欄
+One large, two small	一大兩小
+Grid	格線
+No windows to save	沒有可儲存的視窗
+Limit of 12 layouts. Remove one first.	最多可儲存 12 組配置。請先移除一組。
+Layout saved	已儲存配置
+Layout {i}	配置 {i}
+Wallpaper	桌布
+Vivid wallpaper	鮮明桌布
+Frosted glass	霧面玻璃
+Solid	純色
+Liquid glass	液態玻璃
+Mica	雲母
+Mica dark	深色雲母
+Acrylic	壓克力
+Use a subtle tint from each wallpaper with low CPU use.	淡淡帶入各張桌布的色調，降低 CPU 使用量。
+Use richer colors from the wallpaper.	讓桌布的色彩更濃郁。
+Blur the background of the bar, panels, cards and Start.	模糊工具列、面板、卡片和 [開始] 的背景。
+Use the theme color. Lowest resource use.	使用佈景主題色彩，資源用量最低。
+Light blur with a softly lit glass edge.	稍微模糊背景，讓玻璃邊緣泛出柔光。
+Blur the wallpaper at each panel’s position.	模糊各面板後方的桌布。
+Use a darker Mica surface.	使用較深的雲母材質。
+Blur live content with richer color and fine grain.	即時模糊後方內容，增添飽和色彩與細緻顆粒。
+Square	直角
+Medium	中等
+Round	圓角
+Theme code too long (128 characters max)	佈景主題代碼過長（最多 128 個字元）
+No theme code to paste	沒有可貼上的佈景主題代碼
+Invalid theme code characters	佈景主題代碼含有無效字元
+Pilune codes must start with pilune-1:	Pilune 代碼必須以 pilune-1: 開頭
+Missing colon after the version	版本後缺少冒號
+Invalid or incomplete theme code	佈景主題代碼無效或不完整
+Wrong amount of theme data	佈景主題資料長度不符
+Incomplete or invalid code (checksum mismatch)	代碼不完整或無效（總和檢查碼不符）
+Invalid theme flags	佈景主題旗標無效
+Invalid corner radius	圓角半徑無效
+Invalid background material	背景材質無效
+Glass settings must be within 0–100	玻璃設定值須介於 0 到 100 之間
+Unsupported pilune-{ver} code. Use pilune-1.	不支援 pilune-{ver} 代碼。請使用 pilune-1。
+Pure black	純黑
+Could not read the MCP file.	無法讀取 MCP 檔案。
+Turned off	已關閉
+Name cannot be used	無法使用此名稱
+Uses variables, add it by hand	含有變數，請手動新增
+MCP is not ready. Check your settings.	MCP 尚未就緒。請檢查設定。
+MCP is missing a required value. Check your settings.	MCP 缺少必要值。請檢查設定。
+Name is already taken	名稱已有人使用
+invalid plugin.toml	plugin.toml 無效
+missing plugin name	缺少外掛程式名稱
+missing source (request or command)	缺少來源（request 或 command）
+choose either request or command	請擇一使用 request 或 command
+invalid command	命令無效
+invalid setting name	設定名稱無效
+duplicate setting name	設定名稱重複
+a secret cannot be a domain	機密資料不能當作網域
+secrets cannot appear in commands	命令不得包含機密資料
+use secrets only in headers, body and url	機密資料只能用於 headers、body 和 url
+sign-in needs a secret and a fixed HTTPS host	登入需要機密資料和固定的 HTTPS 主機
+Google sign-in requires request	Google 登入需要 request
+Google key needs secret = true	Google 金鑰需要 secret = true
+invalid Google scope	Google 授權範圍無效
+invalid stored field name	儲存欄位名稱無效
+duplicate stored field	儲存欄位重複
+missing value	缺少值
+secrets are not allowed in remember	remember 不得包含機密資料
+MCP tool not allowed to read	MCP 工具沒有讀取權限
+MCP fallback must use the same host	MCP 備援必須使用相同主機
+invalid request step name	要求步驟名稱無效
+only send login tokens to a fixed HTTPS URL	登入權杖只能傳送至固定的 HTTPS 網址
+only send Google tokens to Search Console or Analytics	Google 權杖只能傳送至 Search Console 或 Analytics
+unsupported HTTP method	不支援此 HTTP 方法
+invalid HTTP header name	HTTP 標頭名稱無效
+Steps require text and fixed HTTPS links only	Steps 只能包含文字和固定的 HTTPS 連結
+key page must use a fixed HTTPS URL	金鑰頁面必須使用固定的 HTTPS 網址
+unknown request step	不明的要求步驟
+invalid HTTP header character	HTTP 標頭含有無效字元
+invalid JSON	JSON 無效
+invalid URL	網址無效
+missing URL scheme	網址缺少通訊協定
+invalid domain	網域無效
+use a fixed scheme	請使用固定的通訊協定
+only HTTPS or http://localhost allowed	僅允許 HTTPS 或 http://localhost
+unmatched domain braces	網域中的大括號不成對
+use a fixed domain or a is_host field	請使用固定網域或 is_host 欄位
+invalid configured domain	設定的網域無效
+invalid path	路徑無效
+resolved URL does not match domain	解析後的網址與網域不符
+[hidden]	[已隱藏]
+[URL]	[URL]
+Apps	應用程式
+Background	背景
+Month	月
+Submit the project report	繳交專案報告
+Return library books	歸還圖書館的書
+Renew the domain	續訂網域
+Alex	Alex
+login.tsx, web-app	login.tsx, web-app
+Add the sign-in page	新增登入頁面
+UniKey: Vietnamese	UniKey：越南文
+Docker: 2 containers running	Docker：2 個容器執行中
+FxSound: on	FxSound：開啟
+Discord: 2 new messages	Discord：2 則新訊息
+Safely remove hardware	安全地移除硬體
+web-app	web-app
+Fix the expired session	修正工作階段過期問題
+Write tests for the cart	撰寫購物車測試
+7 tonight, I booked a table	今晚七點，我訂好位了
+Campus library	校園圖書館
+Your book is due on Saturday	借閱的書本週六到期
+Update finished	更新完成
+Settings	設定
+Settings [button]	設定
+Photos	相片
+Windows Security	Windows 安全性
+Clock	時鐘
+Calendar	行事曆
+Mail	郵件
+blog	部落格
+Project report.docx	Project report.docx
+Documents	文件
+Home 5G	家用 5G
+Home 2.4G	家用 2.4G
+Phone	手機
+Corner Cafe	轉角咖啡館
+Headphones	耳機
+Mouse	滑鼠
+USB speakers	USB 喇叭
+Laptop speakers	筆電喇叭
+Main display	主顯示器
+Balanced	平衡
+High performance	高效能
+Power saver	省電
+Round the cards in the main panel	主面板卡片使用圓角
+Read usage when the card opens	開啟卡片時讀取用量
+Sign in with a one-time code	使用一次性驗證碼登入
+Home page	首頁
+Docs	說明文件
+Image 1920 × 1080	圖片 1920 × 1080
+Thanks, I got the patch and will review it today	謝謝，已收到修補程式，今天會檢閱
+login.tsx and 2 other files	login.tsx 和其他 2 個檔案
+View of Schroon Mountain	舒隆山景色
+Low Tide at Pourville	普維爾的退潮
+The Large Plane Trees	巨大的懸鈴木
+Water Lilies (Agapanthus)	睡蓮（百子蓮）
+Edge of the Woods Near L'Hermitage	萊爾米塔日附近的林緣
+Mount Starr King, Yosemite	優勝美地的史塔金山
+Display	顯示器
+Sound	音效
+Free up RAM	釋放記憶體
+Window layouts	視窗配置
+Pilune settings	Pilune 設定
+Other	其他
+Enter your mail server name to continue.	請輸入郵件伺服器名稱以繼續。
+Check the email address.	請檢查電子郵件地址。
+Check the server name.	請檢查伺服器名稱。
+Enter the port in one place only.	連接埠只需在一處輸入。
+The port must be from 1 to 65535.	連接埠必須介於 1 到 65535 之間。
+The sign-in name cannot contain spaces.	登入名稱不能含有空格。
+Check the sign-in name.	請檢查登入名稱。
+Enter a password.	請輸入密碼。
+Overview	概觀
+Bar	工具列
+Pill and panel	動態膠囊與面板
+Appearance	外觀
+Notifications and focus	通知與專注
+Start, windows and keys	開始、視窗與按鍵
+Time, mail and weather	時間、郵件與天氣
+Files and cleanup	檔案與清理
+AI and coding	AI 與程式設計
+Plugins and services	外掛程式與服務
+System	系統
+Quick access to common settings, screen map and recent changes	快速存取常用設定、螢幕配置和最近的變更
+Position and hiding	位置與隱藏
+Choose a screen edge, size, auto-hide and mouse actions	選擇螢幕邊緣、大小、自動隱藏和滑鼠動作
+Apps on the bar	工具列上的應用程式
+Adjust app icon size, hover zoom, window grouping and previews	調整圖示大小、滑鼠停留時的放大效果、視窗分組和預覽
+Bar widgets	工具列小工具
+Add, remove and arrange widget clusters on the bar	新增、移除及排列工具列上的小工具群組
+Status and tray	狀態與系統匣
+Choose corner status icons and restore hidden tray icons	選擇角落的狀態圖示，還原隱藏的系統匣圖示
+Shape and opening	形狀與開啟方式
+Choose floating Pill or Notch, position, how the panel opens and clipboard	選擇浮動膠囊或瀏海、位置、面板開啟方式與剪貼簿設定
+Panel tiles	面板磚
+Manage pages and arrange widget tiles inside the main panel	管理主面板頁面及排列小工具磚
+Music and lyrics	音樂與歌詞
+Turn on synced lyrics, animated cover art and album background	開啟同步歌詞、動態封面和專輯背景
+Theme and colors	佈景主題與色彩
+Pick a theme, accent color, match active apps and save custom themes	選擇佈景主題和輔色、配合使用中應用程式的色彩並儲存自訂主題
+Glass and borders	玻璃與框線
+Choose frosted glass material, adjust blur, corner roundness and outline	選擇霧面玻璃材質，調整模糊程度、圓角及外框
+Text and motion	文字與動畫
+Adjust text and UI size, font weight and animation feel	調整文字和介面大小、字型粗細及動畫效果
+Set a local picture or pick from the wallpaper gallery per display	為每部顯示器選用本機圖片或桌布庫中的圖片
+Notifications	通知
+Control how alerts appear on the Pill, duration and muted apps	設定動態膠囊的通知方式、顯示時間和靜音的應用程式
+Focus and screen time	專注與螢幕使用時間
+Block distracting websites and apps during focus and track PC time	專注時封鎖容易分心的網站和應用程式，並記錄電腦使用時間
+Start and search	開始與搜尋
+Use Pilune Start, pick a default web search engine and project folders	使用 Pilune 開始功能表，選擇預設搜尋引擎和專案資料夾
+Window switcher (Alt+Tab)	視窗切換器（Alt+Tab）
+Customize style, size and display scope of the Alt+Tab window switcher	自訂 Alt+Tab 視窗切換器的樣式、大小和顯示範圍
+Keyboard shortcuts	鍵盤快速鍵
+Toggle global shortcuts for Pilune panels and block Win key in games	設定 Pilune 面板的全域快速鍵，以及遊戲中是否停用 Win 鍵
+Screenshots	螢幕擷取畫面
+Choose capture tool, Print Screen behavior, shortcut and save folder	選擇擷取工具、Print Screen 動作、快速鍵和儲存資料夾
+Quick terminal	快速終端機
+Configure shortcut, shell, font and height for the drop-down Terminal	設定下拉式終端機的快速鍵、殼層、字型和高度
+Clock and world time	時鐘與世界時間
+Format the bar clock and date, and add cities to the world clock	設定工具列的時間和日期格式，並在世界時鐘新增城市
+Calendar and reminders	行事曆與提醒
+Show lunar dates, meeting reminders, external calendars and renewals	顯示農曆日期、會議提醒、外部行事曆和續訂資訊
+Connect and manage email accounts to check unread mail from the bar	連結及管理郵件帳戶，從工具列查看未讀郵件
+Weather and news	天氣與新聞
+Choose your weather city and manage RSS or Atom news feeds	選擇要查詢天氣的城市，管理 RSS 或 Atom 新聞摘要
+Clean up PC and RAM	清理電腦與記憶體
+Scan junk files, auto-clean high RAM usage and exclude folders or apps	掃描垃圾檔案、記憶體用量過高時自動清理，並排除指定資料夾或應用程式
+Sort files	整理檔案
+Pick folders and set rules to automatically organize files	選擇資料夾並設定自動整理檔案的規則
+Downloads	下載
+Choose where Pilune saves downloaded files and external downloaders	選擇 Pilune 的下載位置及外部下載工具
+AI usage and agents	AI 用量與代理程式
+Choose AI quota sources and get notified when coding agents finish	選擇 AI 額度來源，在程式設計代理程式完成工作時收到通知
+Ask AI	詢問 AI
+Enable quick Ask AI chat, set its shortcut and pick a provider	啟用快速 AI 聊天，設定快速鍵並選擇提供者
+GitHub, servers and dev tools	GitHub、伺服器與開發工具
+Connect GitHub, monitor server URLs, add quick commands and dev ports	連結 GitHub、監控伺服器網址、新增快速命令和開發用連接埠
+Connect web, store, finance and custom plugins to the bar or panel	將網站、商店、財經和自訂外掛程式加入工具列或面板
+Language	語言
+Choose the display language for Pilune	選擇 Pilune 的顯示語言
+Startup and Windows	啟動與 Windows
+Start with Windows, hide or restore Windows taskbar, admin rights and exit	設定開機啟動、隱藏或還原 Windows 工作列、管理系統管理員權限及結束 Pilune
+Displays	顯示器
+Choose which displays show the bar, widgets, open apps and notifications	選擇要顯示工具列、小工具、已開啟應用程式和通知的螢幕
+Privacy and data	隱私權與資料
+Review active network connections and clear local history or caches	查看使用中的網路連線，清除本機歷程記錄或快取
+Backup and reset	備份與重設
+Export or import settings for another PC, open config.toml or reset all	匯出或匯入設定以移轉至其他電腦、開啟 config.toml 或全部重設
+Updates and about	更新與關於
+Check for updates, copy bug report details and view open source credits	檢查更新、複製問題回報資訊和查看開放原始碼致謝名單
+Bar position	工具列位置
+Bar height	工具列高度
+Bar background opacity	工具列背景不透明度
+Auto-hide bar	自動隱藏工具列
+When an app is fullscreen	應用程式全螢幕顯示時
+Scroll for volume	捲動調整音量
+Double-click empty space	按兩下空白處
+Middle-click empty space	中鍵按一下空白處
+Right corner shows desktop	按右側角落顯示桌面
+Shadow	陰影
+Slide speed	滑動速度
+Show delay	顯示延遲
+App icon size	應用程式圖示大小
+Icon spacing	圖示間距
+Magnify icons on hover	滑鼠停留時放大圖示
+Label open apps	顯示已開啟應用程式的標籤
+Separate icon for each window	每個視窗使用獨立圖示
+Window previews	視窗預覽
+Middle-click icon	中鍵按一下圖示
+Ungroup	取消群組
+Apps hidden from bar	工具列上隱藏的應用程式
+Custom app icons	自訂應用程式圖示
+Widget gallery	小工具庫
+Computer cluster stats	電腦群組統計項目
+Quota cluster tools	額度群組工具
+Input	輸入
+Wi-Fi	Wi-Fi
+Battery	電池
+Battery percent	電池百分比
+Date	日期
+Time	時間
+Hidden icons arrow	隱藏圖示箭號
+Hidden tray icons	隱藏的系統匣圖示
+Pill / Notch shape	動態膠囊 / 瀏海形狀
+Pill position	動態膠囊位置
+Open panel on	開啟面板的方式
+Pill on opposite edge	在對側邊緣顯示動態膠囊
+Keep visible while music plays	音樂播放時保持顯示
+Show new alerts for	新通知顯示時間
+Clipboard history	剪貼簿歷程記錄
+Panel pages	面板頁面
+Arrange panel tiles	排列面板磚
+Synced lyrics on the pill	在動態膠囊顯示同步歌詞
+Animated art	動態封面
+Album background	專輯背景
+Animated art quality	動態封面畫質
+Preset themes	內建佈景主題
+Match active app	配合使用中的應用程式
+Accent	輔色
+Save current theme	儲存目前的佈景主題
+Custom accent	自訂輔色
+Top color	頂端色彩
+Bottom color	底端色彩
+Custom background	自訂背景
+Share theme	分享佈景主題
+Adjust glass	調整玻璃效果
+Glass blur	玻璃模糊程度
+Glass tint	玻璃色調
+Glass color intensity	玻璃色彩濃度
+Corners	圓角
+Outline	外框
+Text and UI size	文字與介面大小
+Text weight	字型粗細
+Motion style	動畫樣式
+Motion speed	動畫速度
+Preview motion	預覽動畫
+Target display	目標顯示器
+Wallpaper gallery	桌布庫
+My pictures folder	我的圖片資料夾
+Notifications on the pill only	只在動態膠囊顯示通知
+Pill alert duration	動態膠囊通知時間
+Downloads on pill	在動態膠囊顯示下載
+Muted apps	已靜音的應用程式
+Websites blocked during focus	專注時封鎖的網站
+Apps blocked during focus	專注時封鎖的應用程式
+Focus history	專注歷程記錄
+Track PC use	記錄電腦使用時間
+Track coding time	記錄寫程式的時間
+Extra coding apps	其他程式設計應用程式
+Win key opens Pilune Start	按 Win 鍵開啟 Pilune 開始功能表
+Pinned apps only	僅顯示已釘選的應用程式
+Apps hidden from Start	在 [開始] 隱藏的應用程式
+Search engines	搜尋引擎
+Custom search URL	自訂搜尋網址
+Project folders	專案資料夾
+Use Pilune Alt+Tab window switcher	使用 Pilune Alt+Tab 視窗切換器
+Alt+Tab style	Alt+Tab 樣式
+Alt+Tab size	Alt+Tab 大小
+Alt+Tab windows	Alt+Tab 顯示的視窗
+Dim unselected windows	調暗未選取的視窗
+Titles under previews	在預覽下方顯示標題
+Keyboard hints	按鍵提示
+Alt+Tab delay	Alt+Tab 延遲
+Disable Win in games	遊戲中停用 Win 鍵
+Search (Win+S)	搜尋（Win+S）
+Clipboard (Win+V)	剪貼簿（Win+V）
+Notifications (Win+N)	通知（Win+N）
+Quick settings (Win+A)	快速設定（Win+A）
+System tray (Win+B)	系統匣（Win+B）
+System tools menu (Win+X)	系統工具功能表（Win+X）
+Task manager (Ctrl+Shift+Esc)	工作管理員（Ctrl+Shift+Esc）
+Bar apps (Win+1…9)	工具列應用程式（Win+1…9）
+Volume keys on pill	在動態膠囊顯示音量鍵操作
+Capture tool	擷取工具
+Print Screen opens Pilune	按 Print Screen 開啟 Pilune
+Screenshot shortcut	螢幕擷取快速鍵
+Save folder	儲存資料夾
+Name screenshots automatically	自動命名螢幕擷取畫面
+Terminal shortcut	終端機快速鍵
+Shell	殼層
+Open terminal from Start and Projects in	從 [開始] 和專案開啟的終端機
+Always open as administrator	一律以系統管理員身分開啟
+Terminal height	終端機高度
+Font	字型
+Font size	字型大小
+12-hour	12 小時制
+Seconds	秒
+Weekday	星期
+Date format	日期格式
+Two lines	兩行
+World clock	世界時鐘
+Custom date	自訂日期
+Lunar date	農曆日期
+Week starts	每週第一天
+Meeting chime	會議提示音
+First reminder (min)	第一次提醒（提前幾分鐘）
+Second reminder (min)	第二次提醒（提前幾分鐘）
+Add calendar	新增行事曆
+Subscription renewals	訂閱續訂
+Mail accounts	郵件帳戶
+Weather city	天氣預報城市
+News	新聞
+Scan junk	掃描垃圾檔案
+Inactive projects	閒置專案
+Exclude these folders	排除這些資料夾
+Auto-clean above 90% RAM	記憶體用量超過 90% 時自動清理
+Background app memory	背景應用程式記憶體
+Windows file cache	Windows 檔案快取
+Pending writes	待寫入資料
+Low-priority standby list	低優先順序待命清單
+Registry cache	登錄快取
+Combine duplicate pages	合併重複的記憶體分頁
+Entire standby list	整份待命清單
+Modified list	已修改清單
+Exclude these apps	排除這些應用程式
+Folders to sort	要整理的資料夾
+Sorting rules	整理規則
+Rule presets	預設規則
+Skip file patterns	略過的檔名模式
+Pilune download folder	Pilune 下載資料夾
+Use hyperdownload	使用 hyperdownload
+Get AI usage from T3 Code	從 T3 Code 取得 AI 用量
+Cursor usage	Cursor 用量
+Command Code usage	Command Code 用量
+Agent done or needs approval	代理程式完成或需要核准時
+Enable Ask AI chat	啟用 AI 聊天
+Ask AI shortcut	詢問 AI 快速鍵
+AI provider	AI 提供者
+API type	API 類型
+API endpoint URL	API 端點網址
+Model	模型
+API key	API 金鑰
+GitHub integration	GitHub 整合
+Servers to monitor	要監控的伺服器
+Project quick commands	專案快速命令
+More dev ports	其他開發用連接埠
+Plugins folder	外掛程式資料夾
+Plugin list	外掛程式清單
+Sign in and check	登入並檢查
+Plugin placement	外掛程式位置
+Start with Windows	隨 Windows 啟動
+Windows taskbar	Windows 工作列
+Administrator rights	系統管理員權限
+Pause replaced Windows tools	暫停已取代的 Windows 工具
+Exit Pilune	結束 Pilune
+Show on other displays	在其他顯示器上顯示
+Display map	顯示器配置
+Widgets shown on selected display	所選顯示器上的小工具
+Only show apps on this display	只顯示此螢幕上的應用程式
+Show notifications on display	要顯示通知的螢幕
+Active network connections	使用中的網路連線
+Record task history	記錄工作歷程
+Clear task history	清除工作歷程記錄
+Animated art cache	動態封面快取
+Export settings	匯出設定
+Import settings	匯入設定
+Config file	設定檔
+Reset settings	重設設定
+Check for updates	檢查更新
+Update automatically	自動更新
+Bug report	回報問題
+Open source credits	開放原始碼致謝名單
+Bar width	工具列寬度
+App alignment	應用程式對齊方式
+Read files	讀取檔案
+Use the web	使用網路
+Edit files	編輯檔案
+Run commands	執行命令
+Working folder	工作資料夾
+MCP server profile	MCP 伺服器設定檔
+Brightness	亮度
+Calendar system	曆法
+Include Pilune settings in screenshots	擷取畫面時包含 Pilune 設定
+Lyrics script	歌詞顯示方式
+Corner radius	圓角半徑
+Collect behind a bar icon	收合到工具列圖示
+Show new ones briefly	短暫顯示新項目
+Discord voice channel	Discord 語音頻道
+Try another shortcut	請改用其他快速鍵
+Far left	最左側
+Left of pill	動態膠囊左側
+Right of pill	動態膠囊右側
+Far right	最右側
+Spacing	間距
+Use an HTTPS URL without keys.	請使用不含金鑰的 HTTPS 網址。
+Value is missing	缺少值
+Reading system details…	正在讀取系統資訊…
+Animated cover cache cleared	已清除動態封面快取
+Shared theme applied	已套用分享的佈景主題
+Release to let it float	放開即可浮動顯示
+Status	狀態
+{} (copy)	{}（複本）
+Copied code: {code}	已複製代碼：{code}
+My theme {n}	我的佈景主題 {n}
+Release to remove {}	放開即可移除 {}
+Removed {} from the bar	已從工具列移除 {}
+Calendar {i}	行事曆 {i}
+Tray arrow	系統匣箭號
+Stored {count} files	已存放 {count} 個檔案
+Arrow	箭號
+Box	方框
+Pen	畫筆
+Number	編號
+Blur	模糊
+Marker	螢光筆
+Undo rename	復原重新命名
+No screenshots yet. Your last 20 will appear here for editing.	尚無螢幕擷取畫面。最近 20 張會顯示在這裡供你編輯。
+Resize	調整大小
+Name from content	依內容命名
+Screenshot renamed	已重新命名螢幕擷取畫面
+Image saved	已儲存圖片
+Recent ({})	最近項目（{}）
+Music	音樂
+Archives	壓縮檔
+Installers	安裝程式
+Source code	原始程式碼
+File type	檔案類型
+File name	檔案名稱
+File age	檔案存放天數
+Size	大小
+Downloaded from	下載來源
+is	是
+is not	不是
+contains	包含
+starts with	開頭是
+ends with	結尾是
+equals	等於
+excludes	不包含
+older than	超過天數
+newer than	未滿天數
+larger than	大於
+smaller than	小於
+from	來自
+not from	不是來自
+Select at least one file type	請至少選擇一種檔案類型
+Enter a file name keyword	請輸入檔名關鍵字
+Enter a nonnegative whole number of days	天數請輸入非負整數
+Enter the download domain	請輸入下載來源網域
+Target	目標
+Select or enter a destination	選擇或輸入目的地
+Recycle bin	資源回收筒
+By month	依月份
+Destination cannot be empty	目的地不可空白
+Destination contains NUL	目的地含有 NUL
+Destination cannot end with a dot or space	目的地不可用句點或空格結尾
+UNC network paths are unsupported	不支援 UNC 網路路徑
+Missing drive letter	缺少磁碟機代號
+Drive path must start with \\	磁碟機路徑必須以 \\ 開頭
+Destination cannot contain '..'	目的地不得包含「..」
+Relative destination cannot be empty	相對目的地不可空白
+Cannot sort to a drive root	無法整理到磁碟機根目錄
+Cannot find user folder	找不到使用者資料夾
+Missing keyword	缺少關鍵字
+Wrong prefix	開頭不符
+Wrong suffix	結尾不符
+Name does not match	名稱不符
+Wrong file type	檔案類型不符
+Below size limit	低於大小下限
+Above size limit	超過大小上限
+Different download site	下載網站不同
+Excluded by rule	已依規則排除
+Rule disabled	規則已停用
+No conditions matched	沒有符合的條件
+Cannot auto-delete a companion folder	無法自動刪除附屬資料夾
+Too many duplicate names at destination	目的地有太多同名項目
+Size must be nonnegative	大小不得為負數
+Use bytes or a size such as “10 MB”	請輸入位元組數或加上單位，例如「10 MB」
+`older_than` must be whole days	`older_than` 的天數必須是整數
+Invalid `older_than` days	`older_than` 天數無效
+`newer_than` must be whole days	`newer_than` 的天數必須是整數
+Invalid `newer_than` days	`newer_than` 天數無效
+Each `not` item must be a condition table	`not` 的每個項目必須是條件資料表
+Each `not` item needs one condition	`not` 的每個項目都需要一個條件
+`not` needs one condition	`not` 需要一個條件
+`not` must be a table or table list	`not` 必須是資料表或資料表清單
+`name` must be a string	`name` 必須是字串
+`enabled` must be true/false	`enabled` 必須是 true 或 false
+`any` must be true/false	`any` 必須是 true 或 false
+`to` must be a path string	`to` 必須是路徑字串
+`recycle_bin` must be true/false	`recycle_bin` 必須是 true 或 false
+`when` must be a table list	`when` 必須是資料表清單
+Each `when` item must be a table	`when` 的每個項目都必須是資料表
+Cannot combine `to` and `recycle_bin = true`	`to` 與 `recycle_bin = true` 不能並用
+Missing `to` or `recycle_bin = true`	缺少 `to` 或 `recycle_bin = true`
+Use a `[[folder]]` table list	請使用 `[[folder]]` 資料表清單
+Missing valid `path`	缺少有效的 `path`
+Use a `[[folder.rule]]` table list	請使用 `[[folder.rule]]` 資料表清單
+Enter size (e.g. 10 MB or 500 KB)	輸入大小（例如 10 MB 或 500 KB）
+Desktop	桌面
+Pictures	圖片
+Any type	任何類型
+All other files	其餘所有檔案
+ or 	 或 
+No rule matched this file	沒有符合這個檔案的規則
+Skipped by earlier rules:	先前規則略過的原因：
+File not moved	未移動檔案
+Undoing…	正在復原…
+Restoring files…	正在還原檔案…
+Invalid folder name: {part}	資料夾名稱無效：{part}
+Invalid folder after date expansion: {s}	代入日期後的資料夾無效：{s}
+Not older than {d}d	未超過 {d} 天
+Older than {d}d	超過 {d} 天
+Destination does not exist: {base}	目的地不存在：{base}
+Invalid size: {text}	大小無效：{text}
+Invalid size unit: {unit}	大小單位無效：{unit}
+Size out of range: {text}	大小超出範圍：{text}
+Field `{field}` must be a string list	欄位 `{field}` 必須是字串清單
+`{field}` items must be strings	`{field}` 的項目必須是字串
+Invalid file type: {s}	檔案類型無效：{s}
+Unknown condition key `{other}`	不明的條件索引鍵 `{other}`
+TOML error on line {line}: {}	第 {line} 行 TOML 錯誤：{}
+Type {}	類型：{}
+Name contains {joined}	名稱包含 {joined}
+Name starts with {joined}	名稱以 {joined} 開頭
+Name ends with {joined}	名稱以 {joined} 結尾
+Name is {joined}	名稱是 {joined}
+older than {d}d	超過 {d} 天
+newer than {d}d	未滿 {d} 天
+larger than {}	大於 {}
+smaller than {}	小於 {}
+from {}	來自 {}
+except {}	排除 {}
+Matched rule “{name}”	符合規則「{name}」
+Sorted {count} files to {dest} · Undo	已將 {count} 個檔案整理到 {dest} · 復原
+Sorted {count} files · Undo	已整理 {count} 個檔案 · 復原
+Undid {} files	已復原 {} 個檔案
+Moving {} files…	正在移動 {} 個檔案…
+Added to calendar	已加入行事曆
+Over 60 days ago	超過 60 天前
+Task added	已新增工作
+Folder	資料夾
+File	檔案
+Copied {value}	已複製 {value}
+1 hr	1 小時
+24 hr	24 小時
+7 days	7 天
+30 days	30 天
+Disk	磁碟
+Unknown	不明
+Processes	處理程序
+Performance	效能
+History	歷程記錄
+Connections	連線
+Startup	啟動
+By app	依應用程式
+Tree	樹狀圖
+List	清單
+Low	低
+Below normal	低於標準
+Normal	標準
+Above normal	高於標準
+High	高
+Listening	接聽中
+Established	已建立
+Connecting	連線中
+Receiving	接收中
+Closing	關閉中
+Close wait	等候關閉
+Time wait	等候逾時
+Closed	已關閉
+Registry (user)	登錄（使用者）
+Registry (machine)	登錄（本機）
+Registry (32-bit machine)	登錄（本機 32 位元）
+Startup folder	啟動資料夾
+Startup folder (machine)	啟動資料夾（所有使用者）
+Store apps	商店應用程式
+Scheduled tasks	排定的工作
+Enabled	已啟用
+Disabled	已停用
+Downloads in the background, installs next time Pilune opens	在背景下載，下次開啟 Pilune 時安裝
+This copy is not installed. Use Pilune-Setup.exe to get updates	目前使用的是免安裝版。請使用 Pilune-Setup.exe 取得更新
+Checking for updates…	正在檢查更新…
+You have the latest version	已是最新版本
+No release has been published yet	尚未發行任何版本
+Downloading version {version}, {percent}%	正在下載版本 {version}，{percent}%
+Version {version} is ready to install	版本 {version} 已可安裝
+Update failed: {why}	更新失敗：{why}
+Pilune {version} is ready. Click to update	Pilune {version} 已就緒。按一下即可更新
+Release to put it on the bar	放開即可加入工具列
+{date_part} · All day	{date_part} · 全天
+{date_part} at {h:02}:{min:02}–{:02}:{:02}	{date_part} {h:02}:{min:02}–{:02}:{:02}
+Subscriptions	訂閱
+Check name and note. Never enter card numbers.	請檢查名稱和備註。切勿輸入信用卡號。
+Enter a currency like VND, USD, EUR.	請輸入貨幣代碼，例如 VND、USD、EUR。
+Check amount. VND has no decimal places.	請檢查金額。VND 不使用小數。
+Enter months, 0 for weekly.	請輸入月數，每週請填 0。
+Enter days in advance.	請輸入要提前幾天提醒。
+Invalid date. Use DD/MM/YYYY.	日期無效。請使用 DD/MM/YYYY 格式。
+{} {m}/{d}	{} {m}/{d}
+No messages yet	尚無訊息
+Waiting for system clock	正在等候系統時鐘
+Today	今天
+Holiday	假日
+All day	全天
+Join	加入
+No events on this day	當天沒有活動
+Some calendars could not load	無法載入部分行事曆
+Link calendars in Settings	在設定中連結行事曆
+Moon	月亮
+Next full moon	下次滿月
+Next new moon	下次新月
+Moon age	月齡
+{1}/{0} · {2}	{1}/{0} · {2}
+{month} {view_y}	{view_y}年{month}
+Today, {m}/{d}	今天 {m}/{d}
+{w}, {m}/{d} · tomorrow	{m}/{d}（{w}）· 明天
+{w}, {m}/{d} · in {n}d	{m}/{d}（{w}）· {n} 天後
+{}% lit · lunar day {}	照亮 {}% · 農曆第 {} 天
+{age} / 29.5 days	{age} / 29.5 天
+Paste http, https, magnet link…	貼上 http、https 或 magnet 連結…
+Use http, https, magnet or a .torrent file.	請使用 http、https、magnet 或 .torrent 檔。
+{}s left	剩餘 {} 秒
+{m}m left	剩餘 {m} 分鐘
+{m}m {s}s left	剩餘 {m} 分 {s} 秒
+{h}h left	剩餘 {h} 小時
+{h}h {m}m left	剩餘 {h} 小時 {m} 分鐘
+{} {} {}	{} {} {}
+Muharram	穆哈蘭月
+Safar	薩法爾月
+Rabi al-Awwal	賴比爾一月
+Rabi al-Thani	賴比爾二月
+Jumada al-Ula	主馬達一月
+Jumada al-Akhirah	主馬達二月
+Rajab	拉賈布月
+Shaban	舍爾邦月
+Ramadan	齋戒月
+Shawwal	閃瓦爾月
+Dhu al-Qadah	都爾喀爾德月
+Dhu al-Hijjah	朝覲月
+(Untitled)	（無標題）
+Farvardin	法爾瓦爾丁月
+Ordibehesht	奧爾迪貝赫什特月
+Khordad	霍爾達德月
+Tir	提爾月
+Mordad	莫爾達德月
+Shahrivar	沙赫里瓦爾月
+Mehr	梅赫爾月
+Aban	阿邦月
+Azar	阿扎爾月
+Dey	代伊月
+Bahman	巴赫曼月
+Esfand	埃斯凡德月
+month 1	正月
+month 12	臘月
+New Year’s Day	元旦
+Reunification Day	越南統一日
+Labour Day	勞動節
+National Day	國慶日
+Lunar New Year	農曆新年
+Tet, day 2	大年初二
+Tet, day 3	大年初三
+First full moon	元宵節
+Cold Food Festival	寒食節
+Hung Kings’ Day	雄王忌日
+Buddha’s Birthday	佛誕節
+Dragon Boat Festival	端午節
+Vu Lan Festival	盂蘭節
+Mid-Autumn Festival	中秋節
+Kitchen Gods’ Day	送灶日
+Lunar New Year’s Eve	除夕
+New moon	新月
+Waxing crescent	眉月
+First quarter	上弦月
+Waxing gibbous	盈凸月
+Full moon	滿月
+Waning gibbous	虧凸月
+Last quarter	下弦月
+Waning crescent	殘月
+lunar {1}/{0} (leap)	農曆閏{1}月{0}日
+lunar {1}/{0}	農曆{1}月{0}日
+leap month {m}	閏{m}月
+month {m}	{m}月
+Day {}	第 {} 天
+{day_prefix}, {month_name}, year {} · day {}	{0}年{month_name}{day_prefix} · 第 {1} 天
+Empty	空
+Full	已滿
+Mid	中
+No open projects	未開啟專案
+Reading network info…	正在讀取網路資訊…
+↓ Download	↓ 下載
+↑ Upload	↑ 上傳
+Download	下載
+Upload	上傳
+Received since boot	開機後接收量
+Sent since boot	開機後傳送量
+Adapter	介面卡
+Local IP	本機 IP
+Offline	離線
+Checking public IP…	正在查詢公用 IP…
+Public address	公用位址
+Public IP	公用 IP
+ISP	網路服務提供者
+City	城市
+Copy IP	複製 IP
+Checking…	正在檢查…
+Refresh public IP	重新整理公用 IP
+Check public IP	查詢公用 IP
+Pinging 1.1.1.1…	正在偵測 1.1.1.1…
+offline	離線
+reply from 1.1.1.1	收到 1.1.1.1 的回覆
+No reply	沒有回覆
+No reply from 1.1.1.1	1.1.1.1 沒有回覆
+Fastest	最快
+Typical	一般
+Slowest	最慢
+Jitter	抖動
+Reading drives…	正在讀取磁碟機…
+free	可用
+Reading	讀取
+Writing	寫入
+Busy	忙碌
+Clean up PC	清理電腦
+Checking recycle bin…	正在檢查資源回收筒…
+Recycle bin is empty	資源回收筒是空的
+Open	開啟
+Emptying…	正在清空…
+Press again to empty	再按一次即可清空
+charging	充電中
+Reading battery…	正在讀取電池資訊…
+none	無
+No battery	沒有電池
+full	已充飽
+plugged in	已接上電源
+on battery	使用電池
+full · plugged in	已充飽 · 已接上電源
+Output	輸出
+Output [sound]	輸出
+Power	功率
+Current	目前容量
+Wear	損耗率
+Cycles	循環次數
+asleep	睡眠中
+no reading	無讀數
+Bluetooth settings	藍牙設定
+Copy device information	複製裝置資訊
+Reading batteries…	正在讀取電池電量…
+No devices reporting battery levels.	沒有裝置回報電池電量。
+Sleeping devices may need a mouse move or key press to report charge.	裝置在睡眠中時，可能需要移動滑鼠或按鍵才會回報電量。
+Some devices do not report battery levels to Windows.	部分裝置不會向 Windows 回報電量。
+Reading uptime…	正在讀取運作時間…
+Started at	啟動時間
+since startup	自啟動以來
+today	今天
+Last seven days	過去七天
+Most used today	今天最常使用
+Most used	最常使用
+Enable tracking in Settings, Apps	請在 [設定] 的 [應用程式] 中啟用追蹤
+No activity yet today	今天尚無活動
+No data for this day	這天沒有資料
+By hour	依小時
+Teleprompter	提詞器
+On-screen keyboard	螢幕小鍵盤
+Lock PC	鎖定電腦
+Windows settings	Windows 設定
+Custom commands	自訂命令
+{}: {} left	{}：剩餘 {}
+Last {} samples ({lost} lost), every 20s	最近 {} 次取樣（遺失 {lost} 次），每 20 秒一次
+Last {} samples, every 20s	最近 {} 次取樣，每 20 秒一次
+Used {} / {} ({pct}%)	已使用 {} / {}（{pct}%）
+{} free	可用 {}
+items · {}	個項目 · {}
+charging · full in {}	充電中 · {} 後充飽
+{} left	剩餘 {}
+{pct}% left	剩餘 {pct}%
+{} / {} design	{} / 設計容量 {}
+{cycles} cycles	{cycles} 次循環
+{}, build {}	{}，組建 {}
+Windows, build {}	Windows，組建 {}
+{days}d {hours}h	{days} 天 {hours} 小時
+{days}d	{days} 天
+{hours}h {rem_mins}m	{hours} 小時 {rem_mins} 分
+{hours}h	{hours} 小時
+{rem_mins} min	{rem_mins} 分鐘
+{hh:02}:{mm:02} today	今天 {hh:02}:{mm:02}
+{hh:02}:{mm:02} yesterday	昨天 {hh:02}:{mm:02}
+Pilune counts unread mail and fetches the sender, subject and date of up to 8 unread messages per account without marking them read.	Pilune 會統計未讀郵件數，並從每個帳戶取得最多 8 封未讀郵件的寄件者、主旨和日期，不會將郵件標示為已讀。
+Enter only the email, IMAP host, optional port, security (STARTTLS or None) and sign-in name (user=name)	只需輸入電子郵件地址、IMAP 主機、連接埠（選填）、安全性（STARTTLS 或 None）和登入名稱（user=name）
+Enter an email address	請輸入電子郵件地址
+Invalid email address	電子郵件地址無效
+Invalid IMAP host	IMAP 主機無效
+Microsoft no longer accepts app passwords	Microsoft 已不再接受應用程式密碼
+lost connection to mail server	與郵件伺服器的連線已中斷
+server disconnected	伺服器已中斷連線
+server disconnected during transfer	伺服器在傳輸時中斷連線
+invalid IMAP response	IMAP 回應無效
+could not send mail command	無法傳送郵件命令
+server rejected login data	伺服器拒絕登入資料
+invalid server greeting	伺服器的初始回應無效
+mail server refused connection	郵件伺服器拒絕連線
+server is already authenticated, STARTTLS is not available	伺服器已通過驗證，無法使用 STARTTLS
+unexpected data before TLS encryption	在 TLS 加密前收到非預期的資料
+the server does not support STARTTLS	伺服器不支援 STARTTLS
+mail server busy	郵件伺服器忙碌中
+login rejected	登入遭拒
+could not count unread mail	無法統計未讀郵件數
+could not read mail headers	無法讀取郵件標頭
+(Unknown sender)	（不明的寄件者）
+(No subject)	（無主旨）
+not set up	尚未設定
+Add a mailbox in Settings.	請在設定中新增信箱。
+Add account	新增帳戶
+unsupported	不支援
+Open settings	開啟設定
+loading	載入中
+Checking mail…	正在檢查郵件…
+sign in again	重新登入
+network error	網路錯誤
+all caught up	沒有未讀郵件
+unread	封未讀
+Accounts	帳戶
+Latest mail	最新郵件
+all read	全部已讀
+all read · stale	全部已讀 · 舊資料
+no password	未設定密碼
+all caught up · {}	沒有未讀郵件 · {}
+unread of {} · {}	封未讀，共 {} 封 · {}
+unread · {}	封未讀 · {}
+{base} · stale	{base} · 舊資料
+all caught up · {} accounts	沒有未讀郵件 · {} 個帳戶
+unread · {} accounts	封未讀 · {} 個帳戶
+{} unread	{} 封未讀
+{} · stale	{} · 舊資料
+Open {}	開啟 {}
+ports	連接埠
+none yet	尚無
+all done	全部完成
+pending	待處理
+PC	電腦
+Date and time	日期與時間
+Weather	天氣
+Work	工作
+Online	線上
+Change wallpaper on each display	為每部顯示器更換桌布
+openaccess-api.clevelandart.org, wallhaven.cc and their image servers	openaccess-api.clevelandart.org、wallhaven.cc 和各自的圖片伺服器
+Projects	專案
+Current branch and uncommitted files	目前的分支與尚未提交的檔案
+CPU, GPU and RAM usage. Free up RAM	CPU、GPU 和記憶體用量，並可釋放記憶體
+AI usage	AI 用量
+Remaining Claude, Codex and Antigravity usage	Claude、Codex 和 Antigravity 的剩餘額度
+Pinned and open apps	已釘選和已開啟的應用程式
+Your PRs, reviews and CI	你的 PR、檢閱和 CI
+api.github.com via gh	透過 gh 連線至 api.github.com
+Workspaces	工作區
+Read-only list from GlazeWM on this PC	從這台電腦的 GlazeWM 讀取的唯讀清單
+Dev ports	開發用連接埠
+Local servers and containers	本機伺服器與容器
+Servers	伺服器
+Check if your sites are up	檢查網站是否正常運作
+sites you add	你新增的網站
+Coding time	程式設計時間
+Time spent coding today	今天寫程式的時間
+Tools	工具
+JSON, Base64, URL, hashes, UUID, Unix time and bases	JSON、Base64、URL、雜湊、UUID、Unix 時間與進位轉換
+Color picker	色彩選擇器
+Pick a screen color and copy its code	選取螢幕上的顏色並複製色碼
+Network	網路
+Transfer speed and IP address	傳輸速度與 IP 位址
+ipwho.is when you check your public IP	查詢公用 IP 時會連線至 ipwho.is
+Latency	延遲
+Network response time	網路回應時間
+Scan for junk files	掃描垃圾檔案
+Drives	磁碟機
+Free space and read/write speeds	可用空間與讀寫速度
+Open or empty the recycle bin	開啟或清空資源回收筒
+Requires a system battery	電腦必須配備電池
+Device batteries	裝置電量
+Wireless headphones, mice and keyboards	無線耳機、滑鼠和鍵盤
+Uptime	運作時間
+Time since startup	自開機以來的時間
+Screen time	螢幕使用時間
+Time spent in each app today	今天各應用程式的使用時間
+Shortcuts	捷徑
+Screenshots, desktop, on-screen keyboard and more	螢幕擷取畫面、桌面、螢幕小鍵盤等
+Renewals and spending this month	本月續訂與支出
+Lunar dates and events from Google or Outlook	農曆日期及 Google 或 Outlook 活動
+calendar URLs you add	你新增的行事曆網址
+Time in other cities	其他城市的時間
+Timer	計時器
+Count down and ring	倒數結束時響鈴
+Focus timer	專注計時器
+Mute notifications for 25 minutes	將通知靜音 25 分鐘
+Stopwatch	碼錶
+Track time and laps	記錄時間和分圈時間
+Countdown	倒數
+Days until a date	距指定日期的天數
+Eye breaks	護眼休息
+Reminders to stand up and move	提醒你起身活動
+Time progress	時間進度
+How much of the day, month and year has passed	查看今天、本月和今年已過了多少時間
+Now, hourly and the next seven days	目前天氣、逐時和未來七天預報
+api.open-meteo.com, geocoding-api.open-meteo.com for location search	api.open-meteo.com，搜尋地點時使用 geocoding-api.open-meteo.com
+Air quality	空氣品質
+AQI and pollutants	空氣品質指標與污染物
+Sunrise, sunset and UV	日出、日落與紫外線
+Tonight’s moon and the next full moon	今晚的月相與下次滿月
+To-do	待辦事項
+Open tasks	未完成的工作
+Scroll a script below the camera	在攝影機下方捲動講稿
+Notes	記事
+Click a note to copy it	按一下記事即可複製
+Clipboard	剪貼簿
+Clipboard [button]	剪貼簿
+Last 30 items	最近 30 個項目
+File shelf	檔案架
+Drop files on the pill for later	把檔案拖到動態膠囊，留待稍後使用
+Move files into folders by rule	依規則將檔案移至資料夾
+Capture, draw, extract text and see recent shots	擷取畫面、繪圖、擷取文字和查看最近的擷取畫面
+Parallel downloads, pause and resume with hyperdownload	使用 hyperdownload 平行下載、暫停及繼續下載
+download URLs	下載網址
+Unit converter	單位換算
+Length, weight, storage, temperature and more	長度、重量、儲存空間、溫度等
+Daily quote	每日一句
+A proverb or quote each day	每天一句諺語或名言
+Exchange rates	匯率
+Convert currencies including VND	換算越南盾等貨幣
+Latest stories from your RSS feeds	RSS 摘要中的最新文章
+feeds you choose	你選擇的摘要來源
+Unread count and latest mail	未讀數和最新郵件
+Mail services for your accounts	帳戶使用的郵件服務
+Messages	訊息
+New messages from Zalo, Messenger, WhatsApp, Telegram and more	來自 Zalo、Messenger、WhatsApp、Telegram 等的新訊息
+Discord	Discord
+Avatars of people in the voice channel	語音頻道成員的頭像
+discord.com and cdn.discordapp.com	discord.com 和 cdn.discordapp.com
+Now playing	現正播放
+Cover art, song title and playback controls	專輯封面、歌名和播放控制項
+Agents	代理程式
+Running agents and pending approvals	執行中的代理程式和待核准的要求
+New app notifications	應用程式的新通知
+Layouts	配置
+Arrange windows and restore saved layouts	排列視窗及還原已儲存的配置
+Network error	網路錯誤
+Rates	匯率
+Loading rates…	正在載入匯率…
+XAU (gold)	XAU（黃金）
+{m}/{d}	{m}/{d}
+Could not load rates ({err})	無法載入匯率（{err}）
+No rate for {from} → {to}	沒有 {from} → {to} 的匯率
+Enter amount ({from}), press Enter	輸入金額（{from}）後按 Enter
+Swap {from} ↔ {to}	對調 {from} ↔ {to}
+Offline · {date_tag}	離線 · {date_tag}
+Updated {date_tag}	更新於 {date_tag}
+offline, {date_tag}	離線，{date_tag}
+as of {date_tag}	截至 {date_tag}
+30 days: {} – {} {to} · {tail}	30 天：{}–{} {to} · {tail}
+Gold	黃金
+No feeds	沒有摘要來源
+Add RSS or Atom feeds in Settings.	請在設定中新增 RSS 或 Atom 摘要。
+Loading	載入中
+Loading news…	正在載入新聞…
+No news	沒有新聞
+No news from selected feeds	所選來源沒有新聞
+Could not load news ({err})	無法載入新聞（{err}）
+Offline · as of {at}	離線 · 截至 {at}
+As of {at}	截至 {at}
+Clear	晴朗
+Mostly clear	大致晴朗
+Cloudy	多雲
+Overcast	陰天
+Fog	霧
+Rime fog	霧淞
+Light drizzle	零星細雨
+Drizzle	細雨
+Heavy drizzle	綿密細雨
+Freezing drizzle	凍細雨
+Light rain	小雨
+Rain	雨
+Heavy rain	大雨
+Freezing rain	凍雨
+Light snow	小雪
+Snow	雪
+Heavy snow	大雪
+Snow grains	雪粒
+Light showers	小陣雨
+Showers	陣雨
+Heavy showers	強陣雨
+Snow showers	陣雪
+Heavy snow showers	強陣雪
+Thunder	雷鳴
+Thunder and hail	雷鳴伴隨冰雹
+Good	良好
+Moderate	普通
+Sensitive groups	對敏感族群不健康
+Unhealthy	對所有族群不健康
+Very unhealthy	非常不健康
+Hazardous	危害
+low	低量級
+moderate	中量級
+high	高量級
+very high	過量級
+extreme	危險級
+Change location	變更地點
+Enter a city and press Enter	輸入城市名稱後按 Enter
+Finding cities…	正在搜尋城市…
+No matches	沒有符合的結果
+Choose a location for weather, air and sun data.	請選擇要查詢天氣、空氣品質和日照資訊的地點。
+Back	返回
+Set location	設定地點
+Now	現在
+Hourly	逐時
+Feels like	體感溫度
+High / low	最高 / 最低
+Rain chance	降雨機率
+Humidity	濕度
+Pressure	氣壓
+Visibility	能見度
+Clouds	雲量
+UV	紫外線
+No hourly forecast	無逐時預報
+No 7-day forecast	無七天預報
+Fine dust PM2.5	細懸浮微粒 PM2.5
+Coarse dust PM10	懸浮微粒 PM10
+Ozone (O₃)	臭氧（O₃）
+Nitrogen dioxide (NO₂)	二氧化氮（NO₂）
+Sulfur dioxide (SO₂)	二氧化硫（SO₂）
+Carbon monoxide (CO)	一氧化碳（CO）
+Rise	日出
+Set	日落
+Solar noon	太陽過中天
+same as today	與今天相同
+longer	較長
+shorter	較短
+Tomorrow	明天
+Peak UV	紫外線峰值
+Daylight	白晝長度
+{place} · offline, as of {at}	{place} · 離線，截至 {at}
+{place} · as of {at}	{place} · 截至 {at}
+Search failed: {err}	搜尋失敗：{err}
+Could not load data ({err})	無法載入資料（{err}）
+Loading data for {}…	正在載入 {} 的資料…
+Wind {}	風速 {}
+gusts {}	陣風 {}
+24 hr temperature · {} – {}	24 小時氣溫 · {}–{}
+Rain chance · peak {max_rain}%	降雨機率 · 最高 {max_rain}%
+Next 12 hr · {min_v} – {max_v}	未來 12 小時 · {min_v}–{max_v}
+Under 50 good, over 100 poor · {at}	低於 50 為良好，超過 100 為不良 · {at}
+{}h {:02}m	{} 小時 {:02} 分
+{label} in {}	距離{label}還有 {}
+{1}s {0}	{0} {1} 秒
+{mins} min {}	{} {mins} 分鐘
+Folk verse	越南民謠
+No quotes yet	尚無名言
+Next	下一個
+Copy	複製
+Stand up for a bit	起來活動一下吧
+running	執行中
+paused	已暫停
+ready	就緒
+Stop	停止
+Lap	分圈
+Resume	繼續
+Start	開始
+Exam 15/6 or Tet 1/1 lunar	考試 15/6 或 春節 1/1 lunar
+days	天
+past	已過
+Past	已過期
+Invalid date	日期無效
+Enter a name and date below, then press Enter.	請在下方輸入名稱與日期，再按 Enter。
+25 min	25 分鐘
+50 min	50 分鐘
+90 min	90 分鐘
+off	關閉
+choose an interval below	請在下方選擇間隔
+min	分鐘
+Next break	下次休息
+Just took a break	剛休息過
+same time	無時差
+ahead	快
+behind	慢
+Yesterday	昨天
+Add cities in Settings.	請在設定中新增城市。
+Unknown time zone	不明的時區
+{}d left	還有 {} 天
+{rest} min left	剩餘 {rest} 分鐘
+{} hr left	剩餘 {} 小時
+{}h {}m left	剩餘 {} 小時 {} 分鐘
+Year {}	{} 年
+{}.{tenths}	{}.{tenths}
+Lap {}	第 {} 圈
+{sm}/{sd}/{sy} · lunar {1}/{0}	{sy}/{sm}/{sd} · 農曆 {1}/{0}
+{sm}/{sd}/{sy}	{sy}/{sm}/{sd}
+{diff} days	{diff} 天
+every {every} min	每 {every} 分鐘
+{left_min}m	{left_min} 分
+{m} min {dir}	{dir} {m} 分鐘
+{h} hr {dir}	{dir} {h} 小時
+{h}h {m}m {dir}	{dir} {h} 小時 {m} 分鐘
+Vietnam	越南
+Thailand	泰國
+Japan	日本
+South Korea	南韓
+China	中國
+Taiwan	台灣
+India	印度
+United Arab Emirates	阿拉伯聯合大公國
+Saudi Arabia	沙烏地阿拉伯
+Egypt	埃及
+South Africa	南非
+Morocco	摩洛哥
+UK	英國
+Portugal	葡萄牙
+France	法國
+Spain	西班牙
+Belgium	比利時
+Netherlands	荷蘭
+Germany	德國
+Italy	義大利
+Switzerland	瑞士
+Austria	奧地利
+Sweden	瑞典
+Czechia	捷克
+Poland	波蘭
+Greece	希臘
+Finland	芬蘭
+Ukraine	烏克蘭
+Turkey	土耳其
+Russia	俄羅斯
+United States	美國
+Australia	澳洲
+AA pass	符合 AA
+AA large	大字符合 AA
+AA fail	未達 AA
+Pick color	選取色彩
+Click above, then pick a color on your screen.	按一下上方，再從螢幕選取顏色。
+On white	白底
+On black	黑底
+Click to copy	按一下即可複製
+Contrast	對比度
+picking	取色中
+Recent	最近使用
+Hash	雜湊
+Unix time	Unix 時間
+Bases	進位轉換
+Missing closing delimiter	缺少結尾分隔符號
+JSON syntax error	JSON 語法錯誤
+Invalid JSON	JSON 無效
+Paste JSON, press Enter	貼上 JSON 後按 Enter
+Minify or indent, keeping key order and numbers.	壓縮或加入縮排，保留索引鍵順序與數值。
+Indent	縮排
+Minify	壓縮
+Enter text or Base64, press Enter	輸入文字或 Base64 後按 Enter
+Encode and decode Base64 per RFC 4648.	依 RFC 4648 進行 Base64 編碼與解碼。
+Encode	編碼
+Decode	解碼
+Decode (hex)	解碼（十六進位）
+Invalid Base64	Base64 無效
+Enter text or URL, press Enter	輸入文字或網址後按 Enter
+Percent encoding and decoding per RFC 3986.	依 RFC 3986 進行百分比編碼與解碼。
+Enter text to hash, press Enter	輸入要計算雜湊的文字後按 Enter
+MD5, SHA-1 and SHA-256. Click a row to copy.	MD5、SHA-1 和 SHA-256。按一下任一列即可複製。
+New	新增
+Click a row to copy. For IDs only. Never use as secrets.	按一下任一列即可複製。僅供識別用途，切勿當作密鑰。
+Unix time or 2026-12-24 14:05	Unix 時間或 2026-12-24 14:05
+Invalid timestamp	時間戳記無效
+Try 1798095900 or 2026-12-24 14:05	試試 1798095900 或 2026-12-24 14:05
+Milliseconds	毫秒
+Showing current time. Enter Unix time or a date and time.	目前顯示現在時間。請輸入 Unix 時間或日期與時間。
+Try 255, 0xff, 0b1010, 0o377	試試 255、0xff、0b1010、0o377
+Convert bases 2, 8, 10 and 16. Supports 0b, 0o, 0x.	轉換二、八、十及十六進位。支援 0b、0o、0x。
+Invalid integer	無效的整數
+Use 0b, 0o, 0x or decimal	請使用 0b、0o、0x 或十進位
+Binary (2)	二進位（2）
+Octal (8)	八進位（8）
+Decimal (10)	十進位（10）
+Hex (16)	十六進位（16）
+Enter text, press Enter	輸入文字後按 Enter
+Count characters and words, strip accents and change case.	統計字元和單字數、移除重音符號及轉換大小寫。
+Chars	字元數
+Words	單字數
+Strip accents	移除重音符號
+JWT needs three dot-separated parts	JWT 必須由三個以句點分隔的部分組成
+Missing JWT payload	缺少 JWT 承載資料
+Missing JWT signature	缺少 JWT 簽章
+Too many JWT parts	JWT 的區段過多
+Invalid JWT header JSON	JWT 標頭的 JSON 無效
+Invalid JWT payload JSON	JWT 承載資料的 JSON 無效
+Paste JWT, press Enter	貼上 JWT 後按 Enter
+Read only. Signature not verified.	僅供讀取，未驗證簽章。
+Header	標頭
+Payload	承載資料
+Invalid JWT	JWT 無效
+{line_count} lines	{line_count} 行
+Line {line}, column {col}	第 {line} 行第 {col} 欄
+\n… ({} more lines)	\n…（還有 {} 行）
+{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}	{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}
+{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}.{sub:03}	{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}.{sub:03}
+Local ({})	當地時間（{}）
+Expired · {dt}	已過期 · {dt}
+Expires {dt}	到期時間：{dt}
+Base64 length must be divisible by 4	Base64 長度必須是 4 的倍數
+Invalid Base64url length	Base64url 長度無效
+Invalid '=' padding	「=」填補字元無效
+Invalid Base64 length	Base64 長度無效
+Nonzero padding bits	填補位元不為零
+Missing hex digit after '%'	「%」後缺少十六進位數字
+Invalid percent escape	百分比跳脫序列無效
+Decoded text is not valid UTF-8	解碼後的文字不是有效的 UTF-8
+Enter e.g. 5 km, 1.5 GB, 72 F	輸入範例：5 km、1.5 GB、72 F
+{from_text} · base 16 px	{from_text} · 基準 16 px
+Invalid input “{s}”. Try 5 km, 1.5 GB, 72 F.	輸入的「{s}」無效。請試試 5 km、1.5 GB、72 F。
+Unknown unit “{unit_part}”	不明的單位「{unit_part}」
+Length	長度
+Millimeter	公釐
+Centimeter	公分
+Meter	公尺
+Kilometer	公里
+Mile	英里
+Weight	重量
+Milligram	毫克
+Gram	公克
+Kilogram	公斤
+Tonne	公噸
+Storage	儲存空間
+Millisecond	毫秒
+Second	秒
+Minute	分鐘
+Hour	小時
+d	天
+Day	天
+wk	週
+Week	週
+Temperature	溫度
+Celsius	攝氏
+Fahrenheit	華氏
+Speed	速度
+Meters/second	公尺/秒
+Kilometers/hour	公里/小時
+Miles/hour	英里/小時
+Knots	節
+Area	面積
+Square millimeter	平方公釐
+Square centimeter	平方公分
+Square meter	平方公尺
+Hectare	公頃
+Square kilometer	平方公里
+Square foot	平方英尺
+Acre	英畝
+Volume	體積
+Milliliter	毫升
+Liter	公升
+Cubic meter	立方公尺
+US cup	美制杯
+US gallon	美制加侖
+Angle	角度
+deg	度
+Degree	度
+turn	圈
+Turn	圈
+Open teleprompter	開啟提詞器
+New note, press Enter to save	輸入新記事，按 Enter 儲存
+No notes yet	尚無記事
+Copied {hex}	已複製 {hex}
+Check your input method for accented letters	請檢查輸入法是否輸入了重音字母
+Use at least 8 characters	至少輸入 8 個字元
+Use up to 63 characters	最多輸入 63 個字元
+Wrong password, try again	密碼錯誤，請再試一次
+Windows blocked profile changes	Windows 已封鎖設定檔變更
+Could not connect. Check password or signal	無法連線。請檢查密碼或訊號
+Copied {what}	已複製 {what}
+Connected to {name}	已連線至 {name}
+Could not connect to {name}	無法連線至 {name}
+app menu	應用程式功能表
+app group menu	應用程式群組功能表
+app group row	應用程式群組列
+app window card	應用程式視窗卡片
+nothing open	沒有開啟的項目
+Alt+Tab took focus	Alt+Tab 取得焦點
+Hovering over the pill took focus	滑鼠停留在動態膠囊時焦點移轉了
+Hovering did not open panel	滑鼠停留時未開啟面板
+Panel stayed open after leaving pill	滑鼠移出動態膠囊後面板仍開啟
+Memory above baseline	記憶體用量超過基準值
+Settings stayed open	設定視窗仍開啟
+{hidden} hidden windows	已隱藏 {hidden} 個視窗
+Alt+Tab failed with {windows} windows	有 {windows} 個視窗時 Alt+Tab 失敗
+Settings did not open {tab:?}	設定未開啟 {tab:?}
+Opened {}, got {}	開啟 {}，實際顯示 {}
+{} has {pop_frames} frames	{} 有 {pop_frames} 個畫格
+Show bar	顯示工具列
+Show pill	顯示動態膠囊
+Saved	已儲存
+Save failed	儲存失敗
+Enter a script	請輸入講稿
+Microphone unavailable	無法使用麥克風
+Split into shorter scripts	請將講稿分成較短的段落
+Capture protection unavailable	無法使用防擷取功能
+Edit	編輯
+Restart	重新啟動
+Restart [start over]	重新開始
+Pause	暫停
+Play	播放
+New script	新增講稿
+Title	標題
+Paste or type a script…	貼上或輸入講稿…
+Shift + Enter for a new line	按 Shift + Enter 換行
+Hide during screen sharing	分享螢幕時隱藏
+Pause when I stop speaking	停止說話時暫停
+Confirm delete	確認刪除
+Delete	刪除
+Save	儲存
+Speed {}	速度 {}
+Window	視窗
+Back to cards	返回卡片
+More workspaces	更多工作區
+Click to update the administrator helper	按一下即可更新系統管理員輔助程式
+This game runs as administrator, so Windows keeps Alt+Tab	遊戲以系統管理員身分執行，因此仍由 Windows 處理 Alt+Tab
+Not changed. Approve the prompt with this same account.	未變更。請用同一個帳戶核准提示。
+Bug report details copied.	已複製問題回報資訊。
+Could not copy. Please try again.	無法複製。請再試一次。
+Could not record shortcut	無法錄製快速鍵
+Could not capture the screen	無法擷取螢幕畫面
+Could not copy the image	無法複製圖片
+Image copied	已複製圖片
+Could not export the image	無法匯出圖片
+Could not encode the PNG	無法將圖片編碼為 PNG
+Could not save the image	無法儲存圖片
+Could not force quit this app	無法強制結束此應用程式
+Could not read an icon from that file	無法從該檔案讀取圖示
+Could not change the volume	無法變更音量
+Could not back up or reset settings	無法備份或重設設定
+Settings reset, some credentials remain	已重設設定，但仍保留部分認證
+Settings reset and backed up	已備份並重設設定
+Settings imported and applied. The old ones are in config.before-import.toml.	已匯入並套用設定。舊設定保存在 config.before-import.toml。
+Cannot open scripts	無法開啟指令碼
+Could not reopen the screenshot	無法重新開啟螢幕擷取畫面
+Could not open the tray menu. Open the app directly.	無法開啟系統匣功能表。請直接開啟應用程式。
+Could not import settings: {err}	無法匯入設定：{err}
+Could not scan	無法掃描
+No QR code found	找不到 QR 碼
+No text found	找不到文字
+Could not start scan	無法開始掃描
+Scanning QR codes…	正在掃描 QR 碼…
+Recognizing text…	正在辨識文字…
+Copy failed	複製失敗
+Could not open link	無法開啟連結
+Pilune terminal	Pilune 終端機
+A command is running. Exit Pilune and stop it?	有命令正在執行。要結束 Pilune 並停止命令嗎？
+Administrator tab cancelled	已取消開啟系統管理員索引標籤
+Could not open terminal	無法開啟終端機
+New chat	新對話
+What would you like to ask?	想問些什麼？
+Type a question below to start.	在下方輸入問題即可開始。
+Replying…	正在回覆…
+Ask a question…	輸入問題…
+Send	傳送
+Enter to send	按 Enter 傳送
+Shift+Enter for a new line	按 Shift+Enter 換行
+New windows go side by side. Click to turn	新視窗會左右並排。按一下即可改變方向
+New windows go below each other. Click to turn	新視窗會上下排列。按一下即可改變方向
+Turn the tiling direction	變更視窗排列方向
+More apps	更多應用程式
+Switch keyboard	切換鍵盤
+Switch Windows keyboard (Win + Space)	切換 Windows 鍵盤（Win + Space）
+Hidden icons	隱藏的圖示
+Workspace {}	工作區 {}
+{}, new messages	{}，有新訊息
+Group ({} apps)	群組（{} 個應用程式）
+{} is using the mic	{} 正在使用麥克風
+{} is using the camera	{} 正在使用攝影機
+{unread} new notifications	{unread} 則新通知
+Rent	房租
+Paused	已暫停
+trial ends today	試用期今天結束
+renews today	今天續訂
++  Add	+  新增
+Next 12 months	未來 12 個月
+Deleted · Undo	已刪除 · 復原
+Add a subscription to get renewal reminders.	新增訂閱即可收到續訂提醒。
+Cancel	取消
+Search or enter a name	搜尋或輸入名稱
+Pick date	選擇日期
+Amount (optional)	金額（選填）
+3 mo	3 個月
+6 mo	6 個月
+Year	年
+Every … months	每隔…個月
+Renewal date	續訂日期
+Days in advance	提前天數
+Trial ends	試用截止日
+Note (optional)	備註（選填）
+Never enter card numbers or passwords.	切勿輸入卡號或密碼。
+In {left} days	{left} 天後
+{} days ago	{} 天前
+Trial ends · {status}	試用結束 · {status}
+trial ends in {left} days	試用期將在 {left} 天後結束
+renews in {left} days	{left} 天後續訂
+Month {m}	{m} 月
+View	檢視
+Per thread	依執行緒
+60 seconds ago	60 秒前
+now	現在
+Top users	用量最高的應用程式
+Other display	其他顯示器
+No display connected	未連接顯示器
+Compute	運算
+Memory	記憶體
+In use	使用中
+Standby	待命
+Free	可用
+Choose areas	選擇範圍
+Cleaning	清理中
+Cleanup complete	清理完成
+Clean now	立即清理
+No cleanups yet	尚未清理過
+Trim unused pages	釋放未使用的分頁
+Reload as needed	需要時重新載入
+Write to disk now	立即寫入磁碟
+Windows also clears this	Windows 也會清除此項目
+Apps may lag when reopened	重新開啟應用程式時可能會變慢
+Disk writes may cause lag	寫入磁碟時可能會有延遲
+Skip both areas that may cause lag	略過兩個可能造成延遲的區域
+All but the first area need administrator rights	除了第一項，其餘皆需系統管理員權限
+Other tools	其他工具
+No AI tools found. Install Claude Code or Codex and sign in. For Antigravity desktop, install the agy CLI and sign in to see usage.	找不到 AI 工具。請安裝 Claude Code 或 Codex 並登入。若要查看 Antigravity 桌面版用量，請安裝 agy CLI 並登入。
+AI settings	AI 設定
+Used	已使用
+Cached	已快取
+Claude tokens today	今天的 Claude 詞元用量
+No tools responding	沒有工具回應
+Claude and GPT	Claude 和 GPT
+signed out	已登出
+unavailable	無法使用
+no data	無資料
+left	剩餘
+unused	未使用
+Mark read	標示為已讀
+Done	完成
+Mark all read	全部標示為已讀
+Clear all	全部清除
+No notifications	沒有通知
+No hidden icons	沒有隱藏的圖示
+Drag icons here to hide	將圖示拖曳到這裡即可隱藏
+Drag to the bar to keep visible	拖曳到工具列即可保持顯示
+All windows closed	所有視窗都已關閉
+Previous	上一個
+Empty group	空白群組
+Not responding	沒有回應
+New window	新增視窗
+Unpin from bar	從工具列取消釘選
+Pin to bar	釘選到工具列
+Unpin from Start	從 [開始] 取消釘選
+Pin to Start	釘選到 [開始]
+Hide from bar	從工具列隱藏
+Change icon	變更圖示
+Reset icon	重設圖示
+Close window	關閉視窗
+Close all windows	關閉所有視窗
+Press again to quit	再按一次即可結束
+Force quit	強制結束
+Open folder	開啟資料夾
+Choose a destination	選擇目的地
+Run as administrator	以系統管理員身分執行
+Open file location	開啟檔案位置
+Hide from Start	從 [開始] 隱藏
+Uninstall	解除安裝
+Take out of folder	移出資料夾
+Create or add to folder	建立或加入資料夾
+Press a power key	請按下電源操作鍵
+Esc to go back	按 Esc 返回
+Terminal (admin)	終端機（系統管理員）
+Disk management	磁碟管理
+Device manager	裝置管理員
+Sleep	睡眠
+Sleep [button]	睡眠
+Show all hidden windows	顯示所有隱藏的視窗
+Hibernate	休眠
+Sign out	登出
+Sign out?	要登出嗎？
+Restart?	要重新啟動嗎？
+Shut down	關機
+Shut down [button]	關機
+Shut down?	要關機嗎？
+Bar settings	工具列設定
+Show on bar	顯示在工具列上
+Move to	移至
+Remove from bar	從工具列移除
+Show in pill	顯示在動態膠囊中
+Plugin settings	外掛程式設定
+Add widget	新增小工具
+Lock widgets in place	鎖定小工具位置
+Hide pill temporarily	暫時隱藏動態膠囊
+Hide bar and pill temporarily	暫時隱藏工具列和動態膠囊
+Edit pill and notch	編輯動態膠囊與瀏海
+Hide Windows taskbar	隱藏 Windows 工作列
+Show Windows taskbar	顯示 Windows 工作列
+Group name	群組名稱
+Save group name	儲存群組名稱
+Rename	重新命名
+Open all	全部開啟
+No icons left	沒有剩餘的圖示
+Hide from tray	從系統匣隱藏
+{n} threads	{n} 個執行緒
+{n} threads, {} GHz	{n} 個執行緒，{} GHz
+Display {}	顯示器 {}
+{}, asleep	{}，睡眠中
+No memory freed at {when}	{when} 未釋放任何記憶體
+Freed {freed} at {when}	{when} 已釋放 {freed}
+Freed {freed} at {when}, {left} after 60 s	{when} 已釋放 {freed}，60 秒後剩餘 {left}
+Claude tokens since {hh}:{mm:02}	自 {hh}:{mm:02} 起的 Claude 詞元用量
+{}B	{}B
+{}M	{}M
+{}K	{}K
+Last update at {at}	上次更新於 {at}
+{} and {last}	{} 和 {last}
+{who} reported at {at}	{who} 於 {at} 回報
+as of {}	截至 {}
+unavailable, {}	無法使用，{}
+Week {used}%	本週 {used}%
+5h {used5}%	5 小時 {used5}%
+{left}% left	剩餘 {left}%
+resets {}	於 {} 重設
+limit reached, resets in {reset}	已達上限，將在 {reset} 後重設
+runs out in {}	{} 後用完
+resets in {reset}	{reset} 後重設
+out until {day}	額度已用完，須等到 {day}
+may run out before {day}	可能在 {day} 前用完
+enough until {day}	足夠使用到 {day}
+runs out in {} at this rate	照目前速度，將在 {} 後用完
+about {per_day}% a day until then	在此之前每天約可用 {per_day}%
+5h {}%, week {}%	5 小時 {}%，本週 {}%
+5h {}%	5 小時 {}%
+Week {}%	本週 {}%
+{} accounts	{} 個帳戶
+Account {}	帳戶 {}
+Close {name}	關閉 {name}
+Group {}	群組 {}
+{} apps	{} 個應用程式
+{} windows	{} 個視窗
+Quit {name}	結束 {name}
+Enable agent status	啟用代理程式狀態
+Nothing copied	尚未複製任何內容
+All up	全部正常
+No open ports	沒有開啟的連接埠
+Stop?	要停止嗎？
+stopped	已停止
+Run	執行
+No servers tracked	未監控任何伺服器
+Checked every minute. Add URLs in the config file	每分鐘檢查一次。請在設定檔中新增網址
+Error	錯誤
+No pinned items	沒有釘選的項目
+Enter paste · 1–9 quick paste · Ctrl+P pin · Space preview	Enter 貼上 · 1–9 快速貼上 · Ctrl+P 釘選 · Space 預覽
+Downloaded	已下載
+Search clipboard	搜尋剪貼簿
+Clear search	清除搜尋
+Undo	復原
+Undo delete	復原刪除
+Command	命令
+Link	連結
+Color	色彩
+Image	圖片
+Just copied	剛複製
+Preview	預覽
+Preview (Space)	預覽（Space）
+Unpin	取消釘選
+Pin	釘選
+Unpin (Ctrl+P)	取消釘選（Ctrl+P）
+Pin (Ctrl+P)	釘選（Ctrl+P）
+Delete item	刪除項目
+Delete (Del)	刪除（Del）
+Loading…	載入中…
+Showing the first 200 KB. Too long to transform.	僅顯示前 200 KB。內容過長，無法轉換。
+Result	結果
+Transform	轉換
+Copy result	複製結果
+Original	原始內容
+Paste	貼上
+Paste plain text	貼上純文字
+Zoom out	縮小
+Zoom in	放大
+Resize image	調整圖片大小
+Paste path	貼上路徑
+today, same as yesterday	今天與昨天相同
+Get notified when selected tools finish or need approval.	所選工具完成工作或需要核准時通知你。
+No supported AI tools found	找不到支援的 AI 工具
+Pilune backs up the config and adds one line. Turn off to remove it	Pilune 會備份設定並新增一行。關閉後會移除該行
+Installed	已安裝
+Inactive	未啟用
+just started	剛開始
+Checking worktrees…	正在檢查工作樹…
+Git branches are kept.	Git 分支會保留。
+Files ignored by .gitignore will also be deleted.	.gitignore 忽略的檔案也會刪除。
+Failed. Check the branch name and Git status.	操作失敗。請檢查分支名稱和 Git 狀態。
+New branch, Enter to create	輸入新分支名稱，按 Enter 建立
+Remove merged worktrees	移除已合併的工作樹
+Merged	已合併
+Copy path	複製路徑
+{} files	{} 個檔案
+{} unpushed	{} 筆未推送
+{} ports	{} 個連接埠
+{} containers	{} 個容器
+{} items	{} 個項目
+{down} down	{down} 個離線
+{} up	{} 個上線
+Confirm stop on port {}	確認停止使用連接埠 {} 的服務
+Stop port {}	停止連接埠 {} 的服務
+ports {joined}	連接埠 {joined}
+Deleted: {line}	已刪除：{line}
+Result: {fix_name}	結果：{fix_name}
+{}h this week	本週 {} 小時
+{} this week	本週 {}
+today, {} more than yesterday	今天比昨天多 {}
+today, {} less than yesterday	今天比昨天少 {}
+{h}h	{h} 小時
+{h}h {m}m	{h} 小時 {m} 分
+up {} min	已運作 {} 分鐘
+up {}h	已運作 {} 小時
+up {}d	已運作 {} 天
+Delete {} worktrees?	要刪除 {} 個工作樹嗎？
+{n} uncommitted files	{n} 個未提交的檔案
+{a} ahead, {b} behind main	比 main 領先 {a} 筆、落後 {b} 筆提交
+Edited {} · {size}	編輯於 {} · {size}
+Main	主螢幕
+Second [display]	第二個螢幕
+Starting…	啟動中…
+Stopping…	停止中…
+Windows denied access	Windows 拒絕存取
+Blocked by policy	已遭原則封鎖
+No connection	未連線
+Unsupported	不支援
+Unavailable	無法使用
+Hotspot	熱點
+Mobile data	行動數據
+Restricted	受限
+Mobile hotspot	行動熱點
+Network name	網路名稱
+Show	顯示
+Hide	隱藏
+Password	密碼
+Open hotspot settings	開啟熱點設定
+Connected	已連線
+View status	檢視狀態
+No devices	沒有裝置
+Disconnected	已中斷連線
+Ethernet	乙太網路
+Airplane	飛航模式
+Stay awake	保持喚醒
+Choose how to stay awake	選擇保持喚醒的方式
+Quiet	請勿打擾
+Night light	夜間光線
+Night light [button]	夜間光線
+Until agent finishes	直到代理程式完成工作
+Until disabled	直到手動關閉
+Laptop only	僅限筆電
+Main only	僅限主螢幕
+Duplicate	同步顯示
+Extend	延伸
+External only	僅限外接螢幕
+Second only	僅限第二個螢幕
+Details	詳細資料
+Mic	麥克風
+Computer	電腦
+No battery data	沒有電池資料
+Batteries	電池清單
+Saver	省電模式
+Devices	裝置
+Charging	充電中
+View all batteries	查看所有電池
+1 device without battery data	1 個裝置沒有電池資料
+Capture	擷取
+Lock	鎖定
+Lock [button]	鎖定
+Turn on Wi-Fi	開啟 Wi-Fi
+Add or forget Wi-Fi networks	新增或忘記 Wi-Fi 網路
+Wi-Fi is off	Wi-Fi 已關閉
+Allow location access to see nearby Wi-Fi networks.	請允許存取位置，以查看附近的 Wi-Fi 網路。
+Open location settings	開啟位置設定
+WLAN AutoConfig is not running.	WLAN AutoConfig 未執行。
+Wi-Fi settings	Wi-Fi 設定
+No Wi-Fi adapter found.	找不到 Wi-Fi 介面卡。
+Windows could not read Wi-Fi status.	Windows 無法讀取 Wi-Fi 狀態。
+Other networks	其他網路
+Nearby networks	附近的網路
+No networks found	找不到網路
+Connected, secured	已連線，安全
+Connected, open	已連線，開放
+Disconnect	中斷連線
+Hide password	隱藏密碼
+Blocked by Windows	已遭 Windows 封鎖
+Show password	顯示密碼
+Copy password	複製密碼
+Copy IP address	複製 IP 位址
+IP address	IP 位址
+Security	安全性
+Protocol	通訊協定
+Band	頻帶
+Signal	訊號
+Receive speed	接收速度
+Send speed	傳送速度
+Subnet mask	子網路遮罩
+Gateway	閘道
+gateway	閘道
+Local MAC	本機 MAC 位址
+Router MAC	路由器 MAC 位址
+IPv6 address	IPv6 位址
+Connecting…	正在連線…
+Wi-Fi password	Wi-Fi 密碼
+Join network	加入網路
+Turn on Bluetooth	開啟藍牙
+Bluetooth is off	藍牙已關閉
+Timed out. Try pairing again.	連線逾時。請重新配對。
+Pairing failed. Check the code and try again.	配對失敗。請檢查代碼後再試一次。
+Could not forget this device. Try again.	無法移除此裝置。請再試一次。
+Could not change connection. Try Settings.	無法變更連線。請改從 [設定] 操作。
+Your devices	你的裝置
+No paired devices	沒有已配對的裝置
+Connect	連線
+Forget	移除裝置
+Turn on to reconnect	開啟即可重新連線
+Connect via device or Settings	透過裝置或 [設定] 連線
+Other devices	其他裝置
+Scan unavailable. Check Settings.	無法掃描。請檢查設定。
+Scanning… Put your device in pairing mode.	正在掃描…請將裝置設為配對模式。
+Available	可用
+Pair	配對
+Pairing…	正在配對…
+Forget this device? You’ll need to pair again.	要移除此裝置嗎？下次使用時需要重新配對。
+Forgetting device…	正在移除裝置…
+Do both devices show this code?	兩部裝置都顯示這組代碼嗎？
+Pair with this device?	要與此裝置配對嗎？
+Select Pair, then type this code on the device.	選擇 [配對]，再於裝置上輸入這組代碼。
+Type this code on the device and press Enter.	請在裝置上輸入這組代碼，再按 Enter。
+Enter the device PIN (1 to 16 digits).	請輸入裝置 PIN（1 到 16 位數）。
+PIN	PIN
+Audio devices unavailable	無法使用音訊裝置
+Unmute mic	取消麥克風靜音
+Mic sensitivity	麥克風靈敏度
+Display unavailable	無法使用顯示器
+Dark mode for apps	應用程式深色模式
+Keep	保留
+Mode	模式
+Power mode unavailable	無法使用電源模式
+Power plans	電源計畫
+More power settings	其他電源設定
+1 hour	1 小時
+Stops auto-sleep. You can still choose Sleep.	防止電腦自動睡眠。你仍可手動選擇 [睡眠]。
+On · {n} connected	已開啟 · 已連線 {n} 個
+Open {name}	開啟 {name}
+{} devices	{} 個裝置
+Until {}	直到 {}
+{} brightness	{} 亮度
+Charging · {p}%	充電中 · {p}%
+Low · {p}%	電量偏低 · {p}%
+Charging · {}	充電中 · {}
+{n} devices without battery data	{n} 個裝置沒有電池資料
+{name}, channel {channel}	{name}，頻道 {channel}
+Copy {said}	複製 {said}
+Join {}	加入 {}
+Connected · {p}%	已連線 · {p}%
+{} volume	{} 音量
+Keep {} Hz? Revert in {left}s	保留 {} Hz 嗎？{left} 秒後還原
+Return to desktop	返回桌面
+Docked in pill	已收進動態膠囊
+Has open windows	有開啟的視窗
+Not running	未執行
+{name}, page {n} of {count}	{name}，第 {n} 頁，共 {count} 頁
+Drop here to keep {app_name} in the pill	拖曳到這裡，將 {app_name} 收進動態膠囊
+ ago	 前
+clean	無變更
+No Git projects found	找不到 Git 專案
+View worktrees	查看工作樹
+Other projects	其他專案
+Open in T3 Code	在 T3 Code 中開啟
+Open in VS Code	在 VS Code 中開啟
+Open terminal	開啟終端機
+Sign in to see PRs and CI.	登入即可查看 PR 和 CI。
+Sign in to GitHub	登入 GitHub
+Install GitHub CLI and sign in to see PRs and CI.	安裝 GitHub CLI 並登入，即可查看 PR 和 CI。
+Get GitHub CLI	取得 GitHub CLI
+to review	待檢閱
+Open PRs	未結案的 PR
+Includes local private repos and other branches.	包含本機私人存放庫和其他分支。
+Your review	你的檢閱
+Your PRs	你的 PR
+Open GitHub	開啟 GitHub
+Monday	星期一
+Tuesday	星期二
+Wednesday	星期三
+Thursday	星期四
+Friday	星期五
+Saturday	星期六
+Sunday	星期日
+No commits	沒有提交紀錄
+Art	藝術
+Nature	自然
+Minimal	極簡
+Mine	我的圖片
+Offline with no saved images	目前離線，且沒有已儲存的圖片
+No images in folder	資料夾內沒有圖片
+No images	沒有圖片
+Shuffle	隨機排列
+Restore	還原
+Browse	瀏覽
+CC0 art from Cleveland Museum of Art	克里夫蘭藝術博物館的 CC0 作品
+From wallhaven.cc	來自 wallhaven.cc
+{} uncommitted files	{} 個未提交的檔案
+{} unpushed commits	{} 筆未推送的提交
+{n} worktrees	{n} 個工作樹
+{today} local commits today	今天有 {today} 筆本機提交
+unavailable, as of {}	無法使用，截至 {}
+{short}	{short}
+{n} commits	{n} 筆提交
+{weekday}, {month} {d}, {y} · {count}	{y}年{month}{d}日（{weekday}）· {count}
+{repo} #{}, CI passed	{repo} #{}，CI 通過
+{repo} #{}, CI running	{repo} #{}，CI 執行中
+{repo} #{}, {} tests failed	{repo} #{}，{} 項測試失敗
+{} commits	{} 筆提交
+{} today	今天 {} 筆
+Lyrics	歌詞
+Lyrics are off	歌詞已關閉
+Enable lyrics	啟用歌詞
+Music paused	音樂已暫停
+Looking for lyrics…	正在搜尋歌詞…
+Could not load lyrics	無法載入歌詞
+No lyrics found	找不到歌詞
+Try again	再試一次
+No music playing	目前沒有播放音樂
+Copy line	複製這一行
+Copy all	全部複製
+Close	關閉
+Unsynced lyrics	未同步的歌詞
+Follow	跟隨播放
+Share · JPEG 1280	分享 · JPEG 1280
+Width 1920	寬度 1920
+Width 1280	寬度 1280
+Convert to JPEG	轉成 JPEG
+Convert to PNG	轉成 PNG
+Home	首頁
+Starts with Windows, click to turn off	隨 Windows 啟動，按一下即可關閉
+Arrange tiles	排列磚
+Weather unavailable	無法取得天氣資訊
+Loading weather…	正在載入天氣…
+Open calendar	開啟行事曆
+No events	沒有活動
+See calendar	查看行事曆
+Add: dentist at 15:00, or a task	新增：15:00 看牙醫，或輸入待辦事項
+Seek	調整播放位置
+Choose what to show here	選擇要在此顯示的內容
+No tiles yet	尚無磚
+Add pill tile	新增動態膠囊磚
+Open scripts	開啟講稿
+Open to view	開啟以檢視
+No agents yet	尚無代理程式
+5h	5 小時
+Claude and GPT · 5h	Claude 和 GPT · 5 小時
+Claude and GPT · week	Claude 和 GPT · 本週
+Signed out	已登出
+Set a timer	設定計時器
+Start a session	開始專注時段
+Focus	專注
+No tasks yet	尚無工作
+Agent status settings	代理程式狀態設定
+from T3 Code	來自 T3 Code
+Running	執行中
+Just finished	剛完成
+needs input	需要輸入
+needs command approval	需要核准命令
+Failed	失敗
+Choose apps and websites to block in Settings → Apps.	請在 [設定] → [應用程式] 選擇要封鎖的應用程式和網站。
+Custom minutes	自訂分鐘數
+Not yet	還沒
+5 min break, 15 after 4 sessions	每次休息 5 分鐘，每 4 次休息 15 分鐘
+Automatic breaks	自動休息
+Add task	新增工作
+Pin list to screen	將清單釘選到螢幕
+Pin task to screen	將工作釘選到螢幕
+Pinned to-do list	已釘選的待辦清單
+Pinned task	已釘選的工作
+Focus for 25 min	專注 25 分鐘
+Delete task	刪除工作
+Select none	全部取消選取
+Select all	全選
+Select	選取
+Reply…	回覆…
+Dismissed	已關閉
+Arrange windows	排列視窗
+Restore positions	還原位置
+Name this layout to save window positions	為這組配置命名以儲存視窗位置
+Remove layout	移除配置
+No files yet	尚無檔案
+Preview unavailable	無法預覽
+Drop files on the pill to keep them here	將檔案拖到動態膠囊即可存放在這裡
+Ctrl/Shift to select and drag multiple files. Press Space to preview.	按住 Ctrl 或 Shift 可選取並拖曳多個檔案。按 Space 預覽。
+Sort by rule	依規則整理
+Remove	移除
+Missing	遺失
+Rescan	重新掃描
+Scanning…	正在掃描…
+Scan stopped	掃描已停止
+Nothing to clean	沒有要清理的項目
+Admin scan failed	系統管理員掃描失敗
+Recycle bin changed since the scan. Scan again	掃描後資源回收筒的內容已變更。請重新掃描
+Windows · Admin	Windows · 系統管理員
+Development	開發
+Browsers and apps	瀏覽器與應用程式
+Requires administrator rights	需要系統管理員權限
+Scan	掃描
+scanning	掃描中
+Page {}	第 {} 頁
+Delete {}	刪除 {}
+{extra} more	還有 {extra} 個
+{n} today	今天 {n} 個
+{waiting} pending	{waiting} 個待處理
+{running} running	{running} 個執行中
+{} just finished	{} 剛完成
+{}% used	已使用 {}%
+resets at {}	於 {} 重設
+{} tasks	{} 項工作
+{n} new	{n} 則新訊息
+{}, failed	{}，失敗
+ends at {}	於 {} 結束
+Finished “{}”?	完成「{}」了嗎？
+Today · {today}	今天 · {today}
+7 days · {sum}	7 天 · {sum}
+{open} tasks	{open} 項工作
+{n} selected	已選取 {n} 個
+Selected: {title}	已選取：{title}
+Not selected: {title}	未選取：{title}
+Dismiss: {title}	關閉：{title}
+{count} selected	已選取 {count} 個
+Missing · {}	遺失 · {}
+Folder · {}	資料夾 · {}
+{} used {} · free {} · selected {}	{} 已使用 {} · 可用 {} · 已選取 {}
+Freed {}	已釋放 {}
+Kept {} in use or changed	保留使用中或已變更的 {}
+Cleaning {}	正在清理 {}
+Scanning, {} found	掃描中，已找到 {}
+Press again to permanently delete {}	再按一次即可永久刪除 {}
+Clean {}	清理 {}
+Terminal waiting	終端機等候中
+Open waiting tab	開啟等候中的索引標籤
+What's new	最新消息
+Dismiss	關閉
+Back to work	回到工作
+Allow 5 min	允許 5 分鐘
+Time’s up	時間到
+Focus session over	專注時段結束
+using old settings	沿用舊設定
+Invalid config file	設定檔無效
+Drop on shelf	放到檔案架
+Downloaded 	已下載 
+Click to redraw	按一下即可重繪
+{} needs input	{} 需要輸入
+{} needs approval	{} 需要核准
+{} failed	{} 失敗
+{} finished	{} 已完成
+{detail}, using old settings	{detail}，沿用舊設定
+{count} tests failed	{count} 項測試失敗
+{}, branch {}	{}，分支 {}
+{} not responding	{} 沒有回應
+in {mins} min	{mins} 分鐘後
+Drop a file to see which app holds it	拖入檔案即可查看哪個應用程式正在使用它
+Find a name or paste a path	搜尋名稱或貼上路徑
+Open task manager	開啟工作管理員
+Loading processes…	正在載入處理程序…
+No matching processes	沒有符合的處理程序
+Show child processes	顯示子處理程序
+Path unavailable	無法取得路徑
+Press again	再按一次
+End	結束
+Threads	執行緒
+Locked file	已鎖定的檔案
+Checking which app holds this file…	正在檢查哪個應用程式正在使用此檔案…
+File not found at this path	在此路徑找不到檔案
+Network path check timed out	檢查網路路徑逾時
+No app holds this file	沒有應用程式使用此檔案
+{secs}s	{secs} 秒
+{mins} min	{mins} 分鐘
+{hours}h {rem_m}m	{hours} 小時 {rem_m} 分
+{days}d {rem_h}h	{days} 天 {rem_h} 小時
+{} ({group_count} processes)	{}（{group_count} 個處理程序）
+Avatars on the bar. Point at them for voice controls	將滑鼠移到工具列上的頭像，即可使用語音控制項
+Only the app owner and invited testers can sign in. Discord may deny RPC access.	只有應用程式擁有者和受邀的測試人員才能登入。Discord 可能會拒絕 RPC 存取。
+View only	僅供檢視
+Sign-in needed	需要登入
+Discord no longer accepts the last sign-in	Discord 不再接受上次的登入資訊
+Sign in	登入
+Open the guide	開啟指南
+Waiting for Discord	正在等候 Discord
+Connects once Discord is open	開啟 Discord 後便會連線
+Paste the Application ID, digits only	貼上 Application ID，僅限數字
+Create a Discord app	建立 Discord 應用程式
+Free. Choose New Application and name it Pilune	免費建立。選擇 New Application，並命名為 Pilune
+Open Discord site	開啟 Discord 網站
+Copy the Application ID	複製 Application ID
+On the General Information page of the new app	位於新應用程式的 General Information 頁面
+An Application ID has 17 to 20 digits. Copy it again in step 2.	Application ID 是 17 至 20 位數的數字。請回到步驟 2 重新複製。
+Open OAuth2 page	開啟 OAuth2 頁面
+Turn on Public Client	開啟 Public Client
+On the OAuth2 page of the app	位於應用程式的 OAuth2 頁面
+Add this address under Redirects, then save	在 Redirects 下新增這個網址並儲存
+Allow voice controls	允許語音控制
+Choose Authorize in the Discord window	在 Discord 視窗選擇 [授權]
+Discord must be open on this PC	必須在這台電腦上開啟 Discord
+Connect and agree in Discord	連線並在 Discord 中同意授權
+Pilune does not need the Client Secret. Do not paste it anywhere.	Pilune 不需要 Client Secret。請勿將它貼到任何地方。
+Only sender, subject and date are read. Sign-in details stay on this PC.	只讀取寄件者、主旨和日期。登入資訊僅保留在這台電腦上。
+Mailbox	信箱
+Invalid address	地址無效
+Sign-in required	需要登入
+Retrying	正在重試
+Checking	檢查中
+Sign in again	重新登入
+Add mailbox	新增信箱
+Removing…	正在移除…
+Turn on 2-Step Verification for Google.	請開啟 Google 兩步驟驗證。
+2-Step Verification	兩步驟驗證
+Create an app password for Pilune.	為 Pilune 建立應用程式密碼。
+Create password	建立密碼
+Turn on two-factor authentication for Apple.	請開啟 Apple 雙重認證。
+Show instructions	顯示操作說明
+Create an app-specific password in Sign-In and Security.	在 [登入與安全性] 建立 App 專用密碼。
+Apple Account	Apple 帳號
+Open Yahoo Account Security.	開啟 Yahoo 帳號安全性頁面。
+Under External connections, choose Create app password.	在 External connections 下選擇 Create app password。
+Choose a mail service	選擇郵件服務
+Continue in your browser…	請在瀏覽器中繼續…
+Checking your mailbox…	正在檢查信箱…
+Work, school or custom domain	公司、學校或自訂網域
+Use an app password	使用應用程式密碼
+Microsoft sign-in is unavailable in this build.	此組建無法使用 Microsoft 登入。
+Sign in with Google	使用 Google 帳戶登入
+Sign in with Microsoft	使用 Microsoft 帳戶登入
+Use your browser to sign in	使用瀏覽器登入
+Can’t sign in? Use an app password	無法登入？請使用應用程式密碼
+Email address	電子郵件地址
+App password	應用程式密碼
+Set up the server manually	手動設定伺服器
+Mail server	郵件伺服器
+Port	連接埠
+Sign-in name	登入名稱
+Blank if same as email	與電子郵件地址相同則留空
+None	無
+This server is outside a private network. Without encryption, your password and mail are sent in plain text over the Internet. Choose SSL/TLS or STARTTLS.	此伺服器位於私人網路之外。若不加密，密碼和郵件將以明文在網際網路上傳送。請選擇 SSL/TLS 或 STARTTLS。
+Your password and mail are sent unencrypted. Use only on a private network.	密碼和郵件將以未加密的方式傳送。請僅在私人網路中使用。
+Check and save	檢查並儲存
+Check and add	檢查並新增
+Always	一律
+Maximized	最大化時
+Overlap	重疊時
+Floating	浮動
+Theme	佈景主題
+Small	小
+Large	大
+Extra large	特大
+Choose	選擇
+Windows taskbar is visible	Windows 工作列目前可見
+It will return when you exit Pilune	結束 Pilune 後會重新顯示
+Hide it	隱藏工作列
+Most asked	常見問題
+Recently changed	最近變更
+Edit Start and shortcuts	編輯 [開始] 與快速鍵
+Edit apps on the bar	編輯工具列上的應用程式
+Widgets	小工具
+Edit widgets on the bar	編輯工具列上的小工具
+Edit the clock and calendar	編輯時鐘與行事曆
+Edit the pill and notch	編輯動態膠囊與瀏海
+Change the wallpaper	變更桌布
+{} · Previously: {}	{} · 先前：{}
+Changed from default: {}	已從預設值變更：{}
+Use gestures in Pilune	在 Pilune 使用手勢
+Nothing	無
+Switch apps	切換應用程式
+Search	搜尋
+Control Center	控制中心
+System tray	系統匣
+Previous / next workspace	上一個 / 下一個工作區
+Play / pause	播放 / 暫停
+Previous / next track	上一首 / 下一首
+Terminal	終端機
+Task Manager	工作管理員
+Four fingers	四指
+Three fingers	三指
+Windows also uses three-finger swipes. Set them to Nothing there.	Windows 也使用三指撥動。請在 Windows 設為 [無]。
+Windows also uses four-finger swipes. Set them to Nothing there.	Windows 也使用四指撥動。請在 Windows 設為 [無]。
+Windows also uses three-finger taps. Set them to Nothing there.	Windows 也使用三指點選。請在 Windows 設為 [無]。
+Windows also uses four-finger taps. Set them to Nothing there.	Windows 也使用四指點選。請在 Windows 設為 [無]。
+Swipe left / right	向左 / 向右撥動
+Swipe up	向上撥動
+Swipe down	向下撥動
+Tap	點選
+Touchpad gestures	觸控板手勢
+Related settings	相關設定
+Find settings	尋找設定
+Theme gallery	佈景主題庫
+Undo reset	復原重設
+Reset	重設
+Reset this page	重設此頁
+Reset this page’s preferences. Undo before leaving this page.	重設此頁的喜好設定。離開此頁前都可以復原。
+Minimize	最小化
+Maximize or restore	最大化或還原
+Advanced	進階
+Try a shorter term like “color”, “music” or “hide bar”.	試試較短的關鍵字，例如「色彩」、「音樂」或「隱藏工具列」。
+Changed from default	已變更預設值
+Options for multiple displays appear when you connect another screen.	連接另一部螢幕後就會顯示多部顯示器選項。
+Multiple displays	多部顯示器
+The helper is outdated or did not start	輔助程式版本過舊或未啟動
+Update	更新
+Shortcuts in elevated games, closing elevated apps, deep RAM cleanup. Windows asks once	可在系統管理員權限的遊戲中使用快速鍵、關閉高權限應用程式及深度清理記憶體。Windows 只會詢問一次
+Keep the bar on at least one display	至少要在一部顯示器上保留工具列
+Enter a city, e.g. Hanoi	輸入城市，例如河內
+Choose a city once for weather, air quality and sunrise	只要選一次城市，就能查看天氣、空氣品質和日出時間
+Change	變更
+No places found.	找不到地點。
+Bottom corner	底部角落
+Right corner	右側角落
+hidden because the bar is full	工具列已滿，已隱藏
+nothing to show yet	尚無內容可顯示
+ and 	 和 
+Drag to an edge, the pill or the status icons. Drag out to remove. Works on the bar too.	拖曳至邊緣、動態膠囊或狀態圖示。拖出即可移除。工具列也適用。
+Top	頂端
+Upper part	上半部
+Lower part	下半部
+Bottom	底端
+Place on the bar	放到工具列
+On the bar	在工具列上
+Reads from GlazeWM on this PC. The list is hidden while disconnected.	從這台電腦的 GlazeWM 讀取。中斷連線時會隱藏清單。
+Open plugin settings	開啟外掛程式設定
+This widget has no options of its own.	此小工具沒有專屬選項。
+Find widgets	尋找小工具
+Customize pill	自訂動態膠囊
+Installed plugins	已安裝的外掛程式
+Show fewer	顯示較少
+Show all widgets	顯示所有小工具
+More plugins	更多外掛程式
+No widgets found.	找不到小工具。
+In pill	在動態膠囊中
+Frosted glass is unavailable.	無法使用霧面玻璃。
+Pilune uses wallpaper colors.	Pilune 會使用桌布色彩。
+Windows transparency is off	Windows 透明效果已關閉
+Enable transparency effects for frosted glass	開啟透明效果即可使用霧面玻璃
+Battery saver is on	省電模式已開啟
+Plug in or disable battery saver to restore frosted glass	接上電源或關閉省電模式即可還原霧面玻璃
+Remote Desktop active	正在使用遠端桌面
+Frosted glass resumes when you return to this PC	回到這台電腦時會恢復霧面玻璃效果
+Set to 0% for a transparent bar	設為 0% 即可讓工具列透明
+Edge gap	邊緣間距
+Left and right	左右
+Catppuccin, Nord, Dracula, Tokyo Night and more, all built in	內建 Catppuccin、Nord、Dracula、Tokyo Night 等佈景主題
+Undo theme	復原佈景主題變更
+Preview live on the bar, panels, cards and Start	在工具列、面板、卡片和 [開始] 即時預覽
+Blur the image behind the glass	模糊玻璃後方的影像
+Adjust the tint to keep text readable	調整色調，讓文字清晰易讀
+Opacity	不透明度
+Theme color intensity on glass	玻璃上的佈景主題色彩濃度
+E.g. #1a202c (blank for theme color)	例如 #1a202c（留空則使用主題色）
+Pick screen color	從螢幕取色
+Blue	藍色
+Teal	藍綠色
+Green	綠色
+Yellow	黃色
+Orange	橙色
+Pink	粉紅色
+Purple	紫色
+Use theme	使用佈景主題
+Pick screen accent	從螢幕選取輔色
+E.g. #ff8800	例如 #ff8800
+Restore both theme background colors	還原佈景主題的兩種背景色
+Reset colors	重設色彩
+Darkened for contrast	已調暗以提高對比度
+More options	更多選項
+Adjust corners. Circles and pills stay rounded	調整圓角。圓形和膠囊會保持圓弧
+Add a 1 px border to bars, pills, panels, cards and menus	為工具列、動態膠囊、面板、卡片與功能表加上 1 px 框線
+Dark	深色
+Light	淺色
+Follow Windows	跟隨 Windows
+Use the active app icon color for the bar	工具列使用目前應用程式的圖示色彩
+Match Windows	與 Windows 相同
+Windows follows your PC's language list	Windows 會依照電腦的語言清單決定顯示語言
+Size and text	大小與文字
+Resize the bar and panels	調整工具列和面板大小
+Light weight	細體
+Regular	標準
+Bold	粗體
+Motion	動畫
+Bounce like a spring or stop smoothly at the target	像彈簧般回彈，或平順地停在目標位置
+Bounce	彈跳
+Smooth	平順
+Slow	慢
+Fast	快
+Click to replay	按一下即可重播
+Follows Windows Settings > Accessibility > Visual effects > Animation effects.	依照 Windows [設定] > [協助工具] > [視覺效果] > [動畫效果]。
+Theme name	佈景主題名稱
+Keep these colors for later	儲存這組配色供日後使用
+Save as theme	另存為佈景主題
+New theme name	新佈景主題名稱
+Press again to delete	再按一次即可刪除
+My themes	我的佈景主題
+pilune-1:… only stores colors and numbers	pilune-1:… 只儲存色彩與數字
+Copy code	複製代碼
+Paste code	貼上代碼
+Enter code	輸入代碼
+Paste pilune-1:… and click Apply	貼上 pilune-1:… 並按一下 [套用]
+Apply	套用
+Share	分享
+Find a theme or author…	搜尋佈景主題或作者…
+No matching themes.	沒有符合的佈景主題。
+Loading themes…	正在載入佈景主題…
+Left	左
+Right	右
+Position	位置
+At start	起始處
+Center	置中
+At end	結尾處
+Position and size	位置與大小
+Round corners by the floating bar	將浮動工具列旁的視窗角落設為圓角
+Mask two maximized window corners in black.	用黑色遮住最大化視窗的兩個角落。
+Auto-hide	自動隱藏
+Per display	依顯示器
+Touch the edge for 0.3 s to reveal the bar without taking game input	將指標移至邊緣停留 0.3 秒即可顯示工具列，不會干擾遊戲操作
+Fullscreen	全螢幕
+Edge	邊緣
+Scroll over a playing app for its volume. Ctrl for brightness, Shift for 1% steps.	在播放中的應用程式上捲動可調整音量。按住 Ctrl 調整亮度，按住 Shift 每次調整 1%。
+Icons open their own page	圖示開啟各自的頁面
+Wi-Fi, sound, battery and the clock, instead of the control center	直接開啟 Wi-Fi、音效、電池和時鐘頁面，略過控制中心
+Bottom corner shows desktop	按底部角落顯示桌面
+Press again to restore windows	再按一次即可還原視窗
+Widgets on the bar can no longer be dragged by accident	避免不小心拖曳工具列上的小工具
+Bar mouse actions	工具列滑鼠動作
+Shadow and speed	陰影與速度
+Slide	滑動
+Instant	立即
+Delay	延遲
+Notification bell	通知鈴鐺
+When off, notifications show on the pill	關閉後，通知會顯示在動態膠囊上
+Status icons	狀態圖示
+In the panel	在面板中
+Hidden	隱藏
+Tray icons	系統匣圖示
+Pilune workspaces (experimental)	Pilune 工作區（實驗性功能）
+Pilune hides windows on other workspaces. Use the button below to show them all.	Pilune 會隱藏其他工作區中的視窗。按下方按鈕即可全部顯示。
+Paused while GlazeWM is running.	GlazeWM 執行時暫停。
+Window management is unavailable.	無法使用視窗管理功能。
+Click to switch, right-click to send a window.	按一下即可切換，按右鍵可傳送視窗。
+Layout of workspaces	工作區配置
+Waiting apps appear at the screen edge.	待用的應用程式會顯示在螢幕邊緣。
+Stage (experimental)	舞台（實驗性功能）
+Card position	卡片位置
+Cards move to avoid the bar.	卡片會移動以避開工具列。
+Click empty desktop	按一下桌面空白處
+Send all apps on this display to the column.	將此螢幕上的所有應用程式移到側欄。
+Reads settings on preview only. Shell commands are skipped.	僅在預覽時讀取設定。會略過殼層命令。
+Could not read GlazeWM settings.	無法讀取 GlazeWM 設定。
+Workspace shortcuts (1–9)	工作區快速鍵（1–9）
+Tiling (experimental)	並排（實驗性功能）
+Tile windows automatically	自動並排視窗
+Manual layouts pause automatic tiling.	使用手動配置時會暫停自動並排。
+Add Shift to send a window.	加按 Shift 可傳送視窗。
+Alt+Tab on the current workspace	僅在目前工作區使用 Alt+Tab
+Bar apps	工具列應用程式
+App names are only shown on horizontal bars.	只有水平工具列會顯示應用程式名稱。
+Hide labels if space is tight	空間不足時隱藏標籤
+Show browser profiles on icons	在圖示上顯示瀏覽器設定檔
+One icon per window	每個視窗一個圖示
+Hover over a running app	將滑鼠停在執行中的應用程式上
+Close the last active window	關閉上次使用的視窗
+Middle-click	按滑鼠中鍵
+Right-click an app on the bar to pin or unpin it.	在工具列的應用程式上按右鍵，即可釘選或取消釘選。
+Uninstalled	已解除安裝
+Return apps to main row	將應用程式移回主列
+Save only app names and minutes locally	僅在本機儲存應用程式名稱與使用分鐘數
+Count editors and apps you add	統計編輯器及你新增的應用程式
+App name, e.g. Figma	應用程式名稱，例如 Figma
+Changing all displays	正在變更所有顯示器
+Your own picture	自己的圖片
+Click a display to change only it, click again for all	按一下顯示器可單獨變更，再按一下可套用到全部
+Choose a file, or pick from the gallery below	選擇檔案或從下方圖庫挑選
+Choose file	選擇檔案
+Check your connection or choose a local picture.	請檢查連線或選擇本機圖片。
+No pictures here. Choose another folder below.	這裡沒有圖片。請在下方選擇其他資料夾。
+Loading pictures… You can also choose a local file.	正在載入圖片…也可以選擇本機檔案。
+Windows Pictures	Windows 圖片資料夾
+Float away from edge	與邊緣保持距離
+Attach like a MacBook	像 MacBook 一樣貼齊邊緣
+appears during playback	播放時顯示
+appears after setting a location in Calendar and weather	在行事曆與天氣中設定地點後顯示
+appears when tools report agent status	工具回報代理程式狀態時顯示
+appears for active repos	有使用中的存放庫時顯示
+appears when usage is available	可取得用量時顯示
+appears for local servers	有本機伺服器時顯示
+appears after copying	複製後顯示
+appears for files on the shelf	檔案架有檔案時顯示
+appears for files to sort	有待整理檔案時顯示
+appears with two or more windows	有兩個以上視窗時顯示
+appears after coding this week	本週寫過程式後顯示
+appears for monitored addresses	有監控中的網址時顯示
+yields to the active timer	優先顯示執行中的計時器
+Drop an item here	將項目放在這裡
+Open an app to add it to the pill.	請先開啟要加入動態膠囊的應用程式。
+Open apps	已開啟的應用程式
+Add plugin	新增外掛程式
+Outside pill	動態膠囊外
+Delete this page and return its tiles?	要刪除此頁並將磚放回原處嗎？
+Delete page	刪除頁面
+Page name	頁面名稱
++ Add page	+ 新增頁面
++ Lyrics	+ 歌詞
+Tiles	磚
++ App	+ 應用程式
+Drag to a page number to move a tile, or outside to remove it.	將磚拖曳到頁碼即可移動，拖到外面即可移除。
+on pill and bar	在動態膠囊和工具列上
+in pill	在動態膠囊中
+Remove from pill	從動態膠囊移除
+Reserve space, keep maximized windows clear	預留空間，避免遮住最大化視窗
+Overlay apps and hide at the edge. Touch to show	覆蓋於應用程式上方並隱藏在邊緣，碰觸即可顯示
+Separate pill	分離動態膠囊
+Always show	一律顯示
+3 s	3 秒
+5 s	5 秒
+10 s	10 秒
+Hide only when music stops	音樂停止時才隱藏
+Then hide the pill	接著隱藏動態膠囊
+Hide after	自動隱藏前的時間
+Separate for more lyric space	分離後可顯示更多歌詞
+Center on bar	在工具列置中
+Use	使用
+Open panel	開啟面板
+Hover	滑鼠停留
+Click	按一下
+Menu buttons on the hover panel	滑鼠停留面板上的功能表按鈕
+Keep 30 copies in RAM. Encrypt pinned items on this PC	在記憶體保留最近 30 筆複製內容，並在本機加密釘選的項目
+Show synced lyrics on the pill using Better Lyrics and LRCLIB.	使用 Better Lyrics 和 LRCLIB 在動態膠囊顯示同步歌詞。
+Uses romanization when available	有羅馬拼音時優先使用
+Romanized	羅馬拼音
+Both	兩者
+Show Apple Music animations in the music tile	在音樂磚顯示 Apple Music 動畫
+Music tile	音樂磚
+Panel	面板
+Apple artwork size	Apple 封面大小
+Low 360	低 360
+Mid 486	中 486
+High 768	高 768
+Show alerts for less time	縮短通知顯示時間
+Show alerts for longer	延長通知顯示時間
+Hides the Windows corner banner and keeps the sound	隱藏 Windows 角落的橫幅，保留提示音
+Click the icon for the list. Calls always show	按一下圖示可查看清單。來電一律顯示
+Back to the icon after a few seconds, never over fullscreen apps	幾秒後收回圖示，不會蓋住全螢幕應用程式
+3 to 15 seconds	3 至 15 秒
+Show browser download progress and completion	顯示瀏覽器下載進度和完成通知
+Mute app	將應用程式設為靜音
+App name, e.g. Zalo	應用程式名稱，例如 Zalo
+Default: Windows Downloads	預設：Windows 下載資料夾
+Use hyperdownload when running. Otherwise use Pilune	hyperdownload 執行時優先使用，否則使用 Pilune
+Key required	需要金鑰
+Enter name	輸入名稱
+Ready to use	可開始使用
+Setup required	需要設定
+No custom plugins yet. Add one to the folder below and select Reload.	尚無自訂外掛程式。請將外掛程式加入下方資料夾，再選擇 [重新載入]。
+Open plugins folder	開啟外掛程式資料夾
+Reload	重新載入
+Yours	你的外掛程式
+Hide API key	隱藏 API 金鑰
+Use API key	使用 API 金鑰
+Use only if already signed in on this PC	僅在這台電腦已登入時使用
+Pilune checks access before connecting.	Pilune 會在連線前檢查存取權。
+Choose the lowest spending limit	請選擇最低消費上限
+This key can spend credits. Pilune only checks the balance.	這把金鑰可動用點數。Pilune 只會查詢餘額。
+Waiting for browser approval	正在等候瀏覽器核准
+Signed in	已登入
+Signing out only removes the local key	登出只會移除本機金鑰
+Manage keys	管理金鑰
+Signing out	正在登出
+Open page	開啟頁面
+Get key	取得金鑰
+Guide	指南
+Use copied key?	要使用已複製的金鑰嗎？
+Saved in Windows	已儲存至 Windows
+Checked and saved	已檢查並儲存
+Saves after a successful check	檢查成功後儲存
+Check	檢查
+Loads when you open the panel	開啟面板時載入
+Windows are only minimized during focus. Allow 5 minutes from the pill.	專注時只會將視窗最小化。可從動態膠囊允許使用 5 分鐘。
+Domain, e.g. facebook.com	網域，例如 facebook.com
+Enter the domain without a path.	請輸入不含路徑的網域。
+Find an open or installed app	尋找已開啟或已安裝的應用程式
+Add	新增
+Add app	新增應用程式
+Kept for 90 days, only on this PC	只在這台電腦保留 90 天
+Block during focus	專注時封鎖
+Keep session when hidden	隱藏時保留工作階段
+Win and a letter	Win 加一個英文字母
+Terminal shell	終端機殼層
+Windows asks for each tab	每個索引標籤都會收到 Windows 權限提示
+Terminal font size	終端機字型大小
+Type to filter windows	輸入文字以篩選視窗
+Previews	預覽
+Icons	圖示
+All displays	所有顯示器
+Pointer display	指標所在的顯示器
+Quick taps still switch	快速按一下仍會切換
+Block Win alone in fullscreen apps	全螢幕時停用單按 Win 鍵
+Open Start ready to type, also with Win+Q	開啟 [開始] 即可輸入，也能使用 Win+Q
+Replace Windows clipboard history	取代 Windows 剪貼簿歷程記錄
+Clipboard off. Enable under Pill	剪貼簿已關閉。請在 [動態膠囊] 中啟用
+Replace Windows notifications	取代 Windows 通知
+Quick settings	快速設定
+Replace Windows quick settings	取代 Windows 快速設定
+Use arrow keys to move between icons	使用方向鍵在圖示間移動
+System tools menu	系統工具功能表
+System tools and power	系統工具與電源
+Off opens Windows Task Manager	關閉時開啟 Windows 工作管理員
+Shift opens a new window	加按 Shift 開啟新視窗
+Off uses Windows volume controls	關閉時使用 Windows 音量控制項
+No hidden apps. Right-click an app in Start and choose Hide from Start.	沒有隱藏的應用程式。在 [開始] 中以滑鼠右鍵按一下應用程式並選擇 [從開始隱藏]。
+Removed	已移除
+Off opens Windows Start	關閉時開啟 Windows 開始功能表
+Hide projects and recent files on Start home	在 [開始] 首頁隱藏專案與最近使用的檔案
+Profile picture	個人資料圖片
+Use {} for the search term	使用 {} 代表搜尋字詞
+Add folder	新增資料夾
+Folder containing repos	包含存放庫的資料夾
+Leave blank to find projects from VS Code and T3 Code history.	留空即可從 VS Code 和 T3 Code 的歷程記錄尋找專案。
+Press a shortcut	請按下快速鍵
+Record	錄製
+Capture directly with Pilune on Print Screen	按 Print Screen 直接使用 Pilune 擷取畫面
+Default: Pictures\\Pilune	預設：Pictures\\Pilune
+Local OCR. Names may contain private text.	在本機辨識文字。檔名可能含有私人資訊。
+Set default	設為預設
+ex Example https://example.org/?q={}	ex 範例 https://example.org/?q={}
+Type !g and a query for Google. Add a unique prefix, name and HTTPS URL with {}.	輸入 !g 和關鍵字即可用 Google 搜尋。請新增不重複的前置詞、名稱和含有 {} 的 HTTPS 網址。
+Add engine	新增搜尋引擎
+Custom search engines	自訂搜尋引擎
+Tool default	工具預設值
+Model name	模型名稱
+Filter by name…	依名稱篩選…
+Cannot verify Cursor CLI. Install it from cursor.com and retry.	無法驗證 Cursor CLI。請從 cursor.com 安裝後重試。
+Cursor CLI is not on this PC	這台電腦沒有 Cursor CLI
+Pilune will install the command-code package from npm, then open a window for you to sign in.	Pilune 會從 npm 安裝 command-code 套件，再開啟登入視窗。
+Install and sign in	安裝並登入
+Command Code CLI is not on this PC	這台電腦沒有 Command Code CLI
+Install	安裝
+Command Code needs Node.js 22 or newer	Command Code 需要 Node.js 22 或更新版本
+Uses winget, Windows asks for administrator rights	使用 winget，Windows 會要求系統管理員權限
+Install Node.js	安裝 Node.js
+Not signed in	尚未登入
+Installing…	正在安裝…
+Waiting for you to sign in…	正在等候登入…
+Provider	提供者
+When off, query Claude Code, Codex and Antigravity directly	關閉時直接向 Claude Code、Codex 和 Antigravity 查詢
+Reads Cursor's sign-in file on this PC and sends it only to Cursor	讀取本機的 Cursor 登入檔，僅傳送給 Cursor
+Reads Command Code's sign-in file on this PC and sends it only to Command Code	讀取本機的 Command Code 登入檔，僅傳送給 Command Code
+Antigravity app usage	Antigravity 應用程式用量
+Without agy, Pilune asks the Antigravity app on this PC	沒有 agy 時，Pilune 會向本機的 Antigravity 應用程式查詢
+Turn off MCP	關閉 MCP
+Reading…	正在讀取…
+Retry	重試
+Profile name	設定檔名稱
+New profile	新增設定檔
+Delete profile	刪除設定檔
+Remove?	要移除嗎？
+Add server	新增伺服器
+Import from another tool	從其他工具匯入
+No MCP servers found.	找不到 MCP 伺服器。
+Already added	已新增
+The AI can call every tool of these servers without asking.	AI 可直接呼叫這些伺服器的所有工具，不會先詢問。
+Turn off Run commands to use servers with keys.	若要使用有金鑰的伺服器，請關閉 [執行命令]。
+Use a public URL. Enter keys only as header values.	請使用公開網址。金鑰只能填在標頭值。
+Server name	伺服器名稱
+Letters, digits, - and _	英文字母、數字、- 和 _
+HTTPS URL	HTTPS 網址
+Header name	標頭名稱
+Value	值
+Value entered	已輸入值
+No value yet	尚未輸入值
+Name	名稱
+Add value	新增值
+Chats stay in memory and disappear when Pilune exits.	對話保留在記憶體中，結束 Pilune 時就會消失。
+Blank for off	留空即可關閉
+Search the web	搜尋網路
+Searches and URLs may be shared externally.	搜尋內容和網址可能會分享給外部服務。
+Cursor keeps its own copy of the chat on this PC.	Cursor 會在這台電腦另存一份對話。
+Pilune requests read-only mode but cannot prevent file writes.	Pilune 會要求使用唯讀模式，但無法阻止寫入檔案。
+Full HTTPS URL including path	含路徑的完整 HTTPS 網址
+Saved by URL in Windows	依網址儲存於 Windows
+Enter key	輸入金鑰
+Sending shares the full chat with the AI provider. Changing chat settings clears it.	傳送時會將整段對話分享給 AI 提供者。變更對話設定會清除對話。
+Claude Code permissions	Claude Code 權限
+Claude may receive file contents.	Claude 可能收到檔案內容。
+Claude can overwrite files without asking.	Claude 可以不經詢問直接覆寫檔案。
+Commands have your full access, even with the switches above off.	即使關閉上方選項，命令仍具有你的完整存取權。
+Blank for a temporary folder	留空則使用暫存資料夾
+The working folder does not limit access.	工作資料夾不會限制存取範圍。
+Sign in with gh first	請先透過 gh 登入
+Name and URL, e.g. api https://…	名稱和網址，例如 api https://…
+Add command	新增命令
+Name = command, e.g. Dev = wt -d {project} npm run dev	名稱 = 命令，例如 Dev = wt -d {project} npm run dev
+Commands appear in Quick actions. {project} is the open project folder.	命令會顯示在快速動作中。{project} 代表已開啟的專案資料夾。
+Add program	新增程式
+File name, e.g. caddy.exe	檔名，例如 caddy.exe
+Bar clock	工具列時鐘
+Show AM or PM	顯示上午或下午
+12/26	12/26
+Dec 26	12月26日
+12/26/2026	2026/12/26
+Time above date	時間顯示在日期上方
+URL saved in Windows	網址已儲存至 Windows
+For the calendar, home tile and date pill	套用至行事曆、首頁磚和日期膠囊
+Gregorian	西曆
+Jalali	波斯曆
+Hijri	伊斯蘭曆
+For month, week and seven-day charts	套用至月、週及七天圖表
+First reminder	第一次提醒
+Second reminder	第二次提醒
+Keep Gregorian dates	保留西曆日期
+Both dates side by side, with Gregorian months	依西曆月份並列兩種日期
+Name and URL, e.g. Work https://….ics	名稱和網址，例如 工作 https://….ics
+Google Calendar settings > calendar > copy secret iCal address. Outlook settings > Shared calendars > Publish > copy ICS link.	在 Google 日曆設定中選取日曆，複製 iCal 格式的私人網址。在 Outlook 設定中選取 [共用行事曆] > [發佈]，再複製 ICS 連結。
+Manage renewals and reminders	管理續訂與提醒
+Add feed	新增摘要來源
+Paste an RSS or Atom link, e.g. https://hnrss.org/frontpage	貼上 RSS 或 Atom 連結，例如 https://hnrss.org/frontpage
+Unknown zone. Remove and reselect	不明的時區。請移除後重新選擇
+Add city	新增城市
+City or country, e.g. Paris, Germany	城市或國家，例如巴黎、德國
+Not found. Try a large city in the same zone or a country.	找不到結果。請試試同時區的大城市或國家名稱。
+Cache, temp files, old builds	快取、暫存檔和舊版建置產物
+Days without Git changes	Git 未變更天數
+Full path	完整路徑
+Always skip areas that may cause lag	一律略過可能造成延遲的區域
+Auto-clean	自動清理
+Areas	範圍
+File name, e.g. obs64.exe	檔名，例如 obs64.exe
+Chat	聊天
+Send the chat to your provider on Send	按 [傳送] 時將對話傳給提供者
+Claude Code, Codex, Antigravity or T3 Code queries its provider	Claude Code、Codex、Antigravity 或 T3 Code 會向各自的提供者查詢
+Discord voice	Discord 語音
+discord.com to sign in, cdn.discordapp.com for avatars	登入時連線至 discord.com，取得頭像時連線至 cdn.discordapp.com
+Better Lyrics receives title, artist, length and album. LRCLIB receives the first three on fallback.	Better Lyrics 會收到歌名、歌手、長度和專輯。改用 LRCLIB 時只會傳送前三項。
+itunes.apple.com and music.apple.com get artist, album and song on album change	切換專輯時會將歌手、專輯和歌名傳送至 itunes.apple.com 和 music.apple.com
+Monitor servers	監控伺服器
+Your URLs every minute	每分鐘查詢你提供的網址
+Each calendar URL every 15 min	每 15 分鐘查詢各行事曆網址
+Automatic updates	自動更新
+github.com once a day, nothing about you is sent	每天連線至 github.com 一次，不會傳送個人資訊
+Pilune collects no usage statistics and sends nothing to its developers. These are all destinations for your current settings.	Pilune 不收集使用統計資料，也不會傳送任何資料給開發人員。以下列出目前設定的所有連線目的地。
+Task history	工作歷程記錄
+App names and CPU, RAM, disk and GPU stats per minute, local for up to 30 days	每分鐘記錄應用程式名稱和 CPU、記憶體、磁碟、GPU 統計資料，僅在本機保留最多 30 天
+Delete all task history on this PC	刪除這台電腦的所有工作歷程記錄
+Clear history	清除歷程記錄
+Local data	本機資料
+Store up to 200 MB locally. Remember missing artwork for 7 days	本機最多儲存 200 MB。找不到封面時保留查詢結果 7 天
+Clear cache	清除快取
+Notifications, sign-in codes, clipboard, mail subjects and Tools input stay in RAM. Windows Credential Manager stores API keys, calendar URLs and mail app passwords.	通知、登入驗證碼、剪貼簿、郵件主旨和工具輸入內容保留在記憶體中。API 金鑰、行事曆網址和郵件應用程式密碼則存於 Windows 認證管理員。
+Save a .pilune file without email addresses, private paths or secrets	儲存為 .pilune 檔案，不含電子郵件地址、私人路徑或機密資料
+Validate, back up to config.before-import.toml and apply immediately	驗證後備份至 config.before-import.toml 並立即套用
+Transfer settings	移轉設定
+Pilune will back up settings and reset appearance, shortcuts, layout and connections. Notes, history, scripts and images stay.	Pilune 會先備份設定，再重設外觀、快速鍵、配置和連線。記事、歷程記錄、講稿和圖片會保留。
+Delete Pilune credentials too	一併刪除 Pilune 認證
+Includes API keys and calendar URLs. This cannot be undone.	包含 API 金鑰和行事曆網址。此操作無法復原。
+Delete credentials	刪除認證
+Confirm reset	確認重設
+Restore all defaults	全部還原為預設值
+Pilune backs up your settings first and asks once more	Pilune 會先備份設定，再請你確認一次
+All settings live here. You can edit them manually	所有設定都在這裡，可以手動編輯
+Opens as soon as you sign in	登入後立即開啟
+Visible	顯示
+Hidden until Pilune exits	隱藏至 Pilune 結束
+Restore Windows taskbar now	立即還原 Windows 工作列
+Exit	結束
+Use efficiency mode for Start, Search and Widgets while the taskbar is hidden	工作列隱藏時，對 [開始]、搜尋和小工具使用效率模式
+Release notes in English	版本資訊（英文）
+Asks GitHub once a day	每天向 GitHub 查詢一次
+System details and error codes. Nothing is sent.	系統資訊和錯誤碼。不會傳送任何資料。
+Copy bug report details	複製問題回報資訊
+Update now	立即更新
+Automatic updates on	已開啟自動更新
+Automatic updates off	已關閉自動更新
+Not checked yet	尚未檢查
+Bar on display {}	顯示器 {} 的工具列
+Remove {name}	移除 {name}
+{} dimmed clusters above	上方有 {} 個群組呈灰色
+Bar full. Remove some items or move {who} closer to the pill.	工具列已滿。請移除部分項目，或將 {who} 移近動態膠囊。
+{} settings	{} 設定
+{held} widgets already in the pill are hidden here.	這裡已隱藏動態膠囊中的 {held} 個小工具。
+Remove {name} from bar	從工具列移除 {name}
+{name} in pill	動態膠囊中的 {name}
+Add {name} to bar	將 {name} 加入工具列
+{name} theme	{name} 佈景主題
+In use: {} ({})	使用中：{}（{}）
+Browse {total_str} themes	瀏覽 {total_str} 個佈景主題
+Background: {}	背景：{}
+Select {}	選取 {}
+{} (theme)	{}（佈景主題）
+Pick {name} on screen	從螢幕選取 {name}
+Confirm delete {}	確認刪除 {}
+Use {} theme	使用 {} 佈景主題
+Filter {label}	篩選 {label}
+Skipped {} entries	已略過 {} 筆
+Group: {}	群組：{}
+Select display {}	選取顯示器 {}
+Changing display {}	正在變更顯示器 {}
+{name} shape	{name} 形狀
+Add {name} to pill	將 {name} 加入動態膠囊
+Run {}	執行 {}
+Send to {}	傳送至 {}
+Use {tool} session	使用 {tool} 工作階段
+Using {tool}	正在使用 {tool}
+Sign in to {}	登入 {}
+Saved · {data}	已儲存 · {data}
+{} engine	{} 搜尋引擎
+Remove {}	移除 {}
+Add {}	新增 {}
+{} every 5 min	每 5 分鐘查詢一次 {}
+Version {}	版本 {}
+Last checked {}	上次檢查：{}
+GitHub rate limit. Try again at {time}	已達 GitHub 要求次數上限。請於 {time} 再試
+Drag to select	拖曳以選取
+· Click window · F full screen · Esc cancel	· 按一下視窗 · F 全螢幕 · Esc 取消
+Undo (Ctrl+Z)	復原（Ctrl+Z）
+Redo (Ctrl+Y)	取消復原（Ctrl+Y）
+Get text	擷取文字
+Scan QR	掃描 QR 碼
+Cancel (Esc)	取消（Esc）
+Thin	細
+Thick	粗
+Typing · Enter done · Esc cancel	輸入中 · Enter 完成 · Esc 取消
+Drag to select · Double-click for a line	拖曳以選取 · 按兩下選取整行
+Copy selected	複製選取範圍
+Open link	開啟連結
+Exit (Esc)	結束（Esc）
+Color {}	色彩 {}
+Rules	規則
+Sort	整理
+No folders. Click + to add one	沒有資料夾。按 + 新增
+Last sort was interrupted	上次整理已中斷
+Cannot sort this folder	無法整理這個資料夾
+Scanning folder…	正在掃描資料夾…
+Cannot undo yet	尚無法復原
+No files moved	未移動任何檔案
+All tidy. No files to sort	已整理完畢，沒有待整理的檔案
+files	個檔案
+Undone	已復原
+No rules	沒有規則
+No rules match this file	沒有符合這個檔案的規則
+New rule	新增規則
+Auto-sort new files	自動整理新檔案
+Working…	處理中…
+Skip this file	略過此檔案
+Make rule from file	依檔案建立規則
+Top rules run first	先執行上方的規則
+Presets	預設組合
+By type	依類型
+Sort into 6 folders by type	依類型整理至 6 個資料夾
+One folder per month, e.g. 2026-12	每月一個資料夾，例如 2026-12
+Clear rules for this folder	清除此資料夾的規則
+Exclude	排除
+E.g. *.bak	例如 *.bak
+Rule name	規則名稱
+Match all	符合所有條件
+Match any	符合任一條件
+Remove condition	移除條件
+Open file	開啟檔案
+Change condition	變更條件
+Change operator	變更運算子
+Days	天數
+Domain	網域
+Phrase	片語
+Add condition	新增條件
+Destination	目的地
+Name or path	名稱或路徑
+Pick folder	選擇資料夾
+Delete rule	刪除規則
+Choose a folder with +, then add a sorting rule.	按 + 選擇資料夾，再新增整理規則。
+Folder {name}	資料夾 {name}
+{fname} · {moved} files moved	{fname} · 已移動 {moved} 個檔案
+Restored {count} files	已還原 {count} 個檔案
+Moved {count} files	已移動 {count} 個檔案
+Skipped {} files:	已略過 {} 個檔案：
+{n} files	{n} 個檔案
+Select group {}	選取群組 {}
+Open group {}	開啟群組 {}
+Rule \"{}\"	規則 \"{}\"
+New rule for {name}	為 {name} 新增規則
+Skipped {count} files: {first_reason}	已略過 {count} 個檔案：{first_reason}
+Move {checked} files	移動 {checked} 個檔案
+Toggle {}	切換 {}
+{} files match in {}	{1} 中有 {0} 個檔案符合
+{} matched earlier rules	{} 個符合先前的規則
+And {} more	以及其他 {} 個
+Row {} · {}	第 {} 列 · {}
+Enter to group  ·  Ctrl+Enter to move	Enter 分組  ·  Ctrl+Enter 移動
+Enter to move	按 Enter 移動
+Ctrl+P move  ·  Del take out  ·  Shift+Enter rename	Ctrl+P 移動  ·  Del 移出  ·  Shift+Enter 重新命名
+Close menu	關閉功能表
+Folder name	資料夾名稱
+Find apps, projects, files or commands	搜尋應用程式、專案、檔案或命令
+All apps	所有應用程式
+, clean	，無變更
+Open in VS Code:	在 VS Code 中開啟：
+Open terminal:	開啟終端機：
+select	選取
+Steam game	Steam 遊戲
+In Pilune	在 Pilune 中
+Start now	立即開始
+Open in browser	在瀏覽器中開啟
+Administrator	系統管理員
+File location	檔案位置
+Unpin Start	從 [開始] 取消釘選
+Unpin bar	從工具列取消釘選
+Preview (F3)	預覽（F3）
+Windows tools	Windows 工具
+Calculator	小算盤
+Local port	本機連接埠
+Calendar event	行事曆活動
+Draft question	問題草稿
+Search web	搜尋網路
+Choose picture	選擇圖片
+Windows account	Windows 帳戶
+Initials	姓名縮寫
+Folder {}, {} apps	資料夾 {}，{} 個應用程式
+, {} uncommitted files	，{} 個未提交的檔案
+, {} unpushed commits	，{} 筆未推送的提交
+Jump to {}	跳至 {}
+Project, {}	專案，{}
+{n} min timer	{n} 分鐘計時器
+Focus for {n} min	專注 {n} 分鐘
+Ask AI: {q}	詢問 AI：{q}
+Search web for “{q}”	在網路上搜尋「{q}」
+Use {}	使用 {}
+Minimized	已最小化
+No matching windows	沒有符合的視窗
+Type to find a window	輸入文字以尋找視窗
+next	下一個
+jump to	跳至
+close	關閉
+{} · {}	{} · {}
+Just recorded	剛記錄
+History off	歷程記錄已關閉
+Asleep	睡眠中
+Pilune samples every minute and combines samples into 10-minute intervals after 24 hours. The chart appears after a minute.	Pilune 每分鐘取樣一次，24 小時後彙整成每 10 分鐘一筆。圖表會在一分鐘後顯示。
+Enable history in Settings → Privacy to track CPU, RAM, disk and GPU.	請在 [設定] → [隱私權] 開啟歷程記錄，以追蹤 CPU、記憶體、磁碟和 GPU。
+No history yet	尚無歷程記錄
+App data is not recorded during sleep.	睡眠時不會記錄應用程式資料。
+The PC shut down or restarted during this time.	電腦在這段時間內關機或重新啟動。
+No significant app activity at this time	此時沒有明顯的應用程式活動
+Find port, address, domain or app (Ctrl+F)	尋找連接埠、位址、網域或應用程式（Ctrl+F）
+Type	類型
+Local address	本機位址
+Remote address	遠端位址
+Loading TCP and UDP…	正在載入 TCP 和 UDP…
+No connections yet	尚無連線
+No matching connections	沒有符合的連線
+End process	結束處理程序
+Copy local address	複製本機位址
+Copy remote address	複製遠端位址
+Resolve	解析名稱
+Find…	尋找…
+Find app (Ctrl+F)	尋找應用程式（Ctrl+F）
+Refresh	重新整理
+Reload startup list	重新載入啟動清單
+Source	來源
+Loading startup items…	正在載入啟動項目…
+No startup items	沒有啟動項目
+Missing file	找不到檔案
+On (policy)	開啟（原則）
+Off (policy)	關閉（原則）
+Changing…	正在變更…
+Needs administrator rights (pilune-clean)	需要系統管理員權限（pilune-clean）
+Toggle startup with Windows	切換是否隨 Windows 啟動
+Disable startup	停用自動啟動
+Enable startup	啟用自動啟動
+Remove from startup	從啟動清單移除
+{wd}, {month} {day} {h:02}:{m:02}	{month}{day}日（{wd}）{h:02}:{m:02}
+Peak {}	峰值 {}
+Asleep at {tip_time}	{tip_time} 進入睡眠
+Shutdown at {tip_time}	{tip_time} 關機
+{} by {} · Click a point for the top 5 apps	{}（{}）· 點選資料點查看前 5 個應用程式
+Asleep at {time_s} ({})	{time_s} 進入睡眠（{}）
+Shutdown at {time_s} ({})	{time_s} 關機（{}）
+ · {} min average	 · {} 分鐘平均
+CPU {} · RAM {} · Disk {} · GPU {}	CPU {} · 記憶體 {} · 磁碟 {} · GPU {}
+Top 5 {} at {time_s}{span_note}	{time_s}{span_note} 的 {} 前 5 名
+Sort by {label}	依 {label} 排序
+{} (lookup…)	{}（查詢中…）
+{} (unnamed)	{}（未命名）
+Open http://localhost:{}	開啟 http://localhost:{}
+Remove broken ({n})	移除失效項目（{n}）
+Remove broken entries ({n})?	要移除 {n} 個失效項目嗎？
+Remove startup entries with missing files ({n})?	要移除 {n} 個找不到檔案的啟動項目嗎？
+Disable {}	停用 {}
+Enable {}	啟用 {}
+Remove {} from startup	從啟動清單移除 {}
+Open location of {}	開啟 {} 的位置
+Tasks	工作
+Open Windows Task Manager	開啟 Windows 工作管理員
+Find name, PID, path or :port (Ctrl+F)	尋找名稱、PID、路徑或 :連接埠（Ctrl+F）
+Paused (Ctrl)	已暫停（Ctrl）
+Details pane	詳細資料窗格
+Toggle details (Enter)	切換詳細資料（Enter）
+Press Delete again or confirm to end this process?	要結束此處理程序嗎？請再按一次 Delete 或確認結束。
+Windows or Pilune needs this process, so it cannot be ended.	Windows 或 Pilune 需要此處理程序，無法結束。
+Confirm end	確認結束
+Admin	系統管理員
+Handle count keeps rising	控制代碼數持續增加
+Close details	關閉詳細資料
+Select a process for details.	選取處理程序以查看詳細資料。
+Process exited	處理程序已結束
+Unsigned	未簽署
+Pending…	等候中…
+Reading command…	正在讀取命令…
+Cannot read command line	無法讀取命令列
+Parent	父處理程序
+Handles	控制代碼
+Priority	優先順序
+Private RAM	私人記憶體
+Open ports	開啟的連接埠
+Path	路徑
+Command line	命令列
+60 s	60 秒
+No disks found	找不到磁碟
+No adapters found	找不到介面卡
+No GPU found	找不到 GPU
+Processor	處理器
+P · Performance	P · 效能核心
+E · Efficiency	E · 效率核心
+Base clock	基礎時脈
+Committed	已認可
+Slots	插槽
+Memory (RAM)	記憶體（RAM）
+Memory layout	記憶體配置
+Fixed disk	固定式磁碟
+Active time	使用時間
+Read speed	讀取速度
+Write speed	寫入速度
+Avg. latency	平均延遲
+Capacity	容量
+Link speed	連結速度
+Received	已接收
+Sent	已傳送
+IPv4 address	IPv4 位址
+Usage	使用率
+Dedicated GPU RAM	專用 GPU 記憶體
+{} processes	{} 個處理程序
+{} samples	{} 筆樣本
+{} connections	{} 個連線
+{} startup items	{} 個啟動項目
+{} selected	已選取 {} 個
+End tree ({n} processes)?	要結束處理程序樹狀結構（{n} 個處理程序）嗎？
+End {n} selected processes?	要結束所選的 {n} 個處理程序嗎？
+ Skipped {} protected processes.	 已略過 {} 個受保護的處理程序。
+PID {} (exited)	PID {}（已結束）
+Read {} · Write {}	讀取 {} · 寫入 {}
+Total read {} · write {}	總計讀取 {} · 寫入 {}
+Signed by {who}	簽署者：{who}
+End ({})	結束（{}）
+End tree ({})	結束處理程序樹（{}）
+Per core ({n} threads)	依核心（{n} 個執行緒）
+{} / {} slots	{} / {} 個插槽
+Partition {}	磁碟分割 {}
+Stop command and close tab?	要停止命令並關閉索引標籤嗎？
+Close tab	關閉索引標籤
+Pasting lines may run commands. Continue?	貼上多行文字可能會執行命令。要繼續嗎？
+Select tab	選取索引標籤
+New tab	新增索引標籤
+Administrator tab	系統管理員索引標籤
+Pin terminal	釘選終端機
+Put on the bar	放到工具列
+Leave	離開
+Unmute	取消靜音
+Microphone volume	麥克風音量
+Undeafen	開啟耳機音效
+Deafen	關閉耳機音效
+Sound volume	音量
+You are not in a voice channel	你不在語音頻道中
+Discord: {n} people in the voice channel	Discord：語音頻道中有 {n} 人
+Volume of {}	{} 的音量
+Hear {} again	恢復收聽 {}
+Stop hearing {}	將 {} 靜音
+Click to set up	按一下即可設定
+error	錯誤
+Widget unavailable	小工具無法使用
+Setup incomplete.	設定尚未完成。
+Read all	全部讀取
+Previous month	上個月
+Next month	下個月
+Paste http, https or magnet link…	貼上 http、https 或 magnet 連結…
+Get	取得
+No downloads. Paste a link and press Enter to start.	尚無下載。貼上連結後按 Enter 即可開始。
+Connected to hyperdownload.	已連線至 hyperdownload。
+Seeding	做種中
+As of {}	截至 {}
+Selected: {}	已選取：{}
+Not selected: {}	未選取：{}
+Complete {}	完成 {}
+Column {}	第 {} 欄
+Error · {err}	錯誤 · {err}
+Could not open shortcut	無法開啟捷徑
+Empty ID	識別碼空白
+Profile unknown	不明的設定檔
+Executable missing	缺少執行檔
+Could not save the key in Credential Manager.	無法將金鑰儲存至認證管理員。
+No reply. Check your connection and try again	沒有回應。請檢查連線後再試一次
+Sign in again or check your API key	請重新登入或檢查 API 金鑰
+Usage limit reached. Try later	已達使用上限。請稍後再試
+Check your sign-in and AI settings	請檢查登入狀態和 AI 設定
+Reply too long. Stopped	回覆過長，已停止
+Enter a full HTTPS URL and model in Settings	請在設定中輸入完整的 HTTPS 網址和模型
+Selected AI tool not found. Install it in Settings > Ask AI.	找不到所選的 AI 工具。請前往 [設定] > [詢問 AI] 安裝。
+Selected AI tool not found	找不到所選的 AI 工具
+No model list.	沒有模型清單。
+Could not load models.	無法載入模型。
+Use the native Claude Code executable for tools.	若要使用工具，請使用 Claude Code 原生執行檔。
+Another tool is being installed or signed in.	正在安裝或登入另一個工具。
+Could not check this tool.	無法檢查此工具。
+Install failed. Check your connection and try again.	安裝失敗。請檢查連線後再試一次。
+Node.js was not installed. Get it from nodejs.org, then try again.	尚未安裝 Node.js。請先從 nodejs.org 取得，再試一次。
+Sign-in did not finish.	登入尚未完成。
+Choose an existing local folder without links.	請選擇不含連結的現有本機資料夾。
+Could not close the elevated app	無法關閉以系統管理員身分執行的應用程式
+Still open. The app may be waiting for your answer	應用程式仍開啟，可能正在等候你回應
+Item no longer in Clipboard	剪貼簿已無此項目
+Pin up to 50 items	最多可釘選 50 個項目
+Could not save pinned items	無法儲存已釘選的項目
+Could not load pins. Saving disabled	無法載入已釘選項目，已停用儲存功能
+Pins changed in another session	其他工作階段已變更釘選項目
+Could not encrypt pins	無法加密釘選項目
+Copied. Press Ctrl+V to paste	已複製。按 Ctrl+V 貼上
+Image {w} × {h}	圖片 {w} × {h}
+{name} and {} more	{name} 和其他 {} 個項目
+Could not change power plan	無法變更電源計畫
+Windows blocked the radio change	Windows 已封鎖無線通訊設定變更
+Could not disconnect Wi-Fi	無法中斷 Wi-Fi 連線
+Open, encrypted	開放，已加密
+Could not start container	無法啟動容器
+Could not stop container	無法停止容器
+Idle agent	閒置的代理程式
+Could not close port {port}	無法關閉連接埠 {port}
+Not enough disk space	磁碟空間不足
+Download missing from Pilune records	Pilune 記錄中沒有此下載項目
+Invalid state path	狀態檔路徑無效
+Partial file does not match record	未完成的檔案與記錄不符
+No target folder	沒有目標資料夾
+Cannot create temp file	無法建立暫存檔
+Server file keeps changing	伺服器上的檔案不斷變更
+Download incomplete	下載未完成
+206 missing Content-Range	206 回應缺少 Content-Range
+Wrong Content-Range offset	Content-Range 位移有誤
+Content-Length and Content-Range differ	Content-Length 與 Content-Range 不符
+Connection keeps dropping	連線不斷中斷
+Disk write failed	寫入磁碟失敗
+Data exceeds Content-Length	資料超過 Content-Length
+Missing temporary file handle	缺少暫存檔控制代碼
+Cannot sync to disk: {e}	無法同步到磁碟：{e}
+HTTP {}	HTTP {}
+Short of Content-Length ({offset}/{exp})	未達 Content-Length（{offset}/{exp}）
+Invalid rpc.json	rpc.json 無效
+Missing rpc.json port or key	rpc.json 缺少連接埠或金鑰
+hd.state missing downloads	hd.state 缺少 downloads
+aria2.addUri returned no gid	aria2.addUri 未傳回 gid
+aria2.addTorrent returned no gid	aria2.addTorrent 未傳回 gid
+Invalid JSON-RPC response	JSON-RPC 回應無效
+Hyperdownload error	Hyperdownload 錯誤
+JSON-RPC result missing	缺少 JSON-RPC 結果
+Hyperdownload reply too large	Hyperdownload 回應過大
+HTTP headers missing	缺少 HTTP 標頭
+Hyperdownload denied RPC request	Hyperdownload 拒絕 RPC 要求
+Missing chunk newline	區塊缺少換行符號
+Invalid chunk size	區塊大小無效
+Non-hex chunk size	區塊大小並非十六進位
+Truncated chunk	區塊遭截斷
+Chunked reply too large	分塊回應過大
+Download failed	下載失敗
+Magnet and .torrent links require hyperdownload to be running	使用 magnet 和 .torrent 連結時必須執行 hyperdownload
+Could not send torrent. Check that hyperdownload is running	無法傳送種子檔。請確認 hyperdownload 正在執行
+Invalid link. Use http, https, magnet or .torrent	連結無效。請使用 http、https、magnet 或 .torrent
+Torrent too large	種子檔過大
+Partial file changed or belongs to another download. Stopped to avoid overwriting it	未完成的檔案已變更或屬於其他下載項目。為避免覆寫，已停止下載
+Restart · {}	重新開始 · {}
+Invalid filename	檔名無效
+Path outside target folder	路徑超出目標資料夾範圍
+No free filename	沒有可用的檔名
+Stopped	已停止
+Read timed out	讀取逾時
+HTTPS to HTTP redirect blocked	已封鎖從 HTTPS 重新導向至 HTTP
+Over 10 redirects	重新導向超過 10 次
+Redirect missing Location	重新導向缺少 Location
+HTTP {status}	HTTP {status}
+Partial file is a link or not a regular file	未完成的檔案是連結或不是一般檔案
+Partial file replaced	未完成的檔案已遭取代
+Download state replaced or linked	下載狀態檔已遭取代或變成連結
+State file changed	狀態檔已變更
+Invalid range	範圍無效
+Range exceeds total size	範圍超過總大小
+Ranges without total size	已指定範圍但缺少總大小
+Ranges on empty file	空白檔案設有範圍
+Ranges must start at zero	範圍必須從零開始
+Ranges overlap or leave gaps	範圍重疊或不連續
+Ranges do not cover file	範圍未涵蓋整個檔案
+Unsupported state version	不支援此狀態檔版本
+Invalid state file	狀態檔無效
+No unique backup name for damaged file	找不到不重複的損毀檔案備份名稱
+No unique backup name	找不到不重複的備份名稱
+Could not save settings	無法儲存設定
+Empty settings file	設定檔是空的
+UTF-8 required	必須使用 UTF-8
+empty file	空白檔案
+No unique temporary file name	找不到不重複的暫存檔名稱
+Settings just changed	設定剛剛變更
+Save failed. Retrying	儲存失敗，正在重試
+Could not read settings: {e}	無法讀取設定：{e}
+Could not export file: {e}	無法匯出檔案：{e}
+Could not read import file: {e}	無法讀取匯入檔案：{e}
+Could not lock settings for import: {e}	無法鎖定設定以進行匯入：{e}
+Could not read settings for backup: {e}	無法讀取要備份的設定：{e}
+Could not create backup: {e}	無法建立備份：{e}
+Could not back up settings: {e}	無法備份設定：{e}
+Could not save new settings: {e}	無法儲存新設定：{e}
+Damaged data saved as {name}	已將損毀的資料另存為 {name}
+Could not read {stem}, saved to {}	無法讀取 {stem}，已儲存至 {}
+Controller	控制器
+Missing Google JSON key	缺少 Google JSON 金鑰
+Cannot read JSON key	無法讀取 JSON 金鑰
+Key path is not a file	金鑰路徑未指向檔案
+JSON key too large or empty	JSON 金鑰過大或空白
+Cannot pack JSON key	無法封裝 JSON 金鑰
+Key exceeds Credential Manager's 2,560-byte limit. Use a 2048-bit RSA key	金鑰超過認證管理員的 2,560 位元組上限。請使用 2048 位元 RSA 金鑰
+JSON key missing client_email or private_key	JSON 金鑰缺少 client_email 或 private_key
+Invalid client_email in key	金鑰中的 client_email 無效
+Missing private_key	缺少 private_key
+Missing Google scope	缺少 Google 授權範圍
+Cannot create JWT payload	無法建立 JWT 承載資料
+Google sign-in timed out	Google 登入逾時
+Unexpected Google redirect	非預期的 Google 重新導向
+Cannot reach Google sign-in	無法連線至 Google 登入服務
+Invalid or rejected Google service account	Google 服務帳戶無效或遭拒
+Invalid Google login response	Google 登入回應無效
+Google omitted access_token	Google 未傳回 access_token
+CNG SHA-256 failed	CNG SHA-256 失敗
+Cannot open CNG RSA	無法開啟 CNG RSA
+Cannot import RSA key	無法匯入 RSA 金鑰
+Cannot size JWT signature	無法判斷 JWT 簽章大小
+Cannot sign RS256 JWT	無法使用 RS256 簽署 JWT
+Extra RSA key data	RSA 金鑰含有額外資料
+Use a two-prime RSA key	請使用由兩個質數產生的 RSA 金鑰
+Short or invalid RSA key	RSA 金鑰過短或無效
+Invalid RSA key	RSA 金鑰無效
+Extra PKCS#8 data	PKCS#8 含有額外資料
+Unsupported PKCS#8	不支援此 PKCS#8
+Not an RSA key	不是 RSA 金鑰
+Missing PEM footer	缺少 PEM 結尾標記
+Use PEM PKCS#8 for private_key	private_key 請使用 PEM 格式的 PKCS#8
+Truncated DER	DER 遭截斷
+Invalid DER structure	DER 結構無效
+Invalid DER length	DER 長度無效
+Invalid RSA integer	RSA 整數無效
+Invalid PEM Base64	PEM Base64 無效
+Google token failed (HTTP {code})	取得 Google 權杖失敗（HTTP {code}）
+HID device	HID 裝置
+Keyboard	鍵盤
+Cannot open agent status channel	無法開啟代理程式狀態通道
+Cannot read or save hooks. Check the JSON file	無法讀取或儲存掛鉤。請檢查 JSON 檔案
+Domain blocked	網域已封鎖
+Invalid HTTP method	HTTP 方法無效
+Invalid HTTP header	HTTP 標頭無效
+Connection timed out	連線逾時
+Body too large	本文過大
+Too many redirects	重新導向次數過多
+Missing redirect URL	缺少重新導向網址
+Redirect to blocked domain	重新導向至已封鎖的網域
+Cross-domain redirect	跨網域重新導向
+Content too large	內容過大
+Invalid URL	網址無效
+Image size overflow	圖片尺寸超過上限
+Empty image	空白圖片
+Could not create memory stream	無法建立記憶體資料流
+Missing PNG frame	缺少 PNG 畫格
+PNG encoder rejected 32bppBGRA	PNG 編碼器拒絕使用 32bppBGRA
+PNG too large	PNG 過大
+Incomplete PNG data	PNG 資料不完整
+Icon file missing	找不到圖示檔
+Invalid path	路徑無效
+Use .png, .ico, .exe or .lnk	請使用 .png、.ico、.exe 或 .lnk
+Could not read selected image	無法讀取所選圖片
+Choose a writable local folder outside system folders. The Pilune folder must be empty or the current installation.	請在系統資料夾以外選擇可寫入的本機資料夾。Pilune 資料夾必須是空的或目前的安裝位置。
+Choose where to install Pilune	選擇 Pilune 安裝位置
+Pilune runs at sign-in. Continue only if other users cannot change files in this folder.	Pilune 會在登入時執行。請確認其他使用者無法修改此資料夾的檔案後再繼續。
+Timed out waiting for Pilune to stop	等候 Pilune 停止時逾時
+Timed out waiting for the taskbar guard	等候工作列保護程式時逾時
+Could not restore the Windows taskbar	無法還原 Windows 工作列
+This build has no embedded Pilune binaries	此組建未內嵌 Pilune 二進位檔
+Allow the administrator prompt to remove the helper, then try again.	請在系統管理員提示中允許移除輔助程式，再試一次。
+Uninstall Pilune	解除安裝 Pilune
+Could not create ComCtl32 v6 context	無法建立 ComCtl32 v6 內容
+Could not load ComCtl32 v6	無法載入 ComCtl32 v6
+TaskDialogIndirect missing from comctl32.dll	comctl32.dll 中缺少 TaskDialogIndirect
+Uninstall Pilune?	要解除安裝 Pilune 嗎？
+Pilune will stop, restore the Windows taskbar and disconnect from Start and AI tools.	Pilune 將停止執行、還原 Windows 工作列，並中斷與 [開始] 和 AI 工具的連結。
+Delete settings and saved keys	刪除設定與已儲存的金鑰
+WaitForSingleObject failed	WaitForSingleObject 失敗
+Could not update program files: {e}	無法更新程式檔案：{e}
+Could not create Start shortcut: {e}	無法建立 [開始] 捷徑：{e}
+Could not register uninstaller: {e}	無法註冊解除安裝程式：{e}
+Could not set launch at startup: {e}	無法設定開機啟動：{e}
+Installed, but could not open Pilune: {e}	已安裝，但無法開啟 Pilune：{e}
+Could not update hooks for {}. Check tool settings	無法更新 {} 的掛鉤。請檢查工具設定
+Could not remove startup entry: {e}	無法移除啟動項目：{e}
+Could not remove settings: {e}	無法移除設定：{e}
+Could not remove data: {e}	無法移除資料：{e}
+Could not clear Credential Manager keys: {e}	無法清除認證管理員中的金鑰：{e}
+Could not finish uninstalling Pilune: {e}	無法完成 Pilune 解除安裝：{e}
+Could not create manifest: {e}	無法建立資訊清單：{e}
+Could not load comctl32.dll v6: {e}	無法載入 comctl32.dll v6：{e}
+TaskDialogIndirect failed: {e}	TaskDialogIndirect 失敗：{e}
+Signed in. You can close this page	已登入，可以關閉此頁面
+Invalid sign-in response	登入回應無效
+Session expired. Sign in again	工作階段已過期。請重新登入
+Sign-in cancelled	已取消登入
+Could not reach sign-in server	無法連線至登入伺服器
+Random number failed	無法產生亂數
+Sign-in denied	登入遭拒
+Sign-in timed out after 5 min	登入超過 5 分鐘，已逾時
+Could not update Windows credentials	無法更新 Windows 認證
+Removed locally. Check service permissions	已從本機移除。請檢查服務權限
+Could not open login port	無法開啟登入連接埠
+Could not save key in Credential Manager	無法將金鑰儲存至認證管理員
+Could not open browser	無法開啟瀏覽器
+Plugin removed	已移除外掛程式
+Could not read data	無法讀取資料
+Invalid plugin name	外掛程式名稱無效
+Cannot read data. Please try again	無法讀取資料。請再試一次
+Check the name and account permissions	請檢查名稱和帳戶權限
+Plugin changed. Reopen this page	外掛程式已變更。請重新開啟此頁
+Enter the store domain ending in .myshopify.com	請輸入以 .myshopify.com 結尾的商店網域
+Sign out before changing the key	變更金鑰前請先登出
+Remove the saved key before switching to a local session	切換至本機工作階段前，請先移除已儲存的金鑰
+Choose your Google key file	選擇 Google 金鑰檔案
+No data received. Try again	未收到資料。請再試一次
+Windows could not save the key. Try again	Windows 無法儲存金鑰。請再試一次
+Timed out. Check your connection and retry	連線逾時。請檢查連線後重試
+Response over 4 MB	回應超過 4 MB
+Cannot connect. Check your internet connection	無法連線。請檢查網際網路連線
+Key expired. Create a new key or sign in again	金鑰已過期。請建立新金鑰或重新登入
+Invalid key. Copy the entire key again	金鑰無效。請重新複製完整金鑰
+Read access denied. Check the permissions	讀取遭拒。請檢查權限
+Not found. Check the name or ID	找不到項目。請檢查名稱或識別碼
+Check your plan and balance	請檢查方案和餘額
+Too many requests. Try again later	要求過多。請稍後再試
+Unreadable response. Try again	無法讀取回應。請再試一次
+Google JSON key missing	缺少 Google JSON 金鑰
+Command plugin needs its own folder	命令外掛程式需要獨立資料夾
+Cannot use the local session. Check sign-in and read access or use an API key.	無法使用本機工作階段。請檢查登入狀態和讀取權限，或使用 API 金鑰。
+Enter an organization on sentry.io	請輸入 sentry.io 上的組織名稱
+Output is not JSON	輸出不是 JSON
+Empty command	空白命令
+Could not create process group	無法建立處理程序群組
+Command failed	命令執行失敗
+Could not limit command	無法限制命令
+Cannot read command output	無法讀取命令輸出
+Output over 1 MB	輸出超過 1 MB
+Command timed out	命令執行逾時
+Fill in “{}”	請填寫「{}」
+Service busy. Try again later ({status})	服務忙碌中。請稍後再試（{status}）
+Could not change efficiency mode	無法變更效率模式
+Cannot change efficiency mode for this process	無法變更此處理程序的效率模式
+Process access denied	處理程序存取遭拒
+Process changed or is critical	處理程序已變更或是重要的系統程序
+Could not set low priority	無法設為低優先順序
+Could not restore priority	無法還原優先順序
+Busy. Try later	忙碌中。請稍後再試
+Cannot start file check	無法開始檢查檔案
+No file check result	沒有檔案檢查結果
+Could not end process	無法結束處理程序
+RmStartSession error {}	RmStartSession 錯誤 {}
+RmRegisterResources error {}	RmRegisterResources 錯誤 {}
+RmGetList error {}	RmGetList 錯誤 {}
+Project folder missing	找不到專案資料夾
+VS Code not found	找不到 VS Code
+PowerShell not found	找不到 PowerShell
+File shelf save failed. Retrying	檔案架儲存失敗，正在重試
+Parent folder missing	找不到上層資料夾
+Larger image skipped	已略過較大的圖片
+Cannot process image. Limit 24 MP, 48 MB	無法處理圖片。上限為 2,400 萬畫素、48 MB
+{} to {}	從 {} 到 {}
+Cannot read image	無法讀取圖片
+No text found, name unchanged	找不到文字，名稱未變更
+Image name unchanged	圖片名稱未變更
+Only original Pilune captures can be renamed	只能重新命名 Pilune 擷取的原始畫面
+Cannot rename image	無法重新命名圖片
+Install an OCR language pack	請安裝 OCR 語言套件
+No text found in image	圖片中找不到文字
+Image buffer too small	圖片緩衝區太小
+Cannot create PNG frame	無法建立 PNG 畫格
+Empty PNG data	PNG 資料空白
+Cannot open input stream	無法開啟輸入資料流
+Invalid image size	圖片大小無效
+Cannot create history file	無法建立歷程記錄檔
+You moved this file	你已移動此檔案
+Move to Recycle Bin cancelled	已取消移至資源回收筒
+Auto-sort stopped	自動整理已停止
+Empty target filename	目標檔名空白
+Target folder renamed or replaced	目標資料夾已重新命名或遭取代
+Cannot list NTFS streams	無法列出 NTFS 資料流
+Missing target drive	找不到目標磁碟機
+Link or junction in target path	目標路徑中有連結或接合點
+File replaced target folder	目標資料夾已被檔案取代
+Invalid new folder	新資料夾無效
+Invalid target path component	目標路徑部分無效
+Target redirected	目標已重新導向
+Cannot copy folders across drives	無法跨磁碟機複製資料夾
+Cannot read Zone.Identifier	無法讀取 Zone.Identifier
+No unique temporary target file	找不到不重複的目標暫存檔名
+Invalid temporary file	暫存檔無效
+File changed during copy	複製期間檔案已變更
+Copy identity changed	複本的識別資訊已變更
+File in use or inaccessible	檔案使用中或無法存取
+Link or reparse point	連結或重新分析點
+File replaced since preview	預覽後檔案已遭取代
+File changed since preview	預覽後檔案已變更
+File path changed since preview	預覽後檔案路徑已變更
+Invalid target path	目標路徑無效
+Skipped group. Cannot move it across drives	無法跨磁碟機移動，已略過此群組
+Name conflict. Cannot restore moved file	名稱衝突，無法還原移動的檔案
+Too many name conflicts	名稱衝突過多
+Cannot auto-delete folders	無法自動刪除資料夾
+File changed before deletion	刪除前檔案已變更
+Cannot verify recycled file. Journal left open	無法驗證資源回收筒中的檔案，日誌仍開啟
+Undo blocked. Target is a link	目標是連結，無法復原
+Original name taken. No overwrite	原始名稱已被使用，不會覆寫
+Invalid original path	原始路徑無效
+Only completed sorts can be undone	只能復原已完成的整理作業
+Sort already undone	已復原這次整理
+Unknown restore path for recycled file	無法判斷已回收檔案的還原路徑
+Unknown Recycle Bin restore path	無法判斷資源回收筒的還原路徑
+Skipped NTFS stream {stream_name} to avoid data loss	為避免遺失資料，已略過 NTFS 資料流 {stream_name}
+Cannot check target folder: {e}	無法檢查目標資料夾：{e}
+Cannot create target folder: {e}	無法建立目標資料夾：{e}
+Cannot open new folder: {e}	無法開啟新資料夾：{e}
+Cannot check new folder: {e}	無法檢查新資料夾：{e}
+Cannot log new folder: {e}	無法記錄新資料夾：{e}
+Cannot access target: {e}	無法存取目標：{e}
+Cannot open target: {e}	無法開啟目標：{e}
+Cannot read target details: {e}	無法讀取目標詳細資料：{e}
+Cannot read file details: {e}	無法讀取檔案詳細資料：{e}
+Cannot write journal: {e}	無法寫入日誌：{e}
+Log error: {e}	記錄檔錯誤：{e}
+Cannot move across drives: {e}	無法跨磁碟機移動：{e}
+Cannot rename across drives: {e}	無法跨磁碟機重新命名：{e}
+Cannot move file: {e}	無法移動檔案：{e}
+Journal error. Stopped to preserve undo: {e}	日誌發生錯誤。為保留復原功能，已停止作業：{e}
+Cannot move to Recycle Bin: {e}	無法移至資源回收筒：{e}
+Cannot close journal: {e}	無法關閉日誌：{e}
+Cannot open file for undo: {e}	無法開啟檔案以進行復原：{e}
+Cannot restore drive: {e}	無法還原磁碟機：{e}
+Cannot restore file: {e}	無法還原檔案：{e}
+Sort {run_id} missing	找不到整理作業 {run_id}
+Cannot log undo: {e}	無法記錄復原操作：{e}
+Undo log error: {e}	復原記錄檔錯誤：{e}
+Cannot close undo log: {e}	無法關閉復原記錄檔：{e}
+Open journal {run_id} missing	找不到尚未關閉的日誌 {run_id}
+Cannot update log: {e}	無法更新記錄檔：{e}
+Cannot verify location (expected {})	無法確認位置（預期為 {}）
+Cannot open log: {e}	無法開啟記錄檔：{e}
+Cannot close recovery log: {e}	無法關閉修復記錄檔：{e}
+Journal error. Stopped	日誌發生錯誤，已停止作業
+Invalid record before journal closed. Check manually	日誌關閉前出現無效記錄。請手動檢查
+Cannot watch network drives	無法監看網路磁碟機
+Folder must be on a local drive	資料夾必須位於本機磁碟機
+Cannot watch removable drives	無法監看卸除式磁碟機
+Unsupported drive type	不支援此磁碟機類型
+Use an absolute folder path	請使用資料夾的絕對路徑
+Cannot sort drive root	無法整理磁碟機根目錄
+Select a folder	選取資料夾
+Cannot sort links or junctions	無法整理連結或接合點
+Cannot sort the user profile root	無法整理使用者設定檔根目錄
+Cannot sort system or app folders	無法整理系統或應用程式資料夾
+Cannot sort a source project	無法整理原始程式碼專案
+Cannot sort inside a Git project	無法在 Git 專案內整理
+Cannot open folder: {e}	無法開啟資料夾：{e}
+Cannot read folder info: {e}	無法讀取資料夾資訊：{e}
+Cannot read folder {}: {e}	無法讀取資料夾 {}：{e}
+Limit of 63 watched folders reached	已達監看上限 63 個資料夾
+Cannot watch folder: {e}	無法監看資料夾：{e}
+Watch stopped: {e}	已停止監看：{e}
+Choose a folder to sort	選擇要整理的資料夾
+Choose target folder	選擇目標資料夾
+Cannot find parent folder	找不到上層資料夾
+No rule matches this file	沒有符合此檔案的規則
+Cannot save sort rules: {e}	無法儲存整理規則：{e}
+Cannot read sort.toml: {e}	無法讀取 sort.toml：{e}
+Could not load or save the profile picture	無法載入或儲存個人資料圖片
+Invalid Steam app ID	Steam 應用程式識別碼無效
+Old updates	舊版更新
+Delivery optimization	傳遞最佳化
+Previous Windows	先前的 Windows
+Setup temp files	安裝暫存檔
+Upgrade leftovers	升級殘留檔案
+Upgrade logs	升級記錄檔
+Setup logs	安裝記錄檔
+Crash dumps	當機傾印檔
+Minidumps	小型傾印檔
+Windows temp files	Windows 暫存檔
+Permanent · Cannot restore previous Windows	永久刪除 · 無法還原先前的 Windows
+Permanent · Administrator rights needed	永久刪除 · 需要系統管理員權限
+Your temp files	你的暫存檔
+Thumbnails	縮圖
+Shader cache	著色器快取
+App error reports	應用程式錯誤報告
+npm logs	npm 記錄檔
+Safe · Over 24 hours old	安全 · 超過 24 小時
+Safe · Windows rebuilds	安全 · Windows 會重建
+Safe · Graphics	安全 · 圖形
+Permanent · Crash logs	永久刪除 · 當機記錄檔
+Download again · Tool cache	需重新下載 · 工具快取
+Safe · Logs	安全 · 記錄檔
+Safe · App rebuilds	安全 · 應用程式會重建
+Safe · Old versions	安全 · 舊版本
+Download again · Build cache	需重新下載 · 建置快取
+Download again · Build folders	需重新下載 · 建置資料夾
+Offline site data	離線網站資料
+May delete offline site data · Close browser before cleanup	可能會刪除離線網站資料 · 清理前請關閉瀏覽器
+{note} · Close {name} to remove more	{note} · 關閉 {name} 可移除更多項目
+Pilune is keeping this PC awake	Pilune 正讓這台電腦保持喚醒
+Another bar holds the taskbar space	另一個工具列占用了工作列空間
+No display found	找不到顯示器
+Windows taskbar not found	找不到 Windows 工作列
+SetWinEventHook failed	SetWinEventHook 失敗
+ABM_NEW failed	ABM_NEW 失敗
+Bar helper	工具列輔助程式
+Bar helper unresponsive	工具列輔助程式沒有回應
+RegisterWindowMessageW failed	RegisterWindowMessageW 失敗
+RegisterClassW failed	RegisterClassW 失敗
+No display is ready for Pilune	沒有可供 Pilune 使用的顯示器
+Cannot reserve bar space	無法預留工具列空間
+Invalid guard PID	保護程式 PID 無效
+Guard stopped	保護程式已停止
+Another taskbar guard is running	另一個工作列保護程式正在執行
+Cannot create Explorer listener	無法建立檔案總管接聽程式
+Windows taskbar is still visible	Windows 工作列仍然可見
+Taskbar thread stopped unexpectedly	工作列執行緒意外停止
+WaitForMultipleObjects failed	WaitForMultipleObjects 失敗
+{name} holds the taskbar space	{name} 占用了工作列空間
+Bar helper: {e}	工具列輔助程式：{e}
+Cannot start taskbar thread: {e}	無法啟動工作列執行緒：{e}
+System (Idle)	系統（閒置）
+Locked by system policy	已由系統原則鎖定
+Cannot toggle scheduled task	無法切換排定工作的狀態
+Startup entry changed. Refresh the list	啟動項目已變更。請重新整理清單
+Cannot send startup ID	無法傳送啟動項目識別碼
+Administrator helper timed out	系統管理員輔助程式逾時
+Could not read result	無法讀取結果
+Cannot toggle startup entry	無法切換啟動項目的狀態
+Cannot start elevation	無法啟動權限提升程序
+Cannot open pilune-clean channel	無法開啟 pilune-clean 通道
+pilune-clean.exe missing	找不到 pilune-clean.exe
+Administrator access cancelled or denied	系統管理員權限要求已取消或遭拒
+Cannot reach pilune-clean	無法連線至 pilune-clean
+No startup list from helper	輔助程式未傳回啟動清單
+Invalid Store app ID	商店應用程式識別碼無效
+Invalid startup ID	啟動項目識別碼無效
+Cannot open startup key (code {})	無法開啟啟動登錄機碼（代碼 {}）
+Cannot save startup state (code {})	無法儲存啟動狀態（代碼 {}）
+Cannot save Store app state (code {})	無法儲存商店應用程式狀態（代碼 {}）
+Cannot change priority for this process	無法變更此處理程序的優先順序
+Cannot change priority	無法變更優先順序
+Task history cleared	已清除工作歷程記錄
+Disk {} ({})	磁碟 {}（{}）
+Could not remove {failed} startup item(s). Check files and permissions.	無法移除 {failed} 個啟動項目。請檢查檔案與權限。
+Could not end {failed} processes	無法結束 {failed} 個處理程序
+The download failed its integrity check	下載的檔案未通過完整性檢查
+The release has no usable installer	此版本沒有可用的安裝程式
+GitHub returned HTTP {status}	GitHub 傳回 HTTP {status}
+GitHub returned HTTP {}	GitHub 傳回 HTTP {}
+Updated to Pilune {CURRENT}	已更新至 Pilune {CURRENT}
+Schroon Mountain after a storm	暴風雨後的舒隆山
+Low tide at Pourville	普維爾的退潮
+The great plane trees	巨大的懸鈴木
+Water lilies (Agapanthus)	睡蓮（百子蓮）
+Woodland near L'Hermitage	萊爾米塔日附近的樹林
+Wilderness twilight	荒野暮色
+The burning of Parliament	國會大廈大火
+Morning after a sea storm	海上暴風雨後的早晨
+Gardener's house at Antibes	昂蒂布的園丁小屋
+Home in the wilderness	荒野之家
+Sunset on the Oise	瓦茲河日落
+October in the White Mountains	白山山脈的十月
+View of Florence	佛羅倫斯風光
+Vale of Kashmir	喀什米爾山谷
+Landscape with hay wagon	有乾草車的風景
+Sunny autumn day	晴朗的秋日
+Riverside castle	河畔城堡
+Windmill landscape	風車風景
+La Cervara, Roman countryside	羅馬郊外的切爾瓦拉
+Saint-André near Marseille	馬賽附近的聖安德烈
+Arkville landscape	阿克維爾風光
+Italian landscape	義大利風景
+Mountain stream	山澗
+Could not empty Recycle Bin. Review and confirm again	無法清空資源回收筒。請檢查後再次確認
+Calendar server error	行事曆伺服器錯誤
+Can't connect. Check the server, port and security.	無法連線。請檢查伺服器、連接埠和安全性設定。
+Choose Outlook to sign in with Microsoft.	請選擇 Outlook 以使用 Microsoft 帳戶登入。
+Removed locally. Revoke Pilune access in your Google Account.	已從本機移除。請在 Google 帳戶中撤銷 Pilune 的存取權。
+Sign-in is unavailable in this build.	此組建無法使用登入功能。
+Sign in again.	請重新登入。
+Session expired. Sign in again.	工作階段已過期。請重新登入。
+Could not get the email address.	無法取得電子郵件地址。
+Choose the same account to reconnect.	請選擇同一個帳戶以重新連線。
+You’re offline. Check your connection and try again.	你目前離線。請檢查連線後再試一次。
+Use an app password instead of your usual password.	請使用應用程式密碼，勿使用平常的密碼。
+Check your email and use an app password, not the usual password.	請檢查電子郵件地址，並改用應用程式密碼，勿使用平常的密碼。
+Check your email address and password.	請檢查電子郵件地址和密碼。
+Cannot open the inbox. Check that IMAP is enabled.	無法開啟收件匣。請確認已啟用 IMAP。
+Server busy. Try again in a few minutes.	伺服器忙碌中。請稍候幾分鐘再試。
+Server not responding. Check your connection and retry.	伺服器沒有回應。請檢查連線後重試。
+Could not read mail. Check your permissions.	無法讀取郵件。請檢查權限。
+Reply too large	回應過大
+Mail server error	郵件伺服器錯誤
+Connection failed	連線失敗
+Cancelled	已取消
+Could not remove old Windows credentials.	無法移除舊的 Windows 認證。
+Cannot save mailbox settings	無法儲存信箱設定
+Mailbox removed. Could not clear Windows password	已移除信箱，但無法清除 Windows 中的密碼
+Cannot save password in Windows	無法在 Windows 儲存密碼
+Cannot save settings or restore password	無法儲存設定或還原密碼
+Missing IMAP server	缺少 IMAP 伺服器
+Invalid exchange rates	匯率無效
+Rates missing	缺少匯率
+No valid feeds	沒有有效的摘要來源
+Logitech device	Logitech 裝置
+Cannot reach ipwho.is	無法連線至 ipwho.is
+Invalid ipwho.is response	ipwho.is 回應無效
+No external IP	沒有外部 IP
+No IP in response	回應中沒有 IP
+ipwho.is returned {}	ipwho.is 傳回 {}
+Invalid weather data	天氣資料無效
+Invalid air quality data	空氣品質資料無效
+No air quality reading	沒有空氣品質讀數
+Invalid location data	位置資料無效
+Main worktree	主要工作樹
+Locked	已鎖定
+Folder missing	找不到資料夾
+Detached HEAD	HEAD 已分離
+No branch	沒有分支
+Cannot read folder	無法讀取資料夾
+Unknown main branch	不明的主要分支
+Main branch	主要分支
+Files unchecked	尚未檢查檔案
+Uncommitted files	未提交的檔案
+Process or agent running	處理程序或代理程式執行中
+Stash not verified	尚未確認暫存變更
+Merge or push unverified	尚未確認合併或推送
+Processes unchecked	尚未檢查處理程序
+Pilune setup	Pilune 安裝程式
+Closing the running version	正在關閉執行中的版本
+Getting ready	準備中
+Copying Pilune	正在複製 Pilune
+Adding to Start	正在加入 [開始]
+Opening Pilune	正在開啟 Pilune
+A compact, beautiful taskbar for Windows 11	專為 Windows 11 打造的精巧美觀工作列
+Everything stays as it is	一切保持原狀
+Settings, notes, history and connections	設定、記事、歷程記錄與連線
+No administrator rights needed	不需要系統管理員權限
+Uninstall to get your old taskbar back	解除安裝即可恢復原本的工作列
+Appears as soon as you sign in	登入後立即顯示
+Updated	已更新
+Pilune is opening. Hover the pill on the bar to see more.	Pilune 正在開啟。將滑鼠停在工具列上的動態膠囊即可查看更多內容。
+Installation failed	安裝失敗
+Choose folder	選擇資料夾
+Updating	更新中
+Installing	安裝中
+Change…	變更…
+Version {old} to {}	從版本 {old} 更新至 {}
+Location: {}	位置：{}
+About	關於
+Access work or school	存取公司或學校資源
+Activation	啟用
+Advanced network settings	進階網路設定
+Airplane mode	飛航模式
+All sound devices	所有音效裝置
+AutoPlay	自動播放
+Battery saver	省電模式
+Bluetooth & devices	藍牙與裝置
+Camera privacy	相機隱私權
+Cameras	相機
+Character Map	字元對應表
+Color filters	色彩濾鏡
+Colors	色彩
+Computer Management	電腦管理
+Control Panel	控制台
+Date & time	日期與時間
+Default apps	預設應用程式
+Device Manager	裝置管理員
+DirectX Diagnostic Tool	DirectX 診斷工具
+Disk Cleanup	磁碟清理
+Disk Management	磁碟管理
+Disks & volumes	磁碟與磁碟區
+Dynamic Lighting	動態光源
+Email & accounts	電子郵件與帳戶
+Energy recommendations	能源建議
+Environment Variables	環境變數
+Event Viewer	事件檢視器
+Fonts	字型
+For developers	開發人員專用
+Game Bar	遊戲列
+Game Mode	遊戲模式
+Graphics settings	圖形設定
+Installed apps	已安裝的應用程式
+Language & region	語言與地區
+Lock screen	鎖定畫面
+Magnifier	放大鏡
+Manage known networks	管理已知的網路
+Microphone privacy	麥克風隱私權
+Mobile devices	行動裝置
+Multitasking	多工
+Nearby sharing	鄰近共用
+Network & internet	網路和網際網路
+Network Connections	網路連線
+On-Screen Keyboard	螢幕小鍵盤
+Optional features	選用功能
+Other users	其他使用者
+Pen & Windows Ink	手寫筆與 Windows Ink
+Performance Monitor	效能監視器
+Personalization	個人化
+Power & battery	電源與電池
+Power Options	電源選項
+Printers & scanners	印表機與掃描器
+Privacy	隱私權
+Programs and Features	程式和功能
+Projecting to this PC	投影到此電腦
+Proxy	Proxy
+Recovery	復原
+Registry Editor	登錄編輯程式
+Remote Desktop	遠端桌面
+Remote Desktop Connection	遠端桌面連線
+Resource Monitor	資源監視器
+Searching Windows	搜尋 Windows
+Services	服務
+Sign-in options	登入選項
+Sound (Control Panel)	音效（控制台）
+Startup apps	啟動應用程式
+Storage Sense	儲存空間感知
+System Configuration	系統設定
+System Information	系統資訊
+System Properties	系統內容
+Task Scheduler	工作排程器
+Taskbar	工作列
+Text size	文字大小
+Themes	佈景主題
+Touchpad	觸控板
+Troubleshoot	疑難排解
+Typing	輸入
+USB	USB
+Update history	更新記錄
+VPN	VPN
+Video playback	影片播放
+Visual effects	視覺效果
+Volume mixer	音量混音程式
+Windows Defender Firewall	Windows Defender 防火牆
+Windows Features	Windows 功能
+Windows Update	Windows Update
+Windows backup	Windows 備份
+Your info	你的資訊
+Fine-tune app position	微調應用程式位置
+Anywhere in the free space of the bar	可放在工具列上任何空白處

@@ -65,6 +65,7 @@ fn main() -> ExitCode {
         pilune_platform::drawer::restore_drawer_windows();
         // Sau khi thanh đã dừng, để nó không tắt lại banner.
         pilune_platform::banners::restore();
+        pilune_platform::osd::restore();
         return done;
     }
     if has("--bar") {

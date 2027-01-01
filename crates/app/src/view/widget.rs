@@ -954,7 +954,9 @@ fn download_row(cx: &Cx, item: &DlItem) -> Node<Action> {
             top.push(dl_icon_btn("f-dismiss", t!("Thôi", "Cancel"), Action::Widget(WidgetDo::Downloads(DlDo::Cancel(id)))));
         }
         DlStatus::Done => {
-            top.push(dl_icon_btn("f-open", t!("Mở", "Open"), Action::Widget(WidgetDo::Downloads(DlDo::Open(id.clone())))));
+            if item.can_open() {
+                top.push(dl_icon_btn("f-open", t!("Mở", "Open"), Action::Widget(WidgetDo::Downloads(DlDo::Open(id.clone())))));
+            }
             top.push(dl_icon_btn(
                 "f-folder-open",
                 t!("Mở thư mục", "Open folder"),

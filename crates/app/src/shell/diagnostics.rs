@@ -77,11 +77,7 @@ fn flag(value: Option<bool>) -> &'static str {
 }
 
 pub(super) fn collect(screens: &[Screen]) -> String {
-    let language = match lang::active() {
-        0 => "vi",
-        1 => "en",
-        n => lang::LANGUAGES.get(usize::from(n - 2)).map_or("unknown", |v| v.0),
-    };
+    let language = lang::code();
     let build = pilune_platform::widgets::windows_build().map_or_else(|| "unknown".into(), |v| v.to_string());
     // SAFETY: The language query takes no pointers. Power status is read only on success.
     let ui = unsafe { GetUserDefaultUILanguage() };

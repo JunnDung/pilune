@@ -90,8 +90,8 @@ pub fn summary(when: &When, clock: &Clock) -> String {
     let wd = cap_weekday(weekday_of(dn));
     let show_year = clock.year > 0 && (dn - day_number(clock.year, clock.month, clock.day)).abs() > 365;
     let date_part = if crate::lang::english() {
-        let month = crate::fmt::month(m);
-        if show_year { format!("{wd}, {month} {d}, {y}") } else { format!("{wd}, {month} {d}") }
+        let date = if show_year { crate::fmt::month_day_year(y, m, d) } else { crate::fmt::month_day(m, d) };
+        crate::fmt::with_weekday(wd, &date)
     } else if show_year { format!("{wd}, {d}/{m}/{y}") } else { format!("{wd}, {d}/{m}") };
     if when.all_day {
         crate::tf!("{date_part} · Cả ngày", "{date_part} · All day")

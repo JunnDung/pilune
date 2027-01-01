@@ -600,7 +600,7 @@ fn pill_broken(mark: &'static str, lead: String, place: String, h: f32) -> Node<
 
 fn pill_ci(pull: &Pull, h: f32) -> Node<Action> {
     let count = if let Ci::Failed(n) = pull.ci { n.max(1) } else { 1 };
-    pill_broken("m-github", tf!("{count} test lỗi", "{count} tests failed"), tf!("{}, nhánh {}", "{}, branch {}", pull.repo, pull.branch), h)
+    pill_broken("m-github", tf!("{count} test lỗi", "{count} tests failed" | "{count} test failed" if count == 1), tf!("{}, nhánh {}", "{}, branch {}", pull.repo, pull.branch), h)
 }
 
 fn pill_site(site: &Site, h: f32) -> Node<Action> {
@@ -792,9 +792,9 @@ const GB: f64 = 1_073_741_824.0;
 fn fmt_speed(bps: u64) -> String {
     let b = bps as f64;
     if b >= GB {
-        format!("{:.1} GB/s", b / GB).replace('.', t!(",", "."))
+        format!("{:.1} GB/s", b / GB).replace('.', pilune_core::lang::decimal())
     } else if b >= MB {
-        format!("{:.1} MB/s", b / MB).replace('.', t!(",", "."))
+        format!("{:.1} MB/s", b / MB).replace('.', pilune_core::lang::decimal())
     } else if b >= KB {
         format!("{:.0} KB/s", b / KB)
     } else {
@@ -871,7 +871,7 @@ fn pill_download(cx: &Cx, list: &[ActiveDownload], show_wait: bool, max_w: f32, 
     if list.len() >= 2 {
         let total_speed: u64 = list.iter().map(|d| d.speed).sum();
         let total_bytes: u64 = list.iter().map(|d| d.bytes).sum();
-        let lead = tf!("{} file", "{} files", list.len());
+        let lead = tf!("{} file", "{} files" | "{} file" if list.len() == 1, list.len());
         let stat = if total_speed > 0 { fmt_speed(total_speed) } else { fmt::bytes(total_bytes) };
         return row([
             icon("f-arrow-download", 16.0).color(cx.theme().accent_light),
@@ -909,12 +909,18 @@ fn pill_download_done(cx: &Cx, done: &DownloadDone, show_wait: bool, max_w: f32,
     let right_pad = if show_wait { 24.0 } else { 14.0 };
     let prefix = t!("Đã tải xong ", "Downloaded ");
     let prefix_w = layout(cx.ink, &text::<Action>(prefix, 14.5, 600), f32::INFINITY, h).rect.w;
-    let name_room = (max_w - 14.0 - right_pad - 16.0 - 9.0 - prefix_w).max(60.0);
+    let name_room = (max_w - 14.0 - right_pad - 16.0 - 18.0 - 56.0 - prefix_w).max(0.0);
     let shown = fit_middle_name(cx, &done.name, 14.5, 600, name_room, h);
 
     row([
         icon("f-checkmark-circle", 16.0).color(OK),
         ellipsis(format!("{prefix}{shown}"), 14.5, 600).color(WHITE),
+        row([
+            row([icon("f-folder-open", 16.).color(WHITE)]).size(28., 28.).center().radius(8.).hover(WHITE.alpha(0.14))
+                .button(t!("Mở thư mục", "Open folder"), Action::RevealDownload).tip(t!("Mở thư mục", "Open folder")),
+            row([icon("f-dismiss", 14.).color(MUTED)]).size(28., 28.).center().radius(8.).hover(WHITE.alpha(0.14))
+                .button(t!("Đóng", "Dismiss"), Action::DismissDownload).tip(t!("Đóng", "Dismiss")),
+        ]),
     ])
     .h(Len::Px(h))
     .pad(14.0, 0.0, right_pad, 0.0)

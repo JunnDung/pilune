@@ -367,7 +367,9 @@ fn head(cx: &Cx, s: &Settings, changed: bool) -> N {
         let category = s.tab.page().category;
         let single = category.name() == s.tab.name();
         let crumb = |label: &str, tab, size| {
-            row([text(label, size, 600)]).pad(6., 0., 6., 0.).h(Len::Px(28.)).radius(6.).hover(HOVER).button(label, act(Do::Open(tab)))
+            // One short syllable, such as 바, still needs a target of 28 px.
+            let side = if label.chars().count() == 1 { 8. } else { 6. };
+            row([text(label, size, 600)]).pad(side, 0., side, 0.).h(Len::Px(28.)).radius(6.).hover(HOVER).button(label, act(Do::Open(tab)))
         };
         let arrow = || icon("f-chevron-right", 12.).color(MUTED);
         let mut parts = vec![crumb(category.name(), category.first(), if single { 14. } else { 13. })];
@@ -523,6 +525,7 @@ fn changed(n: &N, changes: &[pilune_core::config::page::Field]) -> bool {
         Action::Settings(Do::ToggleBlankMenu(middle)) => changes.contains(&("bar", if *middle { "middle_click" } else { "double_click" })),
         _ => false,
     }) || (n.key == Some(Key::of("background_opacity")) && changes.contains(&("bar", "background_opacity")))
+        || (n.key == Some(Key::of("app_position")) && changes.contains(&("bar", "app_alignment")))
         || (n.key == Some(Key::of("icon_spacing")) && changes.contains(&("bar", "icon_spacing")))
         || (n.key == Some(Key::at("switch-slider", true)) && changes.contains(&("start", "alt_tab_dim")))
         || (n.key == Some(Key::at("switch-slider", false)) && changes.contains(&("start", "alt_tab_size")))
@@ -1255,7 +1258,7 @@ fn bar(cx: &Cx, s: &Settings) -> Vec<N> {
     if s.query.trim().is_empty() {
         let held = ALL.iter().filter(|i| in_pill(i.id) && s.group.is_none_or(|g| g == i.group)).count();
         if held > 0 {
-            let words = text(tf!("{held} tiện ích đã nằm sẵn trong pill nên không lặp lại ở đây.", "{held} widgets already in the pill are hidden here."), 13.0, 500).color(MUTED).grow();
+            let words = text(tf!("{held} tiện ích đã nằm sẵn trong pill nên không lặp lại ở đây.", "{held} widgets already in the pill are hidden here." | "{held} widget already in the pill is hidden here." if held == 1), 13.0, 500).color(MUTED).grow();
             out.push(
                 row([words, button(t!("Tuỳ chỉnh pill", "Customize pill"), act(Do::Tiles(None)))])
                     .gap(12.0)
@@ -1421,7 +1424,7 @@ fn fmt_count(n: usize) -> String {
     for (i, ch) in s.chars().enumerate() {
         let rem = s.len() - i;
         if i > 0 && rem.is_multiple_of(3) {
-            out.push(if pilune_core::lang::english() { ',' } else { '.' });
+            out.push_str(pilune_core::lang::thousands());
         }
         out.push(ch);
     }
@@ -2085,7 +2088,7 @@ pub(super) fn language_trigger(label: &str, current: pilune_core::config::Langua
 
 pub(super) fn language_menu_items(cx: &Cx, label: &str, current: pilune_core::config::Language) -> N {
     let accent = cx.theme().accent;
-    let items: Vec<N> = language_options(current)
+    let mut items = language_options(current)
         .into_iter()
         .map(|(name, code, on)| {
             let mut kids = vec![
@@ -2102,9 +2105,14 @@ pub(super) fn language_menu_items(cx: &Cx, label: &str, current: pilune_core::co
                 .bg(if on { WHITE.alpha(0.10) } else { WHITE.alpha(0.0) })
                 .hover(HOVER)
                 .button(format!("{label}: {name}"), choose("appearance", "language", code))
-        })
-        .collect();
-    col(items).gap(2.0)
+        });
+    // Two columns, so the list stays short enough for the page.
+    let mut rows = Vec::new();
+    while let Some(first) = items.next() {
+        let second = items.next().unwrap_or_else(|| row([]));
+        rows.push(row([col([first]).grow(), col([second]).grow()]).gap(4.0));
+    }
+    col(rows).gap(2.0)
 }
 
 fn language_group(cx: &Cx, s: &Settings) -> N {
@@ -2462,12 +2470,33 @@ fn bar_position(cx: &Cx) -> N {
 fn app_alignment(cx: &Cx) -> N {
     use pilune_core::config::AppAlignment;
     let name = t!("Vị trí ứng dụng", "App alignment");
-    let option = |label, value, key| (label, cx.app.config.bar.app_alignment == Some(value), choose("bar", "app_alignment", key));
+    let option = |label, value, key| (label, cx.app.app_alignment() == Some(value), choose("bar", "app_alignment", key));
     setting(name, "", segments(cx, name, &[
         option(t!("Đầu", "At start"), AppAlignment::Start, "start"),
         option(t!("Giữa", "Center"), AppAlignment::Center, "center"),
         option(t!("Cuối", "At end"), AppAlignment::End, "end"),
     ]))
+}
+
+fn app_position_slider(cx: &Cx) -> N {
+    use pilune_core::config::AppAlignment;
+    let value = match cx.app.app_alignment() {
+        Some(AppAlignment::Start) => 0,
+        Some(AppAlignment::Center) => 50,
+        Some(AppAlignment::End) => 100,
+        Some(AppAlignment::At(percent)) => percent,
+        None => {
+            let bar = &cx.app.config.bar;
+            if bar.right.iter().chain(&bar.right_edge).any(|id| id == "apps") { 100 } else { 0 }
+        }
+    };
+    let name = t!("Chỉnh vị trí ứng dụng", "Fine-tune app position");
+    let bar = track(name, value, 0, 100, cx.theme().accent)
+        .drag(0, 10., |_, f| act(Do::AppPosition((f * 100.).round() as u8)))
+        .on(Gesture::DragEnd, act(Do::FinishSize))
+        .key(Key::of("app_position"), Motion::Slide);
+    let num = row([text(format!("{value}%"), 12.5, 600).color(MUTED)]).w(Len::Px(46.)).justify(Align::End);
+    setting(name, t!("Đặt ở bất kỳ chỗ trống nào trên thanh", "Anywhere in the free space of the bar"), row([bar, num]).gap(6.).align(Align::Center))
 }
 
 /// Trang Thanh, phần "Kiểu dáng": mọi thứ của thanh trừ tiện ích nằm trên nó.
@@ -2490,7 +2519,7 @@ fn bar_style(cx: &Cx, s: &Settings) -> Vec<N> {
                 if has_axis(true) { rows.push(size_slider(cx, BarSize::Width)); }
                 rows.push(radius_slider(cx));
                 push_spacing(cx, s, &mut rows);
-                rows.extend([app_alignment(cx), opacity_slider(cx)]);
+                rows.extend([app_alignment(cx), app_position_slider(cx), opacity_slider(cx)]);
                 rows.push(toggle(cx, t!("Bo góc cạnh thanh nổi", "Round corners by the floating bar"),
                     t!("Phủ đen hai góc cửa sổ phóng to.", "Mask two maximized window corners in black."),
                     bar.round_window_corners, "bar", "round_window_corners"));
@@ -2608,8 +2637,16 @@ fn bar_style(cx: &Cx, s: &Settings) -> Vec<N> {
 }
 fn status(cx: &Cx, _s: &Settings) -> Vec<N> {
     let c = &cx.app.config;
-    let status_icons =
-        settings::STATUS_ICONS.into_iter().map(|(id, name)| setting(name, "", onoff(cx, name, c.bar.shows(id), act(Do::StatusIcon(id))))).collect();
+    let bell = toggle(
+        cx,
+        t!("Chuông thông báo", "Notification bell"),
+        t!("Tắt thì thông báo hiện trên pill", "When off, notifications show on the pill"),
+        c.pill.notice_icon,
+        "pill",
+        "notice_icon",
+    );
+    let status_icons = std::iter::once(bell).chain(
+        settings::STATUS_ICONS.into_iter().map(|(id, name)| setting(name, "", onoff(cx, name, c.bar.shows(id), act(Do::StatusIcon(id)))))).collect();
     let mut out = vec![group(t!("Biểu tượng trạng thái", "Status icons"), status_icons)];
 
     let mut rows = Vec::new();
@@ -2690,7 +2727,7 @@ fn apps(cx: &Cx, s: &Settings) -> Vec<N> {
                 };
                 import.push(note(format!("{section}.{key} = {value}")));
             }
-            import.push(setting(&tf!("Bỏ qua {} mục", "Skipped {} entries", plan.skipped.len()), "",
+            import.push(setting(&tf!("Bỏ qua {} mục", "Skipped {} entries" | "Skipped {} entry" if plan.skipped.len() == 1, plan.skipped.len()), "",
                 button(t!("Áp dụng", "Apply"), act(Do::FinishGlaze(true)))));
         } else {
             import.push(note(t!("Không đọc được cấu hình GlazeWM.", "Could not read GlazeWM settings.")));
@@ -6131,6 +6168,9 @@ fn rendered_controls_belong_to_their_reset_page() {
                 let field = (section.as_str(), key.as_str());
                 if field == ("permissions", "admin") {
                     assert_eq!(tab, Tab::Startup);
+                } else if field == ("pill", "notice_icon") {
+                    // The bell is also listed with the other status icons.
+                    assert!(matches!(tab, Tab::Alerts | Tab::Status));
                 } else {
                     assert!(tab.page().fields.contains(&field), "{tab:?} {field:?}");
                 }

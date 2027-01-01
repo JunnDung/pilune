@@ -1,0 +1,3763 @@
+Italiano
+{} of {} tokens	{} di {} token
+{} tokens	{} token
+ AM	 AM
+ PM	 PM
+Discord confirmed revocation.	Discord ha confermato la revoca.
+Signed out locally. Discord revocation is unconfirmed.	Disconnesso su questo PC. La revoca da parte di Discord non è confermata.
+Code copied	Codice copiato
+Copied	Copiato
+Could not put this PC to sleep	Impossibile sospendere il PC
+Could not free up RAM	Impossibile liberare la RAM
+Partially cleared	Pulizia parziale
+Request sent	Richiesta inviata
+Could not send	Invio non riuscito
+Check your reply	Controlla la risposta
+App not running	App non in esecuzione
+New message	Nuovo messaggio
+{1}/{0}	{0}/{1}
+{} {}	{} {}
+{1}/{0}/{2}	{0}/{1}/{2}
+{day}, {date}	{day} {date}
+{name} is blocked	{name} è bloccato
+Invalid config, {at}	Configurazione non valida, {at}
+Charging {}%	In carica {}%
+ · full in about {}	 · carica tra circa {}
+Unplugged {}%	A batteria {}%
+{}% battery left	Batteria al {}%
+Copy failed, try again	Copia non riuscita, riprova
+The model name is not valid.	Il nome del modello non è valido.
+Please shorten your question	Accorcia la domanda
+No JSON data	Nessun dato JSON
+Invalid Base64 padding '='	Riempimento '=' Base64 non valido
+Invalid Base64 length or '=' position	Lunghezza Base64 o posizione di '=' non valida
+Invalid Base64 character	Carattere Base64 non valido
+Decoded Base64 is not valid UTF-8	Il Base64 decodificato non è UTF-8 valido
+Truncated URL escape after '%'	Sequenza URL incompleta dopo '%'
+Invalid hex digit after '%'	Cifra esadecimale non valida dopo '%'
+Decoded URL is not valid UTF-8	L'URL decodificato non è UTF-8 valido
+Invalid JSON at line {}, column {}	JSON non valido alla riga {}, colonna {}
+Format JSON	Formatta JSON
+Minify JSON	Compatta JSON
+Decode Base64	Decodifica Base64
+Encode Base64	Codifica Base64
+Decode URL	Decodifica URL
+Encode URL	Codifica URL
+Trim whitespace	Togli spazi superflui
+Uppercase	Maiuscolo
+Lowercase	Minuscolo
+Sort lines	Ordina righe
+Remove duplicates	Rimuovi duplicati
+All	Tutti
+Text	Testo
+Code	Codice
+Links	Link
+Files	File
+Images	Immagini
+Pinned	Fissati
+Preview only. Source exceeds 200 KB.	Solo anteprima. L'originale supera 200 KB.
+Only text can be pinned	Si può fissare solo il testo
+Pin up to {MAX_PINNED_CLIPS} items	Puoi fissare fino a {MAX_PINNED_CLIPS} elementi
+Nothing to undo	Niente da annullare
+Already reset	Già ripristinato
+Default	Predefinito
+On	Attivo
+Off	Disattivo
+Do nothing	Non fare nulla
+Show desktop	Mostra desktop
+Task manager	Gestione attività
+Mute	Disattiva audio
+Screenshot	Cattura schermo
+Open Start	Apri Start
+Hide bar	Nascondi barra
+Check shell, Win key, font, size (8–40), height (0.15–0.9) and terminal command.	Controlla shell, tasto Win, carattere, dimensione (8–40), altezza (0.15–0.9) e comando del terminale.
+[apps.icons] must be a table	[apps.icons] deve essere una tabella
+Settings exported. Secrets stay in Credential Manager.	Impostazioni esportate. I segreti restano in Gestione credenziali.
+Settings are not valid	Impostazioni non valide
+email addresses ([mail].accounts)	indirizzi email ([mail].accounts)
+linked calendars ([calendar].sources)	calendari collegati ([calendar].sources)
+wallpapers	sfondi
+screenshots	screenshot
+downloads	download
+project folder ([start].project_folders)	cartella dei progetti ([start].project_folders)
+custom app icons ([apps.icons])	icone app personalizzate ([apps.icons])
+local app paths ([apps], [start])	percorsi locali delle app ([apps], [start])
+keys that start local files ([tiling].keys)	tasti che avviano file locali ([tiling].keys)
+local paths in plugin settings ([plugin])	percorsi locali nelle impostazioni dei plugin ([plugin])
+line {line}: {}	riga {line}: {}
+[{section}] must be a table	[{section}] deve essere una tabella
+Settings exported. Skipped: {}. Secrets stay in Credential Manager.	Impostazioni esportate. Esclusi: {}. I segreti restano in Gestione credenziali.
+{name} folder ([{section}].folder)	cartella {name} ([{section}].folder)
+[{name}] must be a table	[{name}] deve essere una tabella
+Could not read the hotspot password	Impossibile leggere la password dell'hotspot
+Could not update the saved Discord login.	Impossibile aggiornare l'accesso a Discord salvato.
+Voice subscription failed. Reconnecting.	Sottoscrizione vocale non riuscita. Riconnessione.
+Could not leave the channel. Resyncing.	Impossibile uscire dal canale. Nuova sincronizzazione.
+Discord is not running. Open Discord and try again.	Discord non è in esecuzione. Aprilo e riprova.
+Invalid Client ID or Discord rejected it. Check step 2.	Client ID non valido o rifiutato da Discord. Controlla il passaggio 2.
+You did not approve in the Discord window.	Non hai approvato nella finestra di Discord.
+Public Client or redirect http://127.0.0.1 is missing on OAuth2. Repeat steps 3 and 4.	In OAuth2 manca Public Client o il reindirizzamento http://127.0.0.1. Ripeti i passaggi 3 e 4.
+This account cannot use the app. Add a tester on the Developer portal.	Questo account non può usare l'app. Aggiungi un tester nel portale Developer.
+Could not reach the network to sign in to Discord.	Rete non raggiungibile per accedere a Discord.
+Could not connect to Discord. Try again later.	Impossibile connettersi a Discord. Riprova più tardi.
+No page left. Delete one first	Nessuna pagina libera. Eliminane prima una
+This window cannot be kept in the pill	Questa finestra non può stare nella pillola
+Could not save the window position. Check write access.	Impossibile salvare la posizione della finestra. Controlla i permessi di scrittura.
+This app runs as administrator, Pilune cannot move it	L'app è eseguita come amministratore, Pilune non può spostarla
+This window cannot be resized	Questa finestra non si può ridimensionare
+The window has closed	La finestra è stata chiusa
+0 min	0 min
+just now	adesso
+yesterday	ieri
+Mon	lun
+Tue	mar
+Wed	mer
+Thu	gio
+Fri	ven
+Sat	sab
+Sun	dom
+Jan	gen
+Feb	feb
+Mar	mar
+Apr	apr
+May	mag
+Jun	giu
+Jul	lug
+Aug	ago
+Sep	set
+Oct	ott
+Nov	nov
+Dec	dic
+Good morning	Buongiorno
+Good afternoon	Buon pomeriggio
+Good evening	Buonasera
+{}d	{} g
+{m} min	{m} min
+{h} hr	{h} h
+{h} hr {m} min	{h} h {m} min
+{} min ago	{} min fa
+{} hr ago	{} h fa
+{}d ago	{} g fa
+{month} {d}	{d} {month}
+{month} {d}, {y}	{d} {month} {y}
+The file is empty	Il file è vuoto
+Two columns	Due colonne
+Three columns	Tre colonne
+One large, two small	Una grande, due piccole
+Grid	Griglia
+No windows to save	Nessuna finestra da salvare
+Limit of 12 layouts. Remove one first.	Limite di 12 layout. Rimuovine prima uno.
+Layout saved	Layout salvato
+Layout {i}	Layout {i}
+Wallpaper	Dallo sfondo
+Vivid wallpaper	Sfondo vivace
+Frosted glass	Vetro smerigliato
+Solid	Tinta unita
+Liquid glass	Vetro liquido
+Mica	Mica
+Mica dark	Mica scuro
+Acrylic	Acrilico
+Use a subtle tint from each wallpaper with low CPU use.	Una tinta leggera presa dallo sfondo, con poco uso della CPU.
+Use richer colors from the wallpaper.	Colori più ricchi presi dallo sfondo.
+Blur the background of the bar, panels, cards and Start.	Sfoca lo sfondo di barra, pannelli, schede e Start.
+Use the theme color. Lowest resource use.	Usa il colore del tema. Consumo minimo.
+Light blur with a softly lit glass edge.	Sfocatura leggera con bordo di vetro luminoso.
+Blur the wallpaper at each panel’s position.	Sfoca lo sfondo nel punto di ogni pannello.
+Use a darker Mica surface.	Una superficie Mica più scura.
+Blur live content with richer color and fine grain.	Sfoca i contenuti dal vivo con colore più ricco e grana fine.
+Square	Squadrati
+Medium	Medi
+Round	Tondi
+Theme code too long (128 characters max)	Codice tema troppo lungo (massimo 128 caratteri)
+No theme code to paste	Nessun codice tema da incollare
+Invalid theme code characters	Caratteri non validi nel codice tema
+Pilune codes must start with pilune-1:	I codici Pilune iniziano con pilune-1:
+Missing colon after the version	Mancano i due punti dopo la versione
+Invalid or incomplete theme code	Codice tema non valido o incompleto
+Wrong amount of theme data	Quantità errata di dati del tema
+Incomplete or invalid code (checksum mismatch)	Codice incompleto o non valido (checksum errato)
+Invalid theme flags	Flag del tema non validi
+Invalid corner radius	Raggio degli angoli non valido
+Invalid background material	Materiale di sfondo non valido
+Glass settings must be within 0–100	I valori del vetro vanno da 0 a 100
+Unsupported pilune-{ver} code. Use pilune-1.	Codice pilune-{ver} non supportato. Usa pilune-1.
+Pure black	Nero puro
+Could not read the MCP file.	Impossibile leggere il file MCP.
+Turned off	Disattivato
+Name cannot be used	Nome non utilizzabile
+Uses variables, add it by hand	Usa variabili, aggiungilo a mano
+MCP is not ready. Check your settings.	MCP non è pronto. Controlla le impostazioni.
+MCP is missing a required value. Check your settings.	A MCP manca un valore obbligatorio. Controlla le impostazioni.
+Name is already taken	Nome già in uso
+invalid plugin.toml	plugin.toml non valido
+missing plugin name	manca il nome del plugin
+missing source (request or command)	manca l'origine (request o command)
+choose either request or command	scegli request oppure command
+invalid command	comando non valido
+invalid setting name	nome impostazione non valido
+duplicate setting name	nome impostazione duplicato
+a secret cannot be a domain	un segreto non può essere un dominio
+secrets cannot appear in commands	i segreti non possono stare nei comandi
+use secrets only in headers, body and url	usa i segreti solo in headers, body e url
+sign-in needs a secret and a fixed HTTPS host	l'accesso richiede un segreto e un host HTTPS fisso
+Google sign-in requires request	l'accesso con Google richiede request
+Google key needs secret = true	la chiave Google richiede secret = true
+invalid Google scope	ambito Google non valido
+invalid stored field name	nome del campo memorizzato non valido
+duplicate stored field	campo memorizzato duplicato
+missing value	manca value
+secrets are not allowed in remember	i segreti non sono ammessi in remember
+MCP tool not allowed to read	strumento MCP non autorizzato a leggere
+MCP fallback must use the same host	il ripiego MCP deve usare lo stesso host
+invalid request step name	nome del passaggio di richiesta non valido
+only send login tokens to a fixed HTTPS URL	invia i token di accesso solo a un URL HTTPS fisso
+only send Google tokens to Search Console or Analytics	invia i token Google solo a Search Console o Analytics
+unsupported HTTP method	metodo HTTP non supportato
+invalid HTTP header name	nome di intestazione HTTP non valido
+Steps require text and fixed HTTPS links only	I passaggi accettano solo testo e link HTTPS fissi
+key page must use a fixed HTTPS URL	la pagina della chiave deve usare un URL HTTPS fisso
+unknown request step	passaggio di richiesta sconosciuto
+invalid HTTP header character	carattere non valido nell'intestazione HTTP
+invalid JSON	JSON non valido
+invalid URL	URL non valido
+missing URL scheme	manca lo schema dell'URL
+invalid domain	dominio non valido
+use a fixed scheme	usa uno schema fisso
+only HTTPS or http://localhost allowed	sono ammessi solo HTTPS o http://localhost
+unmatched domain braces	parentesi del dominio non bilanciate
+use a fixed domain or a is_host field	usa un dominio fisso o un campo is_host
+invalid configured domain	dominio configurato non valido
+invalid path	percorso non valido
+resolved URL does not match domain	l'URL risultante non corrisponde al dominio
+[hidden]	[nascosto]
+[URL]	[URL]
+Apps	App
+Background	Sfondo
+Month	Mese
+Submit the project report	Consegnare la relazione del progetto
+Return library books	Restituire i libri in biblioteca
+Renew the domain	Rinnovare il dominio
+Alex	Alex
+login.tsx, web-app	login.tsx, web-app
+Add the sign-in page	Aggiungi la pagina di accesso
+UniKey: Vietnamese	UniKey: vietnamita
+Docker: 2 containers running	Docker: 2 container in esecuzione
+FxSound: on	FxSound: attivo
+Discord: 2 new messages	Discord: 2 nuovi messaggi
+Safely remove hardware	Rimozione sicura dell'hardware
+web-app	web-app
+Fix the expired session	Correggi la sessione scaduta
+Write tests for the cart	Scrivi i test per il carrello
+7 tonight, I booked a table	Stasera alle 7, ho prenotato un tavolo
+Campus library	Biblioteca del campus
+Your book is due on Saturday	Il tuo libro va restituito sabato
+Update finished	Aggiornamento completato
+Settings	Impostazioni
+Settings [button]	Opzioni
+Photos	Foto
+Windows Security	Sicurezza di Windows
+Clock	Orologio
+Calendar	Calendario
+Mail	Posta
+blog	blog
+Project report.docx	Relazione progetto.docx
+Documents	Documenti
+Home 5G	Casa 5G
+Home 2.4G	Casa 2.4G
+Phone	Telefono
+Corner Cafe	Caffè all'angolo
+Headphones	Cuffie
+Mouse	Mouse
+USB speakers	Altoparlanti USB
+Laptop speakers	Altoparlanti del portatile
+Main display	Schermo principale
+Balanced	Bilanciato
+High performance	Prestazioni elevate
+Power saver	Risparmio energia
+Round the cards in the main panel	Arrotonda le schede nel pannello principale
+Read usage when the card opens	Leggi l'utilizzo all'apertura della scheda
+Sign in with a one-time code	Accesso con codice monouso
+Home page	Pagina iniziale
+Docs	Documentazione
+Image 1920 × 1080	Immagine 1920 × 1080
+Thanks, I got the patch and will review it today	Grazie, ho ricevuto la patch e la guardo oggi
+login.tsx and 2 other files	login.tsx e altri 2 file
+View of Schroon Mountain	Veduta del monte Schroon
+Low Tide at Pourville	Bassa marea a Pourville
+The Large Plane Trees	I grandi platani
+Water Lilies (Agapanthus)	Ninfee (Agapanthus)
+Edge of the Woods Near L'Hermitage	Margine del bosco presso L'Hermitage
+Mount Starr King, Yosemite	Monte Starr King, Yosemite
+Display	Schermo
+Sound	Audio
+Free up RAM	Libera RAM
+Window layouts	Layout finestre
+Pilune settings	Impostazioni di Pilune
+Other	Altro
+Enter your mail server name to continue.	Inserisci il nome del server di posta per continuare.
+Check the email address.	Controlla l'indirizzo email.
+Check the server name.	Controlla il nome del server.
+Enter the port in one place only.	Inserisci la porta in un solo posto.
+The port must be from 1 to 65535.	La porta deve essere tra 1 e 65535.
+The sign-in name cannot contain spaces.	Il nome di accesso non può contenere spazi.
+Check the sign-in name.	Controlla il nome di accesso.
+Enter a password.	Inserisci una password.
+Overview	Panoramica
+Bar	Barra
+Pill and panel	Pillola e pannello
+Appearance	Aspetto
+Notifications and focus	Notifiche e concentrazione
+Start, windows and keys	Start, finestre e tasti
+Time, mail and weather	Ora, posta e meteo
+Files and cleanup	File e pulizia
+AI and coding	IA e programmazione
+Plugins and services	Plugin e servizi
+System	Sistema
+Quick access to common settings, screen map and recent changes	Accesso rapido alle impostazioni comuni, mappa degli schermi e modifiche recenti
+Position and hiding	Posizione e scomparsa
+Choose a screen edge, size, auto-hide and mouse actions	Scegli bordo dello schermo, dimensione, scomparsa automatica e azioni del mouse
+Apps on the bar	App sulla barra
+Adjust app icon size, hover zoom, window grouping and previews	Dimensione delle icone, ingrandimento al passaggio, gruppi di finestre e anteprime
+Bar widgets	Widget della barra
+Add, remove and arrange widget clusters on the bar	Aggiungi, rimuovi e disponi i gruppi di widget sulla barra
+Status and tray	Stato e area di notifica
+Choose corner status icons and restore hidden tray icons	Scegli le icone di stato nell'angolo e ripristina quelle nascoste
+Shape and opening	Forma e apertura
+Choose floating Pill or Notch, position, how the panel opens and clipboard	Pillola fluttuante o Notch, posizione, apertura del pannello e appunti
+Panel tiles	Riquadri del pannello
+Manage pages and arrange widget tiles inside the main panel	Gestisci le pagine e disponi i riquadri nel pannello principale
+Music and lyrics	Musica e testi
+Turn on synced lyrics, animated cover art and album background	Attiva testi sincronizzati, copertine animate e sfondo dell'album
+Theme and colors	Tema e colori
+Pick a theme, accent color, match active apps and save custom themes	Scegli tema e colore principale, segui l'app attiva e salva temi personali
+Glass and borders	Vetro e bordi
+Choose frosted glass material, adjust blur, corner roundness and outline	Scegli il materiale, regola sfocatura, angoli e contorno
+Text and motion	Testo e movimento
+Adjust text and UI size, font weight and animation feel	Regola dimensione di testo e interfaccia, spessore del carattere e animazioni
+Set a local picture or pick from the wallpaper gallery per display	Usa una tua immagine o scegli dalla galleria di sfondi per ogni schermo
+Notifications	Notifiche
+Control how alerts appear on the Pill, duration and muted apps	Come appaiono gli avvisi sulla pillola, durata e app silenziate
+Focus and screen time	Concentrazione e tempo di utilizzo
+Block distracting websites and apps during focus and track PC time	Blocca siti e app che distraggono e misura il tempo al PC
+Start and search	Start e ricerca
+Use Pilune Start, pick a default web search engine and project folders	Usa Start di Pilune, scegli il motore di ricerca e le cartelle dei progetti
+Window switcher (Alt+Tab)	Cambio finestra (Alt+Tab)
+Customize style, size and display scope of the Alt+Tab window switcher	Personalizza stile, dimensione e finestre mostrate da Alt+Tab
+Keyboard shortcuts	Scelte rapide da tastiera
+Toggle global shortcuts for Pilune panels and block Win key in games	Attiva le scelte rapide dei pannelli e blocca il tasto Win nei giochi
+Screenshots	Screenshot
+Choose capture tool, Print Screen behavior, shortcut and save folder	Scegli strumento, tasto Stamp, scelta rapida e cartella
+Quick terminal	Terminale rapido
+Configure shortcut, shell, font and height for the drop-down Terminal	Configura scelta rapida, shell, carattere e altezza del terminale a discesa
+Clock and world time	Orologio e ore nel mondo
+Format the bar clock and date, and add cities to the world clock	Formato di ora e data sulla barra e città per l'orologio mondiale
+Calendar and reminders	Calendario e promemoria
+Show lunar dates, meeting reminders, external calendars and renewals	Date lunari, promemoria delle riunioni, calendari esterni e rinnovi
+Connect and manage email accounts to check unread mail from the bar	Collega e gestisci gli account email per vedere la posta non letta dalla barra
+Weather and news	Meteo e notizie
+Choose your weather city and manage RSS or Atom news feeds	Scegli la città del meteo e gestisci i feed RSS o Atom
+Clean up PC and RAM	Pulizia di PC e RAM
+Scan junk files, auto-clean high RAM usage and exclude folders or apps	Cerca file inutili, libera la RAM in automatico ed escludi cartelle o app
+Sort files	Ordina file
+Pick folders and set rules to automatically organize files	Scegli le cartelle e le regole per ordinare i file in automatico
+Downloads	Download
+Choose where Pilune saves downloaded files and external downloaders	Scegli dove Pilune salva i file scaricati e i downloader esterni
+AI usage and agents	Utilizzo IA e agenti
+Choose AI quota sources and get notified when coding agents finish	Scegli le fonti dei limiti IA e ricevi un avviso quando gli agenti finiscono
+Ask AI	Chiedi all'IA
+Enable quick Ask AI chat, set its shortcut and pick a provider	Attiva la chat rapida con l'IA, scegli scelta rapida e fornitore
+GitHub, servers and dev tools	GitHub, server e strumenti di sviluppo
+Connect GitHub, monitor server URLs, add quick commands and dev ports	Collega GitHub, controlla i server, aggiungi comandi rapidi e porte
+Connect web, store, finance and custom plugins to the bar or panel	Collega plugin per web, negozi, finanza e personali alla barra o al pannello
+Language	Lingua
+Choose the display language for Pilune	Scegli la lingua di Pilune
+Startup and Windows	Avvio e Windows
+Start with Windows, hide or restore Windows taskbar, admin rights and exit	Avvio con Windows, barra delle applicazioni, diritti di amministratore e uscita
+Displays	Schermi
+Choose which displays show the bar, widgets, open apps and notifications	Scegli quali schermi mostrano barra, widget, app aperte e notifiche
+Privacy and data	Privacy e dati
+Review active network connections and clear local history or caches	Controlla le connessioni di rete attive e cancella cronologia o cache locali
+Backup and reset	Backup e ripristino
+Export or import settings for another PC, open config.toml or reset all	Esporta o importa le impostazioni, apri config.toml o ripristina tutto
+Updates and about	Aggiornamenti e informazioni
+Check for updates, copy bug report details and view open source credits	Cerca aggiornamenti, copia i dettagli per segnalare bug e vedi i crediti open source
+Bar position	Posizione barra
+Bar height	Altezza barra
+Bar background opacity	Opacità dello sfondo della barra
+Auto-hide bar	Nascondi barra
+When an app is fullscreen	Con app a schermo intero
+Scroll for volume	Volume con la rotella
+Double-click empty space	Doppio clic su spazio vuoto
+Middle-click empty space	Clic centrale su spazio vuoto
+Right corner shows desktop	L'angolo destro mostra il desktop
+Shadow	Ombra
+Slide speed	Velocità di scorrimento
+Show delay	Ritardo di comparsa
+App icon size	Dimensione icone app
+Icon spacing	Spazio tra icone
+Magnify icons on hover	Ingrandisci le icone al passaggio
+Label open apps	Nomi delle app aperte
+Separate icon for each window	Un'icona per ogni finestra
+Window previews	Anteprime finestre
+Middle-click icon	Clic centrale sull'icona
+Ungroup	Separa
+Apps hidden from bar	App nascoste dalla barra
+Custom app icons	Icone app personalizzate
+Widget gallery	Galleria widget
+Computer cluster stats	Dati del gruppo Computer
+Quota cluster tools	Strumenti del gruppo limiti
+Input	Input
+Wi-Fi	Wi-Fi
+Battery	Batteria
+Battery percent	Percentuale batteria
+Date	Data
+Time	Ora
+Hidden icons arrow	Freccia icone nascoste
+Hidden tray icons	Icone nascoste dell'area di notifica
+Pill / Notch shape	Forma Pillola / Notch
+Pill position	Posizione pillola
+Open panel on	Apri il pannello con
+Pill on opposite edge	Pillola sul bordo opposto
+Keep visible while music plays	Resta visibile durante la musica
+Show new alerts for	Mostra i nuovi avvisi per
+Clipboard history	Cronologia appunti
+Panel pages	Pagine del pannello
+Arrange panel tiles	Disponi i riquadri
+Synced lyrics on the pill	Testi sincronizzati sulla pillola
+Animated art	Copertina animata
+Album background	Album come sfondo
+Animated art quality	Qualità copertina animata
+Preset themes	Temi predefiniti
+Match active app	Segui l'app attiva
+Accent	Colore principale
+Save current theme	Salva il tema attuale
+Custom accent	Colore personalizzato
+Top color	Colore superiore
+Bottom color	Colore inferiore
+Custom background	Sfondo personalizzato
+Share theme	Condividi tema
+Adjust glass	Regola vetro
+Glass blur	Sfocatura vetro
+Glass tint	Tinta vetro
+Glass color intensity	Intensità colore del vetro
+Corners	Angoli
+Outline	Contorno
+Text and UI size	Dimensione testo e interfaccia
+Text weight	Spessore testo
+Motion style	Stile movimento
+Motion speed	Velocità movimento
+Preview motion	Prova movimento
+Target display	Schermo di destinazione
+Wallpaper gallery	Galleria sfondi
+My pictures folder	La mia cartella di immagini
+Notifications on the pill only	Notifiche solo sulla pillola
+Pill alert duration	Durata avvisi sulla pillola
+Downloads on pill	Download sulla pillola
+Muted apps	App silenziate
+Websites blocked during focus	Siti bloccati in concentrazione
+Apps blocked during focus	App bloccate in concentrazione
+Focus history	Cronologia concentrazione
+Track PC use	Misura l'uso del PC
+Track coding time	Misura il tempo di programmazione
+Extra coding apps	Altre app per programmare
+Win key opens Pilune Start	Il tasto Win apre Start di Pilune
+Pinned apps only	Solo app fissate
+Apps hidden from Start	App nascoste da Start
+Search engines	Motori di ricerca
+Custom search URL	URL di ricerca personalizzato
+Project folders	Cartelle progetti
+Use Pilune Alt+Tab window switcher	Usa Alt+Tab di Pilune
+Alt+Tab style	Stile Alt+Tab
+Alt+Tab size	Dimensione Alt+Tab
+Alt+Tab windows	Finestre in Alt+Tab
+Dim unselected windows	Attenua le finestre non selezionate
+Titles under previews	Titoli sotto le anteprime
+Keyboard hints	Suggerimenti tasti
+Alt+Tab delay	Ritardo Alt+Tab
+Disable Win in games	Disattiva Win nei giochi
+Search (Win+S)	Ricerca (Win+S)
+Clipboard (Win+V)	Appunti (Win+V)
+Notifications (Win+N)	Notifiche (Win+N)
+Quick settings (Win+A)	Impostazioni rapide (Win+A)
+System tray (Win+B)	Area di notifica (Win+B)
+System tools menu (Win+X)	Menu strumenti di sistema (Win+X)
+Task manager (Ctrl+Shift+Esc)	Gestione attività (Ctrl+Maiusc+Esc)
+Bar apps (Win+1…9)	App della barra (Win+1…9)
+Volume keys on pill	Tasti volume sulla pillola
+Capture tool	Strumento di cattura
+Print Screen opens Pilune	Stamp apre Pilune
+Screenshot shortcut	Scelta rapida screenshot
+Save folder	Cartella di salvataggio
+Name screenshots automatically	Nomina gli screenshot in automatico
+Terminal shortcut	Scelta rapida terminale
+Shell	Shell
+Open terminal from Start and Projects in	Apri il terminale da Start e Progetti in
+Always open as administrator	Apri sempre come amministratore
+Terminal height	Altezza terminale
+Font	Carattere
+Font size	Dimensione carattere
+12-hour	12 ore
+Seconds	Secondi
+Weekday	Giorno
+Date format	Formato data
+Two lines	Due righe
+World clock	Orologio mondiale
+Custom date	Data personalizzata
+Lunar date	Data lunare
+Week starts	Inizio settimana
+Meeting chime	Suono riunione
+First reminder (min)	Primo promemoria (min)
+Second reminder (min)	Secondo promemoria (min)
+Add calendar	Aggiungi calendario
+Subscription renewals	Rinnovi abbonamenti
+Mail accounts	Account di posta
+Weather city	Città del meteo
+News	Notizie
+Scan junk	Cerca file inutili
+Inactive projects	Progetti inattivi
+Exclude these folders	Escludi queste cartelle
+Auto-clean above 90% RAM	Pulizia automatica oltre il 90% di RAM
+Background app memory	Memoria delle app in background
+Windows file cache	Cache dei file di Windows
+Pending writes	Scritture in sospeso
+Low-priority standby list	Elenco standby a bassa priorità
+Registry cache	Cache del registro
+Combine duplicate pages	Unisci pagine duplicate
+Entire standby list	Intero elenco standby
+Modified list	Elenco modificate
+Exclude these apps	Escludi queste app
+Folders to sort	Cartelle da ordinare
+Sorting rules	Regole di ordinamento
+Rule presets	Regole predefinite
+Skip file patterns	Salta file per modello
+Pilune download folder	Cartella download di Pilune
+Use hyperdownload	Usa hyperdownload
+Get AI usage from T3 Code	Leggi l'utilizzo IA da T3 Code
+Cursor usage	Utilizzo Cursor
+Command Code usage	Utilizzo Command Code
+Agent done or needs approval	Agente finito o in attesa di approvazione
+Enable Ask AI chat	Attiva la chat con l'IA
+Ask AI shortcut	Scelta rapida IA
+AI provider	Fornitore IA
+API type	Tipo di API
+API endpoint URL	URL dell'API
+Model	Modello
+API key	Chiave API
+GitHub integration	Integrazione GitHub
+Servers to monitor	Server da controllare
+Project quick commands	Comandi rapidi del progetto
+More dev ports	Altre porte dev
+Plugins folder	Cartella plugin
+Plugin list	Elenco plugin
+Sign in and check	Accedi e controlla
+Plugin placement	Posizione plugin
+Start with Windows	Avvia con Windows
+Windows taskbar	Barra delle applicazioni
+Administrator rights	Diritti di amministratore
+Pause replaced Windows tools	Sospendi gli strumenti Windows sostituiti
+Exit Pilune	Esci da Pilune
+Show on other displays	Mostra sugli altri schermi
+Display map	Mappa schermi
+Widgets shown on selected display	Widget sullo schermo scelto
+Only show apps on this display	Solo le app di questo schermo
+Show notifications on display	Mostra le notifiche sullo schermo
+Active network connections	Connessioni di rete attive
+Record task history	Registra la cronologia attività
+Clear task history	Cancella cronologia attività
+Animated art cache	Cache copertine animate
+Export settings	Esporta impostazioni
+Import settings	Importa impostazioni
+Config file	File di configurazione
+Reset settings	Ripristina impostazioni
+Check for updates	Cerca aggiornamenti
+Update automatically	Aggiorna automaticamente
+Bug report	Segnala un bug
+Open source credits	Crediti open source
+Bar width	Larghezza barra
+App alignment	Allineamento app
+Read files	Leggi file
+Use the web	Usa il web
+Edit files	Modifica file
+Run commands	Esegui comandi
+Working folder	Cartella di lavoro
+MCP server profile	Profilo server MCP
+Brightness	Luminosità
+Calendar system	Tipo di calendario
+Include Pilune settings in screenshots	Includi le impostazioni di Pilune negli screenshot
+Lyrics script	Scrittura dei testi
+Corner radius	Raggio angoli
+Collect behind a bar icon	Raccogli dietro un'icona della barra
+Show new ones briefly	Mostra brevemente le nuove
+Discord voice channel	Canale vocale Discord
+Try another shortcut	Prova un'altra scelta rapida
+Far left	Tutto a sinistra
+Left of pill	A sinistra della pillola
+Right of pill	A destra della pillola
+Far right	Tutto a destra
+Spacing	Spaziatura
+Use an HTTPS URL without keys.	Usa un URL HTTPS senza chiavi.
+Value is missing	Manca il valore
+Reading system details…	Lettura dei dati di sistema…
+Animated cover cache cleared	Cache delle copertine animate svuotata
+Shared theme applied	Tema condiviso applicato
+Release to let it float	Rilascia per lasciarla fluttuare
+Status	Stato
+{} (copy)	{} (copia)
+Copied code: {code}	Codice copiato: {code}
+My theme {n}	Il mio tema {n}
+Release to remove {}	Rilascia per rimuovere {}
+Removed {} from the bar	{}: rimosso dalla barra
+Calendar {i}	Calendario {i}
+Tray arrow	Freccia area di notifica
+Stored {count} files	File conservati: {count}
+Arrow	Freccia
+Box	Riquadro
+Pen	Penna
+Number	Numero
+Blur	Sfocatura
+Marker	Evidenziatore
+Undo rename	Annulla rinomina
+No screenshots yet. Your last 20 will appear here for editing.	Ancora nessuno screenshot. Gli ultimi 20 appariranno qui, pronti da modificare.
+Resize	Ridimensiona
+Name from content	Nome dal contenuto
+Screenshot renamed	Screenshot rinominato
+Image saved	Immagine salvata
+Recent ({})	Recenti ({})
+Music	Musica
+Archives	Archivi
+Installers	Programmi di installazione
+Source code	Codice sorgente
+File type	Tipo di file
+File name	Nome file
+File age	Età del file
+Size	Dimensione
+Downloaded from	Scaricato da
+is	è
+is not	non è
+contains	contiene
+starts with	inizia con
+ends with	finisce con
+equals	è uguale a
+excludes	non contiene
+older than	più vecchio di
+newer than	più recente di
+larger than	più grande di
+smaller than	più piccolo di
+from	da
+not from	non da
+Select at least one file type	Scegli almeno un tipo di file
+Enter a file name keyword	Inserisci una parola del nome file
+Enter a nonnegative whole number of days	Inserisci un numero intero di giorni, zero o più
+Enter the download domain	Inserisci il dominio del download
+Target	Destinazione
+Select or enter a destination	Scegli o inserisci una destinazione
+Recycle bin	Cestino
+By month	Per mese
+Destination cannot be empty	La destinazione non può essere vuota
+Destination contains NUL	La destinazione contiene NUL
+Destination cannot end with a dot or space	La destinazione non può finire con un punto o uno spazio
+UNC network paths are unsupported	I percorsi di rete UNC non sono supportati
+Missing drive letter	Manca la lettera di unità
+Drive path must start with \\	Il percorso dell'unità deve iniziare con \\
+Destination cannot contain '..'	La destinazione non può contenere '..'
+Relative destination cannot be empty	La destinazione relativa non può essere vuota
+Cannot sort to a drive root	Non si può ordinare nella radice di un'unità
+Cannot find user folder	Cartella utente non trovata
+Missing keyword	Parola chiave assente
+Wrong prefix	Inizio diverso
+Wrong suffix	Fine diversa
+Name does not match	Il nome non corrisponde
+Wrong file type	Tipo di file diverso
+Below size limit	Sotto il limite
+Above size limit	Sopra il limite
+Different download site	Sito di download diverso
+Excluded by rule	Escluso dalla regola
+Rule disabled	Regola disattivata
+No conditions matched	Nessuna condizione soddisfatta
+Cannot auto-delete a companion folder	Una cartella collegata non si può eliminare in automatico
+Too many duplicate names at destination	Troppi nomi duplicati nella destinazione
+Size must be nonnegative	La dimensione non può essere negativa
+Use bytes or a size such as “10 MB”	Usa i byte o una dimensione come “10 MB”
+`older_than` must be whole days	`older_than` deve essere in giorni interi
+Invalid `older_than` days	Giorni di `older_than` non validi
+`newer_than` must be whole days	`newer_than` deve essere in giorni interi
+Invalid `newer_than` days	Giorni di `newer_than` non validi
+Each `not` item must be a condition table	Ogni voce di `not` deve essere una tabella di condizioni
+Each `not` item needs one condition	Ogni voce di `not` richiede una condizione
+`not` needs one condition	`not` richiede una condizione
+`not` must be a table or table list	`not` deve essere una tabella o un elenco di tabelle
+`name` must be a string	`name` deve essere una stringa
+`enabled` must be true/false	`enabled` deve essere true/false
+`any` must be true/false	`any` deve essere true/false
+`to` must be a path string	`to` deve essere un percorso
+`recycle_bin` must be true/false	`recycle_bin` deve essere true/false
+`when` must be a table list	`when` deve essere un elenco di tabelle
+Each `when` item must be a table	Ogni voce di `when` deve essere una tabella
+Cannot combine `to` and `recycle_bin = true`	Non si possono usare insieme `to` e `recycle_bin = true`
+Missing `to` or `recycle_bin = true`	Manca `to` o `recycle_bin = true`
+Use a `[[folder]]` table list	Usa un elenco di tabelle `[[folder]]`
+Missing valid `path`	Manca un `path` valido
+Use a `[[folder.rule]]` table list	Usa un elenco di tabelle `[[folder.rule]]`
+Enter size (e.g. 10 MB or 500 KB)	Inserisci la dimensione (es. 10 MB o 500 KB)
+Desktop	Desktop
+Pictures	Immagini
+Any type	Qualsiasi tipo
+All other files	Tutti gli altri file
+ or 	 o 
+No rule matched this file	Nessuna regola corrisponde a questo file
+Skipped by earlier rules:	Saltato dalle regole precedenti:
+File not moved	File non spostato
+Undoing…	Annullamento…
+Restoring files…	Ripristino dei file…
+Invalid folder name: {part}	Nome cartella non valido: {part}
+Invalid folder after date expansion: {s}	Cartella non valida dopo l'inserimento della data: {s}
+Not older than {d}d	Non più vecchio di {d} giorni
+Older than {d}d	Più vecchio di {d} giorni
+Destination does not exist: {base}	La destinazione non esiste: {base}
+Invalid size: {text}	Dimensione non valida: {text}
+Invalid size unit: {unit}	Unità di dimensione non valida: {unit}
+Size out of range: {text}	Dimensione fuori intervallo: {text}
+Field `{field}` must be a string list	Il campo `{field}` deve essere un elenco di stringhe
+`{field}` items must be strings	Le voci di `{field}` devono essere stringhe
+Invalid file type: {s}	Tipo di file non valido: {s}
+Unknown condition key `{other}`	Chiave di condizione sconosciuta `{other}`
+TOML error on line {line}: {}	Errore TOML alla riga {line}: {}
+Type {}	Tipo {}
+Name contains {joined}	Il nome contiene {joined}
+Name starts with {joined}	Il nome inizia con {joined}
+Name ends with {joined}	Il nome finisce con {joined}
+Name is {joined}	Il nome è {joined}
+older than {d}d	più vecchio di {d} giorni
+newer than {d}d	più recente di {d} giorni
+larger than {}	più grande di {}
+smaller than {}	più piccolo di {}
+from {}	da {}
+except {}	tranne {}
+Matched rule “{name}”	Corrisponde alla regola “{name}”
+Sorted {count} files to {dest} · Undo	File ordinati in {dest}: {count} · Annulla
+Sorted {count} files · Undo	File ordinati: {count} · Annulla
+Undid {} files	File ripristinati: {}
+Moving {} files…	Spostamento di {} file…
+Added to calendar	Aggiunto al calendario
+Over 60 days ago	Oltre 60 giorni fa
+Task added	Attività aggiunta
+Folder	Cartella
+File	File
+Copied {value}	Copiato {value}
+1 hr	1 h
+24 hr	24 h
+7 days	7 giorni
+30 days	30 giorni
+Disk	Disco
+Unknown	Sconosciuto
+Processes	Processi
+Performance	Prestazioni
+History	Cronologia
+Connections	Connessioni
+Startup	Avvio
+By app	Per app
+Tree	Albero
+List	Elenco
+Low	Bassa
+Below normal	Inferiore al normale
+Normal	Normale
+Above normal	Superiore al normale
+High	Alta
+Listening	In ascolto
+Established	Connessa
+Connecting	In connessione
+Receiving	In ricezione
+Closing	In chiusura
+Close wait	Attesa chiusura
+Time wait	Attesa finale
+Closed	Chiusa
+Registry (user)	Registro (utente)
+Registry (machine)	Registro (computer)
+Registry (32-bit machine)	Registro (computer, 32 bit)
+Startup folder	Cartella Esecuzione automatica
+Startup folder (machine)	Cartella Esecuzione automatica (computer)
+Store apps	App dello Store
+Scheduled tasks	Attività pianificate
+Enabled	Attivato
+Disabled	Disattivato
+Downloads in the background, installs next time Pilune opens	Si scarica in background e si installa alla prossima apertura di Pilune
+This copy is not installed. Use Pilune-Setup.exe to get updates	Questa copia non è installata. Usa Pilune-Setup.exe per ricevere gli aggiornamenti
+Checking for updates…	Ricerca di aggiornamenti…
+You have the latest version	Hai la versione più recente
+No release has been published yet	Nessuna versione ancora pubblicata
+Downloading version {version}, {percent}%	Download della versione {version}, {percent}%
+Version {version} is ready to install	La versione {version} è pronta da installare
+Update failed: {why}	Aggiornamento non riuscito: {why}
+Pilune {version} is ready. Click to update	Pilune {version} è pronto. Fai clic per aggiornare
+Release to put it on the bar	Rilascia per metterlo sulla barra
+{date_part} · All day	{date_part} · Tutto il giorno
+{date_part} at {h:02}:{min:02}–{:02}:{:02}	{date_part}, {h:02}:{min:02}–{:02}:{:02}
+Subscriptions	Abbonamenti
+Check name and note. Never enter card numbers.	Controlla nome e nota. Non inserire mai numeri di carta.
+Enter a currency like VND, USD, EUR.	Inserisci una valuta come EUR, USD, VND.
+Check amount. VND has no decimal places.	Controlla l'importo. VND non ha decimali.
+Enter months, 0 for weekly.	Inserisci i mesi, 0 per ogni settimana.
+Enter days in advance.	Inserisci i giorni di anticipo.
+Invalid date. Use DD/MM/YYYY.	Data non valida. Usa GG/MM/AAAA.
+{} {m}/{d}	{} {d}/{m}
+No messages yet	Ancora nessun messaggio
+Waiting for system clock	In attesa dell'orologio di sistema
+Today	Oggi
+Holiday	Festività
+All day	Tutto il giorno
+Join	Partecipa
+No events on this day	Nessun evento in questo giorno
+Some calendars could not load	Alcuni calendari non si sono caricati
+Link calendars in Settings	Collega i calendari nelle Impostazioni
+Moon	Luna
+Next full moon	Prossima luna piena
+Next new moon	Prossima luna nuova
+Moon age	Età della luna
+{1}/{0} · {2}	{0}/{1} · {2}
+{month} {view_y}	{month} {view_y}
+Today, {m}/{d}	Oggi, {d}/{m}
+{w}, {m}/{d} · tomorrow	{w} {d}/{m} · domani
+{w}, {m}/{d} · in {n}d	{w} {d}/{m} · tra {n} g
+{}% lit · lunar day {}	{}% illuminata · giorno lunare {}
+{age} / 29.5 days	{age} / 29,5 giorni
+Paste http, https, magnet link…	Incolla un link http, https o magnet…
+Use http, https, magnet or a .torrent file.	Usa http, https, magnet o un file .torrent.
+{}s left	{} s rimasti
+{m}m left	{m} min rimasti
+{m}m {s}s left	{m} min {s} s rimasti
+{h}h left	{h} h rimaste
+{h}h {m}m left	{h} h {m} min rimasti
+{} {} {}	{} {} {}
+Muharram	Muharram
+Safar	Safar
+Rabi al-Awwal	Rabi al-Awwal
+Rabi al-Thani	Rabi al-Thani
+Jumada al-Ula	Jumada al-Ula
+Jumada al-Akhirah	Jumada al-Akhirah
+Rajab	Rajab
+Shaban	Shaban
+Ramadan	Ramadan
+Shawwal	Shawwal
+Dhu al-Qadah	Dhu al-Qadah
+Dhu al-Hijjah	Dhu al-Hijjah
+(Untitled)	(Senza titolo)
+Farvardin	Farvardin
+Ordibehesht	Ordibehesht
+Khordad	Khordad
+Tir	Tir
+Mordad	Mordad
+Shahrivar	Shahrivar
+Mehr	Mehr
+Aban	Aban
+Azar	Azar
+Dey	Dey
+Bahman	Bahman
+Esfand	Esfand
+month 1	mese 1
+month 12	mese 12
+New Year’s Day	Capodanno
+Reunification Day	Giorno della riunificazione
+Labour Day	Festa del lavoro
+National Day	Festa nazionale
+Lunar New Year	Capodanno lunare
+Tet, day 2	Tet, giorno 2
+Tet, day 3	Tet, giorno 3
+First full moon	Prima luna piena
+Cold Food Festival	Festa dei cibi freddi
+Hung Kings’ Day	Giorno dei re Hung
+Buddha’s Birthday	Nascita del Buddha
+Dragon Boat Festival	Festa delle barche drago
+Vu Lan Festival	Festa di Vu Lan
+Mid-Autumn Festival	Festa di metà autunno
+Kitchen Gods’ Day	Giorno degli dei del focolare
+Lunar New Year’s Eve	Vigilia del Capodanno lunare
+New moon	Luna nuova
+Waxing crescent	Luna crescente
+First quarter	Primo quarto
+Waxing gibbous	Gibbosa crescente
+Full moon	Luna piena
+Waning gibbous	Gibbosa calante
+Last quarter	Ultimo quarto
+Waning crescent	Luna calante
+lunar {1}/{0} (leap)	{0}/{1} lunare (bisestile)
+lunar {1}/{0}	{0}/{1} lunare
+leap month {m}	mese bisestile {m}
+month {m}	mese {m}
+Day {}	Giorno {}
+{day_prefix}, {month_name}, year {} · day {}	{day_prefix}, {month_name}, anno {} · giorno {}
+Empty	Vuota
+Full	Piena
+Mid	Media
+No open projects	Nessun progetto aperto
+Reading network info…	Lettura dei dati di rete…
+↓ Download	↓ Download
+↑ Upload	↑ Upload
+Download	Download
+Upload	Upload
+Received since boot	Ricevuti dall'avvio
+Sent since boot	Inviati dall'avvio
+Adapter	Scheda
+Local IP	IP locale
+Offline	Offline
+Checking public IP…	Controllo dell'IP pubblico…
+Public address	Indirizzo pubblico
+Public IP	IP pubblico
+ISP	Provider
+City	Città
+Copy IP	Copia IP
+Checking…	Controllo…
+Refresh public IP	Aggiorna IP pubblico
+Check public IP	Mostra IP pubblico
+Pinging 1.1.1.1…	Ping a 1.1.1.1…
+offline	offline
+reply from 1.1.1.1	risposta da 1.1.1.1
+No reply	Nessuna risposta
+No reply from 1.1.1.1	Nessuna risposta da 1.1.1.1
+Fastest	Minimo
+Typical	Tipico
+Slowest	Massimo
+Jitter	Jitter
+Reading drives…	Lettura delle unità…
+free	liberi
+Reading	Lettura
+Writing	Scrittura
+Busy	Occupato
+Clean up PC	Pulisci PC
+Checking recycle bin…	Controllo del cestino…
+Recycle bin is empty	Il cestino è vuoto
+Open	Apri
+Emptying…	Svuotamento…
+Press again to empty	Premi di nuovo per svuotare
+charging	in carica
+Reading battery…	Lettura della batteria…
+none	nessuna
+No battery	Nessuna batteria
+full	carica
+plugged in	collegato
+on battery	a batteria
+full · plugged in	carica · collegato
+Output	In uscita
+Output [sound]	Uscita
+Power	Potenza
+Current	Attuale
+Wear	Usura
+Cycles	Cicli
+asleep	in sospensione
+no reading	nessun dato
+Bluetooth settings	Impostazioni Bluetooth
+Copy device information	Copia i dati del dispositivo
+Reading batteries…	Lettura delle batterie…
+No devices reporting battery levels.	Nessun dispositivo comunica il livello di batteria.
+Sleeping devices may need a mouse move or key press to report charge.	I dispositivi in sospensione mostrano la carica dopo un movimento del mouse o un tasto.
+Some devices do not report battery levels to Windows.	Alcuni dispositivi non comunicano a Windows il livello di batteria.
+Reading uptime…	Lettura del tempo di attività…
+Started at	Avviato alle
+since startup	dall'avvio
+today	oggi
+Last seven days	Ultimi sette giorni
+Most used today	Più usate oggi
+Most used	Più usate
+Enable tracking in Settings, Apps	Attiva la misurazione in Impostazioni, App
+No activity yet today	Ancora nessuna attività oggi
+No data for this day	Nessun dato per questo giorno
+By hour	Per ora
+Teleprompter	Gobbo
+On-screen keyboard	Tastiera su schermo
+Lock PC	Blocca PC
+Windows settings	Impostazioni di Windows
+Custom commands	Comandi personalizzati
+{}: {} left	{}: {} rimasti
+Last {} samples ({lost} lost), every 20s	Ultime {} misure ({lost} perse), ogni 20 s
+Last {} samples, every 20s	Ultime {} misure, ogni 20 s
+Used {} / {} ({pct}%)	Usati {} / {} ({pct}%)
+{} free	{} liberi
+items · {}	elementi · {}
+charging · full in {}	in carica · piena tra {}
+{} left	{} rimasti
+{pct}% left	{pct}% rimasto
+{} / {} design	{} / {} di progetto
+{cycles} cycles	{cycles} cicli
+{}, build {}	{}, build {}
+Windows, build {}	Windows, build {}
+{days}d {hours}h	{days} g {hours} h
+{days}d	{days} g
+{hours}h {rem_mins}m	{hours} h {rem_mins} min
+{hours}h	{hours} h
+{rem_mins} min	{rem_mins} min
+{hh:02}:{mm:02} today	{hh:02}:{mm:02} oggi
+{hh:02}:{mm:02} yesterday	{hh:02}:{mm:02} ieri
+Pilune counts unread mail and fetches the sender, subject and date of up to 8 unread messages per account without marking them read.	Pilune conta la posta non letta e scarica mittente, oggetto e data di un massimo di 8 messaggi non letti per account senza segnarli come letti.
+Enter only the email, IMAP host, optional port, security (STARTTLS or None) and sign-in name (user=name)	Inserisci solo email, host IMAP, porta facoltativa, sicurezza (STARTTLS o None) e nome di accesso (user=name)
+Enter an email address	Inserisci un indirizzo email
+Invalid email address	Indirizzo email non valido
+Invalid IMAP host	Host IMAP non valido
+Microsoft no longer accepts app passwords	Microsoft non accetta più le password per le app
+lost connection to mail server	connessione al server di posta persa
+server disconnected	server disconnesso
+server disconnected during transfer	server disconnesso durante il trasferimento
+invalid IMAP response	risposta IMAP non valida
+could not send mail command	impossibile inviare il comando di posta
+server rejected login data	il server ha rifiutato i dati di accesso
+invalid server greeting	saluto del server non valido
+mail server refused connection	il server di posta ha rifiutato la connessione
+server is already authenticated, STARTTLS is not available	il server è già autenticato, STARTTLS non è disponibile
+unexpected data before TLS encryption	dati inattesi prima della crittografia TLS
+the server does not support STARTTLS	il server non supporta STARTTLS
+mail server busy	server di posta occupato
+login rejected	accesso rifiutato
+could not count unread mail	impossibile contare la posta non letta
+could not read mail headers	impossibile leggere le intestazioni della posta
+(Unknown sender)	(Mittente sconosciuto)
+(No subject)	(Nessun oggetto)
+not set up	non configurato
+Add a mailbox in Settings.	Aggiungi una casella nelle Impostazioni.
+Add account	Aggiungi account
+unsupported	non supportato
+Open settings	Apri Impostazioni
+loading	caricamento
+Checking mail…	Controllo della posta…
+sign in again	accedi di nuovo
+network error	errore di rete
+all caught up	tutto letto
+unread	non letti
+Accounts	Account
+Latest mail	Ultima posta
+all read	tutto letto
+all read · stale	tutto letto · non recente
+no password	nessuna password
+all caught up · {}	tutto letto · {}
+unread of {} · {}	non letti su {} · {}
+unread · {}	non letti · {}
+{base} · stale	{base} · non recente
+all caught up · {} accounts	tutto letto · {} account
+unread · {} accounts	non letti · {} account
+{} unread	{} non letti
+{} · stale	{} · non recente
+Open {}	Apri {}
+ports	porte
+none yet	ancora niente
+all done	tutto fatto
+pending	in attesa
+PC	PC
+Date and time	Data e ora
+Weather	Meteo
+Work	Lavoro
+Online	Online
+Change wallpaper on each display	Cambia lo sfondo di ogni schermo
+openaccess-api.clevelandart.org, wallhaven.cc and their image servers	openaccess-api.clevelandart.org, wallhaven.cc e i loro server di immagini
+Projects	Progetti
+Current branch and uncommitted files	Branch attuale e file senza commit
+CPU, GPU and RAM usage. Free up RAM	Uso di CPU, GPU e RAM. Libera RAM
+AI usage	Utilizzo IA
+Remaining Claude, Codex and Antigravity usage	Utilizzo rimasto di Claude, Codex e Antigravity
+Pinned and open apps	App fissate e aperte
+Your PRs, reviews and CI	Le tue PR, revisioni e CI
+api.github.com via gh	api.github.com tramite gh
+Workspaces	Aree di lavoro
+Read-only list from GlazeWM on this PC	Elenco in sola lettura da GlazeWM su questo PC
+Dev ports	Porte dev
+Local servers and containers	Server e container locali
+Servers	Server
+Check if your sites are up	Controlla se i tuoi siti sono attivi
+sites you add	i siti che aggiungi
+Coding time	Tempo di programmazione
+Time spent coding today	Tempo passato a programmare oggi
+Tools	Strumenti
+JSON, Base64, URL, hashes, UUID, Unix time and bases	JSON, Base64, URL, hash, UUID, ora Unix e basi
+Color picker	Contagocce
+Pick a screen color and copy its code	Prendi un colore dallo schermo e copia il codice
+Network	Rete
+Transfer speed and IP address	Velocità di trasferimento e indirizzo IP
+ipwho.is when you check your public IP	ipwho.is quando controlli l'IP pubblico
+Latency	Latenza
+Network response time	Tempo di risposta della rete
+Scan for junk files	Cerca file inutili
+Drives	Unità
+Free space and read/write speeds	Spazio libero e velocità di lettura e scrittura
+Open or empty the recycle bin	Apri o svuota il cestino
+Requires a system battery	Serve un PC con batteria
+Device batteries	Batterie dei dispositivi
+Wireless headphones, mice and keyboards	Cuffie, mouse e tastiere senza fili
+Uptime	Tempo di attività
+Time since startup	Tempo dall'avvio
+Screen time	Tempo di utilizzo
+Time spent in each app today	Tempo in ogni app oggi
+Shortcuts	Scorciatoie
+Screenshots, desktop, on-screen keyboard and more	Screenshot, desktop, tastiera su schermo e altro
+Renewals and spending this month	Rinnovi e spese di questo mese
+Lunar dates and events from Google or Outlook	Date lunari ed eventi da Google o Outlook
+calendar URLs you add	gli URL dei calendari che aggiungi
+Time in other cities	L'ora in altre città
+Timer	Timer
+Count down and ring	Conto alla rovescia con suoneria
+Focus timer	Timer di concentrazione
+Mute notifications for 25 minutes	Silenzia le notifiche per 25 minuti
+Stopwatch	Cronometro
+Track time and laps	Misura tempo e giri
+Countdown	Conto alla rovescia
+Days until a date	Giorni a una data
+Eye breaks	Pause per gli occhi
+Reminders to stand up and move	Promemoria per alzarti e muoverti
+Time progress	Avanzamento del tempo
+How much of the day, month and year has passed	Quanto è passato di giorno, mese e anno
+Now, hourly and the next seven days	Ora, ogni ora e i prossimi sette giorni
+api.open-meteo.com, geocoding-api.open-meteo.com for location search	api.open-meteo.com, geocoding-api.open-meteo.com per cercare le località
+Air quality	Qualità dell'aria
+AQI and pollutants	AQI e inquinanti
+Sunrise, sunset and UV	Alba, tramonto e UV
+Tonight’s moon and the next full moon	La luna di stasera e la prossima luna piena
+To-do	Cose da fare
+Open tasks	Attività aperte
+Scroll a script below the camera	Scorre un copione sotto la videocamera
+Notes	Note
+Click a note to copy it	Fai clic su una nota per copiarla
+Clipboard	Appunti
+Clipboard [button]	Appunti
+Last 30 items	Ultimi 30 elementi
+File shelf	Ripiano file
+Drop files on the pill for later	Lascia i file sulla pillola per dopo
+Move files into folders by rule	Sposta i file nelle cartelle in base a regole
+Capture, draw, extract text and see recent shots	Cattura, disegna, estrai testo e rivedi gli ultimi scatti
+Parallel downloads, pause and resume with hyperdownload	Download paralleli, pausa e ripresa con hyperdownload
+download URLs	URL dei download
+Unit converter	Convertitore di unità
+Length, weight, storage, temperature and more	Lunghezza, peso, dati, temperatura e altro
+Daily quote	Citazione del giorno
+A proverb or quote each day	Un proverbio o una citazione al giorno
+Exchange rates	Tassi di cambio
+Convert currencies including VND	Converti valute, compreso il VND
+Latest stories from your RSS feeds	Ultime notizie dai tuoi feed RSS
+feeds you choose	i feed che scegli
+Unread count and latest mail	Numero di non letti e ultima posta
+Mail services for your accounts	I servizi di posta dei tuoi account
+Messages	Messaggi
+New messages from Zalo, Messenger, WhatsApp, Telegram and more	Nuovi messaggi da Zalo, Messenger, WhatsApp, Telegram e altri
+Discord	Discord
+Avatars of people in the voice channel	Avatar delle persone nel canale vocale
+discord.com and cdn.discordapp.com	discord.com e cdn.discordapp.com
+Now playing	In riproduzione
+Cover art, song title and playback controls	Copertina, titolo e comandi di riproduzione
+Agents	Agenti
+Running agents and pending approvals	Agenti in esecuzione e approvazioni in attesa
+New app notifications	Nuove notifiche delle app
+Layouts	Layout
+Arrange windows and restore saved layouts	Disponi le finestre e ripristina i layout salvati
+Network error	Errore di rete
+Rates	Cambi
+Loading rates…	Caricamento dei cambi…
+XAU (gold)	XAU (oro)
+{m}/{d}	{d}/{m}
+Could not load rates ({err})	Impossibile caricare i cambi ({err})
+No rate for {from} → {to}	Nessun cambio per {from} → {to}
+Enter amount ({from}), press Enter	Inserisci l'importo ({from}) e premi Invio
+Swap {from} ↔ {to}	Inverti {from} ↔ {to}
+Offline · {date_tag}	Offline · {date_tag}
+Updated {date_tag}	Aggiornato {date_tag}
+offline, {date_tag}	offline, {date_tag}
+as of {date_tag}	al {date_tag}
+30 days: {} – {} {to} · {tail}	30 giorni: {} – {} {to} · {tail}
+Gold	Oro
+No feeds	Nessun feed
+Add RSS or Atom feeds in Settings.	Aggiungi feed RSS o Atom nelle Impostazioni.
+Loading	Caricamento
+Loading news…	Caricamento delle notizie…
+No news	Nessuna notizia
+No news from selected feeds	Nessuna notizia dai feed scelti
+Could not load news ({err})	Impossibile caricare le notizie ({err})
+Offline · as of {at}	Offline · dati delle {at}
+As of {at}	Dati delle {at}
+Clear	Sereno
+Mostly clear	Quasi sereno
+Cloudy	Nuvoloso
+Overcast	Coperto
+Fog	Nebbia
+Rime fog	Nebbia gelata
+Light drizzle	Pioviggine leggera
+Drizzle	Pioviggine
+Heavy drizzle	Pioviggine intensa
+Freezing drizzle	Pioviggine gelata
+Light rain	Pioggia leggera
+Rain	Pioggia
+Heavy rain	Pioggia forte
+Freezing rain	Pioggia gelata
+Light snow	Neve leggera
+Snow	Neve
+Heavy snow	Neve forte
+Snow grains	Neve granulosa
+Light showers	Rovesci leggeri
+Showers	Rovesci
+Heavy showers	Rovesci forti
+Snow showers	Rovesci di neve
+Heavy snow showers	Forti rovesci di neve
+Thunder	Temporale
+Thunder and hail	Temporale e grandine
+Good	Buona
+Moderate	Discreta
+Sensitive groups	Gruppi sensibili
+Unhealthy	Malsana
+Very unhealthy	Molto malsana
+Hazardous	Pericolosa
+low	basso
+moderate	moderato
+high	alto
+very high	molto alto
+extreme	estremo
+Change location	Cambia località
+Enter a city and press Enter	Inserisci una città e premi Invio
+Finding cities…	Ricerca delle città…
+No matches	Nessun risultato
+Choose a location for weather, air and sun data.	Scegli una località per meteo, aria e sole.
+Back	Indietro
+Set location	Imposta località
+Now	Ora
+Hourly	Ogni ora
+Feels like	Percepita
+High / low	Max / min
+Rain chance	Probabilità di pioggia
+Humidity	Umidità
+Pressure	Pressione
+Visibility	Visibilità
+Clouds	Nuvole
+UV	UV
+No hourly forecast	Nessuna previsione oraria
+No 7-day forecast	Nessuna previsione a 7 giorni
+Fine dust PM2.5	Polveri sottili PM2.5
+Coarse dust PM10	Polveri PM10
+Ozone (O₃)	Ozono (O₃)
+Nitrogen dioxide (NO₂)	Biossido di azoto (NO₂)
+Sulfur dioxide (SO₂)	Anidride solforosa (SO₂)
+Carbon monoxide (CO)	Monossido di carbonio (CO)
+Rise	Sorge
+Set	Tramonta
+Solar noon	Mezzogiorno solare
+same as today	come oggi
+longer	in più
+shorter	in meno
+Tomorrow	Domani
+Peak UV	UV massimo
+Daylight	Ore di luce
+{place} · offline, as of {at}	{place} · offline, dati delle {at}
+{place} · as of {at}	{place} · dati delle {at}
+Search failed: {err}	Ricerca non riuscita: {err}
+Could not load data ({err})	Impossibile caricare i dati ({err})
+Loading data for {}…	Caricamento dei dati per {}…
+Wind {}	Vento {}
+gusts {}	raffiche {}
+24 hr temperature · {} – {}	Temperatura 24 h · {} – {}
+Rain chance · peak {max_rain}%	Probabilità di pioggia · max {max_rain}%
+Next 12 hr · {min_v} – {max_v}	Prossime 12 h · {min_v} – {max_v}
+Under 50 good, over 100 poor · {at}	Sotto 50 buona, oltre 100 scarsa · {at}
+{}h {:02}m	{} h {:02} min
+{label} in {}	{label} tra {}
+{1}s {0}	{1} s {0}
+{mins} min {}	{mins} min {}
+Folk verse	Versi popolari
+No quotes yet	Ancora nessuna citazione
+Next	Avanti
+Copy	Copia
+Stand up for a bit	Alzati per un momento
+running	in corso
+paused	in pausa
+ready	pronto
+Stop	Ferma
+Lap	Giro
+Resume	Riprendi
+Start	Avvia
+Exam 15/6 or Tet 1/1 lunar	Esame 15/6 o Tet 1/1 lunar
+days	giorni
+past	passato
+Past	Passato
+Invalid date	Data non valida
+Enter a name and date below, then press Enter.	Scrivi sotto un nome e una data, poi premi Invio.
+25 min	25 min
+50 min	50 min
+90 min	90 min
+off	disattivo
+choose an interval below	scegli un intervallo qui sotto
+min	min
+Next break	Prossima pausa
+Just took a break	Pausa appena fatta
+same time	stessa ora
+ahead	avanti
+behind	indietro
+Yesterday	Ieri
+Add cities in Settings.	Aggiungi città nelle Impostazioni.
+Unknown time zone	Fuso orario sconosciuto
+{}d left	{} g rimasti
+{rest} min left	{rest} min rimasti
+{} hr left	{} h rimaste
+{}h {}m left	{} h {} min rimasti
+Year {}	Anno {}
+{}.{tenths}	{},{tenths}
+Lap {}	Giro {}
+{sm}/{sd}/{sy} · lunar {1}/{0}	{sd}/{sm}/{sy} · lunare {0}/{1}
+{sm}/{sd}/{sy}	{sd}/{sm}/{sy}
+{diff} days	{diff} giorni
+every {every} min	ogni {every} min
+{left_min}m	{left_min} min
+{m} min {dir}	{m} min {dir}
+{h} hr {dir}	{h} h {dir}
+{h}h {m}m {dir}	{h} h {m} min {dir}
+Vietnam	Vietnam
+Thailand	Thailandia
+Japan	Giappone
+South Korea	Corea del Sud
+China	Cina
+Taiwan	Taiwan
+India	India
+United Arab Emirates	Emirati Arabi Uniti
+Saudi Arabia	Arabia Saudita
+Egypt	Egitto
+South Africa	Sudafrica
+Morocco	Marocco
+UK	Regno Unito
+Portugal	Portogallo
+France	Francia
+Spain	Spagna
+Belgium	Belgio
+Netherlands	Paesi Bassi
+Germany	Germania
+Italy	Italia
+Switzerland	Svizzera
+Austria	Austria
+Sweden	Svezia
+Czechia	Cechia
+Poland	Polonia
+Greece	Grecia
+Finland	Finlandia
+Ukraine	Ucraina
+Turkey	Turchia
+Russia	Russia
+United States	Stati Uniti
+Australia	Australia
+AA pass	AA superato
+AA large	AA testo grande
+AA fail	AA non superato
+Pick color	Scegli colore
+Click above, then pick a color on your screen.	Fai clic qui sopra, poi scegli un colore sullo schermo.
+On white	Su bianco
+On black	Su nero
+Click to copy	Fai clic per copiare
+Contrast	Contrasto
+picking	scelta in corso
+Recent	Recenti
+Hash	Hash
+Unix time	Ora Unix
+Bases	Basi
+Missing closing delimiter	Manca il delimitatore di chiusura
+JSON syntax error	Errore di sintassi JSON
+Invalid JSON	JSON non valido
+Paste JSON, press Enter	Incolla il JSON, premi Invio
+Minify or indent, keeping key order and numbers.	Compatta o rientra, mantenendo ordine delle chiavi e numeri.
+Indent	Rientra
+Minify	Compatta
+Enter text or Base64, press Enter	Inserisci testo o Base64, premi Invio
+Encode and decode Base64 per RFC 4648.	Codifica e decodifica Base64 secondo RFC 4648.
+Encode	Codifica
+Decode	Decodifica
+Decode (hex)	Decodifica (hex)
+Invalid Base64	Base64 non valido
+Enter text or URL, press Enter	Inserisci testo o URL, premi Invio
+Percent encoding and decoding per RFC 3986.	Codifica e decodifica percentuale secondo RFC 3986.
+Enter text to hash, press Enter	Inserisci il testo per l'hash, premi Invio
+MD5, SHA-1 and SHA-256. Click a row to copy.	MD5, SHA-1 e SHA-256. Fai clic su una riga per copiarla.
+New	Nuovo
+Click a row to copy. For IDs only. Never use as secrets.	Fai clic su una riga per copiarla. Solo per ID, mai come segreti.
+Unix time or 2026-12-24 14:05	Ora Unix o 2026-12-24 14:05
+Invalid timestamp	Data e ora non valide
+Try 1798095900 or 2026-12-24 14:05	Prova 1798095900 o 2026-12-24 14:05
+Milliseconds	Millisecondi
+Showing current time. Enter Unix time or a date and time.	Mostra l'ora attuale. Inserisci un'ora Unix o data e ora.
+Try 255, 0xff, 0b1010, 0o377	Prova 255, 0xff, 0b1010, 0o377
+Convert bases 2, 8, 10 and 16. Supports 0b, 0o, 0x.	Converti tra le basi 2, 8, 10 e 16. Accetta 0b, 0o, 0x.
+Invalid integer	Numero intero non valido
+Use 0b, 0o, 0x or decimal	Usa 0b, 0o, 0x o decimale
+Binary (2)	Binario (2)
+Octal (8)	Ottale (8)
+Decimal (10)	Decimale (10)
+Hex (16)	Hex (16)
+Enter text, press Enter	Inserisci il testo, premi Invio
+Count characters and words, strip accents and change case.	Conta caratteri e parole, togli gli accenti e cambia maiuscole.
+Chars	Caratteri
+Words	Parole
+Strip accents	Togli accenti
+JWT needs three dot-separated parts	Un JWT ha tre parti separate da punti
+Missing JWT payload	Manca il payload JWT
+Missing JWT signature	Manca la firma JWT
+Too many JWT parts	Troppe parti nel JWT
+Invalid JWT header JSON	JSON dell'intestazione JWT non valido
+Invalid JWT payload JSON	JSON del payload JWT non valido
+Paste JWT, press Enter	Incolla il JWT, premi Invio
+Read only. Signature not verified.	Sola lettura. Firma non verificata.
+Header	Intestazione
+Payload	Payload
+Invalid JWT	JWT non valido
+{line_count} lines	{line_count} righe
+Line {line}, column {col}	Riga {line}, colonna {col}
+\n… ({} more lines)	\n… (altre {} righe)
+{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}	{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}
+{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}.{sub:03}	{y:04}-{m:02}-{d:02} {hh:02}:{mm:02}:{ss:02}.{sub:03}
+Local ({})	Locale ({})
+Expired · {dt}	Scaduto · {dt}
+Expires {dt}	Scade {dt}
+Base64 length must be divisible by 4	La lunghezza Base64 deve essere divisibile per 4
+Invalid Base64url length	Lunghezza Base64url non valida
+Invalid '=' padding	Riempimento '=' non valido
+Invalid Base64 length	Lunghezza Base64 non valida
+Nonzero padding bits	Bit di riempimento diversi da zero
+Missing hex digit after '%'	Manca la cifra esadecimale dopo '%'
+Invalid percent escape	Sequenza percentuale non valida
+Decoded text is not valid UTF-8	Il testo decodificato non è UTF-8 valido
+Enter e.g. 5 km, 1.5 GB, 72 F	Es. 5 km, 1.5 GB, 72 F
+{from_text} · base 16 px	{from_text} · base 16 px
+Invalid input “{s}”. Try 5 km, 1.5 GB, 72 F.	Valore “{s}” non valido. Prova 5 km, 1.5 GB, 72 F.
+Unknown unit “{unit_part}”	Unità sconosciuta “{unit_part}”
+Length	Lunghezza
+Millimeter	Millimetro
+Centimeter	Centimetro
+Meter	Metro
+Kilometer	Chilometro
+Mile	Miglio
+Weight	Peso
+Milligram	Milligrammo
+Gram	Grammo
+Kilogram	Chilogrammo
+Tonne	Tonnellata
+Storage	Dati
+Millisecond	Millisecondo
+Second	Secondo
+Minute	Minuto
+Hour	Ora
+d	g
+Day	Giorno
+wk	sett
+Week	Settimana
+Temperature	Temperatura
+Celsius	Celsius
+Fahrenheit	Fahrenheit
+Speed	Velocità
+Meters/second	Metri al secondo
+Kilometers/hour	Chilometri all'ora
+Miles/hour	Miglia all'ora
+Knots	Nodi
+Area	Area
+Square millimeter	Millimetro quadrato
+Square centimeter	Centimetro quadrato
+Square meter	Metro quadrato
+Hectare	Ettaro
+Square kilometer	Chilometro quadrato
+Square foot	Piede quadrato
+Acre	Acro
+Volume	Volume
+Milliliter	Millilitro
+Liter	Litro
+Cubic meter	Metro cubo
+US cup	Tazza USA
+US gallon	Gallone USA
+Angle	Angolo
+deg	gradi
+Degree	Grado
+turn	giro
+Turn	Giro
+Open teleprompter	Apri il gobbo
+New note, press Enter to save	Nuova nota, premi Invio per salvare
+No notes yet	Ancora nessuna nota
+Copied {hex}	Copiato {hex}
+Check your input method for accented letters	Controlla il metodo di input per le lettere accentate
+Use at least 8 characters	Usa almeno 8 caratteri
+Use up to 63 characters	Usa al massimo 63 caratteri
+Wrong password, try again	Password errata, riprova
+Windows blocked profile changes	Windows ha bloccato la modifica del profilo
+Could not connect. Check password or signal	Connessione non riuscita. Controlla password o segnale
+Copied {what}	Copiato {what}
+Connected to {name}	Connesso a {name}
+Could not connect to {name}	Impossibile connettersi a {name}
+app menu	menu dell'app
+app group menu	menu del gruppo di app
+app group row	riga del gruppo di app
+app window card	scheda delle finestre dell'app
+nothing open	niente di aperto
+Alt+Tab took focus	Alt+Tab ha preso il focus
+Hovering over the pill took focus	Il passaggio sulla pillola ha preso il focus
+Hovering did not open panel	Il passaggio non ha aperto il pannello
+Panel stayed open after leaving pill	Il pannello è rimasto aperto dopo aver lasciato la pillola
+Memory above baseline	Memoria sopra il valore iniziale
+Settings stayed open	Le Impostazioni sono rimaste aperte
+{hidden} hidden windows	{hidden} finestre nascoste
+Alt+Tab failed with {windows} windows	Alt+Tab non riuscito con {windows} finestre
+Settings did not open {tab:?}	Le Impostazioni non hanno aperto {tab:?}
+Opened {}, got {}	Aperto {}, ottenuto {}
+{} has {pop_frames} frames	{} ha {pop_frames} fotogrammi
+Show bar	Mostra barra
+Show pill	Mostra pillola
+Saved	Salvato
+Save failed	Salvataggio non riuscito
+Enter a script	Inserisci un copione
+Microphone unavailable	Microfono non disponibile
+Split into shorter scripts	Dividi in copioni più brevi
+Capture protection unavailable	Protezione dalla cattura non disponibile
+Edit	Modifica
+Restart	Riavvia
+Restart [start over]	Ricomincia
+Pause	Pausa
+Play	Riproduci
+New script	Nuovo copione
+Title	Titolo
+Paste or type a script…	Incolla o scrivi un copione…
+Shift + Enter for a new line	Maiusc + Invio per andare a capo
+Hide during screen sharing	Nascondi durante la condivisione dello schermo
+Pause when I stop speaking	Metti in pausa quando smetto di parlare
+Confirm delete	Conferma eliminazione
+Delete	Elimina
+Save	Salva
+Speed {}	Velocità {}
+Window	Finestra
+Back to cards	Torna alle schede
+More workspaces	Altre aree di lavoro
+Click to update the administrator helper	Fai clic per aggiornare l'assistente amministratore
+This game runs as administrator, so Windows keeps Alt+Tab	Questo gioco è eseguito come amministratore, quindi Alt+Tab resta a Windows
+Not changed. Approve the prompt with this same account.	Nessuna modifica. Approva la richiesta con questo stesso account.
+Bug report details copied.	Dettagli per la segnalazione copiati.
+Could not copy. Please try again.	Copia non riuscita. Riprova.
+Could not record shortcut	Impossibile registrare la scelta rapida
+Could not capture the screen	Impossibile catturare lo schermo
+Could not copy the image	Impossibile copiare l'immagine
+Image copied	Immagine copiata
+Could not export the image	Impossibile esportare l'immagine
+Could not encode the PNG	Impossibile codificare il PNG
+Could not save the image	Impossibile salvare l'immagine
+Could not force quit this app	Impossibile forzare la chiusura dell'app
+Could not read an icon from that file	Impossibile leggere un'icona da quel file
+Could not change the volume	Impossibile cambiare il volume
+Could not back up or reset settings	Impossibile fare il backup o ripristinare le impostazioni
+Settings reset, some credentials remain	Impostazioni ripristinate, restano alcune credenziali
+Settings reset and backed up	Impostazioni ripristinate, backup salvato
+Settings imported and applied. The old ones are in config.before-import.toml.	Impostazioni importate e applicate. Quelle vecchie sono in config.before-import.toml.
+Cannot open scripts	Impossibile aprire gli script
+Could not reopen the screenshot	Impossibile riaprire lo screenshot
+Could not open the tray menu. Open the app directly.	Impossibile aprire il menu. Apri direttamente l'app.
+Could not import settings: {err}	Impossibile importare le impostazioni: {err}
+Could not scan	Scansione non riuscita
+No QR code found	Nessun codice QR trovato
+No text found	Nessun testo trovato
+Could not start scan	Impossibile avviare la scansione
+Scanning QR codes…	Ricerca di codici QR…
+Recognizing text…	Riconoscimento del testo…
+Copy failed	Copia non riuscita
+Could not open link	Impossibile aprire il link
+Pilune terminal	Terminale di Pilune
+A command is running. Exit Pilune and stop it?	Un comando è in esecuzione. Uscire da Pilune e fermarlo?
+Administrator tab cancelled	Scheda amministratore annullata
+Could not open terminal	Impossibile aprire il terminale
+New chat	Nuova chat
+What would you like to ask?	Cosa vuoi chiedere?
+Type a question below to start.	Scrivi una domanda qui sotto per iniziare.
+Replying…	Risposta in corso…
+Ask a question…	Fai una domanda…
+Send	Invia
+Enter to send	Invio per inviare
+Shift+Enter for a new line	Maiusc+Invio per andare a capo
+New windows go side by side. Click to turn	Le nuove finestre si affiancano. Fai clic per cambiare
+New windows go below each other. Click to turn	Le nuove finestre vanno una sotto l'altra. Fai clic per cambiare
+Turn the tiling direction	Cambia la direzione di affiancamento
+More apps	Altre app
+Switch keyboard	Cambia tastiera
+Switch Windows keyboard (Win + Space)	Cambia la tastiera di Windows (Win + Spazio)
+Hidden icons	Icone nascoste
+Workspace {}	Area di lavoro {}
+{}, new messages	{}, nuovi messaggi
+Group ({} apps)	Gruppo ({} app)
+{} is using the mic	{} sta usando il microfono
+{} is using the camera	{} sta usando la videocamera
+{unread} new notifications	{unread} nuove notifiche
+Rent	Affitto
+Paused	In pausa
+trial ends today	la prova finisce oggi
+renews today	si rinnova oggi
++  Add	+  Aggiungi
+Next 12 months	Prossimi 12 mesi
+Deleted · Undo	Eliminato · Annulla
+Add a subscription to get renewal reminders.	Aggiungi un abbonamento per ricevere i promemoria di rinnovo.
+Cancel	Annulla
+Search or enter a name	Cerca o inserisci un nome
+Pick date	Scegli data
+Amount (optional)	Importo (facoltativo)
+3 mo	3 mesi
+6 mo	6 mesi
+Year	Anno
+Every … months	Ogni … mesi
+Renewal date	Data di rinnovo
+Days in advance	Giorni di anticipo
+Trial ends	Fine prova
+Note (optional)	Nota (facoltativa)
+Never enter card numbers or passwords.	Non inserire mai numeri di carta o password.
+In {left} days	Tra {left} giorni
+{} days ago	{} giorni fa
+Trial ends · {status}	Fine prova · {status}
+trial ends in {left} days	la prova finisce tra {left} giorni
+renews in {left} days	si rinnova tra {left} giorni
+Month {m}	Mese {m}
+View	Vista
+Per thread	Per thread
+60 seconds ago	60 secondi fa
+now	ora
+Top users	Usi maggiori
+Other display	Altro schermo
+No display connected	Nessuno schermo collegato
+Compute	Calcolo
+Memory	Memoria
+In use	In uso
+Standby	Standby
+Free	Libera
+Choose areas	Scegli aree
+Cleaning	Pulizia in corso
+Cleanup complete	Pulizia completata
+Clean now	Pulisci ora
+No cleanups yet	Ancora nessuna pulizia
+Trim unused pages	Togli le pagine non usate
+Reload as needed	Ricarica se serve
+Write to disk now	Scrivi su disco ora
+Windows also clears this	Lo pulisce anche Windows
+Apps may lag when reopened	Le app possono rallentare alla riapertura
+Disk writes may cause lag	La scrittura su disco può rallentare
+Skip both areas that may cause lag	Salta le due aree che possono rallentare
+All but the first area need administrator rights	Tutte le aree tranne la prima richiedono diritti di amministratore
+Other tools	Altri strumenti
+No AI tools found. Install Claude Code or Codex and sign in. For Antigravity desktop, install the agy CLI and sign in to see usage.	Nessuno strumento IA trovato. Installa Claude Code o Codex e accedi. Per Antigravity desktop installa la CLI agy e accedi per vedere l'utilizzo.
+AI settings	Impostazioni IA
+Used	Usato
+Cached	Dalla cache
+Claude tokens today	Token Claude di oggi
+No tools responding	Nessuno strumento risponde
+Claude and GPT	Claude e GPT
+signed out	non connesso
+unavailable	non disponibile
+no data	nessun dato
+left	rimasto
+unused	non usato
+Mark read	Segna come letto
+Done	Fine
+Mark all read	Segna tutte lette
+Clear all	Cancella tutto
+No notifications	Nessuna notifica
+No hidden icons	Nessuna icona nascosta
+Drag icons here to hide	Trascina qui le icone per nasconderle
+Drag to the bar to keep visible	Trascina sulla barra per tenerla visibile
+All windows closed	Tutte le finestre sono chiuse
+Previous	Precedente
+Empty group	Gruppo vuoto
+Not responding	Non risponde
+New window	Nuova finestra
+Unpin from bar	Rimuovi dalla barra
+Pin to bar	Aggiungi alla barra
+Unpin from Start	Rimuovi da Start
+Pin to Start	Aggiungi a Start
+Hide from bar	Nascondi dalla barra
+Change icon	Cambia icona
+Reset icon	Ripristina icona
+Close window	Chiudi finestra
+Close all windows	Chiudi tutte le finestre
+Press again to quit	Premi di nuovo per terminare
+Force quit	Forza chiusura
+Open folder	Apri cartella
+Choose a destination	Scegli una destinazione
+Run as administrator	Esegui come amministratore
+Open file location	Apri percorso file
+Hide from Start	Nascondi da Start
+Uninstall	Disinstalla
+Take out of folder	Togli dalla cartella
+Create or add to folder	Crea una cartella o aggiungi
+Press a power key	Premi un tasto di alimentazione
+Esc to go back	Esc per tornare
+Terminal (admin)	Terminale (Admin)
+Disk management	Gestione disco
+Device manager	Gestione dispositivi
+Sleep	Sospendi
+Sleep [button]	Sospendi
+Show all hidden windows	Mostra tutte le finestre nascoste
+Hibernate	Iberna
+Sign out	Disconnetti
+Sign out?	Disconnettere?
+Restart?	Riavviare?
+Shut down	Arresta
+Shut down [button]	Arresta
+Shut down?	Arrestare?
+Bar settings	Impostazioni barra
+Show on bar	Mostra sulla barra
+Move to	Sposta
+Remove from bar	Togli dalla barra
+Show in pill	Mostra nella pillola
+Plugin settings	Impostazioni plugin
+Add widget	Aggiungi widget
+Lock widgets in place	Blocca i widget
+Hide pill temporarily	Nascondi la pillola per ora
+Hide bar and pill temporarily	Nascondi barra e pillola per ora
+Edit pill and notch	Modifica pillola e notch
+Hide Windows taskbar	Nascondi la barra delle applicazioni
+Show Windows taskbar	Mostra la barra delle applicazioni
+Group name	Nome gruppo
+Save group name	Salva nome gruppo
+Rename	Rinomina
+Open all	Apri tutte
+No icons left	Nessuna icona rimasta
+Hide from tray	Nascondi dall'area
+{n} threads	{n} thread
+{n} threads, {} GHz	{n} thread, {} GHz
+Display {}	Schermo {}
+{}, asleep	{}, in sospensione
+No memory freed at {when}	Nessuna memoria liberata alle {when}
+Freed {freed} at {when}	Liberati {freed} alle {when}
+Freed {freed} at {when}, {left} after 60 s	Liberati {freed} alle {when}, {left} dopo 60 s
+Claude tokens since {hh}:{mm:02}	Token Claude dalle {hh}:{mm:02}
+{}B	{} mld
+{}M	{} mln
+{}K	{}K
+Last update at {at}	Ultimo aggiornamento alle {at}
+{} and {last}	{} e {last}
+{who} reported at {at}	Dati di {who} delle {at}
+as of {}	dati delle {}
+unavailable, {}	non disponibile, {}
+Week {used}%	Settimana {used}%
+5h {used5}%	5 h {used5}%
+{left}% left	{left}% rimasto
+resets {}	si azzera {}
+limit reached, resets in {reset}	limite raggiunto, si azzera tra {reset}
+runs out in {}	finisce tra {}
+resets in {reset}	si azzera tra {reset}
+out until {day}	finito fino a {day}
+may run out before {day}	può finire prima di {day}
+enough until {day}	basta fino a {day}
+runs out in {} at this rate	a questo ritmo finisce tra {}
+about {per_day}% a day until then	circa {per_day}% al giorno fino ad allora
+5h {}%, week {}%	5 h {}%, settimana {}%
+5h {}%	5 h {}%
+Week {}%	Settimana {}%
+{} accounts	{} account
+Account {}	Account {}
+Close {name}	Chiudi {name}
+Group {}	Gruppo {}
+{} apps	{} app
+{} windows	{} finestre
+Quit {name}	Esci da {name}
+Enable agent status	Attiva lo stato degli agenti
+Nothing copied	Nulla di copiato
+All up	Tutti attivi
+No open ports	Nessuna porta aperta
+Stop?	Fermare?
+stopped	fermato
+Run	Esegui
+No servers tracked	Nessun server controllato
+Checked every minute. Add URLs in the config file	Controllo ogni minuto. Aggiungi gli URL nel file di configurazione
+Error	Errore
+No pinned items	Nessun elemento fissato
+Enter paste · 1–9 quick paste · Ctrl+P pin · Space preview	Invio incolla · 1–9 incolla rapido · Ctrl+P fissa · Spazio anteprima
+Downloaded	Scaricato
+Search clipboard	Cerca negli appunti
+Clear search	Cancella ricerca
+Undo	Annulla
+Undo delete	Annulla eliminazione
+Command	Comando
+Link	Link
+Color	Colore
+Image	Immagine
+Just copied	Appena copiato
+Preview	Anteprima
+Preview (Space)	Anteprima (Spazio)
+Unpin	Sblocca
+Pin	Fissa
+Unpin (Ctrl+P)	Sblocca (Ctrl+P)
+Pin (Ctrl+P)	Fissa (Ctrl+P)
+Delete item	Elimina elemento
+Delete (Del)	Elimina (Canc)
+Loading…	Caricamento…
+Showing the first 200 KB. Too long to transform.	Mostra i primi 200 KB. Troppo lungo da trasformare.
+Result	Risultato
+Transform	Trasforma
+Copy result	Copia risultato
+Original	Originale
+Paste	Incolla
+Paste plain text	Incolla solo testo
+Zoom out	Riduci
+Zoom in	Ingrandisci
+Resize image	Ridimensiona immagine
+Paste path	Incolla percorso
+today, same as yesterday	oggi, come ieri
+Get notified when selected tools finish or need approval.	Ricevi un avviso quando gli strumenti scelti finiscono o attendono approvazione.
+No supported AI tools found	Nessuno strumento IA supportato trovato
+Pilune backs up the config and adds one line. Turn off to remove it	Pilune fa il backup della configurazione e aggiunge una riga. Disattiva per rimuoverla
+Installed	Installato
+Inactive	Non attivo
+just started	appena avviato
+Checking worktrees…	Controllo dei worktree…
+Git branches are kept.	I branch Git restano.
+Files ignored by .gitignore will also be deleted.	Verranno eliminati anche i file ignorati da .gitignore.
+Failed. Check the branch name and Git status.	Non riuscito. Controlla il nome del branch e lo stato di Git.
+New branch, Enter to create	Nuovo branch, Invio per creare
+Remove merged worktrees	Rimuovi i worktree già uniti
+Merged	Unito
+Copy path	Copia percorso
+{} files	{} file
+{} unpushed	{} senza push
+{} ports	{} porte
+{} containers	{} container
+{} items	{} elementi
+{down} down	{down} non attivi
+{} up	{} attivi
+Confirm stop on port {}	Conferma l'arresto sulla porta {}
+Stop port {}	Ferma porta {}
+ports {joined}	porte {joined}
+Deleted: {line}	Eliminato: {line}
+Result: {fix_name}	Risultato: {fix_name}
+{}h this week	{} h questa settimana
+{} this week	{} questa settimana
+today, {} more than yesterday	oggi, {} più di ieri
+today, {} less than yesterday	oggi, {} meno di ieri
+{h}h	{h} h
+{h}h {m}m	{h} h {m} min
+up {} min	attivo da {} min
+up {}h	attivo da {} h
+up {}d	attivo da {} g
+Delete {} worktrees?	Eliminare {} worktree?
+{n} uncommitted files	{n} file senza commit
+{a} ahead, {b} behind main	{a} avanti, {b} indietro rispetto a main
+Edited {} · {size}	Modificato {} · {size}
+Main	Principale
+Second [display]	Secondo
+Starting…	Avvio…
+Stopping…	Arresto…
+Windows denied access	Windows ha negato l'accesso
+Blocked by policy	Bloccato dai criteri
+No connection	Nessuna connessione
+Unsupported	Non supportato
+Unavailable	Non disponibile
+Hotspot	Hotspot
+Mobile data	Dati mobili
+Restricted	Limitato
+Mobile hotspot	Hotspot mobile
+Network name	Nome rete
+Show	Mostra
+Hide	Nascondi
+Password	Password
+Open hotspot settings	Apri le impostazioni hotspot
+Connected	Connesso
+View status	Vedi stato
+No devices	Nessun dispositivo
+Disconnected	Disconnesso
+Ethernet	Ethernet
+Airplane	Aereo
+Stay awake	Resta attivo
+Choose how to stay awake	Scegli come restare attivo
+Quiet	Silenzioso
+Night light	Luce notturna
+Night light [button]	Luce notturna
+Until agent finishes	Finché l'agente non finisce
+Until disabled	Finché non lo spengo
+Laptop only	Solo portatile
+Main only	Solo principale
+Duplicate	Duplica
+Extend	Estendi
+External only	Solo esterno
+Second only	Solo secondario
+Details	Dettagli
+Mic	Microfono
+Computer	Computer
+No battery data	Nessun dato batteria
+Batteries	Batterie
+Saver	Risparmio
+Devices	Dispositivi
+Charging	In carica
+View all batteries	Vedi tutte le batterie
+1 device without battery data	1 dispositivo senza dati batteria
+Capture	Cattura
+Lock	Blocca
+Lock [button]	Blocca
+Turn on Wi-Fi	Attiva Wi-Fi
+Add or forget Wi-Fi networks	Aggiungi o dimentica reti Wi-Fi
+Wi-Fi is off	Wi-Fi disattivato
+Allow location access to see nearby Wi-Fi networks.	Consenti l'accesso alla posizione per vedere le reti Wi-Fi vicine.
+Open location settings	Apri le impostazioni di posizione
+WLAN AutoConfig is not running.	Configurazione automatica WLAN non è in esecuzione.
+Wi-Fi settings	Impostazioni Wi-Fi
+No Wi-Fi adapter found.	Nessuna scheda Wi-Fi trovata.
+Windows could not read Wi-Fi status.	Windows non ha potuto leggere lo stato del Wi-Fi.
+Other networks	Altre reti
+Nearby networks	Reti vicine
+No networks found	Nessuna rete trovata
+Connected, secured	Connesso, protetta
+Connected, open	Connesso, aperta
+Disconnect	Disconnetti
+Hide password	Nascondi password
+Blocked by Windows	Bloccato da Windows
+Show password	Mostra password
+Copy password	Copia password
+Copy IP address	Copia indirizzo IP
+IP address	Indirizzo IP
+Security	Sicurezza
+Protocol	Protocollo
+Band	Banda
+Signal	Segnale
+Receive speed	Velocità ricezione
+Send speed	Velocità invio
+Subnet mask	Subnet mask
+Gateway	Gateway
+gateway	gateway
+Local MAC	MAC locale
+Router MAC	MAC del router
+IPv6 address	Indirizzo IPv6
+Connecting…	Connessione…
+Wi-Fi password	Password Wi-Fi
+Join network	Connetti alla rete
+Turn on Bluetooth	Attiva Bluetooth
+Bluetooth is off	Bluetooth disattivato
+Timed out. Try pairing again.	Tempo scaduto. Riprova l'associazione.
+Pairing failed. Check the code and try again.	Associazione non riuscita. Controlla il codice e riprova.
+Could not forget this device. Try again.	Impossibile dimenticare il dispositivo. Riprova.
+Could not change connection. Try Settings.	Impossibile cambiare la connessione. Prova nelle Impostazioni.
+Your devices	I tuoi dispositivi
+No paired devices	Nessun dispositivo associato
+Connect	Connetti
+Forget	Dimentica
+Turn on to reconnect	Accendilo per riconnetterti
+Connect via device or Settings	Connetti dal dispositivo o dalle Impostazioni
+Other devices	Altri dispositivi
+Scan unavailable. Check Settings.	Ricerca non disponibile. Controlla le Impostazioni.
+Scanning… Put your device in pairing mode.	Ricerca… Metti il dispositivo in modalità associazione.
+Available	Disponibili
+Pair	Associa
+Pairing…	Associazione…
+Forget this device? You’ll need to pair again.	Dimenticare il dispositivo? Dovrai associarlo di nuovo.
+Forgetting device…	Rimozione del dispositivo…
+Do both devices show this code?	Entrambi i dispositivi mostrano questo codice?
+Pair with this device?	Associare questo dispositivo?
+Select Pair, then type this code on the device.	Scegli Associa, poi scrivi questo codice sul dispositivo.
+Type this code on the device and press Enter.	Scrivi questo codice sul dispositivo e premi Invio.
+Enter the device PIN (1 to 16 digits).	Inserisci il PIN del dispositivo (da 1 a 16 cifre).
+PIN	PIN
+Audio devices unavailable	Dispositivi audio non disponibili
+Unmute mic	Riattiva microfono
+Mic sensitivity	Sensibilità microfono
+Display unavailable	Schermo non disponibile
+Dark mode for apps	Modalità scura per le app
+Keep	Mantieni
+Mode	Modalità
+Power mode unavailable	Modalità di alimentazione non disponibile
+Power plans	Piani di alimentazione
+More power settings	Altre impostazioni di alimentazione
+1 hour	1 ora
+Stops auto-sleep. You can still choose Sleep.	Blocca la sospensione automatica. Puoi comunque scegliere Sospendi.
+On · {n} connected	Attivo · {n} connessi
+Open {name}	Apri {name}
+{} devices	{} dispositivi
+Until {}	Fino alle {}
+{} brightness	Luminosità di {}
+Charging · {p}%	In carica · {p}%
+Low · {p}%	Scarica · {p}%
+Charging · {}	In carica · {}
+{n} devices without battery data	{n} dispositivi senza dati batteria
+{name}, channel {channel}	{name}, canale {channel}
+Copy {said}	Copia {said}
+Join {}	Connetti a {}
+Connected · {p}%	Connesso · {p}%
+{} volume	Volume di {}
+Keep {} Hz? Revert in {left}s	Mantenere {} Hz? Si annulla tra {left} s
+Return to desktop	Torna al desktop
+Docked in pill	Nella pillola
+Has open windows	Ha finestre aperte
+Not running	Non in esecuzione
+{name}, page {n} of {count}	{name}, pagina {n} di {count}
+Drop here to keep {app_name} in the pill	Rilascia qui per tenere {app_name} nella pillola
+ ago	 fa
+clean	pulito
+No Git projects found	Nessun progetto Git trovato
+View worktrees	Vedi worktree
+Other projects	Altri progetti
+Open in T3 Code	Apri in T3 Code
+Open in VS Code	Apri in VS Code
+Open terminal	Apri terminale
+Sign in to see PRs and CI.	Accedi per vedere PR e CI.
+Sign in to GitHub	Accedi a GitHub
+Install GitHub CLI and sign in to see PRs and CI.	Installa GitHub CLI e accedi per vedere PR e CI.
+Get GitHub CLI	Scarica GitHub CLI
+to review	da rivedere
+Open PRs	PR aperte
+Includes local private repos and other branches.	Include i repository privati locali e gli altri branch.
+Your review	Da rivedere
+Your PRs	Le tue PR
+Open GitHub	Apri GitHub
+Monday	lunedì
+Tuesday	martedì
+Wednesday	mercoledì
+Thursday	giovedì
+Friday	venerdì
+Saturday	sabato
+Sunday	domenica
+No commits	Nessun commit
+Art	Arte
+Nature	Natura
+Minimal	Minimale
+Mine	I miei
+Offline with no saved images	Offline e senza immagini salvate
+No images in folder	Nessuna immagine nella cartella
+No images	Nessuna immagine
+Shuffle	Casuale
+Restore	Ripristina
+Browse	Sfoglia
+CC0 art from Cleveland Museum of Art	Opere CC0 dal Cleveland Museum of Art
+From wallhaven.cc	Da wallhaven.cc
+{} uncommitted files	{} file senza commit
+{} unpushed commits	{} commit senza push
+{n} worktrees	{n} worktree
+{today} local commits today	{today} commit locali oggi
+unavailable, as of {}	non disponibile, dati delle {}
+{short}	{short}
+{n} commits	{n} commit
+{weekday}, {month} {d}, {y} · {count}	{weekday} {d} {month} {y} · {count}
+{repo} #{}, CI passed	{repo} #{}, CI superata
+{repo} #{}, CI running	{repo} #{}, CI in corso
+{repo} #{}, {} tests failed	{repo} #{}, {} test non riusciti
+{} commits	{} commit
+{} today	{} oggi
+Lyrics	Testo
+Lyrics are off	Testi disattivati
+Enable lyrics	Attiva testi
+Music paused	Musica in pausa
+Looking for lyrics…	Ricerca del testo…
+Could not load lyrics	Impossibile caricare il testo
+No lyrics found	Nessun testo trovato
+Try again	Riprova
+No music playing	Nessuna musica
+Copy line	Copia riga
+Copy all	Copia tutto
+Close	Chiudi
+Unsynced lyrics	Testo non sincronizzato
+Follow	Segui
+Share · JPEG 1280	Condividi · JPEG 1280
+Width 1920	Larghezza 1920
+Width 1280	Larghezza 1280
+Convert to JPEG	Converti in JPEG
+Convert to PNG	Converti in PNG
+Home	Home
+Starts with Windows, click to turn off	Si avvia con Windows, fai clic per disattivare
+Arrange tiles	Disponi riquadri
+Weather unavailable	Meteo non disponibile
+Loading weather…	Caricamento meteo…
+Open calendar	Apri calendario
+No events	Nessun evento
+See calendar	Vedi calendario
+Add: dentist at 15:00, or a task	Aggiungi: dentista alle 15:00, o un'attività
+Seek	Scorri
+Choose what to show here	Scegli cosa mostrare qui
+No tiles yet	Ancora nessun riquadro
+Add pill tile	Aggiungi riquadro
+Open scripts	Apri copioni
+Open to view	Apri per vedere
+No agents yet	Ancora nessun agente
+5h	5 h
+Claude and GPT · 5h	Claude e GPT · 5 h
+Claude and GPT · week	Claude e GPT · settimana
+Signed out	Non connesso
+Set a timer	Imposta un timer
+Start a session	Inizia una sessione
+Focus	Concentrazione
+No tasks yet	Ancora nessuna attività
+Agent status settings	Impostazioni stato agenti
+from T3 Code	da T3 Code
+Running	In esecuzione
+Just finished	Appena finito
+needs input	attende risposta
+needs command approval	attende l'ok per un comando
+Failed	Non riuscito
+Choose apps and websites to block in Settings → Apps.	Scegli app e siti da bloccare in Impostazioni → App.
+Custom minutes	Altri minuti
+Not yet	Non ancora
+5 min break, 15 after 4 sessions	Pausa di 5 min, 15 dopo 4 sessioni
+Automatic breaks	Pause automatiche
+Add task	Aggiungi attività
+Pin list to screen	Fissa l'elenco sullo schermo
+Pin task to screen	Fissa l'attività sullo schermo
+Pinned to-do list	Elenco attività fissato
+Pinned task	Attività fissata
+Focus for 25 min	Concentrati 25 min
+Delete task	Elimina attività
+Select none	Deseleziona
+Select all	Seleziona tutto
+Select	Seleziona
+Reply…	Rispondi…
+Dismissed	Ignorata
+Arrange windows	Disponi finestre
+Restore positions	Ripristina posizioni
+Name this layout to save window positions	Dai un nome al layout per salvare le posizioni delle finestre
+Remove layout	Rimuovi layout
+No files yet	Ancora nessun file
+Preview unavailable	Anteprima non disponibile
+Drop files on the pill to keep them here	Lascia i file sulla pillola per tenerli qui
+Ctrl/Shift to select and drag multiple files. Press Space to preview.	Ctrl/Maiusc per scegliere e trascinare più file. Spazio per l'anteprima.
+Sort by rule	Ordina con le regole
+Remove	Rimuovi
+Missing	Mancante
+Rescan	Ripeti scansione
+Scanning…	Scansione…
+Scan stopped	Scansione interrotta
+Nothing to clean	Niente da pulire
+Admin scan failed	Scansione amministratore non riuscita
+Recycle bin changed since the scan. Scan again	Il cestino è cambiato dopo la scansione. Ripetila
+Windows · Admin	Windows · Amministratore
+Development	Sviluppo
+Browsers and apps	Browser e app
+Requires administrator rights	Richiede diritti di amministratore
+Scan	Scansiona
+scanning	scansione
+Page {}	Pagina {}
+Delete {}	Elimina {}
+{extra} more	altri {extra}
+{n} today	{n} oggi
+{waiting} pending	{waiting} in attesa
+{running} running	{running} in corso
+{} just finished	{} ha appena finito
+{}% used	{}% usato
+resets at {}	si azzera alle {}
+{} tasks	{} attività
+{n} new	{n} nuovi
+{}, failed	{}, non riuscito
+ends at {}	finisce alle {}
+Finished “{}”?	Hai finito “{}”?
+Today · {today}	Oggi · {today}
+7 days · {sum}	7 giorni · {sum}
+{open} tasks	{open} attività
+{n} selected	{n} selezionati
+Selected: {title}	Selezionato: {title}
+Not selected: {title}	Non selezionato: {title}
+Dismiss: {title}	Ignora: {title}
+{count} selected	{count} selezionati
+Missing · {}	Mancante · {}
+Folder · {}	Cartella · {}
+{} used {} · free {} · selected {}	{}: usati {} · liberi {} · selezionati {}
+Freed {}	Liberati {}
+Kept {} in use or changed	Mantenuti {} in uso o modificati
+Cleaning {}	Pulizia di {}
+Scanning, {} found	Scansione, trovati {}
+Press again to permanently delete {}	Premi di nuovo per eliminare definitivamente {}
+Clean {}	Pulisci {}
+Terminal waiting	Terminale in attesa
+Open waiting tab	Apri la scheda in attesa
+What's new	Novità
+Dismiss	Ignora
+Back to work	Torna al lavoro
+Allow 5 min	Consenti 5 min
+Time’s up	Tempo scaduto
+Focus session over	Sessione di concentrazione finita
+using old settings	uso le vecchie impostazioni
+Invalid config file	File di configurazione non valido
+Drop on shelf	Lascia sul ripiano
+Downloaded 	Scaricato 
+Click to redraw	Fai clic per ridisegnare
+{} needs input	{} attende risposta
+{} needs approval	{} attende approvazione
+{} failed	{} non riuscito
+{} finished	{} ha finito
+{detail}, using old settings	{detail}, uso le vecchie impostazioni
+{count} tests failed	{count} test non riusciti
+{}, branch {}	{}, branch {}
+{} not responding	{} non risponde
+in {mins} min	tra {mins} min
+Drop a file to see which app holds it	Trascina un file per vedere quale app lo usa
+Find a name or paste a path	Cerca un nome o incolla un percorso
+Open task manager	Apri Gestione attività
+Loading processes…	Caricamento dei processi…
+No matching processes	Nessun processo corrispondente
+Show child processes	Mostra i processi figli
+Path unavailable	Percorso non disponibile
+Press again	Premi di nuovo
+End	Termina
+Threads	Thread
+Locked file	File bloccato
+Checking which app holds this file…	Ricerca dell'app che usa questo file…
+File not found at this path	File non trovato in questo percorso
+Network path check timed out	Controllo del percorso di rete scaduto
+No app holds this file	Nessuna app usa questo file
+{secs}s	{secs} s
+{mins} min	{mins} min
+{hours}h {rem_m}m	{hours} h {rem_m} min
+{days}d {rem_h}h	{days} g {rem_h} h
+{} ({group_count} processes)	{} ({group_count} processi)
+Avatars on the bar. Point at them for voice controls	Avatar sulla barra. Passaci sopra per i comandi vocali
+Only the app owner and invited testers can sign in. Discord may deny RPC access.	Possono accedere solo il proprietario dell'app e i tester invitati. Discord può negare l'accesso RPC.
+View only	Sola visualizzazione
+Sign-in needed	Accesso richiesto
+Discord no longer accepts the last sign-in	Discord non accetta più l'ultimo accesso
+Sign in	Accedi
+Open the guide	Apri la guida
+Waiting for Discord	In attesa di Discord
+Connects once Discord is open	Si connette quando Discord è aperto
+Paste the Application ID, digits only	Incolla l'Application ID, solo cifre
+Create a Discord app	Crea un'app Discord
+Free. Choose New Application and name it Pilune	Gratis. Scegli New Application e chiamala Pilune
+Open Discord site	Apri il sito di Discord
+Copy the Application ID	Copia l'Application ID
+On the General Information page of the new app	Nella pagina General Information della nuova app
+An Application ID has 17 to 20 digits. Copy it again in step 2.	Un Application ID ha da 17 a 20 cifre. Copialo di nuovo nel passaggio 2.
+Open OAuth2 page	Apri pagina OAuth2
+Turn on Public Client	Attiva Public Client
+On the OAuth2 page of the app	Nella pagina OAuth2 dell'app
+Add this address under Redirects, then save	Aggiungi questo indirizzo in Redirects, poi salva
+Allow voice controls	Consenti i comandi vocali
+Choose Authorize in the Discord window	Scegli Authorize nella finestra di Discord
+Discord must be open on this PC	Discord deve essere aperto su questo PC
+Connect and agree in Discord	Connetti e accetta in Discord
+Pilune does not need the Client Secret. Do not paste it anywhere.	A Pilune non serve il Client Secret. Non incollarlo da nessuna parte.
+Only sender, subject and date are read. Sign-in details stay on this PC.	Vengono letti solo mittente, oggetto e data. I dati di accesso restano su questo PC.
+Mailbox	Casella di posta
+Invalid address	Indirizzo non valido
+Sign-in required	Accesso richiesto
+Retrying	Nuovo tentativo
+Checking	Controllo
+Sign in again	Accedi di nuovo
+Add mailbox	Aggiungi casella
+Removing…	Rimozione…
+Turn on 2-Step Verification for Google.	Attiva la verifica in due passaggi di Google.
+2-Step Verification	Verifica in due passaggi
+Create an app password for Pilune.	Crea una password per le app per Pilune.
+Create password	Crea password
+Turn on two-factor authentication for Apple.	Attiva l'autenticazione a due fattori di Apple.
+Show instructions	Mostra istruzioni
+Create an app-specific password in Sign-In and Security.	Crea una password specifica per le app in Accesso e sicurezza.
+Apple Account	Account Apple
+Open Yahoo Account Security.	Apri Sicurezza account di Yahoo.
+Under External connections, choose Create app password.	In External connections scegli Create app password.
+Choose a mail service	Scegli un servizio di posta
+Continue in your browser…	Continua nel browser…
+Checking your mailbox…	Controllo della casella…
+Work, school or custom domain	Lavoro, scuola o dominio proprio
+Use an app password	Usa una password per le app
+Microsoft sign-in is unavailable in this build.	L'accesso con Microsoft non è disponibile in questa build.
+Sign in with Google	Accedi con Google
+Sign in with Microsoft	Accedi con Microsoft
+Use your browser to sign in	Accedi dal browser
+Can’t sign in? Use an app password	Non riesci ad accedere? Usa una password per le app
+Email address	Indirizzo email
+App password	Password per le app
+Set up the server manually	Configura il server a mano
+Mail server	Server di posta
+Port	Porta
+Sign-in name	Nome di accesso
+Blank if same as email	Vuoto se uguale all'email
+None	Nessuna
+This server is outside a private network. Without encryption, your password and mail are sent in plain text over the Internet. Choose SSL/TLS or STARTTLS.	Questo server è fuori da una rete privata. Senza crittografia, password e posta viaggiano in chiaro su Internet. Scegli SSL/TLS o STARTTLS.
+Your password and mail are sent unencrypted. Use only on a private network.	Password e posta vengono inviate senza crittografia. Solo su una rete privata.
+Check and save	Controlla e salva
+Check and add	Controlla e aggiungi
+Always	Sempre
+Maximized	Ingrandita
+Overlap	Sovrapposta
+Floating	Fluttuante
+Theme	Tema
+Small	Piccolo
+Large	Grande
+Extra large	Molto grande
+Choose	Scegli
+Windows taskbar is visible	La barra delle applicazioni è visibile
+It will return when you exit Pilune	Tornerà quando esci da Pilune
+Hide it	Nascondila
+Most asked	Le più richieste
+Recently changed	Modifiche recenti
+Edit Start and shortcuts	Modifica Start e scelte rapide
+Edit apps on the bar	Modifica le app sulla barra
+Widgets	Widget
+Edit widgets on the bar	Modifica i widget sulla barra
+Edit the clock and calendar	Modifica orologio e calendario
+Edit the pill and notch	Modifica pillola e notch
+Change the wallpaper	Cambia lo sfondo
+{} · Previously: {}	{} · Prima: {}
+Changed from default: {}	Modificato, predefinito: {}
+Use gestures in Pilune	Usa i gesti in Pilune
+Nothing	Niente
+Switch apps	Cambia app
+Search	Cerca
+Control Center	Centro di controllo
+System tray	Area di notifica
+Previous / next workspace	Area di lavoro precedente / successiva
+Play / pause	Riproduci / pausa
+Previous / next track	Brano precedente / successivo
+Terminal	Terminale
+Task Manager	Gestione attività
+Four fingers	Quattro dita
+Three fingers	Tre dita
+Windows also uses three-finger swipes. Set them to Nothing there.	Anche Windows usa gli scorrimenti a tre dita. Impostali lì su Niente.
+Windows also uses four-finger swipes. Set them to Nothing there.	Anche Windows usa gli scorrimenti a quattro dita. Impostali lì su Niente.
+Windows also uses three-finger taps. Set them to Nothing there.	Anche Windows usa i tocchi a tre dita. Impostali lì su Niente.
+Windows also uses four-finger taps. Set them to Nothing there.	Anche Windows usa i tocchi a quattro dita. Impostali lì su Niente.
+Swipe left / right	Scorri a sinistra / destra
+Swipe up	Scorri in su
+Swipe down	Scorri in giù
+Tap	Tocca
+Touchpad gestures	Gesti del touchpad
+Related settings	Impostazioni correlate
+Find settings	Trova impostazioni
+Theme gallery	Galleria temi
+Undo reset	Annulla ripristino
+Reset	Ripristina
+Reset this page	Ripristina pagina
+Reset this page’s preferences. Undo before leaving this page.	Ripristina le preferenze di questa pagina. Puoi annullare prima di lasciarla.
+Minimize	Riduci a icona
+Maximize or restore	Ingrandisci o ripristina
+Advanced	Avanzate
+Try a shorter term like “color”, “music” or “hide bar”.	Prova un termine più corto, come “colore”, “musica” o “nascondi barra”.
+Changed from default	Modificato rispetto al predefinito
+Options for multiple displays appear when you connect another screen.	Le opzioni per più schermi appaiono quando ne colleghi un altro.
+Multiple displays	Più schermi
+The helper is outdated or did not start	L'assistente è obsoleto o non si è avviato
+Update	Aggiorna
+Shortcuts in elevated games, closing elevated apps, deep RAM cleanup. Windows asks once	Scelte rapide nei giochi con privilegi elevati, chiusura di app elevate, pulizia profonda della RAM. Windows chiede una volta
+Keep the bar on at least one display	Tieni la barra su almeno uno schermo
+Enter a city, e.g. Hanoi	Inserisci una città, es. Roma
+Choose a city once for weather, air quality and sunrise	Scegli una volta la città per meteo, aria e alba
+Change	Cambia
+No places found.	Nessuna località trovata.
+Bottom corner	Angolo in basso
+Right corner	Angolo destro
+hidden because the bar is full	nascosto perché la barra è piena
+nothing to show yet	ancora niente da mostrare
+ and 	 e 
+Drag to an edge, the pill or the status icons. Drag out to remove. Works on the bar too.	Trascina verso un bordo, la pillola o le icone di stato. Trascina fuori per togliere. Funziona anche sulla barra.
+Top	In alto
+Upper part	Parte superiore
+Lower part	Parte inferiore
+Bottom	In basso
+Place on the bar	Posizione sulla barra
+On the bar	Sulla barra
+Reads from GlazeWM on this PC. The list is hidden while disconnected.	Legge da GlazeWM su questo PC. Senza connessione l'elenco è nascosto.
+Open plugin settings	Apri le impostazioni del plugin
+This widget has no options of its own.	Questo widget non ha opzioni proprie.
+Find widgets	Trova widget
+Customize pill	Personalizza pillola
+Installed plugins	Plugin installati
+Show fewer	Mostra meno
+Show all widgets	Mostra tutti i widget
+More plugins	Altri plugin
+No widgets found.	Nessun widget trovato.
+In pill	Nella pillola
+Frosted glass is unavailable.	Il vetro smerigliato non è disponibile.
+Pilune uses wallpaper colors.	Pilune usa i colori dello sfondo.
+Windows transparency is off	La trasparenza di Windows è disattivata
+Enable transparency effects for frosted glass	Attiva gli effetti di trasparenza per il vetro smerigliato
+Battery saver is on	Il risparmio batteria è attivo
+Plug in or disable battery saver to restore frosted glass	Collega il PC o disattiva il risparmio per riavere il vetro smerigliato
+Remote Desktop active	Desktop remoto attivo
+Frosted glass resumes when you return to this PC	Il vetro smerigliato riprende quando torni a questo PC
+Set to 0% for a transparent bar	0% per una barra trasparente
+Edge gap	Distanza dal bordo
+Left and right	A sinistra e destra
+Catppuccin, Nord, Dracula, Tokyo Night and more, all built in	Catppuccin, Nord, Dracula, Tokyo Night e altri, tutti inclusi
+Undo theme	Annulla tema
+Preview live on the bar, panels, cards and Start	Anteprima dal vivo su barra, pannelli, schede e Start
+Blur the image behind the glass	Sfoca l'immagine dietro il vetro
+Adjust the tint to keep text readable	Regola la tinta per leggere bene il testo
+Opacity	Opacità
+Theme color intensity on glass	Intensità del colore del tema sul vetro
+E.g. #1a202c (blank for theme color)	Es. #1a202c (vuoto per il colore del tema)
+Pick screen color	Prendi un colore dallo schermo
+Blue	Blu
+Teal	Verde acqua
+Green	Verde
+Yellow	Giallo
+Orange	Arancione
+Pink	Rosa
+Purple	Viola
+Use theme	Usa il tema
+Pick screen accent	Prendi il colore dallo schermo
+E.g. #ff8800	Es. #ff8800
+Restore both theme background colors	Ripristina entrambi i colori di sfondo del tema
+Reset colors	Ripristina colori
+Darkened for contrast	Scurito per il contrasto
+More options	Altre opzioni
+Adjust corners. Circles and pills stay rounded	Regola gli angoli. Cerchi e pillole restano tondi
+Add a 1 px border to bars, pills, panels, cards and menus	Aggiunge un bordo di 1 px a barre, pillole, pannelli, schede e menu
+Dark	Scuro
+Light	Chiaro
+Follow Windows	Segui Windows
+Use the active app icon color for the bar	Usa il colore dell'icona dell'app attiva per la barra
+Match Windows	Come Windows
+Windows follows your PC's language list	“Come Windows” segue l'elenco delle lingue del PC
+Size and text	Dimensioni e testo
+Resize the bar and panels	Ridimensiona barra e pannelli
+Light weight	Leggero
+Regular	Normale
+Bold	Grassetto
+Motion	Movimento
+Bounce like a spring or stop smoothly at the target	Rimbalza come una molla o si ferma dolcemente
+Bounce	Rimbalzo
+Smooth	Fluido
+Slow	Lento
+Fast	Veloce
+Click to replay	Fai clic per ripetere
+Follows Windows Settings > Accessibility > Visual effects > Animation effects.	Segue Impostazioni di Windows > Accessibilità > Effetti visivi > Effetti di animazione.
+Theme name	Nome del tema
+Keep these colors for later	Conserva questi colori per dopo
+Save as theme	Salva come tema
+New theme name	Nuovo nome del tema
+Press again to delete	Premi di nuovo per eliminare
+My themes	I miei temi
+pilune-1:… only stores colors and numbers	pilune-1:… contiene solo colori e numeri
+Copy code	Copia codice
+Paste code	Incolla codice
+Enter code	Inserisci codice
+Paste pilune-1:… and click Apply	Incolla pilune-1:… e fai clic su Applica
+Apply	Applica
+Share	Condividi
+Find a theme or author…	Cerca un tema o un autore…
+No matching themes.	Nessun tema corrispondente.
+Loading themes…	Caricamento dei temi…
+Left	Sinistra
+Right	Destra
+Position	Posizione
+At start	All'inizio
+Center	Al centro
+At end	Alla fine
+Position and size	Posizione e dimensione
+Round corners by the floating bar	Arrotonda gli angoli vicino alla barra fluttuante
+Mask two maximized window corners in black.	Copre di nero due angoli delle finestre ingrandite.
+Auto-hide	Nascondi in automatico
+Per display	Per ogni schermo
+Touch the edge for 0.3 s to reveal the bar without taking game input	Tocca il bordo per 0,3 s per mostrare la barra senza togliere i comandi al gioco
+Fullscreen	Schermo intero
+Edge	Al bordo
+Scroll over a playing app for its volume. Ctrl for brightness, Shift for 1% steps.	Scorri su un'app che suona per il suo volume. Ctrl per la luminosità, Maiusc per passi dell'1%.
+Icons open their own page	Le icone aprono la propria pagina
+Wi-Fi, sound, battery and the clock, instead of the control center	Wi-Fi, audio, batteria e orologio, invece del centro di controllo
+Bottom corner shows desktop	L'angolo in basso mostra il desktop
+Press again to restore windows	Premi di nuovo per ripristinare le finestre
+Widgets on the bar can no longer be dragged by accident	I widget sulla barra non si spostano più per sbaglio
+Bar mouse actions	Azioni del mouse sulla barra
+Shadow and speed	Ombra e velocità
+Slide	Scorrimento
+Instant	Immediato
+Delay	Ritardo
+Notification bell	Campanella delle notifiche
+When off, notifications show on the pill	Se disattivata, le notifiche appaiono sulla pillola
+Status icons	Icone di stato
+In the panel	Nel pannello
+Hidden	Nascoste
+Tray icons	Icone dell'area
+Pilune workspaces (experimental)	Aree di lavoro di Pilune (sperimentale)
+Pilune hides windows on other workspaces. Use the button below to show them all.	Pilune nasconde le finestre delle altre aree di lavoro. Il pulsante qui sotto le mostra tutte.
+Paused while GlazeWM is running.	In pausa mentre GlazeWM è in esecuzione.
+Window management is unavailable.	La gestione delle finestre non è disponibile.
+Click to switch, right-click to send a window.	Clic per passare, clic destro per inviare una finestra.
+Layout of workspaces	Layout delle aree di lavoro
+Waiting apps appear at the screen edge.	Le app in attesa appaiono sul bordo dello schermo.
+Stage (experimental)	Stage (sperimentale)
+Card position	Posizione schede
+Cards move to avoid the bar.	Le schede si spostano per evitare la barra.
+Click empty desktop	Clic sul desktop vuoto
+Send all apps on this display to the column.	Manda nella colonna tutte le app di questo schermo.
+Reads settings on preview only. Shell commands are skipped.	Legge le impostazioni solo nell'anteprima. I comandi shell vengono saltati.
+Could not read GlazeWM settings.	Impossibile leggere le impostazioni di GlazeWM.
+Workspace shortcuts (1–9)	Scelte rapide delle aree di lavoro (1–9)
+Tiling (experimental)	Affiancamento (sperimentale)
+Tile windows automatically	Affianca le finestre in automatico
+Manual layouts pause automatic tiling.	I layout manuali mettono in pausa l'affiancamento automatico.
+Add Shift to send a window.	Aggiungi Maiusc per inviare una finestra.
+Alt+Tab on the current workspace	Alt+Tab nell'area di lavoro attuale
+Bar apps	App della barra
+App names are only shown on horizontal bars.	I nomi delle app appaiono solo sulle barre orizzontali.
+Hide labels if space is tight	Nasconde i nomi se manca spazio
+Show browser profiles on icons	Mostra i profili del browser sulle icone
+One icon per window	Un'icona per finestra
+Hover over a running app	Passa sopra un'app aperta
+Close the last active window	Chiude l'ultima finestra attiva
+Middle-click	Clic centrale
+Right-click an app on the bar to pin or unpin it.	Clic destro su un'app della barra per fissarla o toglierla.
+Uninstalled	Disinstallata
+Return apps to main row	Riporta le app nella riga principale
+Save only app names and minutes locally	Salva in locale solo nomi delle app e minuti
+Count editors and apps you add	Conta gli editor e le app che aggiungi
+App name, e.g. Figma	Nome dell'app, es. Figma
+Changing all displays	Modifica di tutti gli schermi
+Your own picture	Una tua immagine
+Click a display to change only it, click again for all	Fai clic su uno schermo per cambiare solo quello, di nuovo per tutti
+Choose a file, or pick from the gallery below	Scegli un file o prendi dalla galleria qui sotto
+Choose file	Scegli file
+Check your connection or choose a local picture.	Controlla la connessione o scegli un'immagine locale.
+No pictures here. Choose another folder below.	Nessuna immagine qui. Scegli un'altra cartella sotto.
+Loading pictures… You can also choose a local file.	Caricamento delle immagini… Puoi anche scegliere un file locale.
+Windows Pictures	Immagini di Windows
+Float away from edge	Staccata dal bordo
+Attach like a MacBook	Attaccata come su un MacBook
+appears during playback	appare durante la riproduzione
+appears after setting a location in Calendar and weather	appare dopo aver impostato una località in Calendario e meteo
+appears when tools report agent status	appare quando gli strumenti comunicano lo stato degli agenti
+appears for active repos	appare per i repository attivi
+appears when usage is available	appare quando l'utilizzo è disponibile
+appears for local servers	appare per i server locali
+appears after copying	appare dopo una copia
+appears for files on the shelf	appare se ci sono file sul ripiano
+appears for files to sort	appare se ci sono file da ordinare
+appears with two or more windows	appare con due o più finestre
+appears after coding this week	appare se hai programmato questa settimana
+appears for monitored addresses	appare per gli indirizzi controllati
+yields to the active timer	lascia il posto al timer attivo
+Drop an item here	Rilascia qui un elemento
+Open an app to add it to the pill.	Apri un'app per aggiungerla alla pillola.
+Open apps	App aperte
+Add plugin	Aggiungi plugin
+Outside pill	Fuori dalla pillola
+Delete this page and return its tiles?	Eliminare la pagina e restituire i riquadri?
+Delete page	Elimina pagina
+Page name	Nome pagina
++ Add page	+ Aggiungi pagina
++ Lyrics	+ Testi
+Tiles	Riquadri
++ App	+ App
+Drag to a page number to move a tile, or outside to remove it.	Trascina su un numero di pagina per spostare un riquadro, o fuori per toglierlo.
+on pill and bar	sulla pillola e sulla barra
+in pill	nella pillola
+Remove from pill	Togli dalla pillola
+Reserve space, keep maximized windows clear	Riserva lo spazio, non copre le finestre ingrandite
+Overlay apps and hide at the edge. Touch to show	Sopra le app, nascosta al bordo. Tocca per mostrarla
+Separate pill	Pillola separata
+Always show	Sempre visibile
+3 s	3 s
+5 s	5 s
+10 s	10 s
+Hide only when music stops	Nascondi solo quando la musica si ferma
+Then hide the pill	Poi nascondi la pillola
+Hide after	Nascondi dopo
+Separate for more lyric space	Separata per dare più spazio ai testi
+Center on bar	Al centro della barra
+Use	Uso
+Open panel	Apri pannello
+Hover	Passaggio
+Click	Clic
+Menu buttons on the hover panel	Pulsanti menu nel pannello al passaggio
+Keep 30 copies in RAM. Encrypt pinned items on this PC	Tiene 30 copie in RAM. Gli elementi fissati sono cifrati su questo PC
+Show synced lyrics on the pill using Better Lyrics and LRCLIB.	Mostra testi sincronizzati sulla pillola con Better Lyrics e LRCLIB.
+Uses romanization when available	Usa la romanizzazione se disponibile
+Romanized	Romanizzato
+Both	Entrambi
+Show Apple Music animations in the music tile	Mostra le animazioni di Apple Music nel riquadro musica
+Music tile	Riquadro musica
+Panel	Pannello
+Apple artwork size	Dimensione copertine Apple
+Low 360	Bassa 360
+Mid 486	Media 486
+High 768	Alta 768
+Show alerts for less time	Mostra gli avvisi per meno tempo
+Show alerts for longer	Mostra gli avvisi più a lungo
+Hides the Windows corner banner and keeps the sound	Nasconde il banner di Windows nell'angolo e mantiene il suono
+Click the icon for the list. Calls always show	Fai clic sull'icona per l'elenco. Le chiamate appaiono sempre
+Back to the icon after a few seconds, never over fullscreen apps	Torna all'icona dopo qualche secondo, mai sopra le app a schermo intero
+3 to 15 seconds	Da 3 a 15 secondi
+Show browser download progress and completion	Mostra avanzamento e fine dei download del browser
+Mute app	Silenzia app
+App name, e.g. Zalo	Nome dell'app, es. Zalo
+Default: Windows Downloads	Predefinita: Download di Windows
+Use hyperdownload when running. Otherwise use Pilune	Usa hyperdownload se è in esecuzione, altrimenti Pilune
+Key required	Serve una chiave
+Enter name	Inserisci nome
+Ready to use	Pronto all'uso
+Setup required	Da configurare
+No custom plugins yet. Add one to the folder below and select Reload.	Ancora nessun plugin personale. Aggiungine uno nella cartella qui sotto e scegli Ricarica.
+Open plugins folder	Apri la cartella dei plugin
+Reload	Ricarica
+Yours	Tuoi
+Hide API key	Nascondi chiave API
+Use API key	Usa chiave API
+Use only if already signed in on this PC	Usa solo se hai già effettuato l'accesso su questo PC
+Pilune checks access before connecting.	Pilune controlla l'accesso prima di connettersi.
+Choose the lowest spending limit	Scegli il limite di spesa più basso
+This key can spend credits. Pilune only checks the balance.	Questa chiave può spendere crediti. Pilune controlla solo il saldo.
+Waiting for browser approval	In attesa dell'approvazione nel browser
+Signed in	Accesso effettuato
+Signing out only removes the local key	Uscendo si rimuove solo la chiave locale
+Manage keys	Gestisci chiavi
+Signing out	Disconnessione
+Open page	Apri pagina
+Get key	Ottieni chiave
+Guide	Guida
+Use copied key?	Usare la chiave copiata?
+Saved in Windows	Salvata in Windows
+Checked and saved	Controllata e salvata
+Saves after a successful check	Si salva dopo un controllo riuscito
+Check	Controlla
+Loads when you open the panel	Si carica quando apri il pannello
+Windows are only minimized during focus. Allow 5 minutes from the pill.	Durante la concentrazione le finestre vengono solo ridotte. Dalla pillola puoi consentire 5 minuti.
+Domain, e.g. facebook.com	Dominio, es. facebook.com
+Enter the domain without a path.	Inserisci il dominio senza percorso.
+Find an open or installed app	Cerca un'app aperta o installata
+Add	Aggiungi
+Add app	Aggiungi app
+Kept for 90 days, only on this PC	Conservata per 90 giorni, solo su questo PC
+Block during focus	Blocca durante la concentrazione
+Keep session when hidden	Mantieni la sessione quando è nascosto
+Win and a letter	Win e una lettera
+Terminal shell	Shell del terminale
+Windows asks for each tab	Windows chiede per ogni scheda
+Terminal font size	Dimensione carattere del terminale
+Type to filter windows	Scrivi per filtrare le finestre
+Previews	Anteprime
+Icons	Icone
+All displays	Tutti gli schermi
+Pointer display	Schermo del puntatore
+Quick taps still switch	Un tocco rapido cambia comunque
+Block Win alone in fullscreen apps	Blocca il solo tasto Win nelle app a schermo intero
+Open Start ready to type, also with Win+Q	Apre Start pronto per scrivere, anche con Win+Q
+Replace Windows clipboard history	Sostituisce la cronologia appunti di Windows
+Clipboard off. Enable under Pill	Appunti disattivati. Attivali in Pillola
+Replace Windows notifications	Sostituisce le notifiche di Windows
+Quick settings	Impostazioni rapide
+Replace Windows quick settings	Sostituisce le impostazioni rapide di Windows
+Use arrow keys to move between icons	Usa le frecce per passare da un'icona all'altra
+System tools menu	Menu strumenti di sistema
+System tools and power	Strumenti di sistema e alimentazione
+Off opens Windows Task Manager	Se disattivato, apre Gestione attività di Windows
+Shift opens a new window	Maiusc apre una nuova finestra
+Off uses Windows volume controls	Se disattivato, usa i comandi volume di Windows
+No hidden apps. Right-click an app in Start and choose Hide from Start.	Nessuna app nascosta. Fai clic destro su un'app in Start e scegli Nascondi da Start.
+Removed	Rimossa
+Off opens Windows Start	Se disattivato, apre Start di Windows
+Hide projects and recent files on Start home	Nasconde progetti e file recenti nella pagina iniziale di Start
+Profile picture	Immagine del profilo
+Use {} for the search term	Usa {} per il termine di ricerca
+Add folder	Aggiungi cartella
+Folder containing repos	Cartella con i repository
+Leave blank to find projects from VS Code and T3 Code history.	Lascia vuoto per trovare i progetti dalla cronologia di VS Code e T3 Code.
+Press a shortcut	Premi una scelta rapida
+Record	Registra
+Capture directly with Pilune on Print Screen	Cattura direttamente con Pilune premendo Stamp
+Default: Pictures\\Pilune	Predefinita: Pictures\\Pilune
+Local OCR. Names may contain private text.	OCR locale. I nomi possono contenere testo privato.
+Set default	Imposta predefinito
+ex Example https://example.org/?q={}	ex Example https://example.org/?q={}
+Type !g and a query for Google. Add a unique prefix, name and HTTPS URL with {}.	Scrivi !g e una ricerca per Google. Aggiungi un prefisso unico, un nome e un URL HTTPS con {}.
+Add engine	Aggiungi motore
+Custom search engines	Motori di ricerca personalizzati
+Tool default	Predefinito dello strumento
+Model name	Nome modello
+Filter by name…	Filtra per nome…
+Cannot verify Cursor CLI. Install it from cursor.com and retry.	Impossibile verificare Cursor CLI. Installalo da cursor.com e riprova.
+Cursor CLI is not on this PC	Cursor CLI non è su questo PC
+Pilune will install the command-code package from npm, then open a window for you to sign in.	Pilune installerà il pacchetto command-code da npm, poi aprirà una finestra per accedere.
+Install and sign in	Installa e accedi
+Command Code CLI is not on this PC	Command Code CLI non è su questo PC
+Install	Installa
+Command Code needs Node.js 22 or newer	Command Code richiede Node.js 22 o successivo
+Uses winget, Windows asks for administrator rights	Usa winget, Windows chiede i diritti di amministratore
+Install Node.js	Installa Node.js
+Not signed in	Accesso non effettuato
+Installing…	Installazione…
+Waiting for you to sign in…	In attesa del tuo accesso…
+Provider	Fornitore
+When off, query Claude Code, Codex and Antigravity directly	Se disattivato, interroga direttamente Claude Code, Codex e Antigravity
+Reads Cursor's sign-in file on this PC and sends it only to Cursor	Legge il file di accesso di Cursor su questo PC e lo invia solo a Cursor
+Reads Command Code's sign-in file on this PC and sends it only to Command Code	Legge il file di accesso di Command Code su questo PC e lo invia solo a Command Code
+Antigravity app usage	Utilizzo dell'app Antigravity
+Without agy, Pilune asks the Antigravity app on this PC	Senza agy, Pilune chiede all'app Antigravity su questo PC
+Turn off MCP	Disattiva MCP
+Reading…	Lettura…
+Retry	Riprova
+Profile name	Nome profilo
+New profile	Nuovo profilo
+Delete profile	Elimina profilo
+Remove?	Rimuovere?
+Add server	Aggiungi server
+Import from another tool	Importa da un altro strumento
+No MCP servers found.	Nessun server MCP trovato.
+Already added	Già aggiunto
+The AI can call every tool of these servers without asking.	L'IA può usare ogni strumento di questi server senza chiedere.
+Turn off Run commands to use servers with keys.	Disattiva Esegui comandi per usare i server con chiavi.
+Use a public URL. Enter keys only as header values.	Usa un URL pubblico. Inserisci le chiavi solo come valori di intestazione.
+Server name	Nome server
+Letters, digits, - and _	Lettere, cifre, - e _
+HTTPS URL	URL HTTPS
+Header name	Nome intestazione
+Value	Valore
+Value entered	Valore inserito
+No value yet	Ancora nessun valore
+Name	Nome
+Add value	Aggiungi valore
+Chats stay in memory and disappear when Pilune exits.	Le chat restano in memoria e spariscono quando Pilune si chiude.
+Blank for off	Vuoto per disattivare
+Search the web	Cerca sul web
+Searches and URLs may be shared externally.	Ricerche e URL possono essere condivisi all'esterno.
+Cursor keeps its own copy of the chat on this PC.	Cursor conserva una propria copia della chat su questo PC.
+Pilune requests read-only mode but cannot prevent file writes.	Pilune chiede la modalità di sola lettura ma non può impedire la scrittura dei file.
+Full HTTPS URL including path	URL HTTPS completo di percorso
+Saved by URL in Windows	Salvata in Windows per URL
+Enter key	Inserisci chiave
+Sending shares the full chat with the AI provider. Changing chat settings clears it.	Inviando condividi tutta la chat con il fornitore IA. Cambiare le impostazioni la cancella.
+Claude Code permissions	Autorizzazioni di Claude Code
+Claude may receive file contents.	Claude può ricevere il contenuto dei file.
+Claude can overwrite files without asking.	Claude può sovrascrivere i file senza chiedere.
+Commands have your full access, even with the switches above off.	I comandi hanno il tuo accesso completo, anche con gli interruttori sopra disattivati.
+Blank for a temporary folder	Vuoto per una cartella temporanea
+The working folder does not limit access.	La cartella di lavoro non limita l'accesso.
+Sign in with gh first	Prima accedi con gh
+Name and URL, e.g. api https://…	Nome e URL, es. api https://…
+Add command	Aggiungi comando
+Name = command, e.g. Dev = wt -d {project} npm run dev	Nome = comando, es. Dev = wt -d {project} npm run dev
+Commands appear in Quick actions. {project} is the open project folder.	I comandi appaiono nelle azioni rapide. {project} è la cartella del progetto aperto.
+Add program	Aggiungi programma
+File name, e.g. caddy.exe	Nome file, es. caddy.exe
+Bar clock	Orologio sulla barra
+Show AM or PM	Mostra AM o PM
+12/26	26/12
+Dec 26	26 dic
+12/26/2026	26/12/2026
+Time above date	Ora sopra la data
+URL saved in Windows	URL salvato in Windows
+For the calendar, home tile and date pill	Per calendario, riquadro iniziale e data sulla pillola
+Gregorian	Gregoriano
+Jalali	Persiano
+Hijri	Islamico
+For month, week and seven-day charts	Per i grafici di mese, settimana e sette giorni
+First reminder	Primo promemoria
+Second reminder	Secondo promemoria
+Keep Gregorian dates	Mantieni le date gregoriane
+Both dates side by side, with Gregorian months	Le due date affiancate, con i mesi gregoriani
+Name and URL, e.g. Work https://….ics	Nome e URL, es. Lavoro https://….ics
+Google Calendar settings > calendar > copy secret iCal address. Outlook settings > Shared calendars > Publish > copy ICS link.	Impostazioni di Google Calendar > calendario > copia l'indirizzo segreto in formato iCal. Impostazioni di Outlook > Calendari condivisi > Pubblica > copia il link ICS.
+Manage renewals and reminders	Gestisci rinnovi e promemoria
+Add feed	Aggiungi feed
+Paste an RSS or Atom link, e.g. https://hnrss.org/frontpage	Incolla un link RSS o Atom, es. https://hnrss.org/frontpage
+Unknown zone. Remove and reselect	Fuso sconosciuto. Rimuovi e scegli di nuovo
+Add city	Aggiungi città
+City or country, e.g. Paris, Germany	Città o paese, es. Parigi, Germania
+Not found. Try a large city in the same zone or a country.	Non trovata. Prova una grande città dello stesso fuso o un paese.
+Cache, temp files, old builds	Cache, file temporanei, vecchie build
+Days without Git changes	Giorni senza modifiche Git
+Full path	Percorso completo
+Always skip areas that may cause lag	Salta sempre le aree che possono rallentare
+Auto-clean	Pulizia automatica
+Areas	Aree
+File name, e.g. obs64.exe	Nome file, es. obs64.exe
+Chat	Chat
+Send the chat to your provider on Send	Premendo Invia la chat va al tuo fornitore
+Claude Code, Codex, Antigravity or T3 Code queries its provider	Claude Code, Codex, Antigravity o T3 Code interrogano il proprio fornitore
+Discord voice	Voce Discord
+discord.com to sign in, cdn.discordapp.com for avatars	discord.com per l'accesso, cdn.discordapp.com per gli avatar
+Better Lyrics receives title, artist, length and album. LRCLIB receives the first three on fallback.	Better Lyrics riceve titolo, artista, durata e album. LRCLIB riceve i primi tre come riserva.
+itunes.apple.com and music.apple.com get artist, album and song on album change	itunes.apple.com e music.apple.com ricevono artista, album e brano a ogni cambio di album
+Monitor servers	Controllo server
+Your URLs every minute	I tuoi URL ogni minuto
+Each calendar URL every 15 min	Ogni URL di calendario ogni 15 min
+Automatic updates	Aggiornamenti automatici
+github.com once a day, nothing about you is sent	github.com una volta al giorno, non viene inviato nulla su di te
+Pilune collects no usage statistics and sends nothing to its developers. These are all destinations for your current settings.	Pilune non raccoglie statistiche d'uso e non invia nulla agli sviluppatori. Queste sono tutte le destinazioni con le impostazioni attuali.
+Task history	Cronologia attività
+App names and CPU, RAM, disk and GPU stats per minute, local for up to 30 days	Nomi delle app e dati di CPU, RAM, disco e GPU al minuto, in locale fino a 30 giorni
+Delete all task history on this PC	Elimina tutta la cronologia attività su questo PC
+Clear history	Cancella cronologia
+Local data	Dati locali
+Store up to 200 MB locally. Remember missing artwork for 7 days	Conserva fino a 200 MB in locale. Ricorda per 7 giorni le copertine mancanti
+Clear cache	Svuota cache
+Notifications, sign-in codes, clipboard, mail subjects and Tools input stay in RAM. Windows Credential Manager stores API keys, calendar URLs and mail app passwords.	Notifiche, codici di accesso, appunti, oggetti delle email e testo in Strumenti restano in RAM. Gestione credenziali di Windows conserva chiavi API, URL dei calendari e password della posta.
+Save a .pilune file without email addresses, private paths or secrets	Salva un file .pilune senza indirizzi email, percorsi privati o segreti
+Validate, back up to config.before-import.toml and apply immediately	Controlla, fa il backup in config.before-import.toml e applica subito
+Transfer settings	Trasferisci impostazioni
+Pilune will back up settings and reset appearance, shortcuts, layout and connections. Notes, history, scripts and images stay.	Pilune farà il backup e ripristinerà aspetto, scelte rapide, layout e connessioni. Note, cronologia, copioni e immagini restano.
+Delete Pilune credentials too	Elimina anche le credenziali di Pilune
+Includes API keys and calendar URLs. This cannot be undone.	Comprese chiavi API e URL dei calendari. Non si può annullare.
+Delete credentials	Elimina credenziali
+Confirm reset	Conferma ripristino
+Restore all defaults	Ripristina tutti i valori predefiniti
+Pilune backs up your settings first and asks once more	Pilune fa prima un backup e chiede ancora una volta
+All settings live here. You can edit them manually	Tutte le impostazioni sono qui. Puoi modificarle a mano
+Opens as soon as you sign in	Si apre appena accedi
+Visible	Visibile
+Hidden until Pilune exits	Nascosta finché Pilune non si chiude
+Restore Windows taskbar now	Ripristina ora la barra delle applicazioni
+Exit	Esci
+Use efficiency mode for Start, Search and Widgets while the taskbar is hidden	Modalità efficienza per Start, Ricerca e Widget mentre la barra delle applicazioni è nascosta
+Release notes in English	Note di rilascio in inglese
+Asks GitHub once a day	Chiede a GitHub una volta al giorno
+System details and error codes. Nothing is sent.	Dettagli di sistema e codici di errore. Non viene inviato nulla.
+Copy bug report details	Copia i dettagli per la segnalazione
+Update now	Aggiorna ora
+Automatic updates on	Aggiornamenti automatici attivi
+Automatic updates off	Aggiornamenti automatici disattivati
+Not checked yet	Non ancora controllato
+Bar on display {}	Barra sullo schermo {}
+Remove {name}	Rimuovi {name}
+{} dimmed clusters above	{} gruppi attenuati qui sopra
+Bar full. Remove some items or move {who} closer to the pill.	Barra piena. Togli qualcosa o avvicina {who} alla pillola.
+{} settings	Impostazioni di {}
+{held} widgets already in the pill are hidden here.	{held} widget già nella pillola sono nascosti qui.
+Remove {name} from bar	Togli {name} dalla barra
+{name} in pill	{name} nella pillola
+Add {name} to bar	Aggiungi {name} alla barra
+{name} theme	Tema {name}
+In use: {} ({})	In uso: {} ({})
+Browse {total_str} themes	Sfoglia {total_str} temi
+Background: {}	Sfondo: {}
+Select {}	Seleziona {}
+{} (theme)	{} (tema)
+Pick {name} on screen	Prendi {name} dallo schermo
+Confirm delete {}	Conferma eliminazione di {}
+Use {} theme	Usa il tema {}
+Filter {label}	Filtra {label}
+Skipped {} entries	{} voci saltate
+Group: {}	Gruppo: {}
+Select display {}	Seleziona schermo {}
+Changing display {}	Modifica dello schermo {}
+{name} shape	Forma {name}
+Add {name} to pill	Aggiungi {name} alla pillola
+Run {}	Esegui {}
+Send to {}	Invia a {}
+Use {tool} session	Usa la sessione di {tool}
+Using {tool}	In uso {tool}
+Sign in to {}	Accedi a {}
+Saved · {data}	Salvato · {data}
+{} engine	Motore {}
+Remove {}	Rimuovi {}
+Add {}	Aggiungi {}
+{} every 5 min	{} ogni 5 min
+Version {}	Versione {}
+Last checked {}	Ultimo controllo {}
+GitHub rate limit. Try again at {time}	Limite di richieste GitHub. Riprova alle {time}
+Drag to select	Trascina per selezionare
+· Click window · F full screen · Esc cancel	· Clic finestra · F schermo intero · Esc annulla
+Undo (Ctrl+Z)	Annulla (Ctrl+Z)
+Redo (Ctrl+Y)	Ripeti (Ctrl+Y)
+Get text	Estrai testo
+Scan QR	Leggi QR
+Cancel (Esc)	Annulla (Esc)
+Thin	Sottile
+Thick	Spesso
+Typing · Enter done · Esc cancel	Scrittura · Invio fine · Esc annulla
+Drag to select · Double-click for a line	Trascina per selezionare · Doppio clic per una riga
+Copy selected	Copia selezione
+Open link	Apri link
+Exit (Esc)	Esci (Esc)
+Color {}	Colore {}
+Rules	Regole
+Sort	Ordina
+No folders. Click + to add one	Nessuna cartella. Fai clic su + per aggiungerne una
+Last sort was interrupted	L'ultimo riordino è stato interrotto
+Cannot sort this folder	Impossibile ordinare questa cartella
+Scanning folder…	Scansione della cartella…
+Cannot undo yet	Non si può ancora annullare
+No files moved	Nessun file spostato
+All tidy. No files to sort	Tutto in ordine. Nessun file da sistemare
+files	file
+Undone	Annullato
+No rules	Nessuna regola
+No rules match this file	Nessuna regola per questo file
+New rule	Nuova regola
+Auto-sort new files	Ordina i nuovi file in automatico
+Working…	In corso…
+Skip this file	Salta questo file
+Make rule from file	Crea regola dal file
+Top rules run first	Le regole in alto valgono per prime
+Presets	Predefinite
+By type	Per tipo
+Sort into 6 folders by type	Ordina in 6 cartelle per tipo
+One folder per month, e.g. 2026-12	Una cartella al mese, es. 2026-12
+Clear rules for this folder	Cancella le regole di questa cartella
+Exclude	Escludi
+E.g. *.bak	Es. *.bak
+Rule name	Nome regola
+Match all	Tutte
+Match any	Almeno una
+Remove condition	Togli condizione
+Open file	Apri file
+Change condition	Cambia condizione
+Change operator	Cambia operatore
+Days	Giorni
+Domain	Dominio
+Phrase	Parola o frase
+Add condition	Aggiungi condizione
+Destination	Destinazione
+Name or path	Nome o percorso
+Pick folder	Scegli cartella
+Delete rule	Elimina regola
+Choose a folder with +, then add a sorting rule.	Scegli una cartella con +, poi aggiungi una regola.
+Folder {name}	Cartella {name}
+{fname} · {moved} files moved	{fname} · {moved} file spostati
+Restored {count} files	{count} file ripristinati
+Moved {count} files	{count} file spostati
+Skipped {} files:	{} file saltati:
+{n} files	{n} file
+Select group {}	Seleziona gruppo {}
+Open group {}	Apri gruppo {}
+Rule \"{}\"	Regola \"{}\"
+New rule for {name}	Nuova regola per {name}
+Skipped {count} files: {first_reason}	{count} file saltati: {first_reason}
+Move {checked} files	Sposta {checked} file
+Toggle {}	Attiva o disattiva {}
+{} files match in {}	{} file corrispondenti in {}
+{} matched earlier rules	{} già presi da regole precedenti
+And {} more	E altri {}
+Row {} · {}	Riga {} · {}
+Enter to group  ·  Ctrl+Enter to move	Invio per raggruppare  ·  Ctrl+Invio per spostare
+Enter to move	Invio per spostare
+Ctrl+P move  ·  Del take out  ·  Shift+Enter rename	Ctrl+P sposta  ·  Canc togli  ·  Maiusc+Invio rinomina
+Close menu	Chiudi menu
+Folder name	Nome cartella
+Find apps, projects, files or commands	Cerca app, progetti, file o comandi
+All apps	Tutte le app
+, clean	, pulito
+Open in VS Code:	Apri in VS Code:
+Open terminal:	Apri terminale:
+select	seleziona
+Steam game	Gioco di Steam
+In Pilune	In Pilune
+Start now	Inizia ora
+Open in browser	Apri nel browser
+Administrator	Amministratore
+File location	Percorso file
+Unpin Start	Togli da Start
+Unpin bar	Togli da barra
+Preview (F3)	Anteprima (F3)
+Windows tools	Strumenti di Windows
+Calculator	Calcolo
+Local port	Porta locale
+Calendar event	Evento del calendario
+Draft question	Bozza di domanda
+Search web	Cerca sul web
+Choose picture	Scegli immagine
+Windows account	Account Windows
+Initials	Iniziali
+Folder {}, {} apps	Cartella {}, {} app
+, {} uncommitted files	, {} file non salvati in commit
+, {} unpushed commits	, {} commit da inviare
+Jump to {}	Vai alla lettera {}
+Project, {}	Progetto, {}
+{n} min timer	Timer di {n} min
+Focus for {n} min	Concentrazione per {n} min
+Ask AI: {q}	Chiedi all'IA: {q}
+Search web for “{q}”	Cerca «{q}» sul web
+Use {}	Usa {}
+Minimized	Ridotta
+No matching windows	Nessuna finestra corrispondente
+Type to find a window	Scrivi per trovare una finestra
+next	successiva
+jump to	vai a
+close	chiudi
+{} · {}	{} · {}
+Just recorded	Appena registrato
+History off	Cronologia disattivata
+Asleep	In sospensione
+Pilune samples every minute and combines samples into 10-minute intervals after 24 hours. The chart appears after a minute.	Pilune registra un campione al minuto e dopo 24 ore li unisce in intervalli di 10 minuti. Il grafico appare dopo un minuto.
+Enable history in Settings → Privacy to track CPU, RAM, disk and GPU.	Attiva la cronologia in Impostazioni → Privacy per seguire CPU, RAM, disco e GPU.
+No history yet	Ancora nessuna cronologia
+App data is not recorded during sleep.	Durante la sospensione i dati delle app non vengono registrati.
+The PC shut down or restarted during this time.	In questo periodo il PC si è spento o riavviato.
+No significant app activity at this time	Nessuna attività rilevante delle app in questo momento
+Find port, address, domain or app (Ctrl+F)	Cerca porta, indirizzo, dominio o app (Ctrl+F)
+Type	Tipo
+Local address	Indirizzo locale
+Remote address	Indirizzo remoto
+Loading TCP and UDP…	Caricamento di TCP e UDP…
+No connections yet	Ancora nessuna connessione
+No matching connections	Nessuna connessione corrispondente
+End process	Termina processo
+Copy local address	Copia indirizzo locale
+Copy remote address	Copia indirizzo remoto
+Resolve	Risolvi
+Find…	Trova…
+Find app (Ctrl+F)	Trova app (Ctrl+F)
+Refresh	Aggiorna
+Reload startup list	Ricarica l'elenco di avvio
+Source	Origine
+Loading startup items…	Caricamento delle voci di avvio…
+No startup items	Nessuna voce di avvio
+Missing file	File mancante
+On (policy)	Attivo (criterio)
+Off (policy)	Disattivo (criterio)
+Changing…	Modifica…
+Needs administrator rights (pilune-clean)	Servono i diritti di amministratore (pilune-clean)
+Toggle startup with Windows	Attiva o disattiva l'avvio con Windows
+Disable startup	Disattiva avvio
+Enable startup	Attiva avvio
+Remove from startup	Rimuovi dall'avvio
+{wd}, {month} {day} {h:02}:{m:02}	{wd} {day}/{month} {h:02}:{m:02}
+Peak {}	Picco {}
+Asleep at {tip_time}	In sospensione alle {tip_time}
+Shutdown at {tip_time}	Spento alle {tip_time}
+{} by {} · Click a point for the top 5 apps	{} · {} · Fai clic su un punto per le prime 5 app
+Asleep at {time_s} ({})	In sospensione alle {time_s} ({})
+Shutdown at {time_s} ({})	Spento alle {time_s} ({})
+ · {} min average	 · media su {} min
+CPU {} · RAM {} · Disk {} · GPU {}	CPU {} · RAM {} · Disco {} · GPU {}
+Top 5 {} at {time_s}{span_note}	Primi 5 {} alle {time_s}{span_note}
+Sort by {label}	Ordina per {label}
+{} (lookup…)	{} (ricerca…)
+{} (unnamed)	{} (senza nome)
+Open http://localhost:{}	Apri http://localhost:{}
+Remove broken ({n})	Rimuovi non validi ({n})
+Remove broken entries ({n})?	Rimuovere le voci non valide ({n})?
+Remove startup entries with missing files ({n})?	Rimuovere le voci di avvio con file mancanti ({n})?
+Disable {}	Disattiva {}
+Enable {}	Attiva {}
+Remove {} from startup	Rimuovi {} dall'avvio
+Open location of {}	Apri il percorso di {}
+Tasks	Attività
+Open Windows Task Manager	Apri Gestione attività di Windows
+Find name, PID, path or :port (Ctrl+F)	Cerca nome, PID, percorso o :porta (Ctrl+F)
+Paused (Ctrl)	In pausa (Ctrl)
+Details pane	Riquadro dettagli
+Toggle details (Enter)	Mostra o nascondi dettagli (Invio)
+Press Delete again or confirm to end this process?	Premi di nuovo Canc o conferma per terminare questo processo
+Windows or Pilune needs this process, so it cannot be ended.	Windows o Pilune ha bisogno di questo processo, quindi non si può terminare.
+Confirm end	Conferma
+Admin	Admin
+Handle count keeps rising	Il numero di handle continua a salire
+Close details	Chiudi dettagli
+Select a process for details.	Seleziona un processo per i dettagli.
+Process exited	Processo terminato
+Unsigned	Non firmato
+Pending…	In attesa…
+Reading command…	Lettura del comando…
+Cannot read command line	Impossibile leggere la riga di comando
+Parent	Padre
+Handles	Handle
+Priority	Priorità
+Private RAM	RAM privata
+Open ports	Porte aperte
+Path	Percorso
+Command line	Riga di comando
+60 s	60 s
+No disks found	Nessun disco trovato
+No adapters found	Nessuna scheda trovata
+No GPU found	Nessuna GPU trovata
+Processor	Processore
+P · Performance	P · Prestazioni
+E · Efficiency	E · Efficienza
+Base clock	Frequenza di base
+Committed	Impegnata
+Slots	Slot
+Memory (RAM)	Memoria (RAM)
+Memory layout	Composizione della memoria
+Fixed disk	Disco fisso
+Active time	Tempo di attività
+Read speed	Velocità di lettura
+Write speed	Velocità di scrittura
+Avg. latency	Latenza media
+Capacity	Capacità
+Link speed	Velocità collegamento
+Received	Ricevuti
+Sent	Inviati
+IPv4 address	Indirizzo IPv4
+Usage	Utilizzo
+Dedicated GPU RAM	RAM GPU dedicata
+{} processes	{} processi
+{} samples	{} campioni
+{} connections	{} connessioni
+{} startup items	{} voci di avvio
+{} selected	{} selezionati
+End tree ({n} processes)?	Terminare l'albero ({n} processi)?
+End {n} selected processes?	Terminare i {n} processi selezionati?
+ Skipped {} protected processes.	 {} processi protetti saltati.
+PID {} (exited)	PID {} (terminato)
+Read {} · Write {}	Lettura {} · Scrittura {}
+Total read {} · write {}	Totale letti {} · scritti {}
+Signed by {who}	Firmato da {who}
+End ({})	Termina ({})
+End tree ({})	Termina albero ({})
+Per core ({n} threads)	Per core ({n} thread)
+{} / {} slots	{} / {} slot
+Partition {}	Partizione {}
+Stop command and close tab?	Interrompere il comando e chiudere la scheda?
+Close tab	Chiudi scheda
+Pasting lines may run commands. Continue?	Incollare più righe può eseguire comandi. Continuare?
+Select tab	Seleziona scheda
+New tab	Nuova scheda
+Administrator tab	Scheda amministratore
+Pin terminal	Blocca terminale
+Put on the bar	Metti sulla barra
+Leave	Esci
+Unmute	Riattiva microfono
+Microphone volume	Volume microfono
+Undeafen	Riattiva audio
+Deafen	Disattiva audio
+Sound volume	Volume audio
+You are not in a voice channel	Non sei in un canale vocale
+Discord: {n} people in the voice channel	Discord: {n} persone nel canale vocale
+Volume of {}	Volume di {}
+Hear {} again	Riascolta {}
+Stop hearing {}	Non ascoltare {}
+Click to set up	Fai clic per configurare
+error	errore
+Widget unavailable	Widget non disponibile
+Setup incomplete.	Configurazione incompleta.
+Read all	Leggi tutto
+Previous month	Mese precedente
+Next month	Mese successivo
+Paste http, https or magnet link…	Incolla un link http, https o magnet…
+Get	Scarica
+No downloads. Paste a link and press Enter to start.	Nessun download. Incolla un link e premi Invio per iniziare.
+Connected to hyperdownload.	Connesso a hyperdownload.
+Seeding	In condivisione
+As of {}	Aggiornato alle {}
+Selected: {}	Selezionato: {}
+Not selected: {}	Non selezionato: {}
+Complete {}	Completa {}
+Column {}	Colonna {}
+Error · {err}	Errore · {err}
+Could not open shortcut	Impossibile aprire il collegamento
+Empty ID	ID vuoto
+Profile unknown	Profilo sconosciuto
+Executable missing	Eseguibile mancante
+Could not save the key in Credential Manager.	Impossibile salvare la chiave in Gestione credenziali.
+No reply. Check your connection and try again	Nessuna risposta. Controlla la connessione e riprova
+Sign in again or check your API key	Accedi di nuovo o controlla la chiave API
+Usage limit reached. Try later	Limite di utilizzo raggiunto. Riprova più tardi
+Check your sign-in and AI settings	Controlla l'accesso e le impostazioni IA
+Reply too long. Stopped	Risposta troppo lunga. Interrotta
+Enter a full HTTPS URL and model in Settings	Inserisci un URL HTTPS completo e un modello in Impostazioni
+Selected AI tool not found. Install it in Settings > Ask AI.	Strumento IA selezionato non trovato. Installalo in Impostazioni > Chiedi all'IA.
+Selected AI tool not found	Strumento IA selezionato non trovato
+No model list.	Nessun elenco di modelli.
+Could not load models.	Impossibile caricare i modelli.
+Use the native Claude Code executable for tools.	Per gli strumenti usa l'eseguibile nativo di Claude Code.
+Another tool is being installed or signed in.	È in corso l'installazione o l'accesso di un altro strumento.
+Could not check this tool.	Impossibile controllare questo strumento.
+Install failed. Check your connection and try again.	Installazione non riuscita. Controlla la connessione e riprova.
+Node.js was not installed. Get it from nodejs.org, then try again.	Node.js non è stato installato. Scaricalo da nodejs.org e riprova.
+Sign-in did not finish.	Accesso non completato.
+Choose an existing local folder without links.	Scegli una cartella locale esistente senza collegamenti.
+Could not close the elevated app	Impossibile chiudere l'app con privilegi elevati
+Still open. The app may be waiting for your answer	Ancora aperta. L'app potrebbe attendere una risposta
+Item no longer in Clipboard	L'elemento non è più negli appunti
+Pin up to 50 items	Puoi fissare fino a 50 elementi
+Could not save pinned items	Impossibile salvare gli elementi fissati
+Could not load pins. Saving disabled	Impossibile caricare gli elementi fissati. Salvataggio disattivato
+Pins changed in another session	Elementi fissati modificati in un'altra sessione
+Could not encrypt pins	Impossibile cifrare gli elementi fissati
+Copied. Press Ctrl+V to paste	Copiato. Premi Ctrl+V per incollare
+Image {w} × {h}	Immagine {w} × {h}
+{name} and {} more	{name} e altri {}
+Could not change power plan	Impossibile cambiare il profilo energetico
+Windows blocked the radio change	Windows ha bloccato la modifica della radio
+Could not disconnect Wi-Fi	Impossibile disconnettere il Wi-Fi
+Open, encrypted	Aperta, cifrata
+Could not start container	Impossibile avviare il container
+Could not stop container	Impossibile fermare il container
+Idle agent	Agente inattivo
+Could not close port {port}	Impossibile chiudere la porta {port}
+Not enough disk space	Spazio su disco insufficiente
+Download missing from Pilune records	Download assente dai registri di Pilune
+Invalid state path	Percorso di stato non valido
+Partial file does not match record	Il file parziale non corrisponde al registro
+No target folder	Nessuna cartella di destinazione
+Cannot create temp file	Impossibile creare il file temporaneo
+Server file keeps changing	Il file sul server continua a cambiare
+Download incomplete	Download incompleto
+206 missing Content-Range	206 senza Content-Range
+Wrong Content-Range offset	Offset Content-Range errato
+Content-Length and Content-Range differ	Content-Length e Content-Range non coincidono
+Connection keeps dropping	La connessione continua a cadere
+Disk write failed	Scrittura su disco non riuscita
+Data exceeds Content-Length	I dati superano Content-Length
+Missing temporary file handle	Handle del file temporaneo mancante
+Cannot sync to disk: {e}	Impossibile sincronizzare su disco: {e}
+HTTP {}	HTTP {}
+Short of Content-Length ({offset}/{exp})	Inferiore a Content-Length ({offset}/{exp})
+Invalid rpc.json	rpc.json non valido
+Missing rpc.json port or key	Porta o chiave mancante in rpc.json
+hd.state missing downloads	downloads mancante in hd.state
+aria2.addUri returned no gid	aria2.addUri non ha restituito un gid
+aria2.addTorrent returned no gid	aria2.addTorrent non ha restituito un gid
+Invalid JSON-RPC response	Risposta JSON-RPC non valida
+Hyperdownload error	Errore di Hyperdownload
+JSON-RPC result missing	Risultato JSON-RPC mancante
+Hyperdownload reply too large	Risposta di Hyperdownload troppo grande
+HTTP headers missing	Intestazioni HTTP mancanti
+Hyperdownload denied RPC request	Hyperdownload ha rifiutato la richiesta RPC
+Missing chunk newline	A capo del chunk mancante
+Invalid chunk size	Dimensione chunk non valida
+Non-hex chunk size	Dimensione chunk non esadecimale
+Truncated chunk	Chunk troncato
+Chunked reply too large	Risposta chunked troppo grande
+Download failed	Download non riuscito
+Magnet and .torrent links require hyperdownload to be running	I link magnet e .torrent richiedono hyperdownload in esecuzione
+Could not send torrent. Check that hyperdownload is running	Impossibile inviare il torrent. Controlla che hyperdownload sia in esecuzione
+Invalid link. Use http, https, magnet or .torrent	Link non valido. Usa http, https, magnet o .torrent
+Torrent too large	Torrent troppo grande
+Partial file changed or belongs to another download. Stopped to avoid overwriting it	Il file parziale è cambiato o appartiene a un altro download. Interrotto per non sovrascriverlo
+Restart · {}	Ricomincia · {}
+Invalid filename	Nome file non valido
+Path outside target folder	Percorso fuori dalla cartella di destinazione
+No free filename	Nessun nome file libero
+Stopped	Interrotto
+Read timed out	Tempo di lettura scaduto
+HTTPS to HTTP redirect blocked	Reindirizzamento da HTTPS a HTTP bloccato
+Over 10 redirects	Oltre 10 reindirizzamenti
+Redirect missing Location	Reindirizzamento senza Location
+HTTP {status}	HTTP {status}
+Partial file is a link or not a regular file	Il file parziale è un collegamento o non è un file normale
+Partial file replaced	File parziale sostituito
+Download state replaced or linked	Stato del download sostituito o collegato
+State file changed	File di stato modificato
+Invalid range	Intervallo non valido
+Range exceeds total size	L'intervallo supera la dimensione totale
+Ranges without total size	Intervalli senza dimensione totale
+Ranges on empty file	Intervalli su file vuoto
+Ranges must start at zero	Gli intervalli devono iniziare da zero
+Ranges overlap or leave gaps	Intervalli sovrapposti o con vuoti
+Ranges do not cover file	Gli intervalli non coprono il file
+Unsupported state version	Versione di stato non supportata
+Invalid state file	File di stato non valido
+No unique backup name for damaged file	Nessun nome di backup libero per il file danneggiato
+No unique backup name	Nessun nome di backup libero
+Could not save settings	Impossibile salvare le impostazioni
+Empty settings file	File delle impostazioni vuoto
+UTF-8 required	Serve UTF-8
+empty file	file vuoto
+No unique temporary file name	Nessun nome libero per il file temporaneo
+Settings just changed	Impostazioni appena modificate
+Save failed. Retrying	Salvataggio non riuscito. Nuovo tentativo
+Could not read settings: {e}	Impossibile leggere le impostazioni: {e}
+Could not export file: {e}	Impossibile esportare il file: {e}
+Could not read import file: {e}	Impossibile leggere il file da importare: {e}
+Could not lock settings for import: {e}	Impossibile bloccare le impostazioni per l'importazione: {e}
+Could not read settings for backup: {e}	Impossibile leggere le impostazioni per il backup: {e}
+Could not create backup: {e}	Impossibile creare il backup: {e}
+Could not back up settings: {e}	Impossibile fare il backup delle impostazioni: {e}
+Could not save new settings: {e}	Impossibile salvare le nuove impostazioni: {e}
+Damaged data saved as {name}	Dati danneggiati salvati come {name}
+Could not read {stem}, saved to {}	Impossibile leggere {stem}, salvato in {}
+Controller	Controller
+Missing Google JSON key	Chiave JSON di Google mancante
+Cannot read JSON key	Impossibile leggere la chiave JSON
+Key path is not a file	Il percorso della chiave non è un file
+JSON key too large or empty	Chiave JSON troppo grande o vuota
+Cannot pack JSON key	Impossibile comprimere la chiave JSON
+Key exceeds Credential Manager's 2,560-byte limit. Use a 2048-bit RSA key	La chiave supera i 2.560 byte di Gestione credenziali. Usa una chiave RSA a 2048 bit
+JSON key missing client_email or private_key	client_email o private_key mancante nella chiave JSON
+Invalid client_email in key	client_email non valido nella chiave
+Missing private_key	private_key mancante
+Missing Google scope	Scope Google mancante
+Cannot create JWT payload	Impossibile creare il payload JWT
+Google sign-in timed out	Tempo scaduto per l'accesso a Google
+Unexpected Google redirect	Reindirizzamento Google imprevisto
+Cannot reach Google sign-in	Impossibile raggiungere l'accesso Google
+Invalid or rejected Google service account	Account di servizio Google non valido o rifiutato
+Invalid Google login response	Risposta di accesso Google non valida
+Google omitted access_token	Google non ha inviato access_token
+CNG SHA-256 failed	CNG SHA-256 non riuscito
+Cannot open CNG RSA	Impossibile aprire CNG RSA
+Cannot import RSA key	Impossibile importare la chiave RSA
+Cannot size JWT signature	Impossibile calcolare la dimensione della firma JWT
+Cannot sign RS256 JWT	Impossibile firmare il JWT RS256
+Extra RSA key data	Dati in eccesso nella chiave RSA
+Use a two-prime RSA key	Usa una chiave RSA a due primi
+Short or invalid RSA key	Chiave RSA corta o non valida
+Invalid RSA key	Chiave RSA non valida
+Extra PKCS#8 data	Dati PKCS#8 in eccesso
+Unsupported PKCS#8	PKCS#8 non supportato
+Not an RSA key	Non è una chiave RSA
+Missing PEM footer	Chiusura PEM mancante
+Use PEM PKCS#8 for private_key	Usa PEM PKCS#8 per private_key
+Truncated DER	DER troncato
+Invalid DER structure	Struttura DER non valida
+Invalid DER length	Lunghezza DER non valida
+Invalid RSA integer	Intero RSA non valido
+Invalid PEM Base64	Base64 PEM non valido
+Google token failed (HTTP {code})	Token Google non riuscito (HTTP {code})
+HID device	Dispositivo HID
+Keyboard	Tastiera
+Cannot open agent status channel	Impossibile aprire il canale di stato degli agenti
+Cannot read or save hooks. Check the JSON file	Impossibile leggere o salvare gli hook. Controlla il file JSON
+Domain blocked	Dominio bloccato
+Invalid HTTP method	Metodo HTTP non valido
+Invalid HTTP header	Intestazione HTTP non valida
+Connection timed out	Connessione scaduta
+Body too large	Corpo troppo grande
+Too many redirects	Troppi reindirizzamenti
+Missing redirect URL	URL di reindirizzamento mancante
+Redirect to blocked domain	Reindirizzamento a un dominio bloccato
+Cross-domain redirect	Reindirizzamento a un altro dominio
+Content too large	Contenuto troppo grande
+Invalid URL	URL non valido
+Image size overflow	Dimensione immagine eccessiva
+Empty image	Immagine vuota
+Could not create memory stream	Impossibile creare il flusso in memoria
+Missing PNG frame	Frame PNG mancante
+PNG encoder rejected 32bppBGRA	Il codificatore PNG ha rifiutato 32bppBGRA
+PNG too large	PNG troppo grande
+Incomplete PNG data	Dati PNG incompleti
+Icon file missing	File dell'icona mancante
+Invalid path	Percorso non valido
+Use .png, .ico, .exe or .lnk	Usa .png, .ico, .exe o .lnk
+Could not read selected image	Impossibile leggere l'immagine scelta
+Choose a writable local folder outside system folders. The Pilune folder must be empty or the current installation.	Scegli una cartella locale scrivibile fuori dalle cartelle di sistema. La cartella Pilune deve essere vuota o contenere l'installazione attuale.
+Choose where to install Pilune	Scegli dove installare Pilune
+Pilune runs at sign-in. Continue only if other users cannot change files in this folder.	Pilune si avvia all'accesso. Continua solo se altri utenti non possono modificare i file in questa cartella.
+Timed out waiting for Pilune to stop	Tempo scaduto in attesa della chiusura di Pilune
+Timed out waiting for the taskbar guard	Tempo scaduto in attesa del guardiano della barra delle applicazioni
+Could not restore the Windows taskbar	Impossibile ripristinare la barra delle applicazioni di Windows
+This build has no embedded Pilune binaries	Questa build non contiene i file di Pilune
+Allow the administrator prompt to remove the helper, then try again.	Consenti la richiesta di amministratore per rimuovere l'assistente, poi riprova.
+Uninstall Pilune	Disinstalla Pilune
+Could not create ComCtl32 v6 context	Impossibile creare il contesto ComCtl32 v6
+Could not load ComCtl32 v6	Impossibile caricare ComCtl32 v6
+TaskDialogIndirect missing from comctl32.dll	TaskDialogIndirect assente da comctl32.dll
+Uninstall Pilune?	Disinstallare Pilune?
+Pilune will stop, restore the Windows taskbar and disconnect from Start and AI tools.	Pilune si fermerà, ripristinerà la barra delle applicazioni di Windows e si scollegherà da Start e dagli strumenti IA.
+Delete settings and saved keys	Elimina impostazioni e chiavi salvate
+WaitForSingleObject failed	WaitForSingleObject non riuscito
+Could not update program files: {e}	Impossibile aggiornare i file del programma: {e}
+Could not create Start shortcut: {e}	Impossibile creare il collegamento in Start: {e}
+Could not register uninstaller: {e}	Impossibile registrare il programma di disinstallazione: {e}
+Could not set launch at startup: {e}	Impossibile impostare l'avvio automatico: {e}
+Installed, but could not open Pilune: {e}	Installato, ma impossibile aprire Pilune: {e}
+Could not update hooks for {}. Check tool settings	Impossibile aggiornare gli hook di {}. Controlla le impostazioni dello strumento
+Could not remove startup entry: {e}	Impossibile rimuovere la voce di avvio: {e}
+Could not remove settings: {e}	Impossibile rimuovere le impostazioni: {e}
+Could not remove data: {e}	Impossibile rimuovere i dati: {e}
+Could not clear Credential Manager keys: {e}	Impossibile cancellare le chiavi da Gestione credenziali: {e}
+Could not finish uninstalling Pilune: {e}	Impossibile completare la disinstallazione di Pilune: {e}
+Could not create manifest: {e}	Impossibile creare il manifesto: {e}
+Could not load comctl32.dll v6: {e}	Impossibile caricare comctl32.dll v6: {e}
+TaskDialogIndirect failed: {e}	TaskDialogIndirect non riuscito: {e}
+Signed in. You can close this page	Accesso effettuato. Puoi chiudere questa pagina
+Invalid sign-in response	Risposta di accesso non valida
+Session expired. Sign in again	Sessione scaduta. Accedi di nuovo
+Sign-in cancelled	Accesso annullato
+Could not reach sign-in server	Impossibile raggiungere il server di accesso
+Random number failed	Generazione del numero casuale non riuscita
+Sign-in denied	Accesso negato
+Sign-in timed out after 5 min	Accesso scaduto dopo 5 min
+Could not update Windows credentials	Impossibile aggiornare le credenziali di Windows
+Removed locally. Check service permissions	Rimosso in locale. Controlla le autorizzazioni del servizio
+Could not open login port	Impossibile aprire la porta di accesso
+Could not save key in Credential Manager	Impossibile salvare la chiave in Gestione credenziali
+Could not open browser	Impossibile aprire il browser
+Plugin removed	Plugin rimosso
+Could not read data	Impossibile leggere i dati
+Invalid plugin name	Nome plugin non valido
+Cannot read data. Please try again	Impossibile leggere i dati. Riprova
+Check the name and account permissions	Controlla il nome e le autorizzazioni dell'account
+Plugin changed. Reopen this page	Plugin modificato. Riapri questa pagina
+Enter the store domain ending in .myshopify.com	Inserisci il dominio del negozio che termina con .myshopify.com
+Sign out before changing the key	Esci prima di cambiare la chiave
+Remove the saved key before switching to a local session	Rimuovi la chiave salvata prima di passare a una sessione locale
+Choose your Google key file	Scegli il file della chiave Google
+No data received. Try again	Nessun dato ricevuto. Riprova
+Windows could not save the key. Try again	Windows non ha salvato la chiave. Riprova
+Timed out. Check your connection and retry	Tempo scaduto. Controlla la connessione e riprova
+Response over 4 MB	Risposta oltre 4 MB
+Cannot connect. Check your internet connection	Impossibile connettersi. Controlla la connessione a Internet
+Key expired. Create a new key or sign in again	Chiave scaduta. Creane una nuova o accedi di nuovo
+Invalid key. Copy the entire key again	Chiave non valida. Copiala di nuovo per intero
+Read access denied. Check the permissions	Accesso in lettura negato. Controlla le autorizzazioni
+Not found. Check the name or ID	Non trovato. Controlla il nome o l'ID
+Check your plan and balance	Controlla il piano e il saldo
+Too many requests. Try again later	Troppe richieste. Riprova più tardi
+Unreadable response. Try again	Risposta illeggibile. Riprova
+Google JSON key missing	Chiave JSON di Google mancante
+Command plugin needs its own folder	Un plugin con comando richiede una cartella propria
+Cannot use the local session. Check sign-in and read access or use an API key.	Impossibile usare la sessione locale. Controlla l'accesso e la lettura o usa una chiave API.
+Enter an organization on sentry.io	Inserisci un'organizzazione di sentry.io
+Output is not JSON	L'output non è JSON
+Empty command	Comando vuoto
+Could not create process group	Impossibile creare il gruppo di processi
+Command failed	Comando non riuscito
+Could not limit command	Impossibile limitare il comando
+Cannot read command output	Impossibile leggere l'output del comando
+Output over 1 MB	Output oltre 1 MB
+Command timed out	Tempo del comando scaduto
+Fill in “{}”	Compila «{}»
+Service busy. Try again later ({status})	Servizio occupato. Riprova più tardi ({status})
+Could not change efficiency mode	Impossibile cambiare la modalità efficienza
+Cannot change efficiency mode for this process	Impossibile cambiare la modalità efficienza di questo processo
+Process access denied	Accesso al processo negato
+Process changed or is critical	Il processo è cambiato o è critico
+Could not set low priority	Impossibile impostare la priorità bassa
+Could not restore priority	Impossibile ripristinare la priorità
+Busy. Try later	Occupato. Riprova più tardi
+Cannot start file check	Impossibile avviare il controllo del file
+No file check result	Nessun risultato dal controllo del file
+Could not end process	Impossibile terminare il processo
+RmStartSession error {}	Errore RmStartSession {}
+RmRegisterResources error {}	Errore RmRegisterResources {}
+RmGetList error {}	Errore RmGetList {}
+Project folder missing	Cartella del progetto mancante
+VS Code not found	VS Code non trovato
+PowerShell not found	PowerShell non trovato
+File shelf save failed. Retrying	Salvataggio del ripiano non riuscito. Nuovo tentativo
+Parent folder missing	Cartella superiore mancante
+Larger image skipped	Immagine più grande saltata
+Cannot process image. Limit 24 MP, 48 MB	Impossibile elaborare l'immagine. Limite 24 MP, 48 MB
+{} to {}	Da {} a {}
+Cannot read image	Impossibile leggere l'immagine
+No text found, name unchanged	Nessun testo trovato, nome invariato
+Image name unchanged	Nome immagine invariato
+Only original Pilune captures can be renamed	Si possono rinominare solo le catture originali di Pilune
+Cannot rename image	Impossibile rinominare l'immagine
+Install an OCR language pack	Installa un pacchetto lingua OCR
+No text found in image	Nessun testo trovato nell'immagine
+Image buffer too small	Buffer immagine troppo piccolo
+Cannot create PNG frame	Impossibile creare il frame PNG
+Empty PNG data	Dati PNG vuoti
+Cannot open input stream	Impossibile aprire il flusso di input
+Invalid image size	Dimensione immagine non valida
+Cannot create history file	Impossibile creare il file della cronologia
+You moved this file	Hai spostato questo file
+Move to Recycle Bin cancelled	Spostamento nel Cestino annullato
+Auto-sort stopped	Riordino automatico interrotto
+Empty target filename	Nome file di destinazione vuoto
+Target folder renamed or replaced	Cartella di destinazione rinominata o sostituita
+Cannot list NTFS streams	Impossibile elencare i flussi NTFS
+Missing target drive	Unità di destinazione mancante
+Link or junction in target path	Collegamento o giunzione nel percorso di destinazione
+File replaced target folder	Un file ha sostituito la cartella di destinazione
+Invalid new folder	Nuova cartella non valida
+Invalid target path component	Componente del percorso di destinazione non valido
+Target redirected	Destinazione reindirizzata
+Cannot copy folders across drives	Impossibile copiare cartelle tra unità diverse
+Cannot read Zone.Identifier	Impossibile leggere Zone.Identifier
+No unique temporary target file	Nessun nome libero per il file temporaneo di destinazione
+Invalid temporary file	File temporaneo non valido
+File changed during copy	File modificato durante la copia
+Copy identity changed	L'identità della copia è cambiata
+File in use or inaccessible	File in uso o inaccessibile
+Link or reparse point	Collegamento o punto di analisi
+File replaced since preview	File sostituito dopo l'anteprima
+File changed since preview	File modificato dopo l'anteprima
+File path changed since preview	Percorso del file cambiato dopo l'anteprima
+Invalid target path	Percorso di destinazione non valido
+Skipped group. Cannot move it across drives	Gruppo saltato. Impossibile spostarlo tra unità
+Name conflict. Cannot restore moved file	Conflitto di nomi. Impossibile ripristinare il file spostato
+Too many name conflicts	Troppi conflitti di nomi
+Cannot auto-delete folders	Impossibile eliminare cartelle in automatico
+File changed before deletion	File modificato prima dell'eliminazione
+Cannot verify recycled file. Journal left open	Impossibile verificare il file nel Cestino. Registro lasciato aperto
+Undo blocked. Target is a link	Annullamento bloccato. La destinazione è un collegamento
+Original name taken. No overwrite	Nome originale occupato. Nessuna sovrascrittura
+Invalid original path	Percorso originale non valido
+Only completed sorts can be undone	Si possono annullare solo i riordini completati
+Sort already undone	Riordino già annullato
+Unknown restore path for recycled file	Percorso di ripristino del file nel Cestino sconosciuto
+Unknown Recycle Bin restore path	Percorso di ripristino dal Cestino sconosciuto
+Skipped NTFS stream {stream_name} to avoid data loss	Flusso NTFS {stream_name} saltato per evitare perdite di dati
+Cannot check target folder: {e}	Impossibile controllare la cartella di destinazione: {e}
+Cannot create target folder: {e}	Impossibile creare la cartella di destinazione: {e}
+Cannot open new folder: {e}	Impossibile aprire la nuova cartella: {e}
+Cannot check new folder: {e}	Impossibile controllare la nuova cartella: {e}
+Cannot log new folder: {e}	Impossibile registrare la nuova cartella: {e}
+Cannot access target: {e}	Impossibile accedere alla destinazione: {e}
+Cannot open target: {e}	Impossibile aprire la destinazione: {e}
+Cannot read target details: {e}	Impossibile leggere i dettagli della destinazione: {e}
+Cannot read file details: {e}	Impossibile leggere i dettagli del file: {e}
+Cannot write journal: {e}	Impossibile scrivere il registro: {e}
+Log error: {e}	Errore del registro: {e}
+Cannot move across drives: {e}	Impossibile spostare tra unità: {e}
+Cannot rename across drives: {e}	Impossibile rinominare tra unità: {e}
+Cannot move file: {e}	Impossibile spostare il file: {e}
+Journal error. Stopped to preserve undo: {e}	Errore del registro. Interrotto per poter ancora annullare: {e}
+Cannot move to Recycle Bin: {e}	Impossibile spostare nel Cestino: {e}
+Cannot close journal: {e}	Impossibile chiudere il registro: {e}
+Cannot open file for undo: {e}	Impossibile aprire il file da ripristinare: {e}
+Cannot restore drive: {e}	Impossibile ripristinare l'unità: {e}
+Cannot restore file: {e}	Impossibile ripristinare il file: {e}
+Sort {run_id} missing	Riordino {run_id} mancante
+Cannot log undo: {e}	Impossibile registrare l'annullamento: {e}
+Undo log error: {e}	Errore del registro di annullamento: {e}
+Cannot close undo log: {e}	Impossibile chiudere il registro di annullamento: {e}
+Open journal {run_id} missing	Registro aperto {run_id} mancante
+Cannot update log: {e}	Impossibile aggiornare il registro: {e}
+Cannot verify location (expected {})	Impossibile verificare la posizione (attesa {})
+Cannot open log: {e}	Impossibile aprire il registro: {e}
+Cannot close recovery log: {e}	Impossibile chiudere il registro di ripristino: {e}
+Journal error. Stopped	Errore del registro. Interrotto
+Invalid record before journal closed. Check manually	Voce non valida prima della chiusura del registro. Controlla a mano
+Cannot watch network drives	Impossibile controllare le unità di rete
+Folder must be on a local drive	La cartella deve essere su un'unità locale
+Cannot watch removable drives	Impossibile controllare le unità rimovibili
+Unsupported drive type	Tipo di unità non supportato
+Use an absolute folder path	Usa un percorso assoluto
+Cannot sort drive root	Impossibile ordinare la radice dell'unità
+Select a folder	Seleziona una cartella
+Cannot sort links or junctions	Impossibile ordinare collegamenti o giunzioni
+Cannot sort the user profile root	Impossibile ordinare la radice del profilo utente
+Cannot sort system or app folders	Impossibile ordinare cartelle di sistema o di app
+Cannot sort a source project	Impossibile ordinare un progetto di codice
+Cannot sort inside a Git project	Impossibile ordinare dentro un progetto Git
+Cannot open folder: {e}	Impossibile aprire la cartella: {e}
+Cannot read folder info: {e}	Impossibile leggere le informazioni della cartella: {e}
+Cannot read folder {}: {e}	Impossibile leggere la cartella {}: {e}
+Limit of 63 watched folders reached	Raggiunto il limite di 63 cartelle controllate
+Cannot watch folder: {e}	Impossibile controllare la cartella: {e}
+Watch stopped: {e}	Controllo interrotto: {e}
+Choose a folder to sort	Scegli una cartella da ordinare
+Choose target folder	Scegli la cartella di destinazione
+Cannot find parent folder	Impossibile trovare la cartella superiore
+No rule matches this file	Nessuna regola per questo file
+Cannot save sort rules: {e}	Impossibile salvare le regole di riordino: {e}
+Cannot read sort.toml: {e}	Impossibile leggere sort.toml: {e}
+Could not load or save the profile picture	Impossibile caricare o salvare l'immagine del profilo
+Invalid Steam app ID	ID app Steam non valido
+Old updates	Vecchi aggiornamenti
+Delivery optimization	Ottimizzazione recapito
+Previous Windows	Windows precedente
+Setup temp files	File temporanei di installazione
+Upgrade leftovers	Residui di aggiornamento
+Upgrade logs	Log di aggiornamento
+Setup logs	Log di installazione
+Crash dumps	Dump di arresto
+Minidumps	Minidump
+Windows temp files	File temporanei di Windows
+Permanent · Cannot restore previous Windows	Definitivo · Impossibile ripristinare Windows precedente
+Permanent · Administrator rights needed	Definitivo · Servono i diritti di amministratore
+Your temp files	I tuoi file temporanei
+Thumbnails	Miniature
+Shader cache	Cache degli shader
+App error reports	Segnalazioni errori delle app
+npm logs	Log di npm
+Safe · Over 24 hours old	Sicuro · Più vecchi di 24 ore
+Safe · Windows rebuilds	Sicuro · Windows li ricrea
+Safe · Graphics	Sicuro · Grafica
+Permanent · Crash logs	Definitivo · Log degli arresti anomali
+Download again · Tool cache	Da riscaricare · Cache degli strumenti
+Safe · Logs	Sicuro · Log
+Safe · App rebuilds	Sicuro · L'app li ricrea
+Safe · Old versions	Sicuro · Vecchie versioni
+Download again · Build cache	Da riscaricare · Cache di build
+Download again · Build folders	Da riscaricare · Cartelle di build
+Offline site data	Dati offline dei siti
+May delete offline site data · Close browser before cleanup	Può eliminare i dati offline dei siti · Chiudi il browser prima della pulizia
+{note} · Close {name} to remove more	{note} · Chiudi {name} per rimuovere di più
+Pilune is keeping this PC awake	Pilune tiene attivo questo PC
+Another bar holds the taskbar space	Un'altra barra occupa lo spazio della barra delle applicazioni
+No display found	Nessuno schermo trovato
+Windows taskbar not found	Barra delle applicazioni di Windows non trovata
+SetWinEventHook failed	SetWinEventHook non riuscito
+ABM_NEW failed	ABM_NEW non riuscito
+Bar helper	Assistente della barra
+Bar helper unresponsive	L'assistente della barra non risponde
+RegisterWindowMessageW failed	RegisterWindowMessageW non riuscito
+RegisterClassW failed	RegisterClassW non riuscito
+No display is ready for Pilune	Nessuno schermo è pronto per Pilune
+Cannot reserve bar space	Impossibile riservare lo spazio della barra
+Invalid guard PID	PID del guardiano non valido
+Guard stopped	Guardiano interrotto
+Another taskbar guard is running	È già attivo un altro guardiano della barra delle applicazioni
+Cannot create Explorer listener	Impossibile creare il listener di Explorer
+Windows taskbar is still visible	La barra delle applicazioni di Windows è ancora visibile
+Taskbar thread stopped unexpectedly	Il thread della barra delle applicazioni si è fermato all'improvviso
+WaitForMultipleObjects failed	WaitForMultipleObjects non riuscito
+{name} holds the taskbar space	{name} occupa lo spazio della barra delle applicazioni
+Bar helper: {e}	Assistente della barra: {e}
+Cannot start taskbar thread: {e}	Impossibile avviare il thread della barra delle applicazioni: {e}
+System (Idle)	Sistema (inattivo)
+Locked by system policy	Bloccato dai criteri di sistema
+Cannot toggle scheduled task	Impossibile modificare l'attività pianificata
+Startup entry changed. Refresh the list	Voce di avvio modificata. Aggiorna l'elenco
+Cannot send startup ID	Impossibile inviare l'ID di avvio
+Administrator helper timed out	Tempo scaduto per l'assistente amministratore
+Could not read result	Impossibile leggere il risultato
+Cannot toggle startup entry	Impossibile modificare la voce di avvio
+Cannot start elevation	Impossibile avviare l'elevazione
+Cannot open pilune-clean channel	Impossibile aprire il canale di pilune-clean
+pilune-clean.exe missing	pilune-clean.exe mancante
+Administrator access cancelled or denied	Accesso amministratore annullato o negato
+Cannot reach pilune-clean	Impossibile raggiungere pilune-clean
+No startup list from helper	Nessun elenco di avvio dall'assistente
+Invalid Store app ID	ID app dello Store non valido
+Invalid startup ID	ID di avvio non valido
+Cannot open startup key (code {})	Impossibile aprire la chiave di avvio (codice {})
+Cannot save startup state (code {})	Impossibile salvare lo stato di avvio (codice {})
+Cannot save Store app state (code {})	Impossibile salvare lo stato dell'app dello Store (codice {})
+Cannot change priority for this process	Impossibile cambiare la priorità di questo processo
+Cannot change priority	Impossibile cambiare la priorità
+Task history cleared	Cronologia attività cancellata
+Disk {} ({})	Disco {} ({})
+Could not remove {failed} startup item(s). Check files and permissions.	Impossibile rimuovere {failed} voci di avvio. Controlla file e autorizzazioni.
+Could not end {failed} processes	Impossibile terminare {failed} processi
+The download failed its integrity check	Il download non ha superato il controllo di integrità
+The release has no usable installer	La versione non ha un programma di installazione utilizzabile
+GitHub returned HTTP {status}	GitHub ha risposto HTTP {status}
+GitHub returned HTTP {}	GitHub ha risposto HTTP {}
+Updated to Pilune {CURRENT}	Aggiornato a Pilune {CURRENT}
+Schroon Mountain after a storm	Il monte Schroon dopo la tempesta
+Low tide at Pourville	Bassa marea a Pourville
+The great plane trees	I grandi platani
+Water lilies (Agapanthus)	Ninfee (Agapanthus)
+Woodland near L'Hermitage	Bosco vicino a L'Hermitage
+Wilderness twilight	Crepuscolo nella natura selvaggia
+The burning of Parliament	L'incendio del Parlamento
+Morning after a sea storm	Mattino dopo una tempesta in mare
+Gardener's house at Antibes	La casa del giardiniere ad Antibes
+Home in the wilderness	Casa nella natura selvaggia
+Sunset on the Oise	Tramonto sull'Oise
+October in the White Mountains	Ottobre nelle White Mountains
+View of Florence	Veduta di Firenze
+Vale of Kashmir	La valle del Kashmir
+Landscape with hay wagon	Paesaggio con carro di fieno
+Sunny autumn day	Giornata di sole d'autunno
+Riverside castle	Castello sul fiume
+Windmill landscape	Paesaggio con mulino a vento
+La Cervara, Roman countryside	La Cervara, campagna romana
+Saint-André near Marseille	Saint-André vicino a Marsiglia
+Arkville landscape	Paesaggio di Arkville
+Italian landscape	Paesaggio italiano
+Mountain stream	Torrente di montagna
+Could not empty Recycle Bin. Review and confirm again	Impossibile svuotare il Cestino. Controlla e conferma di nuovo
+Calendar server error	Errore del server del calendario
+Can't connect. Check the server, port and security.	Impossibile connettersi. Controlla server, porta e sicurezza.
+Choose Outlook to sign in with Microsoft.	Scegli Outlook per accedere con Microsoft.
+Removed locally. Revoke Pilune access in your Google Account.	Rimosso in locale. Revoca l'accesso di Pilune nel tuo Account Google.
+Sign-in is unavailable in this build.	Accesso non disponibile in questa build.
+Sign in again.	Accedi di nuovo.
+Session expired. Sign in again.	Sessione scaduta. Accedi di nuovo.
+Could not get the email address.	Impossibile ottenere l'indirizzo email.
+Choose the same account to reconnect.	Scegli lo stesso account per riconnetterti.
+You’re offline. Check your connection and try again.	Sei offline. Controlla la connessione e riprova.
+Use an app password instead of your usual password.	Usa una password per le app al posto di quella abituale.
+Check your email and use an app password, not the usual password.	Controlla l'email e usa una password per le app, non quella abituale.
+Check your email address and password.	Controlla indirizzo email e password.
+Cannot open the inbox. Check that IMAP is enabled.	Impossibile aprire la posta in arrivo. Controlla che IMAP sia attivo.
+Server busy. Try again in a few minutes.	Server occupato. Riprova tra qualche minuto.
+Server not responding. Check your connection and retry.	Il server non risponde. Controlla la connessione e riprova.
+Could not read mail. Check your permissions.	Impossibile leggere la posta. Controlla le autorizzazioni.
+Reply too large	Risposta troppo grande
+Mail server error	Errore del server di posta
+Connection failed	Connessione non riuscita
+Cancelled	Annullato
+Could not remove old Windows credentials.	Impossibile rimuovere le vecchie credenziali di Windows.
+Cannot save mailbox settings	Impossibile salvare le impostazioni della casella
+Mailbox removed. Could not clear Windows password	Casella rimossa. Impossibile cancellare la password da Windows
+Cannot save password in Windows	Impossibile salvare la password in Windows
+Cannot save settings or restore password	Impossibile salvare le impostazioni o ripristinare la password
+Missing IMAP server	Server IMAP mancante
+Invalid exchange rates	Tassi di cambio non validi
+Rates missing	Tassi mancanti
+No valid feeds	Nessun feed valido
+Logitech device	Dispositivo Logitech
+Cannot reach ipwho.is	Impossibile raggiungere ipwho.is
+Invalid ipwho.is response	Risposta di ipwho.is non valida
+No external IP	Nessun IP esterno
+No IP in response	Nessun IP nella risposta
+ipwho.is returned {}	ipwho.is ha risposto {}
+Invalid weather data	Dati meteo non validi
+Invalid air quality data	Dati sulla qualità dell'aria non validi
+No air quality reading	Nessun dato sulla qualità dell'aria
+Invalid location data	Dati sulla posizione non validi
+Main worktree	Worktree principale
+Locked	Bloccato
+Folder missing	Cartella mancante
+Detached HEAD	HEAD scollegato
+No branch	Nessun branch
+Cannot read folder	Impossibile leggere la cartella
+Unknown main branch	Branch principale sconosciuto
+Main branch	Branch principale
+Files unchecked	File non controllati
+Uncommitted files	File non salvati in commit
+Process or agent running	Processo o agente in esecuzione
+Stash not verified	Stash non verificato
+Merge or push unverified	Merge o push non verificato
+Processes unchecked	Processi non controllati
+Pilune setup	Installazione di Pilune
+Closing the running version	Chiusura della versione in esecuzione
+Getting ready	Preparazione
+Copying Pilune	Copia di Pilune
+Adding to Start	Aggiunta a Start
+Opening Pilune	Apertura di Pilune
+A compact, beautiful taskbar for Windows 11	Una barra compatta ed elegante per Windows 11
+Everything stays as it is	Tutto resta com'è
+Settings, notes, history and connections	Impostazioni, note, cronologia e connessioni
+No administrator rights needed	Non servono diritti di amministratore
+Uninstall to get your old taskbar back	Disinstalla per riavere la vecchia barra
+Appears as soon as you sign in	Appare appena accedi
+Updated	Aggiornato
+Pilune is opening. Hover the pill on the bar to see more.	Pilune si sta aprendo. Passa sulla pillola nella barra per scoprire di più.
+Installation failed	Installazione non riuscita
+Choose folder	Scegli cartella
+Updating	Aggiornamento
+Installing	Installazione
+Change…	Cambia…
+Version {old} to {}	Versione {old} → {}
+Location: {}	Percorso: {}
+About	Informazioni sul sistema
+Access work or school	Accedi all'azienda o all'istituto di istruzione
+Activation	Attivazione
+Advanced network settings	Impostazioni di rete avanzate
+Airplane mode	Modalità aereo
+All sound devices	Tutti i dispositivi audio
+AutoPlay	AutoPlay
+Battery saver	Risparmia batteria
+Bluetooth & devices	Bluetooth e dispositivi
+Camera privacy	Privacy fotocamera
+Cameras	Fotocamere
+Character Map	Mappa caratteri
+Color filters	Filtri colore
+Colors	Colori
+Computer Management	Gestione computer
+Control Panel	Pannello di controllo
+Date & time	Data e ora
+Default apps	App predefinite
+Device Manager	Gestione dispositivi
+DirectX Diagnostic Tool	Strumento di diagnostica DirectX
+Disk Cleanup	Pulizia disco
+Disk Management	Gestione disco
+Disks & volumes	Dischi e volumi
+Dynamic Lighting	Illuminazione dinamica
+Email & accounts	Email e account
+Energy recommendations	Consigli per il risparmio energetico
+Environment Variables	Variabili d'ambiente
+Event Viewer	Visualizzatore eventi
+Fonts	Tipi di carattere
+For developers	Per sviluppatori
+Game Bar	Game Bar
+Game Mode	Modalità gioco
+Graphics settings	Impostazioni grafica
+Installed apps	App installate
+Language & region	Lingua e area geografica
+Lock screen	Schermata di blocco
+Magnifier	Lente di ingrandimento
+Manage known networks	Gestisci reti note
+Microphone privacy	Privacy microfono
+Mobile devices	Dispositivi mobili
+Multitasking	Multitasking
+Nearby sharing	Condivisione nelle vicinanze
+Network & internet	Rete e Internet
+Network Connections	Connessioni di rete
+On-Screen Keyboard	Tastiera su schermo
+Optional features	Funzionalità facoltative
+Other users	Altri utenti
+Pen & Windows Ink	Penna e Windows Ink
+Performance Monitor	Monitoraggio prestazioni
+Personalization	Personalizzazione
+Power & battery	Alimentazione e batteria
+Power Options	Opzioni risparmio energia
+Printers & scanners	Stampanti e scanner
+Privacy	Privacy
+Programs and Features	Programmi e funzionalità
+Projecting to this PC	Proiezione in questo PC
+Proxy	Proxy
+Recovery	Ripristino
+Registry Editor	Editor del Registro di sistema
+Remote Desktop	Desktop remoto
+Remote Desktop Connection	Connessione Desktop remoto
+Resource Monitor	Monitoraggio risorse
+Searching Windows	Ricerca in Windows
+Services	Servizi
+Sign-in options	Opzioni di accesso
+Sound (Control Panel)	Audio (Pannello di controllo)
+Startup apps	App di avvio
+Storage Sense	Sensore memoria
+System Configuration	Configurazione di sistema
+System Information	Informazioni di sistema
+System Properties	Proprietà del sistema
+Task Scheduler	Utilità di pianificazione
+Taskbar	Barra delle applicazioni
+Text size	Dimensioni testo
+Themes	Temi
+Touchpad	Touchpad
+Troubleshoot	Risoluzione dei problemi
+Typing	Digitazione
+USB	USB
+Update history	Cronologia aggiornamenti
+VPN	VPN
+Video playback	Riproduzione video
+Visual effects	Effetti visivi
+Volume mixer	Mixer volume
+Windows Defender Firewall	Windows Defender Firewall
+Windows Features	Funzionalità di Windows
+Windows Update	Windows Update
+Windows backup	Windows Backup
+Your info	Le tue info
+Fine-tune app position	Regola la posizione delle app
+Anywhere in the free space of the bar	Ovunque nello spazio libero della barra

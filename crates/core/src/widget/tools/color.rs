@@ -81,7 +81,7 @@ pub fn contrast_ratio(a: Color, b: Color) -> f64 {
 }
 
 fn contrast_line(name: &str, ratio: f64) -> Line {
-    let ratio_txt = format!("{ratio:.2}").trim_end_matches('0').trim_end_matches('.').replace('.', crate::t!(",", "."));
+    let ratio_txt = format!("{ratio:.2}").trim_end_matches('0').trim_end_matches('.').replace('.', crate::lang::decimal());
     let (verdict, tone) = if ratio >= 4.5 {
         (crate::t!("Đạt AA", "AA pass"), Tone::Good)
     } else if ratio >= 3.0 {

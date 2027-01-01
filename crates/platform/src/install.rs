@@ -76,6 +76,8 @@ pub enum Autostart {
 #[derive(Clone, Copy, Debug)]
 pub struct InstallOptions {
     pub autostart: Autostart,
+    /// Code of the language picked in the setup, or `None` to keep the current setting.
+    pub language: Option<&'static str>,
     pub stop_timeout: Duration,
     pub copy_timeout: Duration,
 }
@@ -84,6 +86,7 @@ impl Default for InstallOptions {
     fn default() -> Self {
         Self {
             autostart: Autostart::KeepOnUpdate(true),
+            language: None,
             stop_timeout: Duration::from_secs(10),
             copy_timeout: Duration::from_secs(5),
         }
@@ -248,7 +251,7 @@ impl Target {
             .and_then(|s| config::parse(&s).ok())
             .map(|cfg| cfg.appearance.language)
             .unwrap_or_default();
-        pilune_core::lang::select(language, || !crate::system::speaks_vietnamese());
+        pilune_core::lang::select(language, crate::system::languages);
     }
 
     pub fn exe_path(&self) -> PathBuf {
@@ -386,6 +389,11 @@ fn install_steps(target: &Target, bins: Binaries<'_>, opts: InstallOptions, step
     let warnings = update_hooks(target, Some(&exe));
 
     if let Some(old) = old_dir { remove_moved_copy(&old, &target.install_dir); }
+
+    if let Some(code) = opts.language {
+        crate::files::save_setup_language(&target.roaming_dir, code)
+            .map_err(|e| format!("{}: {e}", t!("Không lưu được cấu hình", "Could not save settings")))?;
+    }
 
     // 7. Mở Pilune sau khi cài.
     if target.launch_after {
@@ -1504,7 +1512,8 @@ mod tests {
         // Nếu trước đó đang bật và trỏ sang chỗ cũ, cập nhật phải sửa về nơi cài.
         crate::autostart::set_at(&sb.target.run_key, Path::new(r"C:\cu\pilune.exe"), true).unwrap();
         let v3 = Binaries { pilune: b"v3", clean: b"c3" };
-        install(&sb.target, v3, InstallOptions::default()).unwrap();
+        install(&sb.target, v3, InstallOptions { language: Some("en"), ..Default::default() }).unwrap();
+        assert_eq!(fs::read_to_string(sb.target.roaming_dir.join("setup-language")).unwrap(), "en");
         let exe = sb.target.install_dir.join("pilune.exe");
         assert_eq!(
             read_reg_sz(&sb.target.run_key, "Pilune").as_deref(),

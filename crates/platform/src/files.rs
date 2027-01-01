@@ -81,6 +81,35 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     replace(path, bytes, None)
 }
 
+/// The language picked in the setup, kept here until the first start creates `config.toml`.
+const SETUP_LANGUAGE: &str = "setup-language";
+
+fn put_language(text: &str, code: &str) -> Result<String, String> {
+    config::edit(text, &Edit::Put("appearance".into(), "language".into(), config::Value::Text(code.into())))
+}
+
+fn first_config(roaming: &Path) -> String {
+    let note = roaming.join(SETUP_LANGUAGE);
+    let picked = fs::read_to_string(&note).ok().and_then(|code| put_language(config::DEFAULT, code.trim()).ok());
+    let _ = fs::remove_file(note);
+    picked.unwrap_or_else(|| config::DEFAULT.into())
+}
+
+/// Saves the language picked in the setup. Pilune must not be running.
+/// Without a `config.toml` this leaves a note instead, so the first start still greets the user.
+pub(crate) fn save_setup_language(roaming: &Path, code: &str) -> io::Result<()> {
+    let path = roaming.join("config.toml");
+    match fs::read_to_string(&path) {
+        // A file with a syntax error stays as it is. Pilune names the wrong line when it opens.
+        Ok(text) => put_language(&text, code).map_or(Ok(()), |new| write_atomic_file(&path, new.as_bytes())),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            fs::create_dir_all(roaming)?;
+            write_atomic(&roaming.join(SETUP_LANGUAGE), code.as_bytes())
+        }
+        Err(e) => Err(e),
+    }
+}
+
 /// Khoá theo file đích và ghi nguyên tử an toàn (dùng cho các file cấu hình phụ như `themes.toml`).
 pub fn write_atomic_file(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let _lock = lock_store(path)?;
@@ -268,7 +297,7 @@ impl Files {
         let path = roaming.join("config.toml");
         let _ = fs::create_dir_all(&roaming);
         let config_created = if let Ok(mut file) = File::create_new(&path) {
-            file.write_all(config::DEFAULT.as_bytes()).is_ok()
+            file.write_all(first_config(&roaming).as_bytes()).is_ok()
         } else {
             false
         };
@@ -1256,6 +1285,26 @@ mod tests {
         f.data.edit(|_| Edit::AutoClean(true));
         assert_eq!(fs::metadata(path).unwrap().len(), 0);
         quiet(&rx);
+    }
+    #[test]
+    fn setup_language_reaches_a_new_and_an_old_config() {
+        use pilune_core::config::Language;
+        let dir = Temp::new();
+        let roam = dir.0.join("roam");
+        save_setup_language(&roam, "en").unwrap();
+        {
+            let (f, c, _, _rx) = dir.open();
+            assert!(f.config_created(), "the first start still counts as the first one");
+            assert_eq!(c.appearance.language, Language::En);
+            assert!(!roam.join(SETUP_LANGUAGE).exists());
+        }
+        let path = roam.join("config.toml");
+        fs::write(&path, "# mine\n[appearance]\nlanguage = \"en\"\nunknown = 1\n").unwrap();
+        save_setup_language(&roam, "vi").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "# mine\n[appearance]\nlanguage = \"vi\"\nunknown = 1\n");
+        fs::write(&path, "[").unwrap();
+        save_setup_language(&roam, "en").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "[");
     }
     #[test]
     fn invalid_at_open_and_unrelated_write() {

@@ -1676,7 +1676,8 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
         let new_area = next.rect.w * next.rect.h;
         let horizontal = !revived && old_rect.y == next.rect.y && old_rect.h == next.rect.h;
         let pointer = next.content.pointer_x;
-        let tracking = horizontal && pointer.is_some() && pointer != self.frame.content.pointer_x;
+        let vertical = !revived && old_rect.x == next.rect.x && old_rect.w == next.rect.w;
+        let tracking = (horizontal || vertical) && pointer.is_some() && pointer != self.frame.content.pointer_x;
         let leaving = self.frame.content.pointer_x.is_some() && pointer.is_none();
         // Settle the dock, its background and displaced clusters together on exit.
         let spring = if horizontal && (next.content.follow.is_some() || leaving) {

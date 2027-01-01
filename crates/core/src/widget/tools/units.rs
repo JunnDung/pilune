@@ -245,7 +245,7 @@ pub fn format_vn(v: f64) -> String {
     if !(1e-6..1e12).contains(&abs) {
         let s = format!("{abs:.3e}");
         let (m, exp) = s.split_once('e').unwrap_or((&s, "0"));
-        let m = m.trim_end_matches('0').trim_end_matches('.').replace('.', crate::t!(",", "."));
+        let m = m.trim_end_matches('0').trim_end_matches('.').replace('.', crate::lang::decimal());
         let sign = if v < 0.0 { "-" } else { "" };
         return format!("{sign}{m}e{exp}");
     }
@@ -259,12 +259,12 @@ pub fn format_vn(v: f64) -> String {
     }
     for (i, c) in whole.chars().enumerate() {
         if i > 0 && (whole.len() - i) % 3 == 0 {
-            out.push(crate::t!('.', ','));
+            out.push_str(crate::lang::thousands());
         }
         out.push(c);
     }
     if !part.is_empty() {
-        out.push(crate::t!(',', '.'));
+        out.push_str(crate::lang::decimal());
         out.push_str(part);
     }
     out
@@ -412,11 +412,12 @@ fn split_number_unit(s: &str) -> Option<(f64, &str)> {
         _ => (false, s),
     };
     let rest = rest.trim_start();
-    let end = rest.find(|c: char| !c.is_ascii_digit() && c != '.' && c != ',').unwrap_or(rest.len());
+    let grouped = crate::lang::thousands() == "\u{a0}";
+    let end = rest.find(|c: char| !(c.is_ascii_digit() || matches!(c, '.' | ',') || grouped && c == '\u{a0}')).unwrap_or(rest.len());
     if end == 0 {
         return None;
     }
-    let mut num = parse_vn_number(&rest[..end])?;
+    let mut num = parse_vn_number(rest[..end].trim_end())?;
     if !num.is_finite() {
         return None;
     }
@@ -428,14 +429,14 @@ fn split_number_unit(s: &str) -> Option<(f64, &str)> {
 
 fn parse_vn_number(s: &str) -> Option<f64> {
     let digits = |p: &str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
-    let (whole, part) = match s.split_once(crate::t!(',', '.')) {
+    let (whole, part) = match s.split_once(crate::lang::decimal()) {
         Some((w, p)) => (w, digits(p).then_some(p)?),
         None => (s, ""),
     };
     if whole.is_empty() && !part.is_empty() {
         return format!("0.{part}").parse().ok();
     }
-    let mut groups = whole.split(crate::t!('.', ','));
+    let mut groups = whole.split(crate::lang::thousands());
     let first = groups.next()?;
     let rest: Vec<&str> = groups.collect();
     if rest.is_empty() {

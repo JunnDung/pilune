@@ -503,7 +503,7 @@ impl Prompt {
                     surface(surf, 520., 160.).bg(Color::rgb(0x191a20)).key(Key::of("roll"), Motion::Jump),
                     row([
                         button(t!("Sửa", "Edit"), Edit),
-                        button(t!("Từ đầu", "Restart"), Back),
+                        button(t!("Từ đầu", "Restart", "start over"), Back),
                         button(
                             if active {
                                 t!("Dừng", "Pause")

@@ -228,7 +228,7 @@ pub const FILTERS: crate::lang::Table<(Filter, &'static str)> = crate::lang::tab
     (Filter::Code, label("Mã", "Code")),
     (Filter::Link, label("Liên kết", "Links")),
     (Filter::Image, label("Ảnh", "Images")),
-    (Filter::Files, "File"),
+    (Filter::Files, label("File", "Files")),
     (Filter::Pinned, label("Đã ghim", "Pinned")),
 ]);
 

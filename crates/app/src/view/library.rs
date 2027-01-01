@@ -341,7 +341,7 @@ fn pull_row(pr: &Pull, show_ci: bool, now: Unix) -> Node<Action> {
         match pr.ci {
             Ci::Passed => (Some(OK), tf!("{repo} #{}, CI đã qua", "{repo} #{}, CI passed", pr.number)),
             Ci::Running => (Some(WARN), tf!("{repo} #{}, CI đang chạy", "{repo} #{}, CI running", pr.number)),
-            Ci::Failed(n) => (Some(BAD), tf!("{repo} #{}, {} test lỗi", "{repo} #{}, {} tests failed", pr.number, n.max(1))),
+            Ci::Failed(n) => (Some(BAD), tf!("{repo} #{}, {} test lỗi", "{repo} #{}, {} tests failed" | "{repo} #{}, {} test failed" if n.max(1) == 1, pr.number, n.max(1))),
             Ci::None => (None, format!("{repo} #{}", pr.number)),
         }
     } else {
@@ -533,9 +533,9 @@ pub(super) fn project_cluster(cx: &Cx) -> Node<Action> {
     if let Some(p) = &cx.app.coding.project {
         kids.push(ellipsis(&p.repo.branch, 14.5, 600).max_w(120.0));
         if p.repo.dirty > 0 {
-            kids.push(text(tf!("{} file", "{} files", p.repo.dirty), 14.5, 500).color(sub_color));
+            kids.push(text(tf!("{} file", "{} files" | "{} file" if p.repo.dirty == 1, p.repo.dirty), 14.5, 500).color(sub_color));
         } else if p.repo.ahead > 0 {
-            kids.push(text(tf!("{} commit", "{} commits", p.repo.ahead), 14.5, 500).color(sub_color));
+            kids.push(text(tf!("{} commit", "{} commits" | "{} commit" if p.repo.ahead == 1, p.repo.ahead), 14.5, 500).color(sub_color));
         }
     }
     row(kids).gap(8.0).button("Git", Action::Toggle(Place::Card(Card::Project)))

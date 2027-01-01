@@ -86,31 +86,33 @@ fn english_views_and_bilingual_search() {
             }
         }
     }
-    lang::set_english(true);
-    let draw = |name: &str, n: Node<Action>, w| {
-        let l = layout(&ink, &n, w, 2000.0);
-        check(name, &n, &l, l.rect.w);
-        if let Ok(dir) = std::env::var("PILUNE_OUT") {
-            save_png(&paint(&ink, &n, &l, 1.0), &std::path::Path::new(&dir).join(format!("{name}.png"))).unwrap();
+    for (code, _) in lang::all().filter(|l| l.0 != "vi") {
+        lang::set(code);
+        let draw = |name: &str, n: Node<Action>, w| {
+            let l = layout(&ink, &n, w, 2000.0);
+            check(&format!("{code} {name}"), &n, &l, l.rect.w);
+            if let Ok(dir) = std::env::var("PILUNE_OUT") {
+                save_png(&paint(&ink, &n, &l, 1.0), &std::path::Path::new(&dir).join(if code == "en" { format!("{name}.png") } else { format!("{code}-{name}.png") })).unwrap();
+            }
+        };
+        draw("home", view::panel(&cx, Page::Home), 438.0);
+        let clips = sample::coding(&pic);
+        draw("clipboard", view::panel(&Cx::new(&clips, 0, &ink), Page::Clips), 438.0);
+        draw("preview", view::card(&cx, &Card::Windows("vscode".into())), 600.0);
+        draw("taskmgr", view::taskmgr::taskmgr(&cx, &TaskMgrState::default()), 1200.0);
+        for tab in Tab::ALL_WITH_HELLO {
+            let s = Settings { tab, hello: tab == Tab::Hello, ..Settings::default() };
+            draw(&format!("settings-{tab:?}"), settings::settings(&cx, &s), settings::SIZE.0);
         }
-    };
-    draw("home", view::panel(&cx, Page::Home), 438.0);
-    let clips = sample::coding(&pic);
-    draw("clipboard", view::panel(&Cx::new(&clips, 0, &ink), Page::Clips), 438.0);
-    draw("preview", view::card(&cx, &Card::Windows("vscode".into())), 600.0);
-    draw("taskmgr", view::taskmgr::taskmgr(&cx, &TaskMgrState::default()), 1200.0);
-    for tab in Tab::ALL_WITH_HELLO {
-        let s = Settings { tab, hello: tab == Tab::Hello, ..Settings::default() };
-        draw(&format!("settings-{tab:?}"), settings::settings(&cx, &s), settings::SIZE.0);
-    }
-    let start = sample::start(&pic);
-    let cx = Cx::new(&start, 0, &ink);
-    let frame = &pilune::frames::pill(&cx, 1920.0)[0];
-    let start = view::start(&cx).fill(frame.fill.clone()).radius(frame.radius[0]);
-    draw("start", start, view::start_width(&cx));
-    use ControlPage::*;
-    for page in [Main, Wifi, Bluetooth, Sound, Display, Power, Awake] {
-        let app = sample::control(&pic, page);
-        draw(&format!("cc-{page:?}"), view::control(&Cx::new(&app, 0, &ink), page), 440.0);
+        let start = sample::start(&pic);
+        let cx = Cx::new(&start, 0, &ink);
+        let frame = &pilune::frames::pill(&cx, 1920.0)[0];
+        let start = view::start(&cx).fill(frame.fill.clone()).radius(frame.radius[0]);
+        draw("start", start, view::start_width(&cx));
+        use ControlPage::*;
+        for page in [Main, Wifi, Bluetooth, Sound, Display, Power, Awake] {
+            let app = sample::control(&pic, page);
+            draw(&format!("cc-{page:?}"), view::control(&Cx::new(&app, 0, &ink), page), 440.0);
+        }
     }
 }

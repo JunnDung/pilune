@@ -512,6 +512,8 @@ pub(crate) struct State {
     clean_done_until: Option<Ms>,
     last_clean_ms: Option<Ms>,
     app_kill_until: Ms,
+    /// The windows the user was asked about.
+    app_kill_windows: Vec<WindowId>,
     app_menu_poll: Option<Ms>,
     recent_notices: Vec<RecentNotice>,
     pill_unseen: Vec<(u32, Unix)>,
@@ -697,6 +699,7 @@ impl App {
                 clean_done_until: None,
                 last_clean_ms: None,
                 app_kill_until: 0,
+                app_kill_windows: vec![],
                 app_menu_poll: None,
                 recent_notices: Vec::new(),
                 pill_unseen: Vec::new(),
@@ -912,6 +915,18 @@ impl App {
 
     pub(crate) fn panel_open(&self) -> bool {
         matches!(self.open, Some(Open { place: Place::Panel(_), .. }))
+    }
+
+    pub(crate) fn download_finished(&mut self, now: Ms, done: DownloadDone) {
+        if !self.config.pill.download_notices || done.path.is_empty() { return; }
+        if self.config.clipboard.enabled {
+            let recent = &mut self.coding.recent_downloads;
+            let key = done.path.to_lowercase();
+            recent.retain(|d| d.path.to_lowercase() != key);
+            recent.insert(0, done.clone());
+            recent.truncate(5);
+        }
+        self.state.pill.push(now, News::DownloadDone(done), self.is_focus());
     }
 
     /// Gộp lượt đang tải từ trình duyệt (Việc 5) và tiện ích Tải xuống để dùng chung một pill.
@@ -1523,7 +1538,7 @@ impl App {
         let c = self.clock;
         if let Some(other) = self.era_date(true) {
             let day = crate::config::WeekStart::Monday.names()[usize::from(c.weekday % 7)];
-            return format!("{day}, {} {} / {}", crate::fmt::month(c.month), c.day, other.short());
+            return format!("{} / {}", crate::fmt::with_weekday(day, &crate::fmt::month_day(c.month, c.day)), other.short());
         }
         let mut c = c;
         let other = self.era_date(false);
@@ -1541,7 +1556,7 @@ impl App {
             DateStyle::Numeric => crate::tf!("{}/{}", "{1}/{0}", c.day, c.month),
             DateStyle::Text => match other {
                 Some(date) => crate::tf!("{} {}", "{} {}", date.day, date.name()),
-                None => crate::t!(format!("{} thg {}", c.day, c.month), format!("{} {}", crate::fmt::month(c.month), c.day)),
+                None => crate::t!(format!("{} thg {}", c.day, c.month), crate::fmt::month_day(c.month, c.day)),
             },
             DateStyle::Year => crate::tf!("{}/{}/{}", "{1}/{0}/{2}", c.day, c.month, c.year),
         };
@@ -1851,7 +1866,11 @@ impl App {
         if self.config.pill.open_by == OpenBy::Click {
             self.state.hover_open = None;
         }
+        if !self.config.clipboard.enabled || !self.config.pill.download_notices {
+            self.coding.recent_downloads.clear();
+        }
         if !self.config.pill.download_notices {
+            self.state.pill.clear_downloads();
             self.downloads.clear();
             self.state.download_since = None;
         }
@@ -1957,6 +1976,9 @@ impl App {
         }
         self.fullscreen[mon] = on;
         if on {
+            // A previous Win+T should not keep the bar above a new fullscreen window.
+            // A fresh Win+T while already fullscreen can still reveal it.
+            if self.bar_focus == Some(mon) { self.bar_focus = None; }
             self.clear_hidden_hover(|m| m == mon);
         }
         if on && self.open.as_ref().is_some_and(|o| o.monitor == mon) {
@@ -2178,11 +2200,7 @@ impl App {
                     self.downloads = list;
                 }
             }
-            Event::DownloadDone(done) => {
-                if self.config.pill.download_notices {
-                    self.state.pill.push(now, News::DownloadDone(done), self.is_focus());
-                }
-            }
+            Event::DownloadDone(done) => self.download_finished(now, done),
             Event::Mcp(id, data) => crate::settings::mcp_result(self, id, data, fx),
             Event::Discord(update) => {
                 use crate::discord::Update;
@@ -2754,6 +2772,11 @@ impl App {
                 }
             }
             Action::BarShow => (self.state.bar_near, self.bar_up) = (Some(mon), Some(mon)),
+            Action::RevealDownload | Action::DismissDownload => {
+                if !matches!(self.pill, Pill::DownloadDone(_)) || !self.pill_visible_on(mon) { return; }
+                let Some(News::DownloadDone(done)) = self.state.pill.take_active() else { return };
+                if matches!(action, Action::RevealDownload) { fx.push(Effect::RevealFile(done.path)); }
+            }
             Action::PillClick => {
                 self.state.hover_open = None;
                 self.state.hover_close = None;
@@ -2805,7 +2828,11 @@ impl App {
                                 self.set_open(Some(Open { monitor: mon, place, held: true }), fx);
                             }
                             News::DownloadDone(done) => {
-                                fx.push(Effect::RevealFile(done.path));
+                                fx.push(if done.can_open_directly() {
+                                    Effect::OpenFile(done.path)
+                                } else {
+                                    Effect::RevealFile(done.path)
+                                });
                             }
                             News::Meeting(_) => {
                                 self.set_open(Some(Open{monitor:mon,place:Place::Card(Card::Widget("calendar")),held:true}),fx);
@@ -3140,6 +3167,7 @@ impl App {
                     fx.push(Effect::ForceKillApp(id, wins));
                 } else {
                     self.app_kill_confirm = Some(id);
+                    self.state.app_kill_windows = wins;
                     self.state.app_kill_until = now.saturating_add(APP_KILL_CONFIRM_MS);
                 }
             }
@@ -4137,7 +4165,11 @@ impl App {
         }
         self.sync_open_group(fx);
         if let Some(id) = &self.app_kill_confirm
-            && self.app_window_ids(id).is_empty()
+            // Another browser profile can take over the pin. Never end windows the user was not asked about.
+            && {
+                let windows = self.app_window_ids(id);
+                windows.is_empty() || windows.iter().any(|w| !self.state.app_kill_windows.contains(w))
+            }
         {
             self.app_kill_confirm = None;
         }
@@ -6892,6 +6924,40 @@ mod tests {
     }
 
     #[test]
+    fn download_actions_and_recent_paths() {
+        let mut app = mk_app();
+        let done = |name: &str| DownloadDone { name: "report.pdf".into(), path: format!(r"C:\Downloads\{name}") };
+        for name in ["file.EXE", "doc.pdf.cmd", "run.ps1", "task.js", "setup.msi", "link.lnk", "site.url", "no-extension"] {
+            let item = done(name);
+            app.on(10, Msg::Event(Event::DownloadDone(item.clone())));
+            let fx = app.on(11, Msg::Do(0, Action::PillClick));
+            assert!(fx.contains(&Effect::RevealFile(item.path)));
+            assert!(!fx.iter().any(|e| matches!(e, Effect::OpenFile(_))));
+        }
+        let item = done("report.PDF");
+        for action in [Action::PillClick, Action::RevealDownload, Action::DismissDownload] {
+            app.on(20, Msg::Event(Event::DownloadDone(item.clone())));
+            let fx = app.on(21, Msg::Do(0, action.clone()));
+            assert_eq!(fx.contains(&Effect::OpenFile(item.path.clone())), action == Action::PillClick);
+            assert_eq!(fx.contains(&Effect::RevealFile(item.path.clone())), action == Action::RevealDownload);
+            assert_eq!(app.pill, Pill::Date);
+        }
+        app.on(30, Msg::Event(Event::DownloadDone(done("LINK.LNK"))));
+        assert_eq!(app.coding.recent_downloads.len(), 5);
+        assert_eq!(app.coding.recent_downloads[0], done("LINK.LNK"));
+        assert_eq!(app.coding.recent_downloads[1], item);
+        assert!(!app.coding.recent_downloads.contains(&done("link.lnk")));
+        app.on(31, Msg::Do(0, Action::ClipClear));
+        assert!(app.coding.recent_downloads.is_empty());
+        let mut cfg = app.config.clone();
+        cfg.pill.download_notices = false;
+        app.on(32, Msg::Event(Event::Config(Box::new(cfg))));
+        app.on(33, Msg::Event(Event::DownloadDone(done("test.pdf"))));
+        assert!(app.coding.recent_downloads.is_empty());
+        assert_eq!(app.pill, Pill::Date);
+    }
+
+    #[test]
     fn pill_download_priority_yields_to_media_after_5s_and_done_reveals_file() {
         let mut app = mk_app();
         let dl = |bytes, speed| ActiveDownload { name: "ubuntu.iso".into(), bytes, speed };
@@ -7310,6 +7376,21 @@ mod tests {
             assert_eq!(fx, [Effect::Launch("one".into())]);
         }
         assert!(app.on(2, Msg::Do(0, Action::BarNew(BarTarget::Window(99)))).is_empty());
+    }
+
+    #[test]
+    fn fullscreen_reentry_clears_only_preexisting_bar_focus() {
+        let mut app = mk_app();
+        for i in 0..4 {
+            let t = i * 10;
+            app.on(t, Msg::Do(0, Action::Hot(Hot::Bar)));
+            app.on(t + 1, Msg::Event(Event::Fullscreen(0, true)));
+            assert_eq!(app.bar_focus, None);
+            app.on(t + 2, Msg::Do(0, Action::Hot(Hot::Bar)));
+            app.on(t + 3, Msg::Event(Event::Fullscreen(0, true)));
+            assert_eq!(app.bar_focus, Some(0));
+            app.on(t + 4, Msg::Event(Event::Fullscreen(0, false)));
+        }
     }
 
     #[test]
@@ -7740,6 +7821,23 @@ mod tests {
         // Hết 3 giây -> huỷ xác nhận.
         app.on(5_100, Msg::Event(Event::Wake));
         assert_eq!(app.app_kill_confirm, None);
+
+        // Another browser profile took over the icon between the two clicks.
+        app.on(5_110, Msg::Do(0, Action::AppKill("vscode".into())));
+        let before = app.state.raw_apps.clone();
+        let mut after = before.clone();
+        for a in &mut after { for w in &mut a.windows { w.id += 1_000; } }
+        app.on(5_120, Msg::Event(Event::Apps(after)));
+        assert_eq!(app.app_kill_confirm, None);
+        app.on(5_130, Msg::Event(Event::Apps(before.clone())));
+
+        // Even one remaining window must not authorize killing a new arrival.
+        app.on(5_140, Msg::Do(0, Action::AppKill("vscode".into())));
+        let mut changed = before.clone();
+        changed.iter_mut().find(|a| a.id == "vscode").unwrap().windows[0].id += 1_000;
+        app.on(5_150, Msg::Event(Event::Apps(changed)));
+        assert_eq!(app.app_kill_confirm, None);
+        app.on(5_160, Msg::Event(Event::Apps(before)));
 
         // Bấm 2 lần trong 3 giây -> gửi ForceKillApp và đóng menu.
         app.on(5_200, Msg::Do(0, Action::AppKill("vscode".into())));

@@ -91,8 +91,8 @@ fn line(cx: &Cx, p: &Plan, dn: i64, list: bool) -> N {
     let left = dn - today(cx.app);
     let mut status = match left.cmp(&0) {
         std::cmp::Ordering::Equal => t!("Hôm nay", "Today").into(),
-        std::cmp::Ordering::Greater => tf!("Còn {left} ngày", "In {left} days"),
-        _ => tf!("{} ngày trước", "{} days ago", -left),
+        std::cmp::Ordering::Greater => tf!("Còn {left} ngày", "In {left} days" | "In {left} day" if left == 1),
+        _ => tf!("{} ngày trước", "{} days ago" | "{} day ago" if left == -1, -left),
     };
     if p.trial_on(dn) {
         status = tf!("Hết dùng thử · {status}", "Trial ends · {status}")
@@ -134,10 +134,10 @@ pub(super) fn pill(cx: &Cx, id: u32, due: i32, h: f32) -> N {
         (true, 0) => t!("hết dùng thử hôm nay", "trial ends today").into(),
         (true, _) => tf!(
             "sắp hết dùng thử · còn {left} ngày",
-            "trial ends in {left} days"
+            "trial ends in {left} days" | "trial ends in {left} day" if left == 1
         ),
         (false, 0) => t!("gia hạn hôm nay", "renews today").into(),
-        _ => tf!("gia hạn sau {left} ngày", "renews in {left} days"),
+        _ => tf!("gia hạn sau {left} ngày", "renews in {left} days" | "renews in {left} day" if left == 1),
     };
     row([
         logo(&p.name, 20.),

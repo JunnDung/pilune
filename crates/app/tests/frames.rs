@@ -1229,6 +1229,29 @@ fn centered_apps_use_the_screen_midpoint_with_unequal_edge_clusters() {
 }
 
 #[test]
+fn app_position_moves_evenly_through_the_free_space() {
+    use pilune_core::config::AppAlignment;
+    let ink = Ink::new().unwrap();
+    let mut app = app(&ink);
+    app.config.bar.width = 40;
+    for edge in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
+        app.config.bar.position = edge;
+        let mut at = |alignment| {
+            app.config.bar.app_alignment = Some(alignment);
+            let (_, places) = frames::bar(&Cx::new(&app, 0, &ink), W);
+            let r = places.iter().find(|p| p.0 == Cluster::Apps).unwrap().1;
+            if edge.vertical() { r.y } else { r.x }
+        };
+        let (start, end) = (at(AppAlignment::Start), at(AppAlignment::End));
+        assert!(end > start, "{edge:?}");
+        for percent in [0, 25, 50, 80, 100] {
+            let expected = start + (end - start) * f32::from(percent) / 100.;
+            assert!((at(AppAlignment::At(percent)) - expected).abs() < 0.01, "{edge:?} {percent}");
+        }
+    }
+}
+
+#[test]
 fn side_bar_short_displays_keep_start_and_overflow_at_all_scales() {
     use pilune_core::config::AppAlignment;
     let ink = Ink::new().unwrap();

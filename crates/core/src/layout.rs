@@ -10,8 +10,6 @@ use crate::data::{AppEntry, MonitorId, Ms, Rect, WindowId};
 use crate::msg::Effect;
 use crate::search;
 
-/// Khe giữa hai cửa sổ và giữa cửa sổ với mép, tính ở tỉ lệ 100 %.
-pub const GAP: f32 = 8.0;
 pub const MAX_LAYOUTS: usize = 12;
 /// Chờ app vừa mở hiện cửa sổ.
 const WAIT_MS: Ms = 10_000;
@@ -52,13 +50,12 @@ impl Grid {
     }
 }
 
-/// Chỗ của một ô trên màn hình, chừa `gap` px ở mép và giữa các ô.
-pub fn place(cell: Cell, work: Rect, gap: i32) -> Rect {
-    let (w, h) = ((work.w - gap) as f32, (work.h - gap) as f32);
-    let at = |v: f32, room: f32| (v * room).round() as i32;
-    let (x0, y0) = (at(cell[0], w), at(cell[1], h));
-    let (x1, y1) = (at(cell[0] + cell[2], w), at(cell[1] + cell[3], h));
-    Rect { x: work.x + gap + x0, y: work.y + gap + y0, w: x1 - x0 - gap, h: y1 - y0 - gap }
+/// The place of a cell. The cells fill the work area edge to edge, like the snap layouts of Windows.
+pub fn place(cell: Cell, work: Rect) -> Rect {
+    let at = |v: f32, room: i32| (v * room as f32).round() as i32;
+    let (x0, y0) = (at(cell[0], work.w), at(cell[1], work.h));
+    let (x1, y1) = (at(cell[0] + cell[2], work.w), at(cell[1] + cell[3], work.h));
+    Rect { x: work.x + x0, y: work.y + y0, w: x1 - x0, h: y1 - y0 }
 }
 
 /// Đổi chỗ đứng thật ra phần của vùng làm việc, để màn hình khác cỡ vẫn dùng lại được.
@@ -305,21 +302,20 @@ mod tests {
     const WORK: Rect = Rect { x: 0, y: 48, w: 1920, h: 1032 };
 
     #[test]
-    fn cells_fill_the_work_area_with_one_gap_everywhere() {
-        for (work, gap) in [(WORK, 8), (Rect { x: -2560, y: -300, w: 2560, h: 1368 }, 10), (Rect { x: 0, y: 0, w: 1535, h: 815 }, 12)] {
+    fn cells_fill_the_whole_work_area_without_gaps_or_overlaps() {
+        for work in [WORK, Rect { x: -2560, y: -300, w: 2560, h: 1368 }, Rect { x: 0, y: 0, w: 1535, h: 815 }] {
             for grid in Grid::ALL {
-                let all: Vec<Rect> = grid.cells().iter().map(|c| place(*c, work, gap)).collect();
+                let all: Vec<Rect> = grid.cells().iter().map(|c| place(*c, work)).collect();
                 for (i, a) in all.iter().enumerate() {
-                    assert!(a.x >= work.x + gap && a.y >= work.y + gap && a.w > 0 && a.h > 0, "{grid:?} {a:?}");
-                    assert!(a.x + a.w <= work.x + work.w - gap && a.y + a.h <= work.y + work.h - gap, "{grid:?} {a:?}");
+                    assert!(a.x >= work.x && a.y >= work.y && a.w > 0 && a.h > 0, "{grid:?} {a:?}");
+                    assert!(a.x + a.w <= work.x + work.w && a.y + a.h <= work.y + work.h, "{grid:?} {a:?}");
                     for b in &all[i + 1..] {
-                        let apart = a.x + a.w + gap <= b.x || b.x + b.w + gap <= a.x || a.y + a.h + gap <= b.y || b.y + b.h + gap <= a.y;
+                        let apart = a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
                         assert!(apart, "{grid:?} {a:?} {b:?}");
                     }
                 }
-                let right = all.iter().map(|r| r.x + r.w).max().unwrap();
-                let bottom = all.iter().map(|r| r.y + r.h).max().unwrap();
-                assert_eq!((right, bottom), (work.x + work.w - gap, work.y + work.h - gap), "{grid:?} sát hai mép");
+                let area: i64 = all.iter().map(|r| i64::from(r.w) * i64::from(r.h)).sum();
+                assert_eq!(area, i64::from(work.w) * i64::from(work.h), "{grid:?}");
             }
         }
     }

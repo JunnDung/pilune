@@ -201,6 +201,12 @@ fn pill_alphanumeric_code_and_downloads_render_cleanly() {
     let p_done = view::pill(&Cx::new(&app_done, 0, &ink));
     let l_done = look("pill-downloaded", &ink, &p_done, 440.0, 100.0);
     assert!(l_done.rect.w <= 440.0 && l_done.rect.h == 34.0);
+    let tree = pilune_ui::hit::build(&p_done, &l_done, (0., 0.), &Default::default());
+    for action in [Action::RevealDownload, Action::DismissDownload] {
+        let target = tree.targets.iter().find(|t| t.on.contains(&(Gesture::Click, action.clone()))).unwrap();
+        let r = target.rect;
+        assert_eq!(pilune_ui::hit::at(&tree, r.x + r.w * 0.5, r.y + r.h * 0.5).unwrap().id, target.id);
+    }
     let done_txt = collect_text(&p_done);
     assert!(done_txt.contains("Đã tải xong") && done_txt.contains(".iso"), "{done_txt}");
 }

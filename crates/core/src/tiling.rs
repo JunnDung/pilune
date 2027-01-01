@@ -656,23 +656,22 @@ impl Tiling {
     /// Build the layout anew from rows and columns where every window fits. First with the windows in the order they have, then
     /// in any order. `false` when there is none.
     fn pack(&mut self, area: Rect, gap: i32, least: Least) -> bool {
-        // Places are rounded.
-        let exact = least;
-        let least = &|id| {
-            let (w, h) = exact(id);
-            (w + 2, h + 2)
-        };
         let windows = self.windows();
         if !(2..=PACKED).contains(&windows.len()) {
             return false;
         }
-        for any_order in [false, true] {
-            let Some(root) = packed(&windows, any_order, area, gap, least) else { continue };
+        // Places are rounded, so first leave each window two pixels more than it needs.
+        for (spare, any_order) in [(2, false), (2, true), (0, false), (0, true)] {
+            let roomy: Least = &|id| {
+                let (w, h) = least(id);
+                (w + spare, h + spare)
+            };
+            let Some(root) = packed(&windows, any_order, area, gap, roomy) else { continue };
             let mut new = Self { root: Split { key: 0, axis: root.axis, tiles: vec![] }, next: self.next };
             new.root.tiles = new.build(root.parts);
-            new.root.hand_out(area, gap, least);
+            new.root.hand_out(area, gap, roomy);
             new.root.tidy();
-            if new.fits(area, gap, exact) {
+            if new.fits(area, gap, least) {
                 *self = new;
                 return true;
             }
@@ -1200,6 +1199,15 @@ mod tests {
             t.make_room(ROOM, 5, &least);
             assert_eq!(show(&t), before, "what fits stays");
         }
+    }
+
+    #[test]
+    fn exact_fit_needs_no_extra_pixels_for_rounding() {
+        let least = |id| if id == 1 { (600, 500) } else { (396, 500) };
+        let mut t = Tiling::default();
+        for id in [1, 2] { t.insert(id, None, Axis::Row, &newest); }
+        t.make_room(AREA, 4, &least);
+        assert!(t.fits(AREA, 4, &least));
     }
 
     #[test]

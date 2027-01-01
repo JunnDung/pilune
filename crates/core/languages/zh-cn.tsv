@@ -48,7 +48,6 @@ Widgets on the bar can no longer be dragged by accident	任务栏上的小组件
 , clean	，无变更
 , {} uncommitted files	，{} 个未提交文件
 , {} unpushed commits	，{} 个未推送提交
-.	。
 0 min	0 分钟
 1 device without battery data	1 台设备无电池数据
 1 hour	1 小时
@@ -560,6 +559,7 @@ Click to redraw	点击重绘
 Click to replay	点击重播
 Click to set up	点击设置
 Clipboard	剪贴板
+Clipboard [button]	剪贴板
 Clipboard (Win+V)	剪贴板 (Win+V)
 Clipboard history	剪贴板历史
 Clipboard off. Enable under Pill	剪贴板已关闭，请在“胶囊”中启用
@@ -880,6 +880,7 @@ Download failed	下载失败
 Download incomplete	下载未完成
 Download missing from Pilune records	Pilune 记录中缺少此下载项
 Download state replaced or linked	下载状态已被替换或链接
+Downloaded	已下载
 Downloaded 	已下载 
 Downloaded from	下载来源
 Downloading version {version}, {percent}%	正在下载版本 {version}，{percent}%
@@ -1075,6 +1076,7 @@ Focus session over	专注时段结束
 Focus timer	专注计时器
 Fog	雾
 Folder	文件夹
+File	文件
 Folder containing repos	包含仓库的文件夹
 Folder missing	文件夹缺失
 Folder must be on a local drive	文件夹必须位于本地驱动器上
@@ -1429,6 +1431,7 @@ Link or junction in target path	目标路径中存在链接或联接点
 Link or reparse point	链接或重解析点
 Link speed	链接速度
 Links	链接
+Files	文件
 Liquid glass	液态玻璃
 List	列表
 Listening	正在收听
@@ -1455,6 +1458,7 @@ Local port	本地端口
 Local servers and containers	本地服务器和容器
 Location: {}	位置：{}
 Lock	锁定
+Lock [button]	锁定
 Lock PC	锁定电脑
 Lock screen	锁屏
 Locked	已锁定
@@ -1668,6 +1672,7 @@ Next full moon	下次满月
 Next month	下个月
 Next new moon	下次新月
 Night light	夜间模式
+Night light [button]	夜间模式
 Nitrogen dioxide (NO₂)	二氧化氮 (NO₂)
 No 7-day forecast	暂无 7 天预报
 No GPU found	未找到 GPU
@@ -1882,6 +1887,7 @@ Other tools	其他工具
 Other users	其他用户
 Outline	轮廓
 Output	输出
+Output [sound]	输出
 Output is not JSON	输出不是 JSON
 Output over 1 MB	输出超过 1 MB
 Outside pill	胶囊外部
@@ -2209,6 +2215,7 @@ Resolve	解析
 Resource Monitor	资源监视器
 Response over 4 MB	响应超过 4 MB
 Restart	重启
+Restart [start over]	重新开始
 Restart · {}	重启 · {}
 Restart?	确定要重启？
 Restore	还原
@@ -2359,6 +2366,7 @@ Set up the server manually	手动配置服务器
 Set to 0% for a transparent bar	设为 0% 可使任务栏透明
 SetWinEventHook failed	SetWinEventHook 失败
 Settings	设置
+Settings [button]	设置
 Settings did not open {tab:?}	设置未打开 {tab:?}
 Settings exported. Secrets stay in Credential Manager.	设置已导出，密钥仍保留在凭据管理器中。
 Settings exported. Skipped: {}. Secrets stay in Credential Manager.	设置已导出，已跳过：{}。密钥仍保留在凭据管理器中。
@@ -2414,6 +2422,7 @@ Showing current time. Enter Unix time or a date and time.	正在显示当前时�
 Showing the first 200 KB. Too long to transform.	仅显示前 200 KB，内容过长无法转换。
 Shuffle	随机播放
 Shut down	关机
+Shut down [button]	关机
 Shut down?	确定要关机？
 Shutdown at {time_s} ({})	将在 {time_s} 关机（{}）
 Shutdown at {tip_time}	将在 {tip_time} 关机
@@ -2458,6 +2467,7 @@ Skipped group. Cannot move it across drives	已跳过分组，无法跨驱动器
 Skipped {count} files: {first_reason}	已跳过 {count} 个文件：{first_reason}
 Skipped {} files:	已跳过 {} 个文件：
 Sleep	睡眠
+Sleep [button]	睡眠
 Sleeping devices may need a mouse move or key press to report charge.	休眠中的设备可能需要移动鼠标或按键才能上报电量。
 Slide	滑动
 Slide speed	滑动速度
@@ -3268,7 +3278,6 @@ yields to the active timer	让位于当前计时器
 {h}h {m}m	{h}小时 {m}分钟
 {h}h {m}m left	剩余 {h} 小时 {m} 分钟
 {h}h {m}m {dir}	{h} 小时 {m} 分钟 {dir}
-{i}.{f}	{i}.{f}
 {label} in {}	{label} 将于 {} 后
 {left_min}m	{left_min}分钟
 {left}% left	剩余 {left}%
@@ -3313,7 +3322,6 @@ yields to the active timer	让位于当前计时器
 {running} running	{running} 个正在运行
 {secs}s	{secs}秒
 {short}	{short}
-{sign}{grouped}.{frac}	{sign}{grouped}.{frac}
 {sm}/{sd}/{sy}	{sy}/{sm}/{sd}
 {sm}/{sd}/{sy} · lunar {1}/{0}	{sy}/{sm}/{sd} · 农历 {1}/{0}
 {today} local commits today	今日 {today} 次本地提交
@@ -3734,3 +3742,22 @@ Windows also uses four-finger swipes. Set them to Nothing there.	Windows 也在�
 Windows also uses three-finger taps. Set them to Nothing there.	Windows 也在使用三指轻点。请在 Windows 中将其设为“无”。
 Windows also uses four-finger taps. Set them to Nothing there.	Windows 也在使用四指轻点。请在 Windows 中将其设为“无”。
 Terminal	终端
+Notification bell	通知铃铛
+When off, notifications show on the pill	关闭后，通知显示在胶囊上
+Jan	1月
+Feb	2月
+Mar	3月
+Apr	4月
+May	5月
+Jun	6月
+Jul	7月
+Aug	8月
+Sep	9月
+Oct	10月
+Nov	11月
+Dec	12月
+{month} {d}	{month}{d}日
+{month} {d}, {y}	{y}年{month}{d}日
+{month} {view_y}	{view_y}年{month}
+Fine-tune app position	微调应用位置
+Anywhere in the free space of the bar	可放在任务栏上任何空白处

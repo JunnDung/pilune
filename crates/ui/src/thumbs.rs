@@ -15,8 +15,9 @@ use windows::Win32::Graphics::Gdi::{
     AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION, CreateCompatibleDC,
     CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, HGDIOBJ, SelectObject,
 };
+use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DestroyWindow, SW_SHOWNOACTIVATE, ShowWindow, ULW_ALPHA, UpdateLayeredWindow, WS_EX_LAYERED,
+    CreateWindowExW, DestroyWindow, IsIconic, SW_SHOWNOACTIVATE, ShowWindow, ULW_ALPHA, UpdateLayeredWindow, WS_EX_LAYERED,
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
 };
 use windows::core::w;
@@ -139,6 +140,11 @@ fn cover(src: SIZE, slot: RECT, clip: RECT) -> Option<(RECT, RECT)> {
     Some((dest, RECT { left: x(dest.left), top: y(dest.top), right: x(dest.right), bottom: y(dest.bottom) }))
 }
 
+// A minimized title strip scales with the source window, which may be on another monitor.
+fn title_strip(height: i32, dpi: u32) -> bool {
+    height < (dpi.max(96) / 2) as i32
+}
+
 struct Thumb {
     window: WindowId,
     id: isize,
@@ -235,7 +241,19 @@ impl Thumbs {
             };
             let local = (origin.0 - client.0, origin.1 - client.1);
             // SAFETY: `t.id` còn đăng ký.
-            let size = unsafe { DwmQueryThumbnailSourceSize(t.id) }.unwrap_or_default();
+            let Ok(size) = (unsafe { DwmQueryThumbnailSourceSize(t.id) }) else {
+                // The registration may have died with its source. Never hide the icon behind stale placement.
+                self.list.swap_remove(at);
+                continue;
+            };
+            let hwnd = HWND(s.window as *mut c_void);
+            // No title strip reaches 48 logical pixels at the maximum 500% scale.
+            // SAFETY: Only reads the state and scale of the source window.
+            let strip = size.cy < 240 && unsafe { IsIconic(hwnd).as_bool() && title_strip(size.cy, GetDpiForWindow(hwnd)) };
+            if size.cx <= 0 || size.cy <= 0 || strip {
+                if t.placed.is_some() { self.list.swap_remove(at); }
+                continue;
+            }
             t.area = cover(size, to(s.rect, local), to(s.clip, local));
             let want = (s.opacity.clamp(0.0, 1.0) * 255.0).round() as u8;
             if t.placed.is_none() && self.soft && !still {
@@ -494,6 +512,14 @@ mod tests {
 
     fn rect(left: i32, top: i32, w: i32, h: i32) -> RECT {
         RECT { left, top, right: left + w, bottom: top + h }
+    }
+
+    #[test]
+    fn minimized_title_strip_uses_source_dpi() {
+        assert!(title_strip(32, 96));
+        assert!(title_strip(64, 192));
+        assert!(!title_strip(120, 192));
+        assert!(!title_strip(64, 96));
     }
 
     #[test]

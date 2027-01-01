@@ -1275,3 +1275,88 @@ fn side_clock_shows_seconds_and_period() {
         assert!(labels.windows(parts.len()).any(|w| w == parts.as_slice()));
     }
 }
+
+#[test]
+fn side_dock_zoom_and_overflow() {
+    use pilune_core::{config::{Edge, Magnify}, dock::Dock};
+    // Static paint skips compositor transforms. Scale each icon about its centre for the sample.
+    fn bake(n: &mut Node<Action>) {
+        if let Some(z) = n.zoom.take() {
+            let side = z.y * 2.;
+            let pad = z.y * (1. - z.by);
+            *n = pilune_ui::node::row([n.clone().shrink(z.by)]).pad(pad, pad, pad, pad).size(side, side);
+        } else if let Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) = &mut n.kind {
+            k.iter_mut().for_each(bake);
+        }
+    }
+    let ink = Ink::new().unwrap();
+    let mut app = sample::app(&|n| sample_pic(&ink, n));
+    app.config.bar.width = 40;
+    app.config.bar.icon_size = 22;
+    app.config.bar.icon_spacing = 10;
+    for i in 0..40 {
+        let mut extra = app.apps[i % 4].clone();
+        extra.id = format!("sample-{i}");
+        app.apps.push(extra);
+    }
+    app.config.dock.labels = false;
+    app.config.pill.shape = pilune_core::config::Shape::Floating;
+    for edge in [Edge::Left, Edge::Right] {
+        app.config.bar.position = edge;
+        for scale in [1., 1.25, 1.5, 2.] {
+            app.monitors[0] = MonitorInfo { rect: Rect { x: 0, y: 0, w: 1440, h: 800 }, scale, hz: 60 };
+            app.dock = None;
+            let bar = |app: &pilune_core::app::App| {
+                let cx = Cx::new(app, 0, &ink);
+                frames::bar(&cx, cx.screen_w())
+            };
+            for (mode, expected) in [(Magnify::Large, 1.65), (Magnify::Medium, 1.3575), (Magnify::Off, 1.)] {
+                app.config.dock.magnify = mode;
+                app.dock = None;
+                let (_, rest) = bar(&app);
+                let base = rest.iter().find(|p| p.0 == Cluster::Apps).unwrap().1;
+                let y = (base.y + 8. + 48.).round();
+                app.dock = Some(Dock { monitor: 0, x: Some(y as i32) });
+                let (mut all, places) = bar(&app);
+                assert_eq!(places.len(), rest.len());
+                assert!(places.windows(2).all(|p| p[0].1.y + p[0].1.h <= p[1].1.y + 0.01));
+                assert!(places.iter().all(|(_, r)| r.y >= -0.01 && r.y + r.h <= 800. / scale - 12. + 0.01));
+                let island = places.iter().find(|p| p.0 == Cluster::Apps).unwrap().1;
+                let dock = all.iter().find(|f| f.id == Key::of("dock")).unwrap();
+                let laid = layout(&ink, &dock.content, dock.rect.w, dock.rect.h);
+                assert!((laid.rect.h - island.h).abs() < 0.01);
+                let tree = hit::build(&dock.content, &laid, (dock.rect.x, dock.rect.y), &Default::default());
+                let mut more = false;
+                let mut peak = 1_f32;
+                walk(&dock.content, &laid, &mut |n, l| {
+                    more |= n.key == Some(Key::of("app-more"));
+                    let Some(z) = n.zoom else { return };
+                    if z.by <= peak { return; }
+                    peak = z.by;
+                    let r = l.rect;
+                    let extra = r.w * (peak - 1.) * 0.5;
+                    assert!(r.x >= extra - 0.01 && r.x + r.w + extra <= dock.rect.w + 0.01);
+                    if peak > 1.64 {
+                        let x = dock.rect.x + r.x;
+                        let protrusion = if edge == Edge::Left { x + r.w + extra - 1. } else { x - extra + 1. };
+                        let center = hit::at(&tree, island.x + island.w * 0.5, y).unwrap();
+                        assert_eq!(hit::at(&tree, protrusion, y).unwrap().id, center.id);
+                        assert!(!center.on.is_empty());
+                        assert!(if edge == Edge::Left { x + r.w + extra > island.x + island.w } else { x - extra < island.x });
+                        assert!((dock.rect.y + r.y + r.h * 0.5 - y).abs() < 1.);
+                    }
+                });
+                assert!(more);
+                assert!((peak - expected).abs() < 0.001, "{edge:?} {scale} {peak}");
+                assert_eq!(island.h > base.h, mode != Magnify::Off);
+                if scale == 1. && mode == Magnify::Large && std::env::var_os("PILUNE_OUT").is_some() {
+                    for f in &mut all {
+                        bake(&mut f.content);
+                        if edge == Edge::Right { f.rect.x -= 1440. - 112.; }
+                    }
+                    save_if_ra(&format!("dock-{edge:?}"), &compose_frames(&ink, &all, 112., 800., 2., Color::rgb(0x456080)));
+                }
+            }
+        }
+    }
+}

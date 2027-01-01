@@ -500,9 +500,14 @@ fn make_format(
     Ok((format3, axes, line_h))
 }
 
-fn chinese() -> bool {
-    let i = usize::from(pilune_core::lang::active());
-    i.checked_sub(2).and_then(|i| pilune_core::lang::LANGUAGES.get(i)).is_some_and(|l| l.0 == "zh-cn")
+fn han_locale() -> Option<PCWSTR> {
+    Some(match pilune_core::lang::code() {
+        "zh-cn" => w!("zh-Hans"),
+        "zh-tw" => w!("zh-Hant"),
+        "ja" => w!("ja"),
+        "ko" => w!("ko"),
+        _ => return None,
+    })
 }
 
 /// Chinese and Japanese share code points but not shapes, and Windows picks the font by locale.
@@ -574,9 +579,9 @@ fn make_layout(
             if let Ok(layout2) = layout.cast::<IDWriteTextLayout2>() {
                 layout2.SetFontFallback(&eng.fallback)?;
             }
-            if chinese() {
+            if let Some(locale) = han_locale() {
                 for (start, end) in han_runs(utf16) {
-                    layout.SetLocaleName(w!("zh-Hans"), DWRITE_TEXT_RANGE { startPosition: start as u32, length: (end - start) as u32 })?;
+                    layout.SetLocaleName(locale, DWRITE_TEXT_RANGE { startPosition: start as u32, length: (end - start) as u32 })?;
                 }
             }
             if spacing.abs() > 1e-4

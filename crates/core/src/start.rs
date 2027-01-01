@@ -449,7 +449,7 @@ impl App {
         };
         let mut found = search::find_for_build(
             &self.start.query, &src,
-            if self.start.decimal_point || crate::lang::english() { '.' } else { ',' },
+            if self.start.decimal_point || crate::lang::decimal() == "." { '.' } else { ',' },
             self.start.windows_build,
         );
         if !found.is_empty() {

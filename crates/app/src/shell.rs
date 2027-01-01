@@ -1101,7 +1101,7 @@ fn keys_want(config: &Config, hidden: bool) -> Want {
 
 fn apply_language(config: &Config) {
     use pilune_core::lang;
-    lang::select(config.appearance.language, || !pilune_platform::system::speaks_vietnamese());
+    lang::select(config.appearance.language, pilune_platform::system::languages);
 }
 
 fn admin_keys(queue: &Arc<Queue>, c: &Config, hidden: bool, health: &UiHealth) -> Option<pilune_platform::elevation::Client> {
@@ -1836,7 +1836,13 @@ impl Shell {
         let drawer_hover_stop = crate::drawer_shell::hover_timer_off(&msg);
         let power_keys = self.app.control.power_keys;
         let start_was_open = matches!(self.app.open, Some(Open { place: Place::Start, .. }));
+        let brightness = matches!(&msg, Msg::Event(Event::Brightness(Some(_))));
         effects.extend(self.app.on(now(), msg));
+        if brightness && self.opt.take_over && !self.opt.check
+            && matches!(self.app.pill, Pill::Brightness(_)) && !apps::known_exclusive()
+        {
+            pilune_platform::osd::cover_brightness();
+        }
         if power_keys != self.app.control.power_keys {
             // The old keyboard index may point to a power command in the new menu.
             self.pop.focus_buttons(None, false);
@@ -4083,7 +4089,7 @@ impl Shell {
                 self.aside("project", move || repos::open(&path, how, t3));
             }
             Effect::OpenFile(path) => self.aside("file", move || {
-                desktop::open_file(path.as_ref());
+                if std::path::Path::new(&path).exists() { desktop::open_file(path.as_ref()); }
                 Ok::<_, std::io::Error>(())
             }),
             Effect::OpenWindowsPage(idx) => self.aside("windows", move || catalog::open_windows_page(idx)),
@@ -4437,7 +4443,10 @@ impl Shell {
                     });
                 }
             },
-            Effect::RevealFile(path) => self.aside("shelf", move || shelf::reveal(&path)),
+            Effect::RevealFile(path) => self.aside("shelf", move || {
+                if std::path::Path::new(&path).exists() { shelf::reveal(&path)?; }
+                Ok::<_, std::io::Error>(())
+            }),
             Effect::CancelLyrics => self.src.lyrics.cancel(),
             Effect::FetchLyrics(key) => self.src.lyrics.fetch(key),
             Effect::FetchArtwork(key) => {

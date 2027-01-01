@@ -106,7 +106,7 @@ fn size(n: usize) -> String {
     if n < 1048576 {
         pilune_core::fmt::bytes(n as u64)
     } else {
-        format!("{:.1} MB", n as f64 / 1048576.).replace('.', t!(",", "."))
+        format!("{:.1} MB", n as f64 / 1048576.).replace('.', pilune_core::lang::decimal())
     }
 }
 fn process(source: Source, preset: Preset) -> Option<SnapEvent> {

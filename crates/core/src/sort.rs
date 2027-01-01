@@ -2370,7 +2370,7 @@ pub fn format_size_short(bytes: u64) -> String {
     } else if bytes >= 1_000 && bytes.is_multiple_of(1_000) {
         format!("{} KB", bytes / 1_000)
     } else if bytes >= 1 << 30 {
-        format!("{:.1} GB", bytes as f64 / (1u64 << 30) as f64).replace('.', crate::t!(",", "."))
+        format!("{:.1} GB", bytes as f64 / (1u64 << 30) as f64).replace('.', crate::lang::decimal())
     } else if bytes >= 1 << 20 {
         format!("{:.0} MB", bytes as f64 / (1u64 << 20) as f64)
     } else if bytes >= 1 << 10 {
@@ -2542,8 +2542,8 @@ fn single_dest_label(entry: &HistoryEntry) -> Option<String> {
 pub fn applied_pill_message(entry: &HistoryEntry) -> String {
     let count = entry.moves.len();
     match single_dest_label(entry) {
-        Some(dest) => crate::tf!("Đã xếp {count} file vào {dest} · Hoàn tác", "Sorted {count} files to {dest} · Undo"),
-        None => crate::tf!("Đã xếp {count} file · Hoàn tác", "Sorted {count} files · Undo"),
+        Some(dest) => crate::tf!("Đã xếp {count} file vào {dest} · Hoàn tác", "Sorted {count} files to {dest} · Undo" | "Sorted {count} file to {dest} · Undo" if count == 1),
+        None => crate::tf!("Đã xếp {count} file · Hoàn tác", "Sorted {count} files · Undo" | "Sorted {count} file · Undo" if count == 1),
     }
 }
 
@@ -2968,7 +2968,7 @@ impl App {
                     if !entry.moves.is_empty() {
                         self.state.pill.show_said(
                             now,
-                            crate::tf!("Đã hoàn tác {} file", "Undid {} files", entry.moves.len()),
+                            crate::tf!("Đã hoàn tác {} file", "Undid {} files" | "Undid {} file" if entry.moves.len() == 1, entry.moves.len()),
                             FEEDBACK_MS,
                         );
                     } else if let Some(skip) = entry.skipped.first() {
@@ -3153,7 +3153,7 @@ impl App {
                 self.sort.file_menu = None;
                 self.sort.generation += 1;
                 self.sort.error = None;
-                self.sort.progress = crate::tf!("Đang chuyển {} file…", "Moving {} files…", selected_ids.len());
+                self.sort.progress = crate::tf!("Đang chuyển {} file…", "Moving {} files…" | "Moving {} file…" if selected_ids.len() == 1, selected_ids.len());
                 fx.push(Effect::Sort(Ask::Apply {
                     generation: self.sort.generation,
                     plan,

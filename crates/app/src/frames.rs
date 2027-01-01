@@ -585,10 +585,10 @@ fn side_band(cx: &Cx, w: f32) -> RectF {
 
 fn side_bar(cx: &Cx) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>) {
     let (cap, mut places) = view::bar::side_layout(cx);
-    let pointer = cx.app.dock.filter(|d| d.monitor == cx.monitor).and_then(|d| d.x)
-        .zip(places.iter().find(|p| p.0 == Cluster::Apps))
-        .map(|(y, (_, r))| y as f32 - r.y - 8.);
-    let cx = &Cx { apps_cap: Some(cap), pointer, ..*cx };
+    let dock = view::bar::side_dock(cx, &mut places);
+    let pointer = dock.map(|d| d.0);
+    let cx = &Cx { apps_cap: Some(cap), pointer, zoom: dock.map_or(cx.zoom, |d| d.1), ..*cx };
+    let tracking = pointer.and_then(|_| Some((cx.app.dock?.x?, cx.app.dock_progress().to_bits())));
     let tucked = cx.app.bar_tucked(cx.monitor);
     let hides = tucked || cx.app.config.bar.auto_hide.enabled();
     let mut out = Vec::new();
@@ -618,7 +618,20 @@ fn side_bar(cx: &Cx) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>) {
         let mut content = view::cluster(cx, c);
         let (fill, radius) = lift(&mut content);
         if cx.app.background_opacity() < 100 { bar_contrast(&mut content); }
+        let icons = (c == Cluster::Apps).then(|| {
+            let base = view::movable(cx, row([]).size(rect.w, rect.h), c.id());
+            let mut icons = std::mem::replace(&mut content, base);
+            if bar_dark_ink(cx, rect) { dark_ink(&mut icons, cx.theme().surface.light, cx.theme().accent); }
+            let w = view::dock_height(cx);
+            let x = if cx.edge == Edge::Left { rect.x } else { rect.x + rect.w - w };
+            let bounds = RectF { x, w, ..rect };
+            icons.pointer_x = tracking;
+            let icons = icons.follow(|y| Action::Dock(y.map(|v| v as i32)));
+            let slide = off_edge(cx, bounds);
+            Frame { from: slide, into: slide, ..frame(Key::of("dock"), bounds, icons) }
+        });
         let mut f = cluster_frame(cx, c, rect, content, fill, radius);
+        f.content.pointer_x = tracking;
         if c == Cluster::Apps {
             // Pointer tracking is read from the frame root, including any border wrapper.
             f.content = f.content.follow(|y| Action::Dock(y.map(|v| v as i32)));
@@ -626,7 +639,9 @@ fn side_bar(cx: &Cx) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>) {
         if cx.app.sorting.as_ref().is_some_and(|s| s.bar == Some(cx.monitor) && s.away && s.id == c.id()) {
             f.opacity = 0.5;
         }
+        let opacity = f.opacity;
         out.push(f);
+        out.extend(icons.map(|d| Frame { opacity, ..d }));
     }
     if let Some(s) = cx.app.sorting.as_ref().filter(|s| s.bar == Some(cx.monitor) && !cx.app.config.bar.locked) {
         // A side bar has a separate horizontal pill. Its two lists meet in the
@@ -661,7 +676,8 @@ fn side_bar(cx: &Cx) -> (Vec<Frame<Action>>, Vec<(Cluster, RectF)>) {
         }
     }
     if !tucked && cx.app.config.bar.desktop_corner {
-        let r = RectF { y: band.h - 12., h: 12., ..band };
+        let h = view::bar::side_corner(cx);
+        let r = RectF { y: band.h - h, h, ..band };
         let action = Action::Widget(pilune_core::widget::Do::Machine(pilune_core::widget::machine::Do::ShowDesktop));
         let area = row([]).size(r.w, r.h).hover(WHITE.alpha(0.42)).button(t!("Hiện desktop", "Show desktop"), action);
         out.push(frame(Key::of("desktop-corner"), r, area));
@@ -1045,7 +1061,17 @@ pub fn pop(cx: &Cx, place: &Place, screen_w: f32, anchor: RectF) -> Option<Frame
             shadow: Shadow::Large,
             from: (grows || !cx.app.reduced_motion).then_some(anchor),
             into: grows.then_some(anchor),
-            ..frame(Key::of(id), if side { beside(cx, rect, anchor.y + anchor.h * 0.5) } else if in_start { rect } else { at_edge(cx, rect) }, content)
+            ..frame(Key::of(id), if side {
+                let mut r = beside(cx, rect, anchor.y + anchor.h * 0.5);
+                if cx.app.config.dock.magnify != pilune_core::config::Magnify::Off
+                    && cx.app.dock.is_some_and(|d| d.monitor == cx.monitor && d.x.is_some())
+                    && matches!(place, Place::Card(Card::Windows(_) | Card::Group(_)) | Place::Menu(Menu::App(_) | Menu::Group(_) | Menu::Windows))
+                {
+                    let extra = view::dock_height(cx) - cx.thickness();
+                    r.x = (r.x + if cx.edge == Edge::Left { extra } else { -extra }).clamp(0., (screen_w - r.w).max(0.));
+                }
+                r
+            } else if in_start { rect } else { at_edge(cx, rect) }, content)
         },
         true,
     ))

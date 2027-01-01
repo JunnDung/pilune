@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.1 (2027-01-01)
+
+- New languages: Spanish, Portuguese (Brazil), French, German, Italian, Polish, Russian, Indonesian, Japanese, Korean and Traditional Chinese. These are first drafts made with AI, so corrections from native speakers are welcome (#9).
+- Dates, month names and decimal commas follow the chosen language, and "Match Windows" looks at every language of Windows.
+- The installer has a language button. Pilune opens in the language you pick there.
+- Click a finished download on the pill to open it, or show it in its folder. Programs, scripts and unknown types are only shown, never started. The last five downloads are also in the Clipboard panel (#127).
+- A slider puts the app icons anywhere in the free space of the bar, not only at the start, center or end (#129).
+- App icons on a bar at the left or right edge grow and move apart under the mouse, like on a bar at the top or bottom (#124).
+- Window previews and Alt+Tab show the last picture of minimized windows instead of only the app icon (#125).
+- Windows of a browser stay on its pinned icon when the browser uses another ID for them. Two open profiles still have an icon each (#121).
+- Window layouts fill the whole screen without gaps (#126).
+- Tiled windows no longer cover each other when there is a way to fit them, and workspaces keep some app icons when there are many. Thanks to hairbui76 (#130).
+- Store apps you have closed, such as Settings, no longer stay on the bar and in Alt+Tab while Windows keeps them asleep.
+- The Windows brightness slider no longer appears together with the one on the pill (#128).
+- The Downloads widget only opens documents, pictures and media directly, like the pill. Other files are shown in their folder.
+- End task asks again when the app has opened a new window since the first click.
+- English says "1 file" instead of "1 files".
+- The bell on the bar can be turned off with the other status icons (#122).
+- The bar hides reliably after quick changes in and out of fullscreen. Thanks to tbsagdic (#123).
+
 ## 0.2.0 (2027-01-01)
 
 - Stage, experimental and off by default: apps you are not using wait as live cards at the side of the screen, and a click brings one to the middle. Turning it off, or Show all hidden windows, brings every window back (#105).

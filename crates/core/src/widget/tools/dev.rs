@@ -199,7 +199,7 @@ fn json_blocks(input: &str, card: &mut Vec<Block>) {
         Ok((pretty, compact)) => {
             let line_count = pretty.lines().count();
             card.push(Block::Lines(vec![
-                Line::new(crate::t!("Thụt dòng", "Indent"), crate::tf!("{line_count} dòng", "{line_count} lines")).action(copy(pretty.clone())),
+                Line::new(crate::t!("Thụt dòng", "Indent"), crate::tf!("{line_count} dòng", "{line_count} lines" | "{line_count} line" if line_count == 1)).action(copy(pretty.clone())),
                 Line::new(crate::t!("Làm gọn", "Minify"), "").under(compact.clone()).action(copy(compact)),
             ]));
             card.push(Block::Note(preview_lines(&pretty, 6)));

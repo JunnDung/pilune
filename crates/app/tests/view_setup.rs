@@ -91,6 +91,7 @@ fn setup_window_renders_every_state_cleanly() {
             autostart: true,
             install_dir: base_dir.into(),
             version: "0.1.0".into(),
+            languages: false,
         };
         (name, model, button)
     });

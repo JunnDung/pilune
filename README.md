@@ -52,7 +52,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - Replaces the Windows taskbar on any edge, with a separate position for each display. On shared edges, pause on the last two pixels before crossing to reveal a hidden bar. Each display can show only its own apps.
 - Floats away from the edge, or attaches to it with a notch like a MacBook. The pill can sit on the bar, stand apart, or move to the opposite edge.
 - Pinned and open apps with their real icons. Magnify on hover, labels, one icon per window, a “not responding” mark, custom icons.
-- Window previews on hover. Drag to reorder, or drop apps into named groups that open together.
+- Window previews on hover, also for minimized windows. Drag to reorder, or drop apps into named groups that open together.
 - App menu: new window, run as administrator, open file location, pin, hide, uninstall, close all windows, force quit.
 - Its own system tray, with icons you can hide, keep visible or walk through with the arrow keys.
 - Shows which app is using the microphone or camera.
@@ -170,7 +170,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 - **File shelf:** drop files on the pill and drag them out later, one or several at once. Press Space to preview pictures, text, PDF and video. Only paths are kept, and a file you rename or move is still found.
 - **Sort files:** rules by type, name, age, size and the site a file came from. Presets by type or month. Preview before moving, watch a folder, undo, and recover if a run was interrupted.
-- **Downloads:** several connections per file, pause and resume. Magnet and torrent links go to hyperdownload when it is running. Browser downloads show on the pill.
+- **Downloads:** several connections per file, pause and resume. Magnet and torrent links go to hyperdownload when it is running. Browser downloads show on the pill: click a finished one to open it, or find the last five in the Clipboard panel.
 
 ### Time and plans
 
@@ -243,7 +243,7 @@ Launch Pilune again to open Settings or return to the page you were using.
 - Changed settings are marked. Reset one page and undo it, or reset everything with a backup.
 - Export and import a `.pilune` file, without addresses, private paths or secrets.
 - New versions download in the background and install the next time Pilune opens. Turn this off in Settings → System → Updates and about.
-- English, Vietnamese, Turkish and Simplified Chinese.
+- English, Vietnamese, Spanish, Portuguese (Brazil), French, German, Italian, Polish, Russian, Turkish, Indonesian, Japanese, Korean, Simplified Chinese and Traditional Chinese. Most are first drafts: [corrections are welcome](CONTRIBUTING.md#add-a-language).
 
 ### Extra tools if you code
 

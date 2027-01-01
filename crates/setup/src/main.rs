@@ -20,9 +20,9 @@ use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, KillTimer, PostMessageW, PostQuitMessage, RegisterClassExW,
-    SetTimer, WM_APP, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
+    SetTimer, SetWindowTextW, WM_APP, WM_TIMER, WNDCLASSEXW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
 };
-use windows::core::w;
+use windows::core::{HSTRING, w};
 
 #[cfg(pilune_bundle)]
 const PILUNE_EXE: &[u8] = include_bytes!(env!("PILUNE_EXE"));
@@ -76,6 +76,8 @@ struct AppState {
     target: Target,
     model: Model,
     autostart_touched: bool,
+    /// Set only when the user picked a language here.
+    language: Option<&'static str>,
     logo: Pic,
     win: Win<Action>,
     host: HWND,
@@ -84,6 +86,10 @@ struct AppState {
 
 thread_local! {
     static STATE: RefCell<Option<AppState>> = const { RefCell::new(None) };
+}
+
+fn title() -> &'static str {
+    t!("Cài đặt Pilune", "Pilune setup")
 }
 
 fn embedded() -> Binaries<'static> {
@@ -135,6 +141,7 @@ fn run_gui(at_once: bool) -> Result<(), String> {
         autostart,
         install_dir: target.install_dir.display().to_string(),
         version: env!("CARGO_PKG_VERSION").into(),
+        languages: false,
     };
 
     let ui = Ui::new().map_err(|e| format!("Ui::new: {e}"))?;
@@ -142,7 +149,7 @@ fn run_gui(at_once: bool) -> Result<(), String> {
     let queue = Arc::new(Queue::default());
     let win = {
         let q = queue.clone();
-        Win::window(&ui, t!("Cài đặt Pilune", "Pilune setup"), move |input| q.push(Msg::Ui(input)))
+        Win::window(&ui, title(), move |input| q.push(Msg::Ui(input)))
             .map_err(|e| format!("Win::window: {e}"))?
     };
 
@@ -163,6 +170,7 @@ fn run_gui(at_once: bool) -> Result<(), String> {
         target,
         model,
         autostart_touched: false,
+        language: None,
         logo,
         win,
         host,
@@ -215,6 +223,22 @@ impl AppState {
                         self.render();
                     }
                 }
+                Msg::Ui(Input::Do(Action::Languages(open))) => {
+                    self.model.languages = open;
+                    self.render();
+                }
+                Msg::Ui(Input::Escape) if self.model.languages => {
+                    self.model.languages = false;
+                    self.render();
+                }
+                Msg::Ui(Input::Do(Action::Language(code))) => {
+                    pilune_core::lang::set(code);
+                    self.language = Some(code);
+                    self.model.languages = false;
+                    // SAFETY: The window and the text live through the call.
+                    unsafe { let _ = SetWindowTextW(self.win.hwnd(), &HSTRING::from(title())); }
+                    self.render();
+                }
                 Msg::Ui(Input::Do(Action::Start)) => {
                     if matches!(self.model.phase, Phase::Ready | Phase::Error(_)) {
                         self.begin_install();
@@ -261,7 +285,7 @@ impl AppState {
         } else {
             Autostart::KeepOnUpdate(self.model.autostart)
         };
-        let opts = InstallOptions { autostart, ..Default::default() };
+        let opts = InstallOptions { autostart, language: self.language, ..Default::default() };
         thread::spawn(move || {
             let res = install::install(&target, embedded(), opts, &|step| queue.push(Msg::Step(step)));
             queue.push(Msg::Finished(res));
@@ -355,6 +379,7 @@ mod tests {
             autostart: true,
             install_dir: r"C:\Users\ban\AppData\Local\Programs\Pilune".into(),
             version: env!("CARGO_PKG_VERSION").into(),
+            languages: false,
         };
         let frame = view::frame(&model, &logo);
         assert_eq!((frame.rect.w, frame.rect.h), view::SIZE);

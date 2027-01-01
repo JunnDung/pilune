@@ -45,11 +45,11 @@ pub fn parse_amount(raw: &str) -> Option<f64> {
         (d, 0) if d > 1 => s.replace('.', ""),
         (0, c) if c > 1 => s.replace(',', ""),
         // `100.000` là một trăm nghìn, còn `100.5` là số lẻ.
-        (1, 0) if !crate::lang::english() && s.split_once('.').is_some_and(|(a, b)| (1..=3).contains(&a.len()) && a != "0" && b.len() == 3) => {
+        (1, 0) if crate::lang::decimal() == "," && s.split_once('.').is_some_and(|(a, b)| (1..=3).contains(&a.len()) && a != "0" && b.len() == 3) => {
             s.replace('.', "")
         }
         (1, 0) => s,
-        (0, 1) if crate::lang::english() && s.split_once(',').is_some_and(|(a, b)| (1..=3).contains(&a.len()) && a != "0" && b.len() == 3) => s.replace(',', ""),
+        (0, 1) if crate::lang::decimal() == "." && s.split_once(',').is_some_and(|(a, b)| (1..=3).contains(&a.len()) && a != "0" && b.len() == 3) => s.replace(',', ""),
         (0, 1) => s.replace(',', "."),
         _ => {
             if s.rfind(',') > s.rfind('.') {
@@ -89,7 +89,7 @@ pub fn fmt_amount(v: f64) -> String {
     if frac.is_empty() {
         format!("{sign}{grouped}")
     } else {
-        crate::tf!("{sign}{grouped},{frac}", "{sign}{grouped}.{frac}")
+        format!("{sign}{grouped}{}{frac}", crate::lang::decimal())
     }
 }
 

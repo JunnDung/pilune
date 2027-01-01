@@ -97,7 +97,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     for icon in icons { add(icon, [0.; 4], 0.); }
                     add(r, apron, radius);
                     // Fitts: keep the outermost screen pixel above each island.
-                    if let Some(strip) = edge {
+                    if let Some(strip) = edge.filter(|_| !st.bar_edge.vertical()) {
                         let y = if strip.top == st.origin.1 { strip.top } else { strip.bottom - 1 };
                         add(RectF { y: (y - st.origin.1) as f32 / st.scale, h: 1. / st.scale, ..r }, [0.; 4], 0.);
                     }
@@ -152,7 +152,7 @@ impl Drop for DesktopStrip {
 
 impl DesktopStrip {
     pub(super) fn edge_y<A>(&self, st: &WinState<A>, x: f32, y: f32) -> f32 {
-        let Some(r) = self.bounds else { return y };
+        let Some(r) = self.bounds.filter(|_| !st.bar_edge.vertical()) else { return y };
         let at = (y * st.scale).round() as i32 + st.origin.1;
         if at != (if r.top == st.origin.1 { r.top } else { r.bottom - 1 }) { return y; }
         st.frames.iter().filter(|f| !self.ids.contains(&f.id))

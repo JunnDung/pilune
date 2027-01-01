@@ -289,7 +289,7 @@ fn interrupted_banner(accent: Color, run: &HistoryEntry) -> N {
         icon("f-warning", 16.0).color(WARN),
         col([
             ellipsis(t!("Lần xếp trước bị ngắt giữa chừng", "Last sort was interrupted"), 13.5, 600).color(WHITE),
-            ellipsis(tf!("{fname} · {moved} file đã chuyển", "{fname} · {moved} files moved"), 12.0, 500).color(MUTED),
+            ellipsis(tf!("{fname} · {moved} file đã chuyển", "{fname} · {moved} files moved" | "{fname} · {moved} file moved" if moved == 1), 12.0, 500).color(MUTED),
         ])
         .gap(1.0)
         .grow(),
@@ -408,9 +408,9 @@ fn done_view(cx: &Cx, accent: Color, done: &HistoryEntry, body_h: f32) -> N {
             t!("Chưa chuyển được file nào", "No files moved").into()
         }
     } else if is_undo {
-        tf!("Đã hoàn tác {count} file", "Restored {count} files")
+        tf!("Đã hoàn tác {count} file", "Restored {count} files" | "Restored {count} file" if count == 1)
     } else {
-        tf!("Đã chuyển {count} file", "Moved {count} files")
+        tf!("Đã chuyển {count} file", "Moved {count} files" | "Moved {count} file" if count == 1)
     };
     let mut head_kids = vec![
         if incomplete {
@@ -425,7 +425,7 @@ fn done_view(cx: &Cx, accent: Color, done: &HistoryEntry, body_h: f32) -> N {
     }
     let mut card_kids = vec![row(head_kids).gap(8.0).align(Align::Center)];
     if !done.skipped.is_empty() {
-        card_kids.push(text(tf!("Bỏ qua {} file:", "Skipped {} files:", done.skipped.len()), 12.5, 600).color(WARN));
+        card_kids.push(text(tf!("Bỏ qua {} file:", "Skipped {} files:" | "Skipped {} file:" if done.skipped.len() == 1, done.skipped.len()), 12.5, 600).color(WARN));
         let mut reasons = std::collections::BTreeMap::new();
         for sk in &done.skipped {
             let group = reasons.entry(&sk.reason).or_insert((0, &sk.name));
@@ -769,7 +769,7 @@ fn virtual_plan_list(cx: &Cx, body_h: f32) -> N {
                 nodes.push(
                     row([
                         icon("f-warning", 14.0).color(WARN),
-                        ellipsis(tf!("Bỏ qua {count} file: {first_reason}", "Skipped {count} files: {first_reason}"), 12.0, 500)
+                        ellipsis(tf!("Bỏ qua {count} file: {first_reason}", "Skipped {count} files: {first_reason}" | "Skipped {count} file: {first_reason}" if *count == 1), 12.0, 500)
                             .color(WARN)
                             .grow()
                             .tip(first_reason),
@@ -844,7 +844,7 @@ fn sort_footer(cx: &Cx) -> (N, f32) {
     let btn_label = if sort.busy {
         t!("Đang xử lý…", "Working…").into()
     } else {
-        tf!("Chuyển {checked} file", "Move {checked} files")
+        tf!("Chuyển {checked} file", "Move {checked} files" | "Move {checked} file" if checked == 1)
     };
     let mut btn = row([text(&btn_label, 14.0, 600).color(if active { BLACK } else { MUTED })])
         .w(Len::Px(INNER_W))
@@ -1287,7 +1287,7 @@ fn editor(cx: &Cx, ed: &RuleEditor) -> Vec<N> {
     } else {
         out.push(
             ellipsis(
-                tf!("{} file trong {} khớp", "{} files match in {}",
+                tf!("{} file trong {} khớp", "{} files match in {}" | "{} file matches in {}" if live.matches.len() == 1,
                     live.matches.len(),
                     live.folder_name
                 ),

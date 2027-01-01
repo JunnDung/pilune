@@ -9,14 +9,74 @@ pub fn set_english(on: bool) {
     ACTIVE.store(u8::from(on), Relaxed);
 }
 
-pub fn select(language: crate::config::Language, windows_english: impl FnOnce() -> bool) {
+/// `windows` lists the languages of Windows, such as `pt-BR`, the preferred one first.
+pub fn select(language: crate::config::Language, windows: impl FnOnce() -> Vec<String>) {
     use crate::config::Language;
     match language {
-        Language::Auto => set_english(windows_english()),
+        Language::Auto => ACTIVE.store(of_windows(&windows()), Relaxed),
         Language::Vi => set_english(false),
         Language::En => set_english(true),
         Language::Other(i) => ACTIVE.store(i, Relaxed),
     }
+}
+
+/// Vietnamese wins wherever it is in the list: many people keep Windows in English and add Vietnamese below it.
+fn of_windows(tags: &[String]) -> u8 {
+    let tags: Vec<String> = tags.iter().map(|t| t.to_ascii_lowercase()).collect();
+    let speaks = |tag: &str, base: &str| tag.strip_prefix(base).is_some_and(|rest| rest.is_empty() || rest.starts_with('-'));
+    if tags.iter().any(|t| speaks(t, "vi")) {
+        return 0;
+    }
+    let extra = |code: &str| LANGUAGES.iter().position(|l| l.0 == code).map(|i| i as u8 + 2);
+    tags.iter().find_map(|tag| {
+        if speaks(tag, "en") {
+            return Some(1);
+        }
+        if speaks(tag, "zh") {
+            let traditional = tag.split('-').any(|part| matches!(part, "hant" | "tw" | "hk" | "mo"));
+            return extra(if traditional { "zh-tw" } else { "zh-cn" });
+        }
+        let base = tag.split('-').next()?;
+        extra(tag).or_else(|| extra(base)).or_else(|| {
+            LANGUAGES.iter().position(|l| l.0.split('-').next() == Some(base)).map(|i| i as u8 + 2)
+        })
+    }).unwrap_or(1)
+}
+
+/// Code of the language in use, such as `vi` or `zh-tw`.
+pub fn code() -> &'static str {
+    match active() {
+        0 => "vi",
+        i => usize::from(i).checked_sub(2).and_then(|i| LANGUAGES.get(i)).map_or("en", |l| l.0),
+    }
+}
+
+/// Whether the language in use writes 1,5 and not 1.5.
+fn comma() -> bool {
+    matches!(code(), "vi" | "tr" | "es" | "pt-br" | "fr" | "de" | "it" | "ru" | "pl" | "id")
+}
+
+pub fn decimal() -> &'static str {
+    if comma() { "," } else { "." }
+}
+
+/// Goes between groups of three digits.
+pub fn thousands() -> &'static str {
+    match code() {
+        "fr" | "ru" | "pl" => "\u{a0}",
+        _ if comma() => ".",
+        _ => ",",
+    }
+}
+
+/// Every language as its code and its own name, in the order of [`active`].
+pub fn all() -> impl Iterator<Item = (&'static str, &'static str)> {
+    [("vi", "Tiếng Việt"), ("en", "English")].into_iter().chain(LANGUAGES.iter().copied())
+}
+
+/// Switch to the language with this code from [`all`].
+pub fn set(code: &str) {
+    if let Some(i) = all().position(|l| l.0 == code) { ACTIVE.store(i as u8, Relaxed); }
 }
 
 #[inline]
@@ -24,7 +84,7 @@ pub fn active() -> u8 {
     ACTIVE.load(Relaxed)
 }
 
-/// Use English conventions for dates, numbers and non-text values.
+/// Use English conventions for non-text values. Dates are in [`crate::fmt`], numbers in [`decimal`].
 #[inline]
 pub fn english() -> bool {
     active() != 0
@@ -115,6 +175,14 @@ macro_rules! t {
 /// Formatting runs only for the selected language, using Rust's own format specs.
 #[macro_export]
 macro_rules! tf {
+    // Keep the plural as the catalog key. Only English needs this alternate format.
+    ($vi:literal, $en:tt | $one:literal if $singular:expr $(, $($arg:tt)*)?) => {{
+        if $crate::lang::active() == 1 && $singular {
+            format!($one $(, $($arg)*)?)
+        } else {
+            $crate::tf!($vi, $en $(, $($arg)*)?)
+        }
+    }};
     ($vi:literal, $en:tt $(, $($arg:tt)*)?) => {{
         match $crate::lang::active() {
             0 => format!($vi $(, $($arg)*)?),
@@ -193,6 +261,26 @@ macro_rules! table {
 pub(crate) use table;
 
 #[test]
+fn auto_follows_the_languages_of_windows() {
+    let pick = |tags: &[&str]| match of_windows(&tags.iter().map(|t| t.to_string()).collect::<Vec<_>>()) {
+        0 => "vi",
+        1 => "en",
+        i => LANGUAGES[usize::from(i) - 2].0,
+    };
+    assert_eq!(pick(&["en-US", "vi-VN"]), "vi");
+    assert_eq!(pick(&["en-GB", "tr-TR"]), "en");
+    assert_eq!(pick(&["tr-TR", "en-US"]), "tr");
+    assert_eq!(pick(&["zh-Hans-CN"]), "zh-cn");
+    assert_eq!(pick(&["xx-XX", "tr"]), "tr");
+    assert_eq!(pick(&["vix"]), "en");
+    assert_eq!(pick(&[]), "en");
+    let has = |code: &str| LANGUAGES.iter().any(|l| l.0 == code);
+    for (tag, code) in [("zh-Hant-TW", "zh-tw"), ("zh-HK", "zh-tw"), ("pt-PT", "pt-br"), ("es-MX", "es")] {
+        if has(code) { assert_eq!(pick(&[tag]), code); }
+    }
+}
+
+#[test]
 fn both_languages_side_by_side() {
     let n = 5;
     let read = || (t!("Đang tải", "Loading"), tf!("Còn {n} phút", "{n} min left"), tf!("{} trên {}", "{1} of {0}", 1, 2));
@@ -224,6 +312,14 @@ fn switch_language_and_search() {
     assert_eq!(widget::find("clipboard").unwrap().name, "Çļïþƀöáŕđáéíó");
     assert_eq!(fmt::group_thousands("1234567"), "1,234,567");
     assert!(settings::search("Çļïþƀöáŕđáéíó").iter().any(|i| i.id == "clipboard"));
+    let day = Clock { weekday: 5, year: 2026, month: 12, day: 26, ..Default::default() };
+    for (code, date, number) in [
+        ("de", "Sa, 26. Dez.", "1.234.567"), ("fr", "sam. 26 déc.", "1\u{a0}234\u{a0}567"),
+        ("ja", "12月26日（土）", "1,234,567"), ("ko", "12월 26일(토)", "1,234,567"), ("es", "sáb, 26 dic", "1.234.567"),
+    ] {
+        set(code);
+        assert_eq!((fmt::date(&day).as_str(), fmt::group_thousands("1234567").as_str()), (date, number), "{code}");
+    }
     for english in [true, false] {
         set_english(english);
         assert_eq!(widget::find("clipboard").unwrap().name, if english { "Clipboard" } else { "Kho tạm" });

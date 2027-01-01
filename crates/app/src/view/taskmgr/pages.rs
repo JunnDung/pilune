@@ -51,8 +51,8 @@ fn format_local_time(ts: Unix, offset_secs: i64, show_date: bool) -> String {
     let m = (rem % 3_600) / 60;
     if show_date {
         let (_, mon, day) = date_of(dn);
-        let month = crate::view::month(mon);
-        let wd = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][pilune_core::widget::time::weekday_of(dn) as usize];
+        let month = fmt::month(mon);
+        let wd = fmt::weekday(pilune_core::widget::time::weekday_of(dn));
         tf!("{day:02}/{mon:02} {h:02}:{m:02}", "{wd}, {month} {day} {h:02}:{m:02}")
     } else {
         format!("{h:02}:{m:02}")

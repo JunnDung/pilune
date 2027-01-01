@@ -67,9 +67,9 @@ pub fn reset(now: &Clock, at: Unix) -> String {
 /// Dung lượng bộ nhớ dùng dấu phẩy thập phân, ví dụ `"1,9 GB"`, `"860 MB"`.
 pub fn bytes(n: u64) -> String {
     if n >= TB {
-        format!("{:.1} TB", n as f64 / TB as f64).replace('.', crate::t!(",", "."))
+        format!("{:.1} TB", n as f64 / TB as f64).replace('.', crate::lang::decimal())
     } else if n >= GB {
-        format!("{:.1} GB", n as f64 / GB as f64).replace('.', crate::t!(",", "."))
+        format!("{:.1} GB", n as f64 / GB as f64).replace('.', crate::lang::decimal())
     } else if n >= MB {
         format!("{} MB", (n + MB / 2) / MB)
     } else if n >= KB {
@@ -92,15 +92,46 @@ pub fn weekday(i: u8) -> &'static str {
     }
 }
 
+/// Short name of a month outside Vietnamese, which writes months as numbers.
 pub fn month(m: u8) -> &'static str {
-    ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-        .get(usize::from(m.wrapping_sub(1))).copied().unwrap_or("")
+    match m {
+        1 => crate::t!("Jan", "Jan"),
+        2 => crate::t!("Feb", "Feb"),
+        3 => crate::t!("Mar", "Mar"),
+        4 => crate::t!("Apr", "Apr"),
+        5 => crate::t!("May", "May"),
+        6 => crate::t!("Jun", "Jun"),
+        7 => crate::t!("Jul", "Jul"),
+        8 => crate::t!("Aug", "Aug"),
+        9 => crate::t!("Sep", "Sep"),
+        10 => crate::t!("Oct", "Oct"),
+        11 => crate::t!("Nov", "Nov"),
+        12 => crate::t!("Dec", "Dec"),
+        _ => "",
+    }
+}
+
+/// `Dec 26` in the order of the language in use. Vietnamese callers write their own form.
+pub fn month_day(m: u8, d: u8) -> String {
+    let month = month(m);
+    crate::tf!("{d}/{m}", "{month} {d}")
+}
+
+/// `Dec 26, 2026`, see [`month_day`].
+pub fn month_day_year(y: i32, m: u8, d: u8) -> String {
+    let month = month(m);
+    crate::tf!("{d}/{m}/{y}", "{month} {d}, {y}")
+}
+
+/// Puts the weekday and a finished date together, such as `Mon, Dec 26`.
+pub fn with_weekday(day: &str, date: &str) -> String {
+    crate::tf!("{day}, {date}", "{day}, {date}")
 }
 
 /// Ngày đầy đủ đầu dòng, ví dụ `"Thứ 5, 24 tháng 12"`.
 pub fn date(c: &Clock) -> String {
     if crate::lang::english() {
-        return format!("{}, {} {}", weekday(c.weekday), month(c.month), c.day);
+        return with_weekday(weekday(c.weekday), &month_day(c.month, c.day));
     }
     let w = match c.weekday % 7 {
         0 => "Thứ 2",
@@ -130,7 +161,7 @@ pub(crate) fn group_thousands(digits: &str) -> String {
     let mut out = String::with_capacity(len + len / 3);
     for (i, ch) in digits.chars().enumerate() {
         if i > 0 && (len - i).is_multiple_of(3) {
-            out.push(crate::t!('.', ','));
+            out.push_str(crate::lang::thousands());
         }
         out.push(ch);
     }

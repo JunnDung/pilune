@@ -75,7 +75,8 @@ fn one_caption_per_window_and_a_quiet_search_hint() {
         assert!(texts.iter().any(|t| t == label), "{texts:?}");
     }
     let live = all(&node, &laid).into_iter().filter(|(n, _)| matches!(n.kind, Kind::Window(_))).count();
-    assert_eq!(live, 4);
+    // The minimized window shows its last picture too.
+    assert_eq!(live, 5);
     let bmp = paint(&ink, &node, &laid, 1.0);
     assert_eq!(bmp.w, laid.rect.w.ceil() as u32);
 }
@@ -190,6 +191,23 @@ fn close_button_stays_above_live_preview() {
         let top = nodes.iter().find(|(n, _)| matches!(n.kind, Kind::Window(_))).unwrap().1.y;
         assert!(close.y + close.h < top);
     }
+}
+
+#[test]
+fn minimized_preview_centers_a_fallback_even_before_the_app_icon_arrives() {
+    let ink = Ink::new().unwrap();
+    let mut app = scene(&ink, 1, 1920, 1080, 1.);
+    app.config.start.alt_tab_style = Previews;
+    for entry in &mut app.apps {
+        entry.icon = None;
+        for window in &mut entry.windows { window.minimized = true; }
+    }
+    let (node, laid) = view(&ink, &app, 1200.);
+    let nodes = all(&node, &laid);
+    let shot = nodes.iter().find(|(n, _)| matches!(n.kind, Kind::Window(_))).unwrap().1;
+    let icon = nodes.iter().find(|(n, r)| matches!(n.kind, Kind::Icon(..)) && r.w == 58.).unwrap().1;
+    assert!((icon.x + icon.w / 2. - shot.x - shot.w / 2.).abs() < 1.);
+    assert!((icon.y + icon.h / 2. - shot.y - shot.h / 2.).abs() < 1.);
 }
 
 #[test]

@@ -54,14 +54,13 @@ impl Arrange {
     }
 
     pub fn grid(&self, grid: Grid, monitor: MonitorId, ids: &[WindowId], screens: &Screens) {
-        let Some(&(full, scale)) = screens.get(monitor) else { return };
+        let Some(&(full, _)) = screens.get(monitor) else { return };
         let work = works(screens)[monitor];
-        let gap = (layout::GAP * scale).round() as i32;
         let usable = ids.iter().map(|&id| hwnd(id)).filter(|&h| !crate::desks::in_drawer(h.0 as _) && !crate::recovery::wanted(h.0 as _) && !crate::cloak::is_hidden(h.0 as _) && resizable(h, full));
         let mut undo = self.undo.lock().unwrap();
         undo.clear();
         for (h, cell) in usable.zip(grid.cells()) {
-            put(h, place(*cell, work, gap), false, &mut undo);
+            put(h, place(*cell, work), false, &mut undo);
         }
     }
 
@@ -390,7 +389,7 @@ mod tests {
         let before = seen();
         let arrange = Arrange::default();
         arrange.grid(Grid::Halves, 0, &ids, &screens);
-        let want: Vec<_> = Grid::Halves.cells().iter().map(|c| Some(place(*c, work, 8))).collect();
+        let want: Vec<_> = Grid::Halves.cells().iter().map(|c| Some(place(*c, work))).collect();
         wait("grid", &|| seen() == want);
         let spots = arrange.read(&ids, &screens);
         assert!(!spots[0].1.max && spots[0].1.monitor == 0);
