@@ -2213,7 +2213,7 @@ mod tests {
             assert!(unsafe { IsClipboardFormatAvailable(format) }.is_ok(), "format {format}");
         }
         let dib = read_global(u32::from(CF_DIBV5.0), MAX_IMAGE_BYTES).unwrap();
-        let rows: Vec<u8> = dib[size_of::<BITMAPV5HEADER>()..].chunks_exact(12).map(|row| row[0]).collect();
+        let rows: Vec<u8> = dib[size_of::<BITMAPV5HEADER>()..].as_chunks::<12>().0.iter().map(|row| row[0]).collect();
         assert_eq!(rows[..3], [7, 4, 1], "rows go from the bottom up");
         drop(_guard);
         assert_eq!(read_clipboard(hwnd, &fmts).map(|(p, _)| p), Some(png));
