@@ -627,30 +627,34 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
     use pilune_core::desktop::{Do as D, Size};
     let app = cx.app;
     let drag = t!("Kéo tiện ích ra màn hình nền", "Drag widgets to the desktop");
-    let add = t!("Đặt trên màn hình nền", "Put on desktop");
+    let sub = t!("Thả lên hình nền thay vì bỏ tiện ích", "Drop on the wallpaper instead of removing them");
     let action = |d| act(Do::Desktop(d));
-    let mut out = vec![group("", vec![setting(drag, "", onoff(cx, drag, app.saved.drag_to_desktop, action(D::ToggleDrag)))])];
-    let mut ids: Vec<_> = pilune_core::widget::ALL.iter().chain(pilune_core::widget::PILL_ONLY.iter())
-        .map(|i| i.id).chain(app.widgets.plugins.iter().map(|p| p.id)).filter_map(|id| app.desktop_id(id)).collect();
-    ids.sort_by_key(|id| !app.saved.desktop.contains_key(*id));
-    for id in ids {
-        let preview = super::desktop::face(cx, id, Size::Small).inert().bg(cx.theme().deep);
+    let preview = |id| super::desktop::face(cx, id, Size::Small).inert().bg(cx.theme().deep);
+    let mut out = vec![group("", vec![setting(drag, sub, onoff(cx, drag, app.saved.drag_to_desktop, action(D::ToggleDrag)))])];
+    // Everyday widgets first, the ones for developers last.
+    let mut own: Vec<_> = pilune_core::widget::PILL_ONLY.iter().chain(pilune_core::widget::ALL.iter()).collect();
+    own.sort_by_key(|i| i.group == pilune_core::widget::Group::Code);
+    let ids = own.iter().map(|i| i.id).chain(app.widgets.plugins.iter().map(|p| p.id)).filter_map(|id| app.desktop_id(id));
+    let (placed, rest): (Vec<_>, Vec<_>) = ids.partition(|id| app.saved.desktop.contains_key(*id));
+    for id in placed {
+        let size = app.saved.desktop[id].size;
+        let mut actions = super::desktop::actions(id).map(|(title, d)| {
+            let b = button(title, action(d));
+            if d == D::Resize(id, size) { b.bg(cx.theme().accent).color(BLACK) } else { b }
+        }).into_iter();
         let mut controls = vec![ellipsis(app.cluster_name(id), 16., 600)];
-        if let Some(widget) = app.saved.desktop.get(id) {
-            let actions = super::desktop::actions(id);
-            controls.push(row(actions[..3].iter().map(|&(title, d)| {
-                let chosen = d == D::Resize(id, widget.size);
-                let b = button(title, action(d));
-                if chosen { b.bg(cx.theme().accent).color(BLACK) } else { b }
-            }).collect::<Vec<_>>()).gap(6.));
-            for pair in actions[3..].chunks(2) {
-                controls.push(row(pair.iter().map(|&(title, d)| button(title, action(d))).collect::<Vec<_>>()).gap(6.));
-            }
-        } else {
-            controls.push(button(add, action(D::Add(id))));
-        }
-        out.push(group("", vec![line(vec![preview, col(controls).gap(8.).grow()])]));
+        controls.extend([3, 2, 2].map(|n| row(actions.by_ref().take(n).collect::<Vec<_>>()).gap(6.)));
+        out.push(group("", vec![line(vec![preview(id), col(controls).gap(8.).grow()])]));
     }
+    // A wall of previews: a click puts one on the desktop.
+    let [w, _] = Size::Small.dimensions().map(|v| v as f32);
+    let columns = ((full_w() + 16.) / (w + 16.)).floor().max(1.) as usize;
+    let rows = rest.chunks(columns).map(|ids| row(ids.iter().map(|&id| {
+        let name = app.cluster_name(id);
+        col([preview(id), row([ellipsis(name, 14., 500)]).w(Len::Px(w)).center()]).gap(8.)
+            .button(name, action(D::Add(id))).tip(t!("Đặt trên màn hình nền", "Put on desktop"))
+    }).collect::<Vec<_>>()).gap(16.).w(Len::Px(full_w())).center());
+    out.push(col([title(t!("Thêm tiện ích", "Add widget")).pad(4., 0., 0., 10.), col(rows.collect::<Vec<_>>()).gap(18.)]));
     out
 }
 

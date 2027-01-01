@@ -729,10 +729,12 @@ Use a `[[folder.rule]]` table list	Usa una lista de tablas `[[folder.rule]]`
 Enter size (e.g. 10 MB or 500 KB)	Indica el tamaño (p. ej., 10 MB o 500 KB)
 Put on desktop	Colocar en el escritorio
 Move to bar	Mover a la barra
-Move to pill	Mover a la píldora
+Move to pill	Mover a la cápsula
 Remove from desktop	Quitar del escritorio
 Widget settings	Ajustes del widget
 Drag widgets to the desktop	Arrastrar widgets al escritorio
+Drop on the wallpaper instead of removing them	Suéltalos sobre el fondo de pantalla en lugar de quitarlos
+Widgets right on your wallpaper, in three sizes	Widgets sobre el fondo de pantalla, en tres tamaños
 Desktop	Escritorio
 Pictures	Imágenes
 Any type	Cualquier tipo

@@ -185,7 +185,7 @@ impl Tab {
         Desktop {
             category: Category::Bar, area: Area::Desktop, icon: "f-desktop",
             name: || crate::t!("Màn hình nền", "Desktop"),
-            about: || crate::t!("Kéo tiện ích ra màn hình nền", "Drag widgets to the desktop"),
+            about: || crate::t!("Đặt tiện ích ngay trên hình nền, ba cỡ", "Widgets right on your wallpaper, in three sizes"),
             parent: None, related: &[44],
             @fields
         },

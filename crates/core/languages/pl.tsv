@@ -729,10 +729,12 @@ Use a `[[folder.rule]]` table list	Użyj listy tabel `[[folder.rule]]`
 Enter size (e.g. 10 MB or 500 KB)	Podaj rozmiar (np. 10 MB lub 500 KB)
 Put on desktop	Umieść na pulpicie
 Move to bar	Przenieś na pasek
-Move to pill	Przenieś do pigułki
+Move to pill	Przenieś do kapsułki
 Remove from desktop	Usuń z pulpitu
 Widget settings	Ustawienia widżetu
 Drag widgets to the desktop	Przeciągaj widżety na pulpit
+Drop on the wallpaper instead of removing them	Upuszczaj na tapetę zamiast usuwać
+Widgets right on your wallpaper, in three sizes	Widżety wprost na tapecie, w trzech rozmiarach
 Desktop	Pulpit
 Pictures	Obrazy
 Any type	Dowolny typ

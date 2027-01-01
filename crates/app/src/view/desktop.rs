@@ -2,7 +2,7 @@
 use super::{Cx, ellipsis, panel};
 use pilune_core::color::{MUTED, WHITE};
 use pilune_core::data::{MediaKey, TimerKind};
-use pilune_core::widget::{self, Bit, WidgetId, days, machine, online, time};
+use pilune_core::widget::{self, Bit, Block, Tone, WidgetId, days, machine, online, time};
 use pilune_core::{
     desktop::{Do, Size},
     msg::{Action, Menu, Place},
@@ -46,6 +46,57 @@ fn editor_links(n: &mut N, open: &Place) {
     }
 }
 
+fn wrapped(s: &str, size: f32, lines: u32) -> N {
+    Node::new(Kind::Text(s.into(), TextStyle { lines, ..TextStyle::new(size, 600) }))
+}
+
+fn meter(cx: &Cx, value: f32) -> N {
+    let (color, track) = (cx.theme().accent_light, WHITE.alpha(0.12));
+    shape(Shape::Ring { radius: 40., width: 7., value, color, track }, Len::Px(90.), Len::Px(90.))
+}
+
+/// The main fact of a widget, a few words about it, and how full it is. Without a fact yet, only the words.
+fn facts(cx: &Cx, id: WidgetId) -> (String, String, Option<f32>) {
+    // These keep their numbers in the panel tile: a header with a note at its end, then the value.
+    let own = ["project", "quota", "github", "dev_ports", "clipboard", "shelf", "layouts", "coding_time", "server", "agent"];
+    if own.contains(&id) && panel::tile_span(cx, id).is_some() {
+        let tile = panel::tile_body(cx, id, true);
+        if let Kind::Col(rows) = &tile.kind
+            && let [Node { kind: Kind::Row(head), .. }, Node { kind: Kind::Row(body), .. }, ..] = rows.as_slice()
+        {
+            let words = |kids: &[N]| -> Vec<String> {
+                kids.iter().filter_map(|n| if let Kind::Text(s, _) = &n.kind { Some(s.clone()) } else { None }).collect()
+            };
+            let (head, mut body) = (words(head), words(body));
+            if !body.is_empty() {
+                let value = body.remove(0);
+                return (value, head.get(1).or(body.first()).cloned().unwrap_or_default(), None);
+            }
+        }
+    }
+    let face = cx.app.face(id).unwrap_or_default();
+    let ring = face.chip.iter().find_map(|b| if let Bit::Ring(v) | Bit::Meter(v) = b { Some(v.clamp(0., 1.)) } else { None });
+    if let Some(Block::Hero(h)) = face.card.iter().find(|b| matches!(b, Block::Hero(h) if !h.value.is_empty())) {
+        return (format!("{} {}", h.value, h.unit).trim_end().into(), h.note.clone(), ring);
+    }
+    if id == "quote" && let Some(Block::Note(s)) = face.card.first() {
+        return (s.clone(), String::new(), None);
+    }
+    let (mut value, mut label) = (String::new(), vec![]);
+    for bit in &face.chip {
+        match bit {
+            Bit::Number(s) => label.extend(Some(std::mem::replace(&mut value, s.clone())).filter(|s| !s.is_empty())),
+            Bit::Text(s, tone) if value.is_empty() && *tone != Tone::Muted => value = s.clone(),
+            Bit::Text(s, _) => label.push(s.clone()),
+            _ => {}
+        }
+    }
+    if value.is_empty() && label.is_empty() {
+        label.push(widget::find_tile(id).map_or(t!("Mở để xem", "Open to view"), |i| i.about).into());
+    }
+    (value, label.join(" "), ring)
+}
+
 pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
     let app = cx.app;
     let [w, h] = size.dimensions().map(|v| v as f32);
@@ -55,14 +106,20 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
     let name = app.cluster_name(id);
     let accent = cx.theme().accent_light;
     let caption = |s: &str| ellipsis(s, 14., 500).color(MUTED);
-    let fact = |s: &str, label: &str| {
-        let width = w - 36.;
+    let fact_in = |s: &str, label: &str, width: f32| {
         let font = (width / (s.chars().count().max(1) as f32 * 0.61)).clamp(17., if small { 48. } else { 60. });
-        col([ellipsis(s, font, 600).color(WHITE), caption(label)]).gap(2.)
+        let mut rows = vec![ellipsis(s, font, 600).color(WHITE)];
+        if !label.is_empty() { rows.push(caption(label)); }
+        col(rows).gap(2.)
     };
+    let fact = |s: &str, label: &str| fact_in(s, label, w - 36.);
     let header = || row([super::widget::badge(cx, id, 17.), ellipsis(name, 14., 600).color(MUTED).grow()]).gap(8.);
     let inset = |content: N| col([content]).size(w, h).pad(18., 14., 18., 14.).justify(Align::Center);
-    let summary = |content| inset(col([header(), content]).gap(10.));
+    // The header stays at the top, so that it lines up between neighbors.
+    let headed = |header: N, content: N| {
+        col([header.h(Len::Px(22.)), content]).size(w, h).pad(18., 16., 18., 16.).justify(Align::Between)
+    };
+    let summary = |content| headed(header(), content);
     let empty = || summary(caption(t!("Mở để xem", "Open to view")));
     let body = match id {
         "clock" => {
@@ -153,7 +210,8 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
             if rows.len() == 1 {
                 rows.push(caption(t!("Thêm việc", "Add task")));
             }
-            inset(col(rows).gap(4.))
+            let list = rows.split_off(1);
+            headed(rows.remove(0), col(list).gap(4.))
         }
         _ if large => {
             let mut card = match &open {
@@ -202,13 +260,10 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
             }
         }
         "weather" => online::home_weather(app).map_or_else(empty, |data| {
-            let now = col([
-                row([icon(data.icon, 22.), caption(&data.city).grow()]).gap(6.),
-                fact(&data.temp, data.condition),
-            ])
-            .gap(6.);
+            let city = row([icon(data.icon, 22.), caption(&data.city).grow()]).gap(6.);
+            let now = fact(&data.temp, data.condition);
             if small {
-                inset(now)
+                headed(city, now)
             } else {
                 let hours = data
                     .next_hours
@@ -218,7 +273,7 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
                         col([caption(at), icon(glyph, 26.), text(temp, 15., 600)]).gap(8.).align(Align::Center).grow()
                     })
                     .collect::<Vec<_>>();
-                inset(row([now.w(Len::Px(132.)), row(hours).gap(6.).grow()]).gap(10.))
+                headed(city, row([now.w(Len::Px(132.)), row(hours).gap(6.).grow()]).gap(10.))
             }
         }),
         "machine" => {
@@ -259,18 +314,7 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
                 if small {
                     value
                 } else {
-                    let meter = shape(
-                        Shape::Ring {
-                            radius: 42.,
-                            width: 7.,
-                            value: f32::from(b.percent) / 100.,
-                            color: accent,
-                            track: WHITE.alpha(0.12),
-                        },
-                        Len::Px(94.),
-                        Len::Px(94.),
-                    );
-                    row([value.grow(), meter]).gap(12.)
+                    row([value.grow(), meter(cx, f32::from(b.percent) / 100.)]).gap(12.).align(Align::End)
                 }
             },
         )),
@@ -369,19 +413,21 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size) -> N {
                 inset(row(rows).gap(10.))
             }
         }
-        _ if !small && panel::tile_span(cx, id).is_some() => {
-            let mut tile = panel::tile_body(cx, id, true);
-            tile.fill = None;
-            inset(tile)
-        }
         _ => {
-            let value = app.face(id).and_then(|f| {
-                f.chip.into_iter().find_map(|bit| match bit {
-                    Bit::Number(s) | Bit::Text(s, _) if !s.is_empty() => Some(s),
-                    _ => None,
-                })
-            });
-            value.map_or_else(empty, |s| summary(fact(&s, "")))
+            let (value, label, ring) = facts(cx, id);
+            let ring = ring.filter(|_| !small);
+            let content = if value.is_empty() {
+                col([wrapped(&label, 15., 3).color(MUTED)])
+            } else if value.chars().count() > if small { 11 } else { 20 } {
+                let text = wrapped(&value, if small { 18. } else { 21. }, if label.is_empty() { 4 } else { 2 });
+                col(if label.is_empty() { vec![text] } else { vec![text, caption(&label)] }).gap(4.)
+            } else {
+                fact_in(&value, &label, w - 36. - ring.map_or(0., |_| 102.))
+            };
+            match ring {
+                Some(v) => summary(row([content.grow(), meter(cx, v)]).gap(12.).align(Align::End)),
+                None => summary(content),
+            }
         }
     };
     col([body])

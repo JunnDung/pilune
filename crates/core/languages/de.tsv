@@ -729,10 +729,12 @@ Use a `[[folder.rule]]` table list	Verwende eine `[[folder.rule]]`-Tabellenliste
 Enter size (e.g. 10 MB or 500 KB)	Größe eingeben (z. B. 10 MB oder 500 KB)
 Put on desktop	Auf dem Desktop platzieren
 Move to bar	Auf die Leiste verschieben
-Move to pill	In die Pille verschieben
+Move to pill	In die Kapsel verschieben
 Remove from desktop	Vom Desktop entfernen
 Widget settings	Widget-Einstellungen
 Drag widgets to the desktop	Widgets auf den Desktop ziehen
+Drop on the wallpaper instead of removing them	Auf dem Hintergrundbild ablegen, statt sie zu entfernen
+Widgets right on your wallpaper, in three sizes	Widgets direkt auf dem Hintergrundbild, in drei Größen
 Desktop	Desktop
 Pictures	Bilder
 Any type	Alle Typen

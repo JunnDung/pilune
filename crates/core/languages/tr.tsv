@@ -824,10 +824,12 @@ Deleted: {line}	Silindi: {line}
 Delivery optimization	Teslim İyileştirme
 Put on desktop	Masaüstüne yerleştir
 Move to bar	Çubuğa taşı
-Move to pill	Hapa taşı
+Move to pill	Kapsüle taşı
 Remove from desktop	Masaüstünden kaldır
-Widget settings	Widget ayarları
-Drag widgets to the desktop	Widget’ları masaüstüne sürükle
+Widget settings	Bileşen ayarları
+Drag widgets to the desktop	Bileşenleri masaüstüne sürükle
+Drop on the wallpaper instead of removing them	Kaldırmak yerine duvar kağıdına bırak
+Widgets right on your wallpaper, in three sizes	Bileşenler doğrudan duvar kağıdında, üç boyutta
 Desktop	Masaüstü
 Destination	Hedef
 Destination cannot be empty	Hedef boş olamaz

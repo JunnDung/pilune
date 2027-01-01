@@ -729,10 +729,12 @@ Use a `[[folder.rule]]` table list	Gunakan daftar tabel `[[folder.rule]]`
 Enter size (e.g. 10 MB or 500 KB)	Masukkan ukuran (mis. 10 MB atau 500 KB)
 Put on desktop	Letakkan di desktop
 Move to bar	Pindahkan ke bilah
-Move to pill	Pindahkan ke pil
+Move to pill	Pindahkan ke Pill
 Remove from desktop	Hapus dari desktop
 Widget settings	Pengaturan widget
 Drag widgets to the desktop	Seret widget ke desktop
+Drop on the wallpaper instead of removing them	Lepaskan di wallpaper alih-alih menghapusnya
+Widgets right on your wallpaper, in three sizes	Widget langsung di wallpaper, dalam tiga ukuran
 Desktop	Desktop
 Pictures	Gambar
 Any type	Jenis apa pun

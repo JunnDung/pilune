@@ -36,8 +36,10 @@ fn desktop_faces_keep_text_inside_the_grid() {
     let ink = Ink::new().unwrap();
     let app = app(&ink);
     let cx = Cx::new(&app, 0, &ink);
-    for id in ["clock", "music", "todos"] {
+    for id in pilune_core::widget::ALL.iter().chain(pilune_core::widget::PILL_ONLY.iter()).filter_map(|i| app.desktop_id(i.id)) {
         for size in [Size::Small, Size::Medium, Size::Large] {
+            // The other large faces are cards that scroll.
+            if size == Size::Large && !matches!(id, "clock" | "music") { continue; }
             let f = frames::desktop(&cx, id, size);
             let [w, h] = size.dimensions().map(|v| v as f32);
             let laid = layout(&ink, &f.content, w, h);
