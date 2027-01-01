@@ -203,7 +203,7 @@ impl Tab {
             about: || crate::t!("Bật lời bài hát chạy theo nhạc, bìa album động và nền theo nhạc", "Turn on synced lyrics, animated cover art and album background"),
             parent: None, related: &[40, 43, 189],
             @fields
-            music { album_background, cover_quality, lyrics, lyrics_script, motion_cover }
+            music { album_background, cover_quality, lyrics, lyrics_script, motion_cover, video_preview }
         },
         Look {
             category: Category::Appearance, area: Area::Screen, icon: "k-paint-brush",
@@ -269,7 +269,7 @@ impl Tab {
             about: || crate::t!("Đổi kiểu hiển thị, kích cỡ và màn hình của bảng chuyển cửa sổ Alt+Tab", "Customize style, size and display scope of the Alt+Tab window switcher"),
             parent: None, related: &[19, 18],
             @fields
-            start { alt_tab, alt_tab_delay, alt_tab_dim, alt_tab_hints, alt_tab_size, alt_tab_style, alt_tab_this_screen, alt_tab_titles }
+            start { alt_tab, alt_tab_live, alt_tab_delay, alt_tab_dim, alt_tab_hints, alt_tab_size, alt_tab_style, alt_tab_this_screen, alt_tab_titles }
         },
         Keys {
             category: Category::Windows, area: Area::None, icon: "i-windows11",

@@ -823,6 +823,7 @@ pub struct MusicConfig {
     pub lyrics: bool,
     pub lyrics_script: LyricsScript,
     /// Hiện bìa album động từ Apple Music trong ô Nhạc.
+    pub video_preview: bool,
     pub motion_cover: bool,
     #[serde(deserialize_with = "album_background")]
     pub album_background: AlbumBackground,
@@ -835,6 +836,7 @@ impl Default for MusicConfig {
         Self {
             lyrics: true,
             lyrics_script: LyricsScript::Both,
+            video_preview: false,
             motion_cover: true,
             album_background: AlbumBackground::WholePanel,
             cover_quality: CoverQuality::Medium,
@@ -1551,6 +1553,7 @@ pub struct StartConfig {
     pub alt_tab_dim: i64,
     pub background: String,
     pub phone_link: bool,
+    pub alt_tab_live: bool,
     pub alt_tab_titles: bool,
     pub alt_tab_hints: bool,
     /// Địa chỉ tìm trên web, `{}` là từ khoá.
@@ -1609,6 +1612,7 @@ impl Default for StartConfig {
             alt_tab_dim: 0,
             background: String::new(),
             phone_link: false,
+            alt_tab_live: false,
             alt_tab_titles: true,
             alt_tab_hints: false,
             search_engines: vec![],

@@ -3862,6 +3862,12 @@ fn music(cx: &Cx, s: &Settings) -> Vec<N> {
         vec![
             toggle(
                 cx,
+                t!("Xem trước video", "Video preview"),
+                t!("Hiện cả cửa sổ đang phát trong ô nhạc", "Show the entire playing window in the music tile"),
+                c.music.video_preview, "music", "video_preview",
+            ),
+            toggle(
+                cx,
                 (spec(45).title)(),
                 t!("Hiện lời theo nhạc trên pill. Tìm lời qua Better Lyrics và LRCLIB.", "Show synced lyrics on the pill using Better Lyrics and LRCLIB."),
                 c.music.lyrics,
@@ -4414,6 +4420,9 @@ fn switch_group(cx: &Cx, s: &Settings) -> Vec<N> {
     }
     let mut rows = vec![
         key_row(cx, &["Alt", "Tab"], (spec(89).title)(), t!("Gõ tên để lọc cửa sổ", "Type to filter windows"), c.alt_tab, "start", "alt_tab"),
+        toggle(cx, t!("Video trực tiếp", "Live video previews"),
+            t!("Cập nhật cửa sổ video khi Alt+Tab đang mở", "Refresh the playing video window while Alt+Tab is open"),
+            c.alt_tab_live, "start", "alt_tab_live"),
         setting(
             t!("Kiểu Alt+Tab", "Alt+Tab style"),
             "",
