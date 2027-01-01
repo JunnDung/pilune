@@ -1998,7 +1998,6 @@ Pill / Notch shape	Pill / Notch şekli
 Pill alert duration	Pill uyarı süresi
 Pill and panel	Pill ve panel
 Pill on opposite edge	Karşı kenardaki Pill
-Pill alignment	Kapsül hizalaması
 Pill position	Pill konumu
 Pilune backs up the config and adds one line. Turn off to remove it	Pilune yapılandırmayı yedekler ve bir satır ekler. Kaldırmak için kapat
 Pilune checks access before connecting.	Pilune bağlanmadan önce erişimi kontrol eder.
@@ -2922,6 +2921,8 @@ Weight	Ağırlık
 What would you like to ask?	Ne sormak istersin?
 When an app is fullscreen	Bir uygulama tam ekranken
 When off, query Claude Code, Codex and Antigravity directly	Kapalıyken Claude Code, Codex ve Antigravity doğrudan sorgulanır
+Pill	Kapsül
+Pill alignment	Kapsül hizalaması
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi kapalı
 Wi-Fi password	Wi-Fi parolası
