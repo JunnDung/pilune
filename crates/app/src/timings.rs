@@ -784,6 +784,7 @@ fn desktop_tick_cost() {
     for tab in [settings::Tab::Bar, settings::Tab::Desktop] {
         let mut app = sample::app(&|name| pilune_ui::sample_pic(ui.ink(), name));
         app.config.clock.seconds = true;
+        app.themes[0].thumb = Some(pilune_ui::sample_pic(ui.ink(), "cole-small"));
         app.on(app.now, Msg::Do(0, Action::Settings(settings::Do::Open(tab))));
         let win = Win::window(&ui, "Measure", |_| {}).unwrap();
         let mut previous = vec![];
@@ -804,9 +805,11 @@ fn desktop_tick_cost() {
             }
             let total = (cycles() - start) / 20;
             let counts = take();
+            let parts = take_cycles();
+            commit(&ui);
             if run != 0 {
                 eprintln!("{tab:?} cycles/tick={total} private={} parts={:?}", pilune_platform::snap::process_memory_bytes().0,
-                    take_cycles().into_iter().map(|(k, v)| (k, counts[k].0, v / 20)).collect::<Vec<_>>());
+                    parts.into_iter().map(|(k, v)| (k, counts[k].0, v / 20)).collect::<Vec<_>>());
             }
         }
     }
