@@ -2262,6 +2262,8 @@ fn guard_inner(bar_args: &[&str]) -> Result<u8, String> {
 
 /// Mở chính exe hiện tại với `bar_args`, trông chừng và luôn trả taskbar khi tiến trình con kết thúc.
 pub fn guard(bar_args: &[&str]) -> ExitCode {
+    // The bar and every app it opens inherit from here. On failure they get what Pilune was started with, as before.
+    let _ = crate::environment::use_sign_in_variables();
     match guard_inner(bar_args) {
         Ok(code) => ExitCode::from(code),
         Err(_) => {
