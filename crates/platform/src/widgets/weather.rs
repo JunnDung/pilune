@@ -106,7 +106,7 @@ struct Inner {
 
 impl Inner {
     fn refresh_on_open(&self, now: Unix) -> bool {
-        !self.cfg.place.trim().is_empty()
+        self.cfg.enabled()
             && (self.retry.fails == 0 || self.retry.due(now))
             && self.cached.as_ref().is_none_or(|c| now.saturating_sub(c.read_at) >= OPEN_STALE_SECS)
     }
@@ -138,7 +138,7 @@ impl Weather {
         let mut cached = None;
         let mut last_ok = 0;
 
-        if !cfg.place.trim().is_empty()
+        if !cfg.auto_location && cfg.enabled()
             && let Some(c) = load_json::<WeatherReport>(&cache_path)
             && same_place(&c, &cfg)
         {
@@ -162,7 +162,7 @@ impl Weather {
             }
             let due = {
                 let st = s.inner.lock().unwrap();
-                !st.cfg.place.trim().is_empty() && (st.dirty || st.retry.due(unix_now()))
+                st.cfg.enabled() && (st.dirty || st.retry.due(unix_now()))
             };
             if due {
                 fetch_aside(&s);
@@ -191,7 +191,7 @@ impl Source for Weather {
                 return;
             }
             st.cfg = next.clone();
-            if next.place.trim().is_empty() {
+            if !next.enabled() {
                 st.cached = None;
                 st.dirty = false;
                 st.retry.reset();
@@ -212,6 +212,27 @@ impl Source for Weather {
     }
 }
 
+// Run only on the weather worker. Windows decides whether location is available.
+fn windows_location() -> Option<(f64, f64)> {
+    use windows::{Devices::Geolocation::Geolocator, Foundation::TimeSpan};
+    let seconds = |s: i64| TimeSpan { duration: s * 10_000_000 };
+    let point = Geolocator::new().ok()?
+        .GetGeopositionAsyncWithAgeAndTimeout(seconds(600), seconds(10)).ok()?
+        .join().ok()?.Coordinate().ok()?.Point().ok()?.Position().ok()?;
+    Some((point.Latitude, point.Longitude))
+}
+
+fn resolve(cfg: &WeatherConfig, location: Option<(f64, f64)>) -> Option<WeatherConfig> {
+    if cfg.auto_location && let Some((lat, lon)) = location
+        && (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon)
+    {
+        // Keep the device fix in memory and send only hundredths of a degree.
+        let round = |x: f64| (x * 100.0).round() / 100.0;
+        return Some(WeatherConfig { latitude: round(lat), longitude: round(lon), ..cfg.clone() });
+    }
+    (!cfg.place.trim().is_empty()).then(|| cfg.clone())
+}
+
 fn same_place(rep: &WeatherReport, cfg: &WeatherConfig) -> bool {
     (rep.lat - cfg.latitude).abs() < 0.01 && (rep.lon - cfg.longitude).abs() < 0.01
 }
@@ -229,16 +250,22 @@ fn fetch_aside(shared: &Arc<Shared>) {
             }
             let (cfg, prev) = {
                 let mut st = s.inner.lock().unwrap();
-                if st.cfg.place.trim().is_empty() {
+                if !st.cfg.enabled() {
                     st.dirty = false;
                     return;
                 }
                 st.dirty = false;
-                let prev = st.cached.clone().filter(|c| same_place(c, &st.cfg));
+                let prev = st.cached.clone();
                 (st.cfg.clone(), prev)
             };
 
-            let (report, err, ok) = fetch_weather(&cfg, prev);
+            let location = cfg.auto_location.then(windows_location).flatten();
+            if s.dead.load(Ordering::Acquire) { return; }
+            if s.inner.lock().unwrap().cfg != cfg { continue; }
+            let (report, err, ok) = match resolve(&cfg, location) {
+                Some(actual) => fetch_weather(&actual, prev.filter(|r| same_place(r, &actual))),
+                None => (None, Some(t!("Không có vị trí. Chọn thành phố.", "Location unavailable. Choose a city.").into()), false),
+            };
             if s.dead.load(Ordering::Acquire) {
                 return;
             }
@@ -254,7 +281,7 @@ fn fetch_aside(shared: &Arc<Shared>) {
                     }
                     if let Some(ref rep) = report {
                         st.cached = Some(rep.clone());
-                        if !rep.stale {
+                        if !rep.stale && !cfg.auto_location {
                             save_json(&s.cache_path, rep);
                         }
                     }
@@ -274,7 +301,7 @@ fn fetch_aside(shared: &Arc<Shared>) {
 }
 
 fn same_place_cfg(a: &WeatherConfig, b: &WeatherConfig) -> bool {
-    a.place == b.place && (a.latitude - b.latitude).abs() < 1e-6 && (a.longitude - b.longitude).abs() < 1e-6
+    a.auto_location == b.auto_location && a.place == b.place && (a.latitude - b.latitude).abs() < 1e-6 && (a.longitude - b.longitude).abs() < 1e-6
 }
 
 fn fetch_weather(cfg: &WeatherConfig, prev: Option<WeatherReport>) -> (Option<WeatherReport>, Option<String>, bool) {
@@ -365,8 +392,8 @@ pub fn search_city(emit: &Emit, query: String) {
     let emit = emit.clone();
     worker::aside(move || {
         let url = format!(
-            "https://geocoding-api.open-meteo.com/v1/search?name={}&count=5&language=vi",
-            percent_encode(&query)
+            "https://geocoding-api.open-meteo.com/v1/search?name={}&count=5&language={}",
+            percent_encode(&query), pilune_core::lang::code()
         );
         let res = get_ok(&url, GEO_LIMIT, GEO_TIMEOUT).and_then(|b| parse_geocoding(&b));
         if SEARCH_SEQ.load(Ordering::Acquire) == seq {
@@ -632,6 +659,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn automatic_location_rounds_and_keeps_the_manual_fallback() {
+        let mut cfg = WeatherConfig { place: "Saved".into(), latitude: 39., longitude: 32., auto_location: false };
+        assert_eq!(resolve(&cfg, Some((40., 30.))), Some(cfg.clone()));
+        cfg.auto_location = true;
+        let actual = resolve(&cfg, Some((40.12345, -30.6789))).unwrap();
+        assert_eq!((actual.latitude, actual.longitude), (40.12, -30.68));
+        assert_eq!(resolve(&cfg, None), Some(cfg.clone()));
+        assert_eq!(resolve(&cfg, Some((f64::NAN, 30.))), Some(cfg.clone()));
+        cfg.place.clear();
+        assert_eq!(resolve(&cfg, None), None);
+        assert!(resolve(&cfg, Some((40., 30.))).is_some());
+    }
+
+    #[test]
     fn other_pc_partial_refresh_cannot_retimestamp_old_measurements() {
         let old = WeatherReport {
             read_at: 1,
@@ -753,7 +794,7 @@ mod tests {
     #[test]
     fn reopening_offline_respects_retry_delay() {
         let mut st = Inner {
-            cfg: WeatherConfig { place: "Hanoi".into(), latitude: 21.0, longitude: 105.8 },
+            cfg: WeatherConfig { auto_location: false, place: "Hanoi".into(), latitude: 21.0, longitude: 105.8 },
             cached: None,
             retry: Retry::new(INTERVAL_SECS, 0),
             dirty: false,
@@ -774,7 +815,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("pilune-weather-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let cfg = Config {
-            weather: WeatherConfig { place: "Hà Nội".into(), latitude: 21.0245, longitude: 105.8412 },
+            weather: WeatherConfig { auto_location: false, place: "Hà Nội".into(), latitude: 21.0245, longitude: 105.8412 },
             ..Default::default()
         };
         let rep = WeatherReport {
@@ -829,7 +870,7 @@ mod tests {
     #[test]
     #[ignore = "gọi mạng thật tới Open-Meteo bằng toạ độ Hà Nội"]
     fn live_open_meteo_smoke() {
-        let cfg = WeatherConfig { place: "Hà Nội".into(), latitude: 21.0285, longitude: 105.8542 };
+        let cfg = WeatherConfig { auto_location: false, place: "Hà Nội".into(), latitude: 21.0285, longitude: 105.8542 };
         let (rep, err, ok) = fetch_weather(&cfg, None);
         assert!(ok);
         assert!(err.is_none(), "{err:?}");

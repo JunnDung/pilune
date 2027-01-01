@@ -183,9 +183,18 @@ pub struct HomeWeather {
     pub next_hours: Vec<(String, &'static str, String)>,
 }
 
+pub fn weather_place(app: &App) -> &str {
+    let cfg = &app.config.weather;
+    if cfg.auto_location && (cfg.place.trim().is_empty() || app.widgets.online.weather.as_ref()
+        .is_none_or(|r| (r.lat - cfg.latitude).abs() > 0.000001 || (r.lon - cfg.longitude).abs() > 0.000001)) {
+        return crate::t!("Vị trí hiện tại", "Current location");
+    }
+    cfg.place.trim()
+}
+
 /// `None` khi chưa chọn nơi hoặc chưa có số liệu dự báo.
 pub fn home_weather(app: &App) -> Option<HomeWeather> {
-    let city = app.config.weather.place.trim();
+    let city = weather_place(app);
     if city.is_empty() {
         return None;
     }
@@ -207,7 +216,7 @@ pub fn home_weather(app: &App) -> Option<HomeWeather> {
         .map(|h| {
             let sec = (h.time + i64::from(rep.utc_offset)).rem_euclid(86_400);
             let hour = (sec / 3_600) as u8;
-            (format!("{hour}h"), weather::wmo_icon(h.code, h.is_day), fmt_deg(h.temp))
+            (if crate::lang::code() == "tr" { format!("{hour:02}:00") } else { format!("{hour}h") }, weather::wmo_icon(h.code, h.is_day), fmt_deg(h.temp))
         })
         .collect();
     Some(HomeWeather {
@@ -305,6 +314,9 @@ pub(crate) fn act(app: &mut App, _now: Ms, what: Do, fx: &mut Vec<Effect>) {
                 st.weather_err = None;
             }
             // Ghi toạ độ trước rồi mới ghi tên, để lần đọc cấu hình sau cùng đã có đủ cả ba giá trị.
+            if app.config.weather.auto_location {
+                fx.push(Effect::EditConfig(Edit::Put("weather".into(), "auto_location".into(), Value::Bool(false))));
+            }
             fx.push(Effect::EditConfig(Edit::Put("weather".into(), "latitude".into(), Value::Number(hit.lat))));
             fx.push(Effect::EditConfig(Edit::Put("weather".into(), "longitude".into(), Value::Number(hit.lon))));
             fx.push(Effect::EditConfig(Edit::Put("weather".into(), "place".into(), Value::Text(hit.name))));

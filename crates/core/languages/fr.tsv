@@ -3794,3 +3794,7 @@ After you exit, the pill shows the unread count and app names	À la sortie du pl
 Power timer missed and cancelled	Heure dépassée, action d’alimentation annulée
 Click an app with several windows	Clic sur une appli à plusieurs fenêtres
 An app with one window always minimizes or restores	Une appli à une seule fenêtre est toujours réduite ou restaurée
+Automatic location	Localisation automatique
+Current location	Position actuelle
+Location unavailable. Choose a city.	Position indisponible. Choisissez une ville.
+Send approximate Windows location to Open-Meteo. Fall back to your saved city.	Envoyer la position approximative de Windows à Open-Meteo. À défaut, utiliser la ville enregistrée.

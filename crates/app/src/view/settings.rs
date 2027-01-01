@@ -932,7 +932,9 @@ fn cluster_icon(cx: &Cx, id: &str, size: f32) -> N {
 fn weather_rows(cx: &Cx, s: &Settings) -> Vec<N> {
     let c = &cx.app.config;
     let st = &cx.app.widgets.online;
-    let mut rows = vec![];
+    let mut rows = vec![toggle(cx, t!("Vị trí tự động", "Automatic location"),
+        t!("Gửi vị trí gần đúng tới Open-Meteo. Nếu không, dùng thành phố đã lưu.", "Send approximate Windows location to Open-Meteo. Fall back to your saved city."),
+        c.weather.auto_location, "weather", "auto_location")];
     if s.editing == Some(Slot::City) {
         rows.push(typing(cx, s, t!("Gõ tên thành phố, ví dụ Hà Nội", "Enter a city, e.g. Hanoi"), false));
     } else if c.weather.place.is_empty() {
@@ -2036,7 +2038,7 @@ fn auto_dark_rows(cx: &Cx) -> Vec<N> {
             pick(t!("Theo giờ", "By the clock"), AutoDark::Hours, "hours"),
         ]),
     )];
-    let place = &cx.app.config.weather.place;
+    let place = pilune_core::widget::online::weather_place(cx.app);
     let hour = |title: &str, key: &str, now: u8| {
         let step = |label: &str, name: &str, next: u8| {
             row([text(label, 15.0, 600)]).size(30.0, 30.0).center().bg(WHITE.alpha(0.12)).radius(8.0).hover(WHITE.alpha(0.18))
@@ -5474,7 +5476,7 @@ fn connections(cx: &Cx) -> Vec<(String, String)> {
             // Settings opens the gallery without a widget.
             "wallpaper" => true,
             "github" => c.github.enabled && placed(i.id),
-            "weather" | "air_quality" | "sun" => placed(i.id) && !c.weather.place.trim().is_empty(),
+            "weather" | "air_quality" | "sun" => placed(i.id) && c.weather.enabled(),
             _ => placed(i.id),
         };
         add(on, i.name, i.net);

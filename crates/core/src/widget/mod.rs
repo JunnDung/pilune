@@ -757,7 +757,7 @@ impl App {
             Some(Place::Card(Card::Widget(id))) if !self.away => Some(*id),
             Some(Place::Card(Card::Control(crate::msg::ControlPage::Main | crate::msg::ControlPage::Batteries))) if !self.away => Some("device_batteries"),
             // Mở bảng chính (thật hay giả lập) khi đã chọn nơi xem thời tiết: bật nguồn để đọc nếu số đã cũ.
-            _ if self.tile_visible("weather") && !self.config.weather.place.trim().is_empty() => {
+            _ if self.tile_visible("weather") && self.config.weather.enabled() => {
                 Some(intern("weather"))
             }
             _ => None,

@@ -1912,7 +1912,7 @@ Output over 1 MB	çıktı 1 MB'ı aşıyor
 Outside pill	Pill dışında
 Over 10 redirects	10'dan fazla yönlendirme
 Over 60 days ago	60 günden daha eski
-Overcast	Kapalı
+Overcast	Çok bulutlu
 Overlap	Çakışınca
 Overlay apps and hide at the edge. Touch to show	Uygulamaların üstünde dur ve kenara gizlen. Göstermek için dokun
 Overview	Genel Bakış
@@ -2907,7 +2907,7 @@ Waxing gibbous	Şişkin ay (büyüyen)
 Wear	Aşınma
 Weather	Hava durumu
 Weather and news	Hava durumu ve haberler
-Weather city	Hava durumu şehri
+Weather city	Kayıtlı şehir
 Weather unavailable	Hava durumu kullanılamıyor
 Websites blocked during focus	Odak sırasında engellenen siteler
 Wed	Çar
@@ -3794,3 +3794,7 @@ After you exit, the pill shows the unread count and app names	Tam ekrandan çık
 Power timer missed and cancelled	Süre geçti, güç işlemi iptal edildi
 Click an app with several windows	Birden çok penceresi olan uygulamaya tıklama
 An app with one window always minimizes or restores	Tek pencereli uygulama her zaman küçülür veya geri gelir
+Automatic location	Otomatik konum
+Current location	Mevcut konum
+Location unavailable. Choose a city.	Konum alınamadı. Bir şehir seçin.
+Send approximate Windows location to Open-Meteo. Fall back to your saved city.	Windows’un yaklaşık konumunu Open-Meteo’ya gönder. Konum alınamazsa kayıtlı şehri kullan.

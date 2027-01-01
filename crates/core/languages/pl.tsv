@@ -3794,3 +3794,7 @@ After you exit, the pill shows the unread count and app names	Po wyjściu z tryb
 Power timer missed and cancelled	Minął termin, anulowano akcję zasilania
 Click an app with several windows	Kliknięcie aplikacji z wieloma oknami
 An app with one window always minimizes or restores	Aplikacja z jednym oknem zawsze się minimalizuje lub przywraca
+Automatic location	Automatyczna lokalizacja
+Current location	Bieżąca lokalizacja
+Location unavailable. Choose a city.	Lokalizacja niedostępna. Wybierz miasto.
+Send approximate Windows location to Open-Meteo. Fall back to your saved city.	Wyślij przybliżoną lokalizację z Windows do Open-Meteo. W razie braku lokalizacji użyj zapisanego miasta.

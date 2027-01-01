@@ -3794,3 +3794,7 @@ After you exit, the pill shows the unread count and app names	全画面表示を
 Power timer missed and cancelled	予定時刻を過ぎたため電源操作をキャンセルしました
 Click an app with several windows	複数ウィンドウのアプリをクリック
 An app with one window always minimizes or restores	ウィンドウが 1 つのアプリは、常に最小化または元に戻します
+Automatic location	位置情報の自動取得
+Current location	現在地
+Location unavailable. Choose a city.	位置情報を取得できません。都市を選択してください。
+Send approximate Windows location to Open-Meteo. Fall back to your saved city.	Windows のおおよその位置を Open-Meteo に送信します。取得できない場合は保存した都市を使用します。

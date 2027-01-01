@@ -74,6 +74,7 @@ pub fn aqi_level(aqi: u16) -> (&'static str, Tone) {
 fn wind_dir(deg: u16) -> &'static str {
     const DIRS: [&str; 8] = ["B", "ĐB", "Đ", "ĐN", "N", "TN", "T", "TB"];
     let idx = (((deg % 360) as f32 + 22.5) / 45.0).floor() as usize % 8;
+    if crate::lang::code() == "tr" { return ["K", "KD", "D", "GD", "G", "GB", "B", "KB"][idx]; }
     crate::t!(DIRS[idx], ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][idx])
 }
 
@@ -154,7 +155,11 @@ fn read_note(app: &App, rep: &WeatherReport, city: Option<&str>) -> String {
 
 /// `n` nhãn giờ rải đều từ điểm đầu tới điểm cuối, khớp với cách [`Chart::labels`] được đặt.
 fn hour_labels(len: usize, n: usize, hour: impl Fn(usize) -> u8) -> Vec<String> {
-    (0..n).map(|k| format!("{}h", hour((k * (len - 1) + (n - 1) / 2) / (n - 1)))).collect()
+    if n == 0 || len == 0 { return vec![]; }
+    (0..n).map(|k| {
+        let h = hour((k * (len - 1) + (n - 1) / 2) / (n - 1).max(1));
+        if crate::lang::code() == "tr" { format!("{h:02}:00") } else { format!("{h}h") }
+    }).collect()
 }
 
 fn normalize_series(values: &[f32]) -> Vec<f32> {
@@ -214,7 +219,7 @@ fn city_picker_card(app: &App, has_city: bool) -> Vec<Block> {
 
 fn missing_face(app: &App, empty_chip: &str) -> Face {
     let st = &app.widgets.online;
-    let has_city = !app.config.weather.place.trim().is_empty();
+    let has_city = app.config.weather.enabled();
     if !has_city || st.picking_city {
         return Face {
             chip: vec![Bit::Text(empty_chip.into(), Tone::Muted)],
@@ -229,13 +234,13 @@ fn missing_face(app: &App, empty_chip: &str) -> Face {
     }
     Face {
         chip: vec![Bit::Text(crate::t!("Đang đọc", "Loading").into(), Tone::Muted)],
-        card: vec![Block::Note(crate::tf!("Đang tải dữ liệu cho {}…", "Loading data for {}…", app.config.weather.place)), change_city_button()],
+        card: vec![Block::Note(crate::tf!("Đang tải dữ liệu cho {}…", "Loading data for {}…", super::weather_place(app))), change_city_button()],
     }
 }
 
 pub fn weather_face(app: &App) -> Face {
     let st = &app.widgets.online;
-    let place = app.config.weather.place.trim();
+    let place = super::weather_place(app);
     if place.is_empty() || st.picking_city {
         return missing_face(app, crate::t!("Chọn nơi", "Set location"));
     }
@@ -294,7 +299,7 @@ fn weather_now(card: &mut Vec<Block>, place: &str, rep: &WeatherReport, fc: &For
         .map(|(i, h)| {
             let (hour, _) = local_hm(h.time, rep.utc_offset);
             Cell {
-                top: format!("{hour}h"),
+                top: if crate::lang::code() == "tr" { format!("{hour:02}:00") } else { format!("{hour}h") },
                 mark: Some(Glyph::Icon(wmo_icon(h.code, h.is_day))),
                 bottom: fmt_deg(h.temp),
                 on: i == 0,
@@ -377,7 +382,7 @@ fn weather_daily(card: &mut Vec<Block>, rep: &WeatherReport, fc: &Forecast) {
 
 pub fn air_face(app: &App) -> Face {
     let st = &app.widgets.online;
-    let place = app.config.weather.place.trim();
+    let place = super::weather_place(app);
     if place.is_empty() || st.picking_city {
         return missing_face(app, crate::t!("Chọn nơi", "Set location"));
     }
@@ -437,7 +442,7 @@ fn air_pollutants(air: &AirQuality) -> Vec<Line> {
 
 pub fn sun_face(app: &App) -> Face {
     let st = &app.widgets.online;
-    let place = app.config.weather.place.trim();
+    let place = super::weather_place(app);
     if place.is_empty() || st.picking_city {
         return missing_face(app, crate::t!("Chọn nơi", "Set location"));
     }
@@ -602,6 +607,21 @@ mod tests {
         assert!(fx.contains(&Effect::EditConfig(Edit::Put("weather".into(), "place".into(), Value::Text("Hà Nội".into())))));
         assert!(fx.contains(&Effect::EditConfig(Edit::Put("weather".into(), "latitude".into(), Value::Number(21.0245)))));
         assert!(fx.contains(&Effect::EditConfig(Edit::Put("weather".into(), "longitude".into(), Value::Number(105.8412)))));
+    }
+
+    #[test]
+    fn automatic_weather_works_without_a_city_and_manual_selection_opts_out() {
+        let mut app = test_app();
+        assert!(!app.config.weather.auto_location);
+        app.config.weather.auto_location = true;
+        assert!(app.config.weather.enabled());
+        assert!(!weather_face(&app).card.iter().any(|b| matches!(b, Block::Field(_))));
+        let hits = vec![CityHit {
+            name: "Ankara".into(), region: String::new(), country: "Türkiye".into(), lat: 39.93, lon: 32.86,
+        }];
+        app.on(1, Msg::Event(Event::Widget(Data::Online(online::Data::Cities(Ok(hits))))));
+        let fx = app.on(2, Msg::Do(0, Action::Widget(Do::Online(online::Do::CityPick(0)))));
+        assert!(fx.contains(&Effect::EditConfig(Edit::Put("weather".into(), "auto_location".into(), Value::Bool(false)))));
     }
 
     #[test]

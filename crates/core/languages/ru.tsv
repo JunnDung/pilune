@@ -3794,3 +3794,7 @@ After you exit, the pill shows the unread count and app names	После вых�
 Power timer missed and cancelled	Время истекло, действие с питанием отменено
 Click an app with several windows	Щелчок по приложению с несколькими окнами
 An app with one window always minimizes or restores	Приложение с одним окном всегда сворачивается или восстанавливается
+Automatic location	Автоопределение местоположения
+Current location	Текущее местоположение
+Location unavailable. Choose a city.	Местоположение недоступно. Выберите город.
+Send approximate Windows location to Open-Meteo. Fall back to your saved city.	Передавать примерное местоположение из Windows в Open-Meteo. Если оно недоступно, использовать сохранённый город.
