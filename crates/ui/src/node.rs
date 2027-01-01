@@ -53,6 +53,26 @@ pub enum Fill {
     Mica(Pic, [f32; 4]),
     /// Nền kính mờ phía sau khung (`HostBackdropBrush` + Gaussian Blur), phủ lớp màu bán trong suốt bên trên.
     Glass(Box<Fill>),
+    /// Like [`Fill::Glass`], with its own kind and blur instead of the ones of the theme.
+    Lens(Lens, Box<Fill>),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lens {
+    /// Frosted, liquid or acrylic.
+    pub kind: pilune_core::look::Material,
+    pub blur: u8,
+}
+
+impl Fill {
+    /// The tint of a glass fill and its own lens, if any.
+    pub fn glass(&self) -> Option<(Option<Lens>, &Fill)> {
+        match self {
+            Fill::Glass(tint) => Some((None, tint)),
+            Fill::Lens(lens, tint) => Some((Some(*lens), tint)),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -986,6 +1006,7 @@ fn scale_fill(fill: Fill, k: f32) -> Fill {
         Fill::Pic(p) => Fill::Pic(p),
         Fill::Mica(p, bounds) => Fill::Mica(p, bounds.map(|v| v * k)),
         Fill::Glass(inner) => Fill::Glass(Box::new(scale_fill(*inner, k))),
+        Fill::Lens(lens, inner) => Fill::Lens(lens, Box::new(scale_fill(*inner, k))),
     }
 }
 

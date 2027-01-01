@@ -148,7 +148,7 @@ impl Hasher {
                 self.u64(Arc::as_ptr(&pic.0) as usize as u64);
                 for &v in bounds { self.f32_q(v); }
             }
-            Fill::Glass(inner) => {
+            Fill::Glass(inner) | Fill::Lens(_, inner) => {
                 self.byte(5);
                 self.fill(inner);
             }

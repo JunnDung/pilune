@@ -361,7 +361,7 @@ fn draw_fill(rt: &ID2D1RenderTarget, r: RectF, rad: f32, fill: &Fill, scale: f32
             }
         }
         Fill::Pic(pic) => draw_pic_cover(rt, pic, r, scale),
-        Fill::Glass(inner) => draw_fill(rt, r, rad, inner, scale),
+        Fill::Glass(inner) | Fill::Lens(_, inner) => draw_fill(rt, r, rad, inner, scale),
     }
 }
 
