@@ -4,6 +4,7 @@
 //! sau mới hỏi lại. Mọi câu hỏi đều chỉ đọc.
 
 mod mouse;
+mod nova;
 
 use pilune_core::t;
 use std::ffi::c_void;
@@ -149,6 +150,7 @@ enum Talk {
     UnifyingShort,
     Standard,
     CloudII,
+    Nova(nova::Receiver),
     Vaxee(&'static str),
     Pelta,
     Mouse(&'static str, mouse::Protocol),
@@ -162,6 +164,8 @@ fn vendor_battery(path: &str, vid: u16, pid: u16, shape: Shape, feature: u16) ->
     if !hardware.starts_with("vid_") { return None; }
     let interface = hardware.split('&').find_map(|part| part.strip_prefix("mi_"));
     match (vid, pid, shape, feature) {
+        (0x1038, _, _, _) if interface == Some("03") && shape.page == 0xffc0 =>
+            nova::Receiver::identify(pid, shape).map(Talk::Nova),
         // Control Center lists the wired mouse IDs separately from the receivers.
         (0x3057, 0x0005 | 0x1001..=0x1009 | 0x1010..=0x1015 | 0x2001 | 0x2002,
             Shape { page: 0xFF05, usage: 1, .. }, 64) => Some(VAXEE),
@@ -271,7 +275,7 @@ fn run(rx: &Receiver<Job>, emit: &Emit) {
         for i in 0..dongles.len() {
             let d = &dongles[i];
             if d.talk == Talk::Standard { continue; }
-            let standard = if matches!(d.talk, Talk::Vaxee(_) | Talk::Pelta | Talk::Mouse(..)) {
+            let standard = if matches!(d.talk, Talk::Vaxee(_) | Talk::Pelta | Talk::Mouse(..) | Talk::Nova(_)) {
                 dongles.iter().filter(|s| s.talk == Talk::Standard && s.id == d.id)
                     .filter_map(|s| s.devices[0].read_at)
                     .filter(|at| at.elapsed() < FRESH).max()
@@ -347,6 +351,7 @@ fn scan(mut old: Vec<Dongle>) -> Vec<Dongle> {
                 Talk::Compx => Some(hid::identity(vid, pid, DeviceKind::Mouse)),
                 Talk::Sonix => Some(hid::identity(vid, pid, DeviceKind::Keyboard)),
                 Talk::CloudII => Some((DeviceKind::Headphones, "HyperX Cloud II Wireless".into())),
+                Talk::Nova(rx) => Some((DeviceKind::Headphones, rx.name.into())),
                 Talk::Vaxee(name) | Talk::Mouse(name, _) => Some((DeviceKind::Mouse, name.into())),
                 Talk::Pelta => Some((DeviceKind::Headphones, "ROG Pelta".into())),
                 Talk::Standard => battery.clone(),
@@ -420,7 +425,7 @@ fn merged(dongles: &[Dongle]) -> Vec<DeviceBattery> {
 
 impl Dongle {
     fn watch_charging(&self) -> bool {
-        matches!(self.talk, VAXEE | Talk::Pelta)
+        matches!(self.talk, VAXEE | Talk::Pelta | Talk::Nova(_))
     }
 
     fn ask_pelta(&mut self, open: bool, standard: bool) {
@@ -476,7 +481,7 @@ impl Dongle {
         let answered = port.is_some_and(|port| self.read(&port));
         let now = Instant::now();
         // An explicit refresh can encounter sleep or a pending level before the old value expires.
-        if !answered && matches!(self.talk, Talk::Vaxee(_) | Talk::Mouse(..)) {
+        if !answered && matches!(self.talk, Talk::Vaxee(_) | Talk::Mouse(..) | Talk::Nova(_)) {
             self.devices[0].read_at = None;
         }
         let settled = self.talk != Talk::Sonix || self.recent.len() >= SAG_READS;
@@ -494,6 +499,7 @@ impl Dongle {
             Talk::Standard | Talk::Pelta => unreachable!(),
             Talk::Vaxee(_) => vaxee_level(port),
             Talk::Mouse(_, protocol) => protocol.read(port),
+            Talk::Nova(rx) => rx.read(port),
             Talk::CloudII => cloud_level(|request| {
                 port.ask(&request, Duration::from_secs(1), |frame| {
                     (frame.len() == 20 && frame[..4] == request[..4]).then(|| [frame[4], frame[7]])
