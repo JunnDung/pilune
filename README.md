@@ -317,6 +317,8 @@ Widgets go on the bar, in the pill, or on the desktop. The four marked * do not 
 
 **On the desktop:** put a widget right on your wallpaper in a small, medium or large size. Right-click it in the panel, or choose it in Settings → Bar → Desktop. Drag it where you like: it snaps to a grid, remembers its display and stays behind your windows. Dragging widgets off the bar onto the wallpaper is off by default.
 
+Dress them all alike or one by one: frosted glass, liquid glass, acrylic, a solid color, the theme, or no background at all. Set the color, blur, opacity, text color, corners, border and shadow with a live preview on your own wallpaper. They tilt toward the mouse with a soft light, and Clock, PC and Now playing have more than one face.
+
 | Group | Widgets |
 |---|---|
 | Code | Projects, AI usage, GitHub, Dev ports, Servers, Coding time, Tools, Color picker, Agents* |

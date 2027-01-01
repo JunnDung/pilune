@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Widgets on the desktop: put any widget right on your wallpaper in three sizes, and drag it where you like. It stays behind your windows. Right-click a widget in the panel, or open Settings, Bar, Desktop. There is a new Clock widget too (#140).
+- Desktop widgets come in frosted glass, liquid glass, acrylic, a solid color, the theme, or right on the wallpaper with no background. Choose the color, blur, opacity, text color, corners, border and shadow for all of them or for one, and see it on your own wallpaper in Settings. Text keeps its contrast with the picture behind it.
+- Desktop widgets tilt toward the mouse with a soft light, lift up, or stay still. Clock has four faces, PC and Now playing have two, and weather takes the color of its sky. Their overall size is adjustable, and their places can be locked.
 - Put the pill at the left, center or right of the bar, or drag it between the bar widgets. Thanks to tbsagdic (#135).
 - Weather, air quality and sunrise can follow the location Windows reports. Off by default, and rounded to about a kilometer before it leaves your PC. Thanks to tbsagdic (#137).
 - Battery level of SteelSeries Arctis Nova 5 and 7 headsets on their USB receiver. Thanks to tbsagdic (#139).

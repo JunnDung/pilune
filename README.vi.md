@@ -317,6 +317,8 @@ Tiện ích đặt được trên thanh, trong pill hoặc trên màn hình nề
 
 **Trên màn hình nền:** đặt tiện ích ngay trên hình nền với cỡ nhỏ, vừa hoặc lớn. Bấm chuột phải vào tiện ích trong bảng, hoặc chọn trong Cài đặt → Thanh → Màn hình nền. Kéo tới đâu tuỳ bạn: tiện ích tự khớp vào lưới, nhớ màn hình của nó và nằm sau các cửa sổ. Kéo tiện ích từ thanh thả lên hình nền thì mặc định tắt.
 
+Trang trí tất cả như nhau hoặc từng cái một: kính mờ, kính lỏng, acrylic, màu đơn, theo chủ đề hoặc không có nền. Chỉnh màu, độ mờ, độ phủ, màu chữ, bo góc, viền và bóng đổ, xem trước ngay trên hình nền của bạn. Tiện ích nghiêng theo chuột với một vệt sáng dịu, còn Đồng hồ, Máy tính và Nhạc đang phát có nhiều mặt để chọn.
+
 | Nhóm | Tiện ích |
 |---|---|
 | Lập trình | Dự án, Hạn mức AI, GitHub, Cổng dev, Server, Thời gian code, Đồ nghề, Lấy màu, Agent* |
