@@ -2631,6 +2631,8 @@ Off opens Windows Start	Se disattivato, apre Start di Windows
 Hide projects and recent files on Start home	Nasconde progetti e file recenti nella pagina iniziale di Start
 Profile picture	Immagine del profilo
 Use {} for the search term	Usa {} per il termine di ricerca
+Pinned folders	Cartelle aggiunte
+Open in File Explorer	Apri in Esplora file
 Add folder	Aggiungi cartella
 Folder containing repos	Cartella con i repository
 Leave blank to find projects from VS Code and T3 Code history.	Lascia vuoto per trovare i progetti dalla cronologia di VS Code e T3 Code.

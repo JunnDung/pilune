@@ -2631,6 +2631,8 @@ Off opens Windows Start	Jika mati, membuka Start Windows
 Hide projects and recent files on Start home	Sembunyikan proyek dan file terbaru di beranda Start
 Profile picture	Foto profil
 Use {} for the search term	Gunakan {} untuk istilah pencarian
+Pinned folders	Folder yang disematkan
+Open in File Explorer	Buka di File Explorer
 Add folder	Tambah folder
 Folder containing repos	Folder berisi repo
 Leave blank to find projects from VS Code and T3 Code history.	Kosongkan untuk mencari proyek dari riwayat VS Code dan T3 Code.

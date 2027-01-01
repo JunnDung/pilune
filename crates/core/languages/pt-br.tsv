@@ -2631,6 +2631,8 @@ Off opens Windows Start	Se desativado, abre o Iniciar do Windows
 Hide projects and recent files on Start home	Ocultar projetos e arquivos recentes na página inicial do Iniciar
 Profile picture	Foto do perfil
 Use {} for the search term	Use {} para o termo de pesquisa
+Pinned folders	Pastas fixadas
+Open in File Explorer	Abrir no Explorador de Arquivos
 Add folder	Adicionar pasta
 Folder containing repos	Pasta com repositórios
 Leave blank to find projects from VS Code and T3 Code history.	Deixe em branco para buscar projetos no histórico do VS Code e do T3 Code.

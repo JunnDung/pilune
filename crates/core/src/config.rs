@@ -1331,6 +1331,7 @@ pub struct AppsConfig {
     pub order: Vec<String>,
     /// Các nhóm app trên thanh.
     pub groups: Vec<AppGroup>,
+    pub folders: Vec<String>,
     /// App ẩn khỏi thanh (vẫn có trong Start và Alt+Tab).
     pub hidden: Vec<String>,
     /// Icon riêng theo `id = "tên file"` trong `%LOCALAPPDATA%\Pilune\icon\`.
@@ -1395,6 +1396,9 @@ impl AppsConfig {
         let mut new_order = Vec::with_capacity(self.order.len());
         let mut placed = std::collections::HashSet::new();
         for tok in std::mem::take(&mut self.order) {
+            if tok.starts_with("folder:") && crate::folders::index(&tok).is_none_or(|i| i >= self.folders.len()) {
+                continue;
+            }
             if let Some(rest) = tok.strip_prefix(GROUP_PREFIX) {
                 if let Ok(old_idx) = rest.parse::<usize>() {
                     match outcomes.get(old_idx) {
@@ -1727,6 +1731,7 @@ pub enum Edit {
     PillPages { first: Vec<String>, pages: Vec<PillPage>, removed: Option<usize> },
     PinnedApps(Vec<String>),
     AppOrder(Vec<String>),
+    BarFolders { folders: Vec<String>, order: Vec<String> },
     AppGroups { groups: Vec<AppGroup>, order: Vec<String> },
     HiddenApps(Vec<String>),
     AppIcon(String, Option<String>),
@@ -2120,7 +2125,8 @@ client_id = \"\"
 # Apps pinned to the bar (AppUserModelID, or the lowercase path of the exe).
 # Leave this out on the first run to copy them from the Windows taskbar.
 # pinned = []
-# Order of apps and groups (group:0, group:1, ...) on the bar, unpinned apps too.
+# Order of apps, groups (group:0, ...) and folders (folder:0, ...) on the bar.
+# folders = []
 order = []
 # App groups on the bar, for example: groups = [{ name = \"Work\", apps = [\"code\", \"terminal\"] }]
 groups = []
@@ -2465,6 +2471,11 @@ pub fn edit(text: &str, e: &Edit) -> Result<String, String> {
             let t = table_mut(&mut doc, "apps")?;
             set_value(t, "pinned", str_array(apps));
         }
+        Edit::BarFolders { folders, order } => {
+            let t = table_mut(&mut doc, "apps")?;
+            set_value(t, "folders", str_array(folders));
+            set_value(t, "order", str_array(order));
+        }
         Edit::AppOrder(order) => {
             let t = table_mut(&mut doc, "apps")?;
             set_value(t, "order", str_array(order));
@@ -2681,6 +2692,12 @@ pub fn export_portable(text: &str) -> Result<ExportReport, String> {
     }
 
     let mut dropped_app_paths = false;
+    if let Some(t) = doc.get_mut("apps").and_then(as_table) {
+        dropped_app_paths = t.remove("folders").is_some_and(|item| item.as_array().is_some_and(|a| !a.is_empty()));
+        if let Some(order) = t.get_mut("order").and_then(|i| i.as_array_mut()) {
+            order.retain(|v| v.as_str().is_none_or(|s| !s.starts_with("folder:")));
+        }
+    }
     for (sec, key) in [
         ("apps", "pinned"),
         ("apps", "order"),

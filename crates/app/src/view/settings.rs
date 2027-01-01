@@ -2803,6 +2803,18 @@ fn apps(cx: &Cx, s: &Settings) -> Vec<N> {
         note(t!("Để ghim hoặc bỏ ghim, bấm phải vào biểu tượng ứng dụng trên thanh.", "Right-click an app on the bar to pin or unpin it."))
             .pad(4., 0., 4., 14.),
     );
+    let mut folders = vec![setting(
+        t!("Thư mục", "Folder"), "",
+        button(t!("Thêm thư mục", "Add folder"), Action::PickBarFolder),
+    )];
+    for (i, path) in c.apps.folders.iter().enumerate() {
+        folders.push(line(vec![
+            super::bar::folder_icon(cx, path, 20.),
+            words(pilune_core::folders::name(path), path),
+            button(t!("Bỏ ghim", "Unpin"), Action::UnpinFolder(i)),
+        ]).h(Len::Px(54.)));
+    }
+    out.push(group(t!("Thư mục đã ghim", "Pinned folders"), folders));
     if !c.apps.groups.is_empty() {
         for (idx, g) in c.apps.groups.iter().enumerate() {
             let heading = if g.name.trim().is_empty() { tf!("Nhóm {}", "Group {}", idx + 1) } else { tf!("Nhóm: {}", "Group: {}", g.name) };

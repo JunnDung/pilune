@@ -2631,6 +2631,8 @@ Off opens Windows Start	Если выключено, открывается «П
 Hide projects and recent files on Start home	Не показывать проекты и недавние файлы на главной странице «Пуска»
 Profile picture	Фото профиля
 Use {} for the search term	{} заменяет поисковый запрос
+Pinned folders	Закреплённые папки
+Open in File Explorer	Открыть в Проводнике
 Add folder	Добавить папку
 Folder containing repos	Папка с репозиториями
 Leave blank to find projects from VS Code and T3 Code history.	Оставьте пустым, чтобы искать проекты в истории VS Code и T3 Code.

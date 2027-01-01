@@ -2631,6 +2631,8 @@ Off opens Windows Start	끄면 Windows 시작 메뉴가 열려요
 Hide projects and recent files on Start home	시작 홈에서 프로젝트와 최근 파일 숨기기
 Profile picture	프로필 사진
 Use {} for the search term	검색어 자리에 {} 사용
+Pinned folders	고정된 폴더
+Open in File Explorer	파일 탐색기에서 열기
 Add folder	폴더 추가
 Folder containing repos	저장소가 있는 폴더
 Leave blank to find projects from VS Code and T3 Code history.	비워 두면 VS Code와 T3 Code 기록에서 프로젝트를 찾아요.

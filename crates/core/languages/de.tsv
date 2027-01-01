@@ -2631,6 +2631,8 @@ Off opens Windows Start	Aus öffnet das Windows-Startmenü
 Hide projects and recent files on Start home	Projekte und zuletzt verwendete Dateien auf der Startseite ausblenden
 Profile picture	Profilbild
 Use {} for the search term	{} steht für den Suchbegriff
+Pinned folders	Angeheftete Ordner
+Open in File Explorer	Im Datei-Explorer öffnen
 Add folder	Ordner hinzufügen
 Folder containing repos	Ordner mit Repos
 Leave blank to find projects from VS Code and T3 Code history.	Leer lassen, um Projekte aus dem Verlauf von VS Code und T3 Code zu finden.

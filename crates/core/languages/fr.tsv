@@ -2631,6 +2631,8 @@ Off opens Windows Start	Si désactivé, ouvre le menu Démarrer de Windows
 Hide projects and recent files on Start home	Masquer les projets et fichiers récents à l’accueil du menu Démarrer
 Profile picture	Photo de profil
 Use {} for the search term	Utilisez {} pour le terme recherché
+Pinned folders	Dossiers épinglés
+Open in File Explorer	Ouvrir dans l’Explorateur de fichiers
 Add folder	Ajouter un dossier
 Folder containing repos	Dossier contenant les dépôts
 Leave blank to find projects from VS Code and T3 Code history.	Laissez vide pour rechercher les projets dans l’historique de VS Code et T3 Code.

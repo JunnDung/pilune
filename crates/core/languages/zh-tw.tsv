@@ -2631,6 +2631,8 @@ Off opens Windows Start	關閉時開啟 Windows 開始功能表
 Hide projects and recent files on Start home	在 [開始] 首頁隱藏專案與最近使用的檔案
 Profile picture	個人資料圖片
 Use {} for the search term	使用 {} 代表搜尋字詞
+Pinned folders	已釘選的資料夾
+Open in File Explorer	在檔案總管中開啟
 Add folder	新增資料夾
 Folder containing repos	包含存放庫的資料夾
 Leave blank to find projects from VS Code and T3 Code history.	留空即可從 VS Code 和 T3 Code 的歷程記錄尋找專案。

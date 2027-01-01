@@ -220,6 +220,7 @@ pub struct GroupSorting {
 /// Một ô trên hàng ứng dụng của thanh: app lẻ hoặc nhóm app.
 #[derive(Clone, Debug)]
 pub enum BarItem<'a> {
+    Folder(usize, &'a str),
     App(&'a AppEntry),
     Window(&'a AppEntry, &'a AppWindow),
     Group { index: usize, name: &'a str, apps: Vec<&'a AppEntry> },
@@ -229,6 +230,7 @@ impl<'a> BarItem<'a> {
     pub fn slot_key(&self) -> String {
         match self {
             BarItem::App(a) | BarItem::Window(a, _) => a.id.clone(),
+            BarItem::Folder(i, _) => crate::folders::key(*i),
             BarItem::Group { index, .. } => crate::config::group_key(*index),
         }
     }
@@ -236,7 +238,7 @@ impl<'a> BarItem<'a> {
     pub fn is_pinned(&self, pins: &[String]) -> bool {
         match self {
             BarItem::App(a) | BarItem::Window(a, _) => pins.iter().any(|p| p == &a.id),
-            BarItem::Group { .. } => true,
+            BarItem::Folder(..) | BarItem::Group { .. } => true,
         }
     }
 
@@ -244,6 +246,7 @@ impl<'a> BarItem<'a> {
         match self {
             BarItem::Window(..) => true,
             BarItem::App(a) => !a.windows.is_empty(),
+            BarItem::Folder(..) => false,
             BarItem::Group { apps, .. } => apps.iter().any(|a| !a.windows.is_empty()),
         }
     }
@@ -252,6 +255,7 @@ impl<'a> BarItem<'a> {
         match self {
             BarItem::Window(_, w) => w.active,
             BarItem::App(a) => a.windows.iter().any(|w| w.active),
+            BarItem::Folder(..) => false,
             BarItem::Group { apps, .. } => apps.iter().any(|a| a.windows.iter().any(|w| w.active)),
         }
     }
@@ -260,6 +264,7 @@ impl<'a> BarItem<'a> {
         match self {
             BarItem::Window(_, w) => w.attention,
             BarItem::App(a) => a.windows.iter().any(|w| w.attention),
+            BarItem::Folder(..) => false,
             BarItem::Group { apps, .. } => apps.iter().any(|a| a.windows.iter().any(|w| w.attention)),
         }
     }
@@ -409,6 +414,7 @@ pub struct App {
     pub app_sorting: Option<AppSorting>,
     /// App đang được kéo trong hàng của một nhóm.
     pub group_sorting: Option<GroupSorting>,
+    pub folder: crate::folders::Browser,
     /// App đang hiện hình xem trước cửa sổ ngay dưới hàng của nhóm đang bung.
     pub group_preview: Option<String>,
     /// Đang đổi tên nhóm trong menu chuột phải: `(chỉ mục, tên đang gõ, lượt)`.
@@ -639,6 +645,7 @@ impl App {
             sorting: None,
             app_sorting: None,
             group_sorting: None,
+            folder: Default::default(),
             group_preview: None,
             group_rename: None,
             direct: None,
@@ -1455,6 +1462,7 @@ impl App {
                 self.cleaning = CleanState::Idle;
             }
         }
+        self.folder.expire(now);
         if self.app_kill_confirm.is_some() && now >= self.state.app_kill_until {
             self.app_kill_confirm = None;
         }
@@ -1634,6 +1642,9 @@ impl App {
             consider(at);
         }
         if let Some(at) = self.state.tray_kill_until {
+            consider(at);
+        }
+        if let Some(at) = self.folder.deadline {
             consider(at);
         }
         if self.app_kill_confirm.is_some() {
@@ -1856,6 +1867,12 @@ impl App {
         {
             self.start.leave_folder();
         }
+        if self.config.apps.folders != cfg.apps.folders
+            && matches!(self.open, Some(Open { place: Place::Card(Card::Folder(_)) | Place::Menu(Menu::Folder(_)), .. }))
+        {
+            self.set_open(None, fx);
+        }
+        self.folder.pinned_icons.retain(|path, _| cfg.apps.folders.contains(path));
         self.config = cfg;
         self.drawer_config_pages(&old_pages, fx);
         self.pill_page = self.page_index();
@@ -2172,6 +2189,14 @@ impl App {
                     s.plugin_form.result = Some(result);
                 }
             }
+            Event::FolderIcon(icon) => self.folder.icon = Some(icon),
+            Event::PinnedFolderIcon(path, icon) => {
+                if self.config.apps.folders.contains(&path) {
+                    self.folder.pinned_icons.insert(path, icon);
+                }
+            }
+            Event::PinFolders(paths) => self.pin_folders(paths, fx),
+            Event::FolderRead(seq, entries) => self.folder.finish(seq, entries),
             Event::Shelf(list, changes) => self.update_shelf(list, changes, fx),
             Event::FilePreview(id, body) => {
                 if self.shelf_ui.turn == id && let Some((_, preview)) = &mut self.shelf_ui.preview {
@@ -2888,6 +2913,18 @@ impl App {
                 self.state.hover_close = None;
                 self.set_open(Some(Open { monitor: mon, place, held: true }), fx);
             }
+            Action::PickBarFolder => fx.push(Effect::PickBarFolder),
+            Action::DropBarFolders(paths) => fx.push(Effect::CheckBarFolders(paths)),
+            Action::UnpinFolder(i) => self.unpin_folder(i, fx),
+            Action::FolderEntry(i) => self.folder_entry(i, fx),
+            Action::FolderBack => self.folder.back(now, fx),
+            Action::ExploreFolder(i) => {
+                let path = self.folder.path().or_else(|| self.config.apps.folders.get(i).map(String::as_str));
+                if let Some(path) = path {
+                    fx.push(Effect::ExploreFolder(path.to_owned()));
+                    self.set_open(None, fx);
+                }
+            }
             Action::Toggle(place) => {
                 self.state.hover_open = None;
                 self.state.hover_close = None;
@@ -3195,6 +3232,11 @@ impl App {
                         self.toggle_window(&w, fx);
                         return;
                     }
+                    Some(BarItem::Folder(i, _)) => {
+                        let action = Action::Toggle(Place::Card(Card::Folder(*i)));
+                        self.on_action(now, mon, action, fx);
+                        return;
+                    }
                     Some(BarItem::Group { index, .. }) => Pick::Group(*index),
                     Some(BarItem::App(entry)) => {
                         let mut entry = (*entry).clone();
@@ -3310,6 +3352,7 @@ impl App {
                 let local = |w: &&AppWindow| !self.config.bar.apps_per_screen || w.monitor == mon;
                 let recent = |w: &&AppWindow| std::cmp::Reverse((w.active, w.used));
                 let window = match slot {
+                    BarItem::Folder(..) => None,
                     BarItem::Window(_, w) => Some(w),
                     BarItem::App(a) => a.windows.iter().filter(local).min_by_key(recent),
                     BarItem::Group { apps, .. } => apps.into_iter().flat_map(|a| &a.windows)
@@ -3322,6 +3365,7 @@ impl App {
             Action::Hot(Hot::AppMenu(n)) => {
                 let menu = match self.slots_on(mon).get(n) {
                     Some(BarItem::App(a) | BarItem::Window(a, _)) => Menu::App(a.id.clone()),
+                    Some(BarItem::Folder(i, _)) => Menu::Folder(*i),
                     Some(BarItem::Group { index, .. }) => Menu::Group(*index),
                     None => return,
                 };
@@ -3334,7 +3378,7 @@ impl App {
                         self.on_action(now, mon, Action::AppNew(id), fx);
                     }
                     // Nhóm không có một app để mở thêm: bung hàng của nhóm như `Win+số`.
-                    Some(BarItem::Group { .. }) => self.on_action(now, mon, Action::Hot(Hot::Number(n)), fx),
+                    Some(BarItem::Folder(..) | BarItem::Group { .. }) => self.on_action(now, mon, Action::Hot(Hot::Number(n)), fx),
                     None => {}
                 }
             }
@@ -3965,6 +4009,12 @@ impl App {
     pub(crate) fn set_open(&mut self, next: Option<Open>, fx: &mut Vec<Effect>) {
         self.bar_focus = None;
         self.start.sizing = None;
+        self.folder.close();
+        if let Some(Open { place: Place::Card(Card::Folder(i)), .. }) = &next
+            && let Some(path) = self.config.apps.folders.get(*i)
+        {
+            self.folder.enter(path.clone(), self.now, fx);
+        }
         if let Some(Open { monitor, place: Place::Panel(_) | Place::Chat | Place::Start, .. }) = &next
             && self.state.hidden_pill == Some(*monitor)
         {
@@ -4226,6 +4276,7 @@ impl App {
         if self.config.bar.apps_per_screen {
             let here = |a: &AppEntry| a.windows.is_empty() || a.windows.iter().any(|w| w.monitor == monitor);
             items.retain_mut(|item| match item {
+                BarItem::Folder(..) => true,
                 BarItem::App(a) => here(a),
                 BarItem::Window(_, w) => w.monitor == monitor,
                 BarItem::Group { apps, .. } => {
@@ -4342,6 +4393,9 @@ impl App {
             }
         }
 
+        for (i, path) in self.config.apps.folders.iter().enumerate() {
+            candidates.push((crate::folders::key(i), None, BarItem::Folder(i, path)));
+        }
         if self.config.apps.order.is_empty() {
             return candidates.into_iter().map(|(_, _, item)| item).collect();
         }
@@ -4397,7 +4451,7 @@ impl App {
         }
     }
 
-    fn seeded_bar_order(&self) -> Vec<String> {
+    pub(crate) fn seeded_bar_order(&self) -> Vec<String> {
         let mut order = self.config.apps.order.clone();
         for item in self.bar_items() {
             let key = item.slot_key();
@@ -4750,13 +4804,13 @@ impl App {
         match step {
             Sorted::Start => {}
             Sorted::Over(slot) => {
-                if crate::config::parse_group_key(&id).is_some() {
+                if crate::folders::index(&id).is_some() || crate::config::parse_group_key(&id).is_some() {
                     return;
                 }
                 let visible: Vec<String> = self.bar_items().into_iter().map(|i| i.slot_key()).collect();
                 let Some(target) = visible.iter().find(|x| code(x) == slot).cloned() else { return };
                 let Some(sorting) = self.app_sorting.as_mut() else { return };
-                if target == id {
+                if target == id || crate::folders::index(&target).is_some() {
                     sorting.pending_merge = None;
                     sorting.merge_target = None;
                     return;

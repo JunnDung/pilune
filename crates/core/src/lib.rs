@@ -40,6 +40,7 @@ pub mod quota;
 pub mod sample;
 pub mod search;
 pub mod settings;
+pub mod folders;
 pub mod shelf;
 pub mod snap;
 pub mod start;

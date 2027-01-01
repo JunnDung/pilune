@@ -2631,6 +2631,8 @@ Off opens Windows Start	Si se desactiva, se abre Inicio de Windows
 Hide projects and recent files on Start home	Ocultar proyectos y archivos recientes en la página principal de Inicio
 Profile picture	Foto de perfil
 Use {} for the search term	Usa {} para el término de búsqueda
+Pinned folders	Carpetas ancladas
+Open in File Explorer	Abrir en el Explorador de archivos
 Add folder	Añadir carpeta
 Folder containing repos	Carpeta de repositorios
 Leave blank to find projects from VS Code and T3 Code history.	Déjalo vacío para buscar proyectos en el historial de VS Code y T3 Code.

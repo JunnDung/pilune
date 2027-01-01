@@ -2631,6 +2631,8 @@ Off opens Windows Start	オフの場合は Windows のスタートを開きま�
 Hide projects and recent files on Start home	スタートのホームでプロジェクトと最近使ったファイルを隠す
 Profile picture	プロフィール画像
 Use {} for the search term	検索語の位置に {} を使います
+Pinned folders	ピン留めしたフォルダー
+Open in File Explorer	エクスプローラーで開く
 Add folder	フォルダーを追加
 Folder containing repos	リポジトリを含むフォルダー
 Leave blank to find projects from VS Code and T3 Code history.	空欄の場合は VS Code と T3 Code の履歴からプロジェクトを探します。

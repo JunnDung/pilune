@@ -60,7 +60,7 @@ use pilune_platform::worker::{self, PollHandle, Worker};
 use pilune_platform::update::Updater;
 use pilune_platform::{autostart, clean, desktop, icons, idle, secrets, system};
 use pilune_ui::node::{Key, Kick};
-use pilune_ui::win::FileDrop;
+use pilune_ui::win::{DropSite, FileDrop};
 use pilune_ui::{Frame, Input, RectF, Ui, Win};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromPoint};
@@ -707,6 +707,12 @@ fn start(opt: Options) -> windows::core::Result<()> {
     #[cfg(feature = "measure")]
     pilune_ui::measure::startup("cửa sổ phụ");
     let mut app = App::new(config, saved);
+    let folder_emit = emit.clone();
+    worker::aside(move || {
+        if let Some(icon) = shelf::type_icon(pilune_core::sort::ICON_DIR) {
+            folder_emit(Event::FolderIcon(icon));
+        }
+    });
     app.touchpad = touchpad::connected().then(touchpad::windows_gestures);
     if !opt.check {
         let version = env!("CARGO_PKG_VERSION");
@@ -1222,8 +1228,17 @@ fn hot_keys(queue: &Arc<Queue>, config: &Config, hidden: bool, health: &UiHealth
     Keys::start_with_health(want, Some(health.clone()), move |key| queue.push(Item::Msg(Msg::Do(0, Action::Hot(key)))))
 }
 
+fn pin_folders(emit: &Emit, paths: Vec<String>) {
+    emit(Event::PinFolders(paths.clone()));
+    for path in paths {
+        if let Some(icon) = pilune_platform::folders::pinned_icon(&path) {
+            emit(Event::PinnedFolderIcon(path, icon));
+        }
+    }
+}
+
 fn launcher(action: &Action) -> bool {
-    matches!(action, Action::AppClick(_) | Action::WindowClick(_) | Action::GroupClick(_))
+    matches!(action, Action::AppClick(_) | Action::WindowClick(_) | Action::GroupClick(_) | Action::Toggle(Place::Card(Card::Folder(_))))
 }
 
 fn bar_input(input: Input<Action>) -> Input<Action> {
@@ -1322,6 +1337,9 @@ fn item(input: Input<Action>, role: Role, monitor: MonitorId) -> Item {
         }
         Input::FileDrop(FileDrop::Enter) => Item::Msg(Msg::Do(monitor, Action::ShelfDrag(true))),
         Input::FileDrop(FileDrop::Leave) => Item::Msg(Msg::Do(monitor, Action::ShelfDrag(false))),
+        Input::FileDrop(FileDrop::Drop(paths)) if matches!(role, Role::Bar(_)) => {
+            Item::Msg(Msg::Do(monitor, Action::DropBarFolders(paths)))
+        }
         Input::FileDrop(FileDrop::Drop(paths)) => Item::Msg(Msg::Do(monitor, Action::ShelfDrop(paths))),
     }
 }
@@ -2185,7 +2203,8 @@ impl Shell {
                 let queue = self.queue.clone();
                 let pill = Win::new(&self.ui, false, move |x| queue.push(item(x, Role::Pill(i), i)))?;
                 bar.drag_hover(true, drag_target, |menu| match menu {
-                    Action::Open(Place::Menu(Menu::App(id))) => Some(id.clone()),
+                    Action::Open(Place::Menu(Menu::App(id))) => Some(DropSite::App(id.clone())),
+                    Action::Open(Place::Menu(Menu::Cluster("apps"))) => Some(DropSite::PinFolder),
                     _ => None,
                 });
                 if let Err(e) = bar.accept_files() {
@@ -2804,6 +2823,9 @@ impl Shell {
             Place::Card(Card::Tray) => key(ARROW).or_else(|| cluster(Cluster::Status)),
             Place::Card(Card::Notices) => key(view::BELL).or_else(|| cluster(Cluster::Status)),
             Place::Card(Card::Windows(id)) if id.is_empty() => key(Key::of("app-more")),
+            Place::Card(Card::Folder(i)) | Place::Menu(Menu::Folder(i)) => {
+                key(Key::at("folder", *i)).or_else(|| cluster(Cluster::Apps))
+            }
             Place::Card(Card::Group(idx)) | Place::Menu(Menu::Group(idx)) => {
                 key(Key::at("group", *idx)).or_else(|| cluster(Cluster::Apps))
             }
@@ -3925,6 +3947,8 @@ impl Shell {
                     | Effect::FocusMinimize(..)
                     | Effect::Save(_)
                     | Effect::EditConfig(_)
+                    | Effect::ExploreFolder(_)
+                    | Effect::PickBarFolder
                     | Effect::ShelfAdd(_)
                     | Effect::ShelfRemove(_)
                     | Effect::ShelfClear
@@ -4369,6 +4393,43 @@ impl Shell {
                     win.toggle_maximize();
                 }
                 self.src.plugins.ask(&what);
+            }
+            Effect::PickBarFolder => {
+                let emit = self.emit.clone();
+                worker::aside(move || {
+                    if let Some(path) = pilune_platform::folders::pick() {
+                        pin_folders(&emit, vec![path]);
+                    }
+                });
+            }
+            Effect::ExploreFolder(path) => worker::aside(move || {
+                let path = std::path::Path::new(&path);
+                if path.is_absolute() && path.is_dir() {
+                    desktop::open_file(path);
+                }
+            }),
+            Effect::CheckBarFolders(paths) => {
+                let emit = self.emit.clone();
+                worker::aside(move || {
+                    let paths = paths.into_iter().filter(|p| std::path::Path::new(p).is_dir()).collect();
+                    pin_folders(&emit, paths);
+                });
+            }
+            Effect::ReadFolder(seq, path, request) => {
+                let emit = self.emit.clone();
+                let need_icon = self.app.config.apps.folders.contains(&path)
+                    && !self.app.folder.pinned_icons.contains_key(&path);
+                let request = Arc::downgrade(&request);
+                worker::aside(move || {
+                    let active = || request.strong_count() > 0;
+                    let entries = pilune_platform::folders::read(&path, active);
+                    if need_icon && entries.is_some() && active()
+                        && let Some(icon) = pilune_platform::folders::pinned_icon(&path)
+                    {
+                        emit(Event::PinnedFolderIcon(path, icon));
+                    }
+                    if active() { emit(Event::FolderRead(seq, entries)); }
+                });
             }
             Effect::ShelfAdd(paths) => self.src.shelf.add(paths),
             Effect::ShelfRemove(path) => self.src.shelf.remove(path),

@@ -156,6 +156,10 @@ pub enum Event {
     /// Mọi plugin tìm thấy, kể cả cái đang tắt.
     Plugins(Vec<widget::Plugin>),
     PluginChecked(widget::WidgetId, crate::data::Ms, std::collections::BTreeMap<String, String>, Result<String, String>),
+    FolderIcon(Pic),
+    PinnedFolderIcon(String, Pic),
+    PinFolders(Vec<String>),
+    FolderRead(u64, Option<Vec<crate::folders::Entry>>),
     /// Danh sách file đang nằm trên Kệ file.
     Shelf(Vec<ShelfItem>, Vec<(String, String)>),
     FilePreview(u64, crate::shelf::Preview),
@@ -250,6 +254,7 @@ pub enum Card {
     Windows(String),
     /// Hàng app của một nhóm trên thanh, theo chỉ mục trong `config.ung_dung.groups`.
     Group(usize),
+    Folder(usize),
     /// Control Center.
     Control(ControlPage),
     Project,
@@ -300,6 +305,7 @@ pub enum Menu {
     App(String),
     /// Bấm phải một nhóm app trên thanh.
     Group(usize),
+    Folder(usize),
     Pill,
     /// Bấm phải nút Windows.
     Windows,
@@ -586,6 +592,12 @@ pub enum Action {
     AppResetIcon(String),
     /// Buộc tắt app: phải nhận hai lần trong 3 giây.
     AppKill(String),
+    PickBarFolder,
+    DropBarFolders(Vec<String>),
+    UnpinFolder(usize),
+    FolderEntry(usize),
+    FolderBack,
+    ExploreFolder(usize),
     /// Bấm vào icon nhóm trên thanh: mở hoặc đóng hàng app của nhóm.
     GroupClick(usize),
     /// Rê chuột vào icon nhóm trên thanh.
@@ -913,6 +925,10 @@ pub enum Effect {
     Discord(crate::discord::Ask),
     /// Discord left the bar: shell should read the pointer and answer with [`Action::VoiceMoved`].
     VoiceFloat,
+    PickBarFolder,
+    CheckBarFolders(Vec<String>),
+    ExploreFolder(String),
+    ReadFolder(u64, String, std::sync::Arc<()>),
     ShelfAdd(Vec<String>),
     ShelfRemove(String),
     ShelfClear,

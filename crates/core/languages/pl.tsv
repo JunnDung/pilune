@@ -2631,6 +2631,8 @@ Off opens Windows Start	Wyłączone otwiera Start Windows
 Hide projects and recent files on Start home	Ukrywa projekty i ostatnie pliki na stronie głównej Startu
 Profile picture	Zdjęcie profilowe
 Use {} for the search term	Użyj {} w miejscu szukanego hasła
+Pinned folders	Przypięte foldery
+Open in File Explorer	Otwórz w Eksploratorze plików
 Add folder	Dodaj folder
 Folder containing repos	Folder z repozytoriami
 Leave blank to find projects from VS Code and T3 Code history.	Zostaw puste, aby znaleźć projekty z historii VS Code i T3 Code.
