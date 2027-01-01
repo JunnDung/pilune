@@ -320,7 +320,7 @@ fn two_columns(cells: Vec<Node<Action>>) -> Node<Action> {
 
 fn pin_icon(cx: &Cx, id: &str, size: f32) -> Node<Action> {
     let icon = app_icon(cx, id, size);
-    if cx.theme().surface.light && let Kind::Pic(p) = &icon.kind {
+    if cx.app.start_background.is_none() && cx.theme().surface.light && let Kind::Pic(p) = &icon.kind {
         // Transparent white glyphs disappear against a light Start surface.
         let mut pixels = p.0.px.as_chunks::<4>().0.iter().filter(|px| px[3] >= 192);
         if pixels.clone().next().is_some() && pixels.all(|px| px[..3].iter().all(|&c| c >= px[3] - 32)) {

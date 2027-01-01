@@ -3213,7 +3213,9 @@ fn wall_screens(cx: &Cx, s: &Settings) -> N {
     if s.wall_start {
         let mut actions = Vec::new();
         if let Some(image) = &cx.app.start_background {
-            actions.push(pic(image, 58., 34.).radius(7.));
+            actions.push(pic(image, 72., 40.).radius(8.)
+                .key(Key::at("start-background-preview", &cx.app.config.start.background), Motion::Slide)
+                .tip(t!("Nền Start", "Start background")));
         }
         actions.push(button(t!("Chọn file", "Choose file"), Action::PickStartBackground));
         actions.push(button(t!("Xóa", "Remove"), act(Do::ClearStartWall)));

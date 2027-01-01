@@ -283,7 +283,9 @@ fn decorate(cx: &Cx, f: Frame<Action>, allow_border: bool) -> Frame<Action> {
 
 // Only these frames use monitor-relative coordinates. Standalone windows keep their own backgrounds.
 fn decorate_overlay(cx: &Cx, mut f: Frame<Action>, allow_border: bool) -> Frame<Action> {
-    apply_mica(cx, &mut f);
+    if !(matches!(open_place(cx), Some(Place::Start)) && matches!(f.fill, Fill::Pic(_))) {
+        apply_mica(cx, &mut f);
+    }
     decorate(cx, f, allow_border)
 }
 
@@ -306,11 +308,27 @@ fn decorate_frame(cx: &Cx, mut f: Frame<Action>, allow_border: bool, light: bool
         f.content = stack([f.content, border]).size(f.rect.w, f.rect.h);
     }
     let album = light && !matches!(f.fill, Fill::Mica(..)) && f.id == Key::of("pill") && match open_place(cx) {
-        Some(Place::Start) => start_picture(cx).is_some(),
-        Some(Place::Chat | Place::Panel(_)) => false,
+        Some(Place::Start | Place::Chat | Place::Panel(_)) => false,
         _ => view::pill::album_colors(cx).is_some(),
     };
-    if album {
+    if f.id == Key::of("pill") && start_picture(cx).is_some() {
+        // The photo has its own dark scrim. Keep light ink regardless of the desktop theme.
+        fn photo_ink(node: &mut Node<Action>, accent: Color) {
+            let bright = pilune_core::color::mix_color(accent, WHITE, 0.66);
+            if let Some(color) = &mut node.color {
+                if *color == pilune_core::color::MUTED {
+                    *color = WHITE.alpha(0.93);
+                } else if *color == accent && *color != BLACK {
+                    *color = bright;
+                }
+            }
+            if let Some(Fill::Color(c)) = &mut node.fill && *c == accent { *c = bright; }
+            if let Kind::Row(children) | Kind::Col(children) | Kind::Stack(children) = &mut node.kind {
+                for child in children { photo_ink(child, accent); }
+            }
+        }
+        photo_ink(&mut f.content, cx.theme().accent);
+    } else if album {
         // Album art keeps its dark palette. Lift the light theme's dark accent.
         fn on_album(n: &mut Node<Action>, accent: Color) {
             if let Some(Fill::Color(c)) = &mut n.fill && *c == accent {
@@ -979,6 +997,7 @@ fn grown(cx: &Cx, mut content: Node<Action>, screen_w: f32, y: f32) -> Frame<Act
     let fill = glass_fill(cx, view::panel::panel_fill(cx, 1.0));
     let radius = if cx.notch() { against_edge(cx, r) } else { [r; 4] };
     let picture = start_picture(cx);
+    if picture.is_some() { content = content.color(WHITE); }
     // The chosen picture replaces the background of the theme, whatever its material.
     let finish = if picture.is_some() { decorate } else { decorate_overlay };
     finish(
@@ -986,7 +1005,7 @@ fn grown(cx: &Cx, mut content: Node<Action>, screen_w: f32, y: f32) -> Frame<Act
         Frame {
             fill: picture.map_or(fill, |p| Fill::Lens(
                 Lens { pic: p.clone(), bounds: [0., 0., size.w, size.h], rim: false },
-                Box::new(Fill::Color(BLACK.alpha(0.63))),
+                Box::new(Fill::Fade(vec![(0., BLACK.alpha(0.68)), (0.45, BLACK.alpha(0.59)), (1., BLACK.alpha(0.66))])),
             )),
             radius,
             shadow: Shadow::Large,
