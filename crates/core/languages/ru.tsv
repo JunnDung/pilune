@@ -3850,3 +3850,5 @@ Message too long. Start a new chat	Сообщение слишком длинн�
 AI tool missing. Install Claude Code or Codex and sign in	Нет инструмента ИИ. Установите Claude Code или Codex и войдите
 No models loaded. Check sign-in in the AI tool.	Модели не загружены. Проверьте вход в инструменте ИИ.
 No models found. Update the AI tool.	Моделей нет. Обновите инструмент ИИ.
+Install Antigravity CLI and sign in with agy. It may save chats.	Установите Antigravity CLI и войдите через agy. Чаты могут сохраняться.
+Run agy in Terminal and sign in.	Выполните agy в терминале и войдите.

@@ -4873,7 +4873,7 @@ fn cli_model_rows(cx: &Cx, s: &Settings, chat: &pilune_core::config::ChatConfig)
         Provider::Codex => ("codex_model", |v| choose("chat", "codex_model", v)),
         Provider::Cursor => ("cursor_model", |v| choose("chat", "cursor_model", v)),
         Provider::CommandCode => ("command_code_model", |v| choose("chat", "command_code_model", v)),
-        Provider::ApiKey => return vec![],
+        Provider::Antigravity | Provider::ApiKey => return vec![],
     };
     let slot = Slot::Text("chat".into(), key.into());
     let current = chat.cli_model();
@@ -5027,6 +5027,11 @@ fn provider_row(cx: &Cx, chat: &pilune_core::config::ChatConfig) -> N {
             choose("chat", "provider", "codex"),
         ),
         (
+            "Antigravity",
+            chat.provider == Provider::Antigravity,
+            choose("chat", "provider", "antigravity"),
+        ),
+        (
             "Cursor",
             chat.provider == Provider::Cursor,
             choose("chat", "provider", "cursor"),
@@ -5042,7 +5047,7 @@ fn provider_row(cx: &Cx, chat: &pilune_core::config::ChatConfig) -> N {
             choose("chat", "provider", "api_key"),
         ),
     ];
-    // Five choices leave no room for the label on the same line.
+    // The choices leave no room for the label on the same line.
     let choices = segments(cx, label, options);
     let choices = if pilune_ui::layout(cx.ink, &choices, 1200., 48.).rect.w > full_w() - 28. {
         col([segments(cx, label, &options[..3]), segments(cx, label, &options[3..])]).gap(6.)
@@ -5299,6 +5304,8 @@ fn chat(cx: &Cx, s: &Settings) -> Vec<N> {
         {
             rows.push(card_note(err));
         }
+    } else if chat.provider == Provider::Antigravity {
+        rows.push(card_note(t!("Cài Antigravity CLI và đăng nhập bằng agy. Công cụ có thể lưu hội thoại.", "Install Antigravity CLI and sign in with agy. It may save chats.")));
     } else if chat.provider != Provider::ApiKey {
         if chat.provider == Provider::Cursor {
             rows.push(card_note(t!("Cursor tự lưu một bản cuộc trò chuyện trên máy này.", "Cursor keeps its own copy of the chat on this PC.")));
@@ -6404,6 +6411,7 @@ fn ask_ai_provider_row_fits() {
     let cases: &[(&str, Provider)] = &[
         ("claude_code", Provider::ClaudeCode),
         ("codex", Provider::Codex),
+        ("antigravity", Provider::Antigravity),
         ("cursor", Provider::Cursor),
         ("command_code", Provider::CommandCode),
         ("api_key", Provider::ApiKey),

@@ -1839,6 +1839,7 @@ pub enum Provider {
     #[default]
     ClaudeCode,
     Codex,
+    Antigravity,
     Cursor,
     CommandCode,
     ApiKey,
@@ -1883,7 +1884,7 @@ impl ChatConfig {
             Provider::Codex => &self.codex_model,
             Provider::Cursor => &self.cursor_model,
             Provider::CommandCode => &self.command_code_model,
-            Provider::ApiKey => "",
+            Provider::Antigravity | Provider::ApiKey => "",
         }
     }
 }
@@ -2287,7 +2288,7 @@ ctrl_shift_esc = true
 volume = true
 
 [chat]
-# Off by default. An empty shortcut turns it off. Provider: \"claude_code\", \"codex\", \"cursor\", \"command_code\" or \"api_key\".
+# Off by default. An empty shortcut turns it off. Provider: \"claude_code\", \"codex\", \"antigravity\", \"cursor\", \"command_code\" or \"api_key\".
 enabled = false
 shortcut = \"Alt+C\"
 provider = \"claude_code\"

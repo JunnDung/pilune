@@ -3850,3 +3850,5 @@ Message too long. Start a new chat	Mesaj çok uzun. Yeni sohbet başlatın
 AI tool missing. Install Claude Code or Codex and sign in	Yapay zekâ aracı yok. Claude Code veya Codex yükleyip oturum açın
 No models loaded. Check sign-in in the AI tool.	Modeller yüklenemedi. Araçta oturumunuzu kontrol edin.
 No models found. Update the AI tool.	Model bulunamadı. Aracı güncelleyin.
+Install Antigravity CLI and sign in with agy. It may save chats.	Antigravity CLI yükleyip agy ile oturum açın. Sohbetler kaydedilebilir.
+Run agy in Terminal and sign in.	Terminalde agy çalıştırıp oturum açın.

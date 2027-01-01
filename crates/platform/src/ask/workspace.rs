@@ -84,6 +84,56 @@ impl Directory {
     }
 }
 
+/// A per-run main agent with no default components or delegated tools.
+/// https://antigravity.google/docs/subagents/
+pub(super) struct ChatAgent(Vec<(PathBuf, File)>);
+
+impl Directory {
+    pub(super) fn chat_agent(&self) -> Result<ChatAgent> {
+        use std::io::Write;
+        if !self.temporary { return Err(invalid()); }
+        let mut agent = ChatAgent(Vec::new());
+        let mut path = self.path.clone();
+        for name in [".agents", "agents"] {
+            path.push(name);
+            std::fs::create_dir(&path).map_err(|_| invalid())?;
+            agent.0.push((path.clone(), open_dir(&path, false)?));
+        }
+        path.push("pilune-chat.md");
+        let mut file = File::options().create_new(true).write(true).share_mode(FILE_SHARE_READ.0)
+            .open(&path).map_err(|_| invalid())?;
+        file.write_all(b"---
+name: pilune-chat
+description: Answer a chat question without tools.
+mainAgent: true
+subagent: false
+excludeDefaultComponents: true
+tools: []
+commandExecutionPolicy: off
+---
+Answer the last question directly. Do not use tools.
+").map_err(|_| invalid())?;
+        agent.0.push((path, file));
+        Ok(agent)
+    }
+}
+
+impl Drop for ChatAgent {
+    fn drop(&mut self) {
+        while let Some((path, held)) = self.0.pop() {
+            let Ok(id) = file_id_of(&held) else { continue };
+            drop(held);
+            if let Ok(file) = File::options().access_mode(DELETE.0 | FILE_READ_ATTRIBUTES.0)
+                .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0)
+                .open(path)
+                && file_id_of(&file).ok() == Some(id)
+            {
+                let _ = delete_by_handle(&file);
+            }
+        }
+    }
+}
+
 impl Drop for Directory {
     fn drop(&mut self) {
         if self.temporary

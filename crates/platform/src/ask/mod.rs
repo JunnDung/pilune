@@ -34,6 +34,14 @@ fn login() -> &'static str { t!("Hãy đăng nhập lại hoặc kiểm tra kho�
 fn quota_error() -> &'static str { t!("Đã hết hạn mức, bạn thử lại sau nhé.", "Usage limit reached. Try later") }
 fn failed() -> &'static str { t!("Không thể trả lời, hãy kiểm tra đăng nhập và cấu hình AI.", "Check your sign-in and AI settings") }
 fn long() -> &'static str { t!("Câu trả lời quá dài nên đã dừng.", "Reply too long. Stopped") }
+fn agy_setup() -> &'static str {
+    t!("Cài Antigravity CLI và đăng nhập bằng agy. Công cụ có thể lưu hội thoại.", "Install Antigravity CLI and sign in with agy. It may save chats.")
+}
+
+fn agy_login() -> &'static str {
+    t!("Mở Terminal, chạy agy và đăng nhập.", "Run agy in Terminal and sign in.")
+}
+
 fn reason(source: Provider, raw: &str) -> &'static str {
     let s = raw.to_ascii_lowercase();
     if ["quota", "rate_limit", "rate limit", "usage limit", "429"]
@@ -45,7 +53,8 @@ fn reason(source: Provider, raw: &str) -> &'static str {
         .iter()
         .any(|t| s.contains(t))
     {
-        if source == Provider::ApiKey { login() } else {
+        if source == Provider::Antigravity { agy_login() }
+        else if source == Provider::ApiKey { login() } else {
             t!("Mở công cụ AI đã chọn và đăng nhập lại.", "Open the selected AI tool and sign in again")
         }
     } else if ["network", "connect", "timeout"]
@@ -80,6 +89,14 @@ impl Decoder {
             if data.starts_with('{') {
                 let v: Value = serde_json::from_str(data).map_err(|_| failed())?;
                 let kind = v["type"].as_str().unwrap_or("");
+                if self.source == Provider::Antigravity && v["event"] == "init"
+                    && !v["init"]["tools"].as_array().is_some_and(Vec::is_empty)
+                {
+                    return Err(failed());
+                }
+                if self.source == Provider::Antigravity && v["event"] == "result" && v["result"]["status"] != "SUCCESS" {
+                    return Err(reason(self.source, v["result"]["error"].as_str().unwrap_or_default()));
+                }
                 if matches!(kind, "error" | "turn.failed")
                     || v["is_error"] == true
                     || !v["error"].is_null()
@@ -131,6 +148,11 @@ impl Decoder {
 
     fn text<'a>(&self, v: &'a Value, kind: &str) -> Option<&'a str> {
         match self.source {
+            Provider::Antigravity => match v["event"].as_str()? {
+                "step_update" if v["step_update"]["step_type"] == "agent_response" => v["step_update"]["text_delta"].as_str(),
+                "result" if !self.seen => v["result"]["response"].as_str(),
+                _ => None,
+            },
             Provider::Cursor => cursor_text(v, kind, self.seen),
             Provider::CommandCode => command_text(v, kind, self.seen),
             _ => default_text(v, kind, self.seen),
@@ -382,6 +404,7 @@ const LIST_TIMEOUT: Duration = Duration::from_secs(40);
 
 fn cli_tool_not_found(provider: Provider) -> &'static str {
     match provider {
+        Provider::Antigravity => agy_setup(),
         Provider::Cursor | Provider::CommandCode => t!(
             "Không tìm thấy công cụ AI đã chọn. Cài trong Cài đặt → Hỏi AI.",
             "Selected AI tool not found. Install it in Settings > Ask AI."
@@ -404,7 +427,7 @@ pub fn list_cli_models(source: Provider, emit: Emit) {
     worker::aside(move || {
         let result = match source {
             Provider::ClaudeCode => Ok(ask::CLAUDE_CODE_MODELS.iter().map(|m| (*m).into()).collect()),
-            Provider::Codex | Provider::ApiKey => Err(t!("Không có danh sách model.", "No model list.").into()),
+            Provider::Antigravity | Provider::Codex | Provider::ApiKey => Err(t!("Không có danh sách model.", "No model list.").into()),
             Provider::Cursor => run_list(Provider::Cursor, &["--list-models"], ask::parse_cursor_agent_models),
             Provider::CommandCode => run_list(Provider::CommandCode, &["--list-models"], ask::parse_commandcode_models),
         };
@@ -436,6 +459,24 @@ fn cli(
     stop: &AtomicBool,
     feed: &mut impl FnMut(&[u8]) -> Result<()>,
 ) -> Result<()> {
+    cli_with(c, req, stop, feed, |source, tool, args| {
+        let path = match source {
+            Provider::Cursor | Provider::CommandCode => setup::find_cli(source),
+            _ => quota::find(tool),
+        }.ok_or(cli_tool_not_found(source))?;
+        let mut cmd = Command::new(path);
+        cmd.args(args);
+        Ok(cmd)
+    })
+}
+
+fn cli_with(
+    c: &ChatConfig,
+    req: &Request,
+    stop: &AtomicBool,
+    feed: &mut impl FnMut(&[u8]) -> Result<()>,
+    build: impl FnOnce(Provider, &str, &[&str]) -> Result<Command>,
+) -> Result<()> {
     let source = c.provider;
     let model = c.cli_model().trim();
     if !model.is_empty() {
@@ -462,6 +503,7 @@ fn cli(
                 "Answer only the last user message.",
             ],
         ),
+        Provider::Antigravity => ("agy", &["--input-format", "stream-json", "--output-format", "stream-json", "--agent", "pilune-chat"]),
         Provider::Codex => (
             "codex",
             &[
@@ -548,10 +590,8 @@ fn cli(
     if source == Provider::Codex {
         args.push("-");
     }
-    let path = match source {
-        Provider::Cursor | Provider::CommandCode => setup::find_cli(source).ok_or(cli_tool_not_found(source))?,
-        _ => quota::find(tool).ok_or(cli_tool_not_found(source))?,
-    };
+    let mut command = build(source, tool, &args)?;
+    let path = std::path::Path::new(command.get_program());
     let claude = source == Provider::ClaudeCode;
     let tools = claude && (c.read_files || c.edit_files || c.use_web || c.run_commands);
     if path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("cmd")) {
@@ -564,11 +604,14 @@ fn cli(
     }
     let folder = if claude && (c.read_files || c.edit_files || c.run_commands) { c.folder.trim() } else { "" };
     let dir = workspace::Directory::open(folder)?;
+    let _agent = if source == Provider::Antigravity { Some(dir.chat_agent()?) } else { None };
     let job = quota::job().ok_or(failed())?;
     if stop.load(Ordering::Acquire) {
         return Err(failed());
     }
-    let mut command = Command::new(path);
+    if source == Provider::Antigravity {
+        command.env_remove("GEMINI_API_KEY").env_remove("GOOGLE_API_KEY").env_remove("GOOGLE_APPLICATION_CREDENTIALS");
+    }
     if matches!(source, Provider::Cursor | Provider::CommandCode) {
         command.env("PATH", setup::child_path());
     }
@@ -580,7 +623,6 @@ fn cli(
             .env_remove("ANTHROPIC_AUTH_TOKEN");
     }
     let mut child = command
-        .args(args)
         .current_dir(&dir.path)
         .env_remove("ANTHROPIC_API_KEY")
         .env_remove("OPENAI_API_KEY")
@@ -611,6 +653,9 @@ fn cli(
         if claude { "" } else if source == Provider::Codex && c.codex_web { " Only web search is permitted. Cite sources as Markdown links." } else { " Do not use tools." },
         Value::Array(messages(req))
     );
+    let input = if source == Provider::Antigravity {
+        format!("{}\n", json!({"event":"user","message":{"content":input}}))
+    } else { input };
     worker::aside(move || {
         let _ = stdin.write_all(input.as_bytes());
     });
@@ -884,4 +929,58 @@ fn codex_web_sources_are_links_and_ignore_untrusted_markup() {
         decoder.feed(format!("{event}\n").as_bytes(), &mut |s| text.push_str(s)).unwrap();
     }
     assert_eq!(text, "Answer\n[https://example.org/a](https://example.org/a)");
+}
+
+
+#[test]
+fn ask_ai_antigravity_fake_cli() {
+    const FLAG: &str = "PILUNE_TEST_AGY";
+    if let Ok(mode) = std::env::var(FLAG) {
+        let mut input = String::new();
+        std::io::stdin().read_to_string(&mut input).unwrap();
+        assert_eq!(input.lines().count(), 1);
+        let v: Value = serde_json::from_str(&input).unwrap();
+        assert_eq!(v["event"], "user");
+        assert!(v["message"]["content"].as_str().unwrap().contains("hello"));
+        let agent = std::fs::read_to_string(".agents/agents/pilune-chat.md").unwrap();
+        assert!(agent.contains("excludeDefaultComponents: true") && agent.contains("tools: []"));
+        assert!(std::env::var_os("GEMINI_API_KEY").is_none());
+        println!();
+        if mode == "signed-out" {
+            eprintln!("authentication required: private");
+            std::process::exit(1);
+        }
+        for event in [
+            json!({"event":"init","init":{"tools":[]}}),
+            json!({"event":"step_update","step_update":{"step_type":"user_input","text_delta":"private"}}),
+            json!({"event":"step_update","step_update":{"step_type":"agent_response","text_delta":"Xin "}}),
+            json!({"event":"step_update","step_update":{"step_type":"agent_response","text_delta":"chào"}}),
+            json!({"event":"result","result":{"status":"SUCCESS","response":"Xin chào"}}),
+        ] {
+            println!("{event}");
+        }
+        return;
+    }
+    let c = ChatConfig { provider: Provider::Antigravity, ..Default::default() };
+    let req = Request { id: 1, messages: vec![(true, "hello".into())] };
+    for mode in ["ok", "signed-out", "missing"] {
+        let mut d = Decoder { source: c.provider, ..Default::default() };
+        let mut parts = vec![];
+        let result = cli_with(&c, &req, &AtomicBool::new(false), &mut |b| d.feed(b, &mut |s| parts.push(s.to_owned())), |source, tool, args| {
+            assert_eq!(tool, "agy");
+            assert_eq!(args, ["--input-format", "stream-json", "--output-format", "stream-json", "--agent", "pilune-chat"]);
+            if mode == "missing" { return Err(cli_tool_not_found(source)); }
+            let mut cmd = Command::new(std::env::current_exe().unwrap());
+            cmd.args(["--exact", "ask::ask_ai_antigravity_fake_cli", "--nocapture"])
+                .env(FLAG, mode).env("GEMINI_API_KEY", "private");
+            Ok(cmd)
+        });
+        if mode == "ok" {
+            result.unwrap();
+            assert_eq!(parts, ["Xin ", "chào"]);
+        } else {
+            assert_eq!(result, Err(if mode == "missing" { agy_setup() } else { agy_login() }));
+            assert!(parts.is_empty());
+        }
+    }
 }

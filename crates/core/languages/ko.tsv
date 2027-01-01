@@ -3850,3 +3850,5 @@ Message too long. Start a new chat	메시지가 너무 깁니다. 새 채팅을 
 AI tool missing. Install Claude Code or Codex and sign in	AI 도구가 없습니다. Claude Code 또는 Codex를 설치하고 로그인하세요
 No models loaded. Check sign-in in the AI tool.	모델을 불러오지 못했습니다. AI 도구의 로그인 상태를 확인하세요.
 No models found. Update the AI tool.	모델이 없습니다. AI 도구를 업데이트하세요.
+Install Antigravity CLI and sign in with agy. It may save chats.	Antigravity CLI를 설치하고 agy로 로그인하세요. 채팅이 저장될 수 있습니다.
+Run agy in Terminal and sign in.	터미널에서 agy를 실행하고 로그인하세요.

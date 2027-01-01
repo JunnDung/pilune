@@ -1863,7 +1863,7 @@ impl App {
                 use crate::config::Provider;
                 let Some(s) = &mut self.settings else { return };
                 let provider = self.config.chat.provider;
-                if matches!(provider, Provider::ApiKey | Provider::Codex) {
+                if matches!(provider, Provider::ApiKey | Provider::Codex | Provider::Antigravity) {
                     return;
                 }
                 s.cli_models_open = true;
