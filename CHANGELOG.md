@@ -4,6 +4,7 @@
 
 - Keep Hijri or Jalali dates in the calendar while the bar and the pill show only Gregorian ones. Thanks to tbsagdic (#144).
 - Choose the background of Start from the wallpaper gallery or take the one of a display, and read its labels in light themes too. Thanks to tbsagdic (#142).
+- Maximized windows no longer slide under the bar when the Windows taskbar was moved to the same edge, and stale ones are fitted again when you switch to them. Thanks to tbsagdic (#146, #148).
 - The Desktop page in Settings needs less CPU while its previews run.
 - Clipboard shows Clear all only in the full list to protect hidden items.
 - Deleting another clipboard row keeps the keyboard selection in place.

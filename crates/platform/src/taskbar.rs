@@ -214,6 +214,17 @@ fn occupied(m: RECT, work: RECT, foreign_auto: bool, trays: &[RECT]) -> bool {
     }))
 }
 
+/// What a bar still has to ask for when Explorer offers it `r`. Windows has no auto-hide for its own taskbar at the top
+/// or a side, so a taskbar that Pilune hid keeps its room there. `None` when something else stands at this edge.
+fn still_needed(r: RECT, monitor: RECT, band: Band, trays: &[RECT]) -> Option<Band> {
+    let taken = inset(r, monitor, band.edge);
+    let up = |r| upright(r, monitor, band.edge);
+    let whole = up(monitor);
+    let trays: Vec<_> = trays.iter().copied().map(up).collect();
+    (taken == 0 || (1..band.px).contains(&taken) && !occupied(whole, RECT { top: whole.top + taken, ..whole }, false, &trays))
+        .then(|| Band { px: band.px - taken, ..band })
+}
+
 fn matching_area(m: RECT, saved: &[(RECT, RECT)]) -> Option<RECT> {
     saved.iter().find_map(|&(monitor, work)| (monitor == m).then_some(work))
 }
@@ -834,12 +845,16 @@ fn set_work_area(mut area: RECT) -> Result<(), String> {
     .map_err(|e| format!("SPI_SETWORKAREA: {e}"))
 }
 
-fn detect_conflict(ms: &[MONITORINFO], bars: &[HWND], targets: &[(RECT, Band)]) -> Option<String> {
-    let trays: Vec<_> = bars.iter().filter_map(|&h| {
+fn tray_rects(bars: &[HWND]) -> Vec<RECT> {
+    bars.iter().filter_map(|&h| {
         let mut r = RECT::default();
         // SAFETY: Chỉ đọc khung của taskbar đã xác minh, bỏ qua cửa sổ vừa đóng.
         unsafe { GetWindowRect(h, &mut r) }.ok().map(|_| r)
-    }).collect();
+    }).collect()
+}
+
+fn detect_conflict(ms: &[MONITORINFO], bars: &[HWND], targets: &[(RECT, Band)]) -> Option<String> {
+    let trays = tray_rects(bars);
     for &(monitor, band) in targets {
         let Some(m) = ms.iter().find(|m| m.rcMonitor == monitor) else { continue };
         let edge = band.edge;
@@ -1192,11 +1207,10 @@ impl Held {
     fn ask_for(&mut self, monitor: RECT, band: Band) -> Result<(), BarErr> {
         let mut d = APPBARDATA { rc: strip(monitor, band), ..self.data };
         shell(ABM_QUERYPOS, &mut d);
-        if !at_edge(d.rc, monitor, band) {
-            return Err(BarErr::Occupied);
-        }
-        d.rc = strip(d.rc, band);
-        if shell(ABM_SETPOS, &mut d) == 0 || !at_edge(d.rc, monitor, band) {
+        let trays = if at_edge(d.rc, monitor, band) { vec![] } else { tray_rects(&taskbars().unwrap_or_default()) };
+        let Some(rest) = still_needed(d.rc, monitor, band, &trays) else { return Err(BarErr::Occupied) };
+        d.rc = strip(d.rc, rest);
+        if shell(ABM_SETPOS, &mut d) == 0 || inset(d.rc, monitor, band.edge) != band.px - rest.px {
             return Err(BarErr::Occupied);
         }
         self.data.rc = d.rc;
@@ -1532,20 +1546,22 @@ fn own_hwnds(bars: &[Bar]) -> Vec<HWND> {
     bars.iter().map(Bar::hwnd).collect()
 }
 
-/// Ignore invisible resize borders, ordinary windows and borderless fullscreen players.
-fn overlaps_bottom(style: u32, seen: RECT, work: RECT, monitor: RECT) -> bool {
+/// Ignore invisible resize borders, ordinary windows and borderless fullscreen players. `edges` are the ones with a bar.
+fn overlaps_bar(style: u32, seen: RECT, work: RECT, monitor: RECT, edges: &[Edge]) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{WS_CAPTION, WS_MAXIMIZE, WS_THICKFRAME};
     let required = WS_CAPTION.0 | WS_MAXIMIZE.0 | WS_THICKFRAME.0;
-    style & required == required && work.bottom < monitor.bottom
-        && seen.left.abs_diff(work.left) <= 2 && seen.right.abs_diff(work.right) <= 2
-        && seen.top.abs_diff(work.top) <= 2 && seen.bottom > work.bottom + 2
-        && seen.bottom <= monitor.bottom + 2
+    let past = |e| inset(work, monitor, e) - inset(seen, monitor, e);
+    style & required == required
+        && edges.iter().any(|&e| past(e) > 2)
+        && [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right].into_iter()
+            .all(|e| past(e) >= -2 && (past(e) <= 2 || edges.contains(&e) && inset(seen, monitor, e) >= -2))
 }
 
 fn fit_foreground(h: HWND, bars: &[Bar]) {
     use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowLongW, GWL_STYLE, IsIconic};
     use crate::arrange;
-    if bars.is_empty() || !visible(h) || !arrange::zoomed(h) { return; }
+    // A full-screen Store app may keep the style of a maximized window.
+    if bars.is_empty() || !visible(h) || !arrange::zoomed(h) || crate::apps::is_class(h, "ApplicationFrameWindow") { return; }
     let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
     // SAFETY: Only query the active window and its current monitor into a sized buffer.
     let style = unsafe {
@@ -1554,14 +1570,15 @@ fn fit_foreground(h: HWND, bars: &[Bar]) {
         if !GetMonitorInfoW(monitor, &mut info).as_bool() { return; }
         GetWindowLongW(h, GWL_STYLE) as u32
     };
-    let Some(bar) = bars.iter().find(|b| b.monitor == info.rcMonitor && b.edge() == Edge::Bottom) else { return };
-    if !bar.reserved(info.rcWork) {
-        if !bar.pushed(info.rcWork) { POS_PENDING.set(true); }
+    let here = || bars.iter().filter(|b| b.monitor == info.rcMonitor);
+    if here().any(|b| !b.reserved(info.rcWork)) {
+        if here().any(|b| !b.reserved(info.rcWork) && !b.pushed(info.rcWork)) { POS_PENDING.set(true); }
         return;
     }
+    let edges: Vec<_> = here().map(Bar::edge).collect();
     let Some(rect) = arrange::visible(h) else { return };
     let seen = RECT { left: rect.x, top: rect.y, right: rect.x + rect.w, bottom: rect.y + rect.h };
-    if overlaps_bottom(style, seen, info.rcWork, info.rcMonitor)
+    if overlaps_bar(style, seen, info.rcWork, info.rcMonitor, &edges)
         && let Some(target) = arrange::fit(h, arrange::from_win(info.rcWork))
         && arrange::zoomed(h)
     {
@@ -2407,20 +2424,50 @@ mod tests {
     }
 
     #[test]
-    fn maximized_bottom_overlap_uses_visible_bounds_on_the_correct_display() {
+    fn room_of_a_hidden_windows_taskbar_counts_for_the_bar() {
+        // 4K at 150 %: the taskbar keeps 72 px and the bar needs 108.
+        let m = RECT { left: -3840, top: 0, right: 0, bottom: 2160 };
+        for edge in [Edge::Top, Edge::Left, Edge::Right] {
+            let (band, all) = (Band { edge, px: 108 }, Band { edge, px: 72 });
+            let tray = strip(m, all);
+            let mut offered = m;
+            match edge {
+                Edge::Top => offered.top += 72,
+                Edge::Left => offered.left += 72,
+                _ => offered.right -= 72,
+            }
+            let ask = |r, trays: &[RECT]| still_needed(r, m, band, trays).map(|b| b.px);
+            assert_eq!(ask(m, &[]), Some(108));
+            assert_eq!(ask(offered, &[tray]), Some(36));
+            assert_eq!(ask(offered, &[]), None, "another app stands there");
+            assert_eq!(still_needed(offered, m, all, &[tray]).map(|b| b.px), None);
+            let placed = strip(offered, Band { edge, px: 36 });
+            assert_eq!(inset(placed, m, edge), 72);
+        }
+    }
+
+    #[test]
+    fn maximized_overlap_uses_visible_bounds_on_the_correct_display() {
         use windows::Win32::UI::WindowsAndMessaging::{WS_CAPTION, WS_MAXIMIZE, WS_THICKFRAME};
         let style = WS_CAPTION.0 | WS_MAXIMIZE.0 | WS_THICKFRAME.0;
         for (left, top, height, reserve) in [(-1920, 115, 1080, 54), (0, 0, 1200, 67)] {
             let mon = RECT { left, top, right: left + 1920, bottom: top + height };
             let work = RECT { bottom: mon.bottom - reserve, ..mon };
-            assert!(overlaps_bottom(style, mon, work, mon));
-            assert!(overlaps_bottom(style, RECT { bottom: work.bottom + 14, ..work }, work, mon));
-            assert!(!overlaps_bottom(style, work, work, mon));
-            assert!(!overlaps_bottom(style, RECT { bottom: work.bottom + 2, ..work }, work, mon));
-            assert!(!overlaps_bottom(style, RECT { left: left + 40, ..mon }, work, mon));
-            assert!(!overlaps_bottom(WS_MAXIMIZE.0, mon, work, mon));
-            assert!(!overlaps_bottom(style & !WS_MAXIMIZE.0, mon, work, mon));
-            assert!(!overlaps_bottom(style, mon, mon, mon));
+            let over = |style, seen, work| overlaps_bar(style, seen, work, mon, &[Edge::Bottom]);
+            assert!(over(style, mon, work));
+            assert!(over(style, RECT { bottom: work.bottom + 14, ..work }, work));
+            assert!(!over(style, work, work));
+            assert!(!over(style, RECT { bottom: work.bottom + 2, ..work }, work));
+            assert!(!over(style, RECT { left: left + 40, ..mon }, work));
+            assert!(!over(WS_MAXIMIZE.0, mon, work));
+            assert!(!over(style & !WS_MAXIMIZE.0, mon, work));
+            assert!(!over(style, mon, mon));
+            // A bar at the top with the pill at the bottom, and a window that still covers both or only the top.
+            let (edges, both) = ([Edge::Top, Edge::Bottom], RECT { top: top + 96, ..work });
+            assert!(overlaps_bar(style, mon, both, mon, &edges));
+            assert!(overlaps_bar(style, RECT { top, ..both }, both, mon, &edges));
+            assert!(!overlaps_bar(style, both, both, mon, &edges));
+            assert!(!overlaps_bar(style, RECT { top, ..both }, both, mon, &[Edge::Bottom]));
         }
     }
 
