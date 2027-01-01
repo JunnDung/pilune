@@ -105,10 +105,13 @@ impl Shell {
                 if let Some(i) = index
                     && !self.desktop[i].moving
                 {
-                    // A hidden window never hears that the mouse has left.
-                    self.desktop[i].win.held(false);
-                    self.desktop[i].win.visible(false);
-                    self.desktop[i].seated = false;
+                    let v = &mut self.desktop[i];
+                    v.seated = false;
+                    if v.win.is_visible() {
+                        // A hidden window never hears that the mouse has left.
+                        v.win.held(false);
+                        v.win.visible(false);
+                    }
                 }
                 continue;
             }
