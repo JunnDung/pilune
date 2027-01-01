@@ -5239,6 +5239,10 @@ fn calendar(cx: &Cx, s: &Settings) -> Vec<N> {
         let name = t!("Kèm dương lịch", "Keep Gregorian dates");
         rows.insert(1, setting(name, t!("Hai ngày cạnh nhau, tháng theo dương lịch", "Both dates side by side, with Gregorian months"),
             onoff(cx, name, both, choose("calendar", "mode", next))));
+        if both {
+            rows.insert(2, toggle(cx, t!("Hiện ngày thứ hai trên thanh và pill", "Show the secondary date on the bar and pill"),
+                "", c.calendar.secondary_on_bar, "calendar", "secondary_on_bar"));
+        }
     }
     rows.extend(list(
         cx,

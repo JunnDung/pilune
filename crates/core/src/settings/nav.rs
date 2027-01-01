@@ -305,7 +305,7 @@ impl Tab {
             about: || crate::t!("Bật lịch âm, chuông nhắc họp, nối lịch ngoài và nhắc hạn gói đăng ký", "Show lunar dates, meeting reminders, external calendars and renewals"),
             parent: None, related: &[123, 74],
             @fields
-            calendar { mode, chime, early_reminder, final_reminder, lunar, jalali, week_start }
+            calendar { mode, secondary_on_bar, chime, early_reminder, final_reminder, lunar, jalali, week_start }
         },
         Mail {
             category: Category::Time, area: Area::Bar, icon: "k-calendar",

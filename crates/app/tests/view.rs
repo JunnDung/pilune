@@ -2167,6 +2167,12 @@ fn vertical_bar_date_follows_calendar_mode() {
             assert_eq!(content.contains("30/12"), mode == CalendarMode::Gregorian || mode.both());
             assert_eq!(content.contains("09/10"), matches!(mode, CalendarMode::Jalali | CalendarMode::Both));
             assert_eq!(content.contains("21/07"), matches!(mode, CalendarMode::Hijri | CalendarMode::HijriBoth));
+            if mode.both() {
+                app.config.calendar.secondary_on_bar = false;
+                let content = collect_text(&view::cluster(&Cx::new(&app, 0, &ink), Cluster::Status));
+                assert!(content.contains("30/12") && !content.contains("21/07") && !content.contains("09/10"));
+                app.config.calendar.secondary_on_bar = true;
+            }
         }
     }
 }

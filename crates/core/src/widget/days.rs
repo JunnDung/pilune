@@ -862,6 +862,13 @@ mod tests {
         let m = month(&app);
         assert!(m.days.iter().any(|d| d.today && d.day == 25 && d.sub == "16"));
         assert!(app.bar_date().ends_with(" / Rajab 16"));
+        app.config.calendar.secondary_on_bar = false;
+        assert!(app.calendar_date().ends_with(" / Rajab 16"));
+        assert!(!app.bar_date().contains("Rajab"));
+        assert_eq!(app.full_date(), crate::fmt::date(&app.clock));
+        assert!(month(&app).days.iter().any(|d| d.today && d.sub == "16"));
+        app.config.calendar.mode = CalendarMode::Hijri;
+        assert_eq!(app.full_date(), "16 Rajab 1448");
     }
 
     #[test]

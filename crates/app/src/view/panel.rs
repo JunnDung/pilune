@@ -616,7 +616,7 @@ fn home_today(cx: &Cx) -> Node<Action> {
     .h(Len::Px(28.0));
 
     let mut kids = vec![head];
-    if cx.app.config.calendar.mode != pilune_core::config::CalendarMode::Gregorian { kids.push(text(cx.app.bar_date(), 14.0, 600)); }
+    if cx.app.config.calendar.mode != pilune_core::config::CalendarMode::Gregorian { kids.push(text(cx.app.calendar_date(), 14.0, 600)); }
 
     if c.year > 0 && c.month > 0 && c.day > 0 {
         let today_dn = time::day_number(c.year, c.month, c.day);
