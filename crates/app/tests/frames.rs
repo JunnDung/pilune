@@ -77,6 +77,38 @@ fn start_from_button_keeps_bar_layout_and_fits_at_the_right_edge() {
     assert!((W - 54. ..=W).contains(&(menu.rect.x + menu.rect.w)));
 }
 
+#[test]
+fn start_on_a_hidden_bar_keeps_the_handle_and_uses_only_its_own_monitor() {
+    use pilune_core::config::AutoHide;
+    let ink = Ink::new().unwrap();
+    let mut a = app(&ink);
+    assert!(!a.config.start.from_button);
+    a.config.start.from_button = true;
+    a.config.bar.auto_hide = AutoHide::Always;
+    a.config.pill.reserve_space = false;
+    a.tucked = true;
+    a.bar_up = None;
+    a.open = Some(Open { monitor: 1, place: Place::Start, held: true });
+    for edge in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
+        a.config.bar.position = edge;
+        let mut cx = Cx::new(&a, 1, &ink);
+        let (w, h) = (cx.screen_w(), cx.screen_h());
+        cx.start_slot = Some(RectF { x: w - 48., y: h - 48., w: 40., h: 40. });
+        let frames = frames::pill(&cx, w);
+        let r = frames[0].rect;
+        assert_eq!(frames[0].from, cx.start_slot);
+        assert!(frames[1].rect.h < 5.);
+        assert!(r.x >= 0. && r.y >= 0. && r.x + r.w <= w && r.y + r.h <= h);
+        assert!(match edge {
+            Edge::Left => r.x >= cx.thickness(),
+            Edge::Right => r.x + r.w <= w - cx.thickness(),
+            Edge::Top => r.y >= cx.thickness(),
+            Edge::Bottom => r.y + r.h <= h - cx.thickness(),
+        });
+        assert_eq!(frames::pill(&Cx::new(&a, 0, &ink), W)[0].id, Key::of("pill"));
+    }
+}
+
 fn cluster(app: &App, ink: &Ink, card: &Card) -> RectF {
     let (_, places) = frames::bar(&Cx::new(app, 0, ink), W);
     places.into_iter().find(|p| p.0 == frames::home(app, card)).unwrap().1

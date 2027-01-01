@@ -937,7 +937,7 @@ pub fn pill(cx: &Cx, screen_w: f32) -> Vec<Frame<Action>> {
     if (cx.apart() || cx.app.config.start.from_button) && matches!(open_place(cx), Some(Place::Start)) {
         let y = cx.app.bar_height() + 8. + cx.bar_gap();
         let mut start = grown(cx, view::start(cx), screen_w, y);
-        if cx.edge.vertical() {
+        if cx.edge.vertical() && cx.start_slot.is_none() {
             let y = view::bar::side_layout(cx).1.into_iter().find(|p| p.0 == Cluster::Apps).map_or(EDGE, |p| p.1.y);
             start.rect = beside(cx, start.rect, y + 24.);
         }
@@ -1058,7 +1058,7 @@ fn grown(cx: &Cx, mut content: Node<Action>, screen_w: f32, y: f32) -> Frame<Act
             )),
             radius,
             shadow: Shadow::Large,
-            ..frame(Key::of("pill"), at_edge(cx, if cx.apart() && matches!(open_place(cx), Some(Place::Start)) {
+            ..frame(Key::of("pill"), at_edge(cx, if (cx.apart() || cx.app.config.start.from_button) && matches!(open_place(cx), Some(Place::Start)) {
                 centered(screen_w, y, (size.w, size.h))
             } else { aligned_pill(cx, screen_w, y, (size.w, size.h), 0.) }), content)
         },

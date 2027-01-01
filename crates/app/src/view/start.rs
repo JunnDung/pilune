@@ -66,7 +66,12 @@ fn phone_card(cx: &Cx, id: String) -> Node<Action> {
 
 pub fn start_width(cx: &Cx) -> f32 {
     let extra = if phone_app(cx).is_some() { PHONE_W } else { 0. };
-    (base_width(cx) + extra).min((cx.screen_w() - 24.).max(1.))
+    let available = if cx.app.config.start.from_button && cx.edge.vertical() {
+        cx.screen_w() - cx.thickness() - cx.bar_gap() - 22.
+    } else {
+        cx.screen_w() - 24.
+    };
+    (base_width(cx) + extra).min(available.max(1.))
 }
 
 /// Bề rộng hiện tại của Start: giữ nguyên [`START_W`] ở trang chính và Tất cả, nới sang [`START_SEARCH_W`] khi tìm.

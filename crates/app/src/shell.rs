@@ -2800,14 +2800,24 @@ impl Shell {
         if self.monitors[i].pill.paging_motion(self.app.page_index(), count, |n| Action::Settings(settings::Do::PillPage(n)), slide) {
             return;
         }
-        let resizing = matches!(self.app.open, Some(Open { monitor, place: Place::Start, .. }) if monitor == i)
-            && self.app.start.found.is_empty();
+        let start_open = matches!(self.app.open, Some(Open { monitor, place: Place::Start, .. }) if monitor == i);
+        let resizing = start_open && self.app.start.found.is_empty();
         let bar = self.app.bar_edge(i);
-        let anchored = self.app.config.start.from_button;
+        let anchored = start_open && self.app.config.start.from_button;
         let edge = if anchored { bar } else { self.app.config.pill_at(bar) };
         let screen = &self.monitors[i].screen;
-        let bounds = ((screen.work.w as f32 / screen.info.scale - 24.).max(1.),
+        let mut bounds = ((screen.work.w as f32 / screen.info.scale - 24.).max(1.),
                       (screen.work.h as f32 / screen.info.scale - 24.).max(1.));
+        if anchored {
+            // Auto-hide leaves the work area as large as the entire display.
+            let cx = self.cx(i);
+            let inset = cx.thickness() + cx.bar_gap() + 8.;
+            if bar.vertical() {
+                bounds.0 = bounds.0.min((cx.screen_w() - inset - 14.).max(1.));
+            } else {
+                bounds.1 = bounds.1.min((cx.screen_h() - inset - 14.).max(1.));
+            }
+        }
         self.monitors[i].pill.resize_edges(resizing.then_some(edge), bounds, Action::StartSize);
         if resizing {
             let s = &mut self.app.start;
@@ -2820,7 +2830,16 @@ impl Shell {
         let mut cx = self.cx(i);
         cx.art = art_surf.as_ref();
         if anchored {
-            cx.start_slot = self.monitors[i].bar.rect_of(Key::of("app-start"));
+            let m = &self.monitors[i];
+            cx.start_slot = m.bar.rect_of(Key::of("app-start")).or_else(|| {
+                // A tucked bar retains cluster positions but has no button hit targets.
+                m.clusters.iter().find(|p| p.0 == Cluster::Apps).map(|p| {
+                    let mut slot = p.1;
+                    if bar.vertical() { slot.h = slot.h.min(slot.w); }
+                    else { slot.w = slot.w.min(slot.h); }
+                    slot
+                })
+            });
         }
         cx.pill_slot = self.monitors[i].clusters.iter()
             .find(|p| p.0.id() == settings::PILL_ID).map(|p| p.1);
