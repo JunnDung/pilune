@@ -44,7 +44,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 | **Time and plans** | [Focus and time](#focus-and-time) · [Calendar, mail and subscriptions](#calendar-mail-and-subscriptions) |
 | **Looking after the PC** | [Task manager](#task-manager) · [Clean up](#clean-up) |
 | **More tools** | [Ask AI](#ask-ai) · [Terminal](#terminal) · [Coding](#coding) |
-| **Widgets and plugins** | [All 49 widgets](#all-49-widgets) · [All 29 plugins](#all-29-plugins) |
+| **Widgets and plugins** | [All 50 widgets](#all-50-widgets) · [All 29 plugins](#all-29-plugins) |
 | **Shortcuts, privacy and recovery** | [Shortcuts](#shortcuts) · [Privacy and recovery](#privacy-and-recovery) |
 
 ### Every day
@@ -303,7 +303,7 @@ Launch Pilune again to open Settings or return to the page you were using.
 
 ### Widgets and plugins
 
-#### All 49 widgets
+#### All 50 widgets
 
 <img src="docs/media/widgets-time.webp" width="100%" alt="Time and weather widgets">
 
@@ -313,13 +313,15 @@ Launch Pilune again to open Settings or return to the page you were using.
 
 <img src="docs/media/widgets-code.webp" width="100%" alt="Code widgets">
 
-Widgets go on the bar, in the pill, or both. The four marked * live only in the pill.
+Widgets go on the bar, in the pill, or on the desktop. The four marked * do not go on the bar.
+
+**On the desktop:** put a widget right on your wallpaper in a small, medium or large size. Right-click it in the panel, or choose it in Settings → Bar → Desktop. Drag it where you like: it snaps to a grid, remembers its display and stays behind your windows. Dragging widgets off the bar onto the wallpaper is off by default.
 
 | Group | Widgets |
 |---|---|
 | Code | Projects, AI usage, GitHub, Dev ports, Servers, Coding time, Tools, Color picker, Agents* |
 | PC | PC, Network, Latency, Clean up PC, Drives, Recycle bin, Battery, Device batteries, Uptime, Screen time, Shortcuts |
-| Time | Subscriptions, Calendar, World clock, Timer, Focus timer, Stopwatch, Countdown, Eye breaks, Time progress |
+| Time | Subscriptions, Clock, Calendar, World clock, Timer, Focus timer, Stopwatch, Countdown, Eye breaks, Time progress |
 | Weather | Weather, Air quality, Sun, Moon |
 | Work | Wallpaper, Apps, To-do, Teleprompter, Notes, Clipboard, File shelf, Sort files, Screenshots, Downloads, Unit converter, Daily quote, Now playing*, Notifications*, Layouts* |
 | Online | Exchange rates, News, Mail, Messages, Discord |
