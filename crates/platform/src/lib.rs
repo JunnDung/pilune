@@ -26,6 +26,7 @@ pub mod drawer_move;
 pub mod dev;
 pub mod dl;
 pub mod downloads;
+mod environment;
 pub mod files;
 pub mod focus;
 pub mod find;
