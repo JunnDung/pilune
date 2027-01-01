@@ -591,6 +591,9 @@ fn line(cx: &Cx, at: &str, l: &Line) -> Node<Action> {
     }
     if let Some(a) = &l.action {
         body = body.radius(10.0).hover(HOVER).button(&l.title, a.clone());
+        if let Action::Snap(pilune_core::snap::Do::Reopen(path)) = a {
+            body = body.drag_file(path);
+        }
     }
     match l.track {
         Track::Under(v) => {

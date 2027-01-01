@@ -41,7 +41,7 @@ pub(crate) enum News {
     /// Đã chép ảnh chụp: bấm vào pill để mở lại phần vẽ từ file lịch sử.
     Meeting(CalendarPill),
     Converted(String,String),
-    SnapCopied(String),
+    SnapCopied(crate::snap::CopiedShot),
 }
 
 impl News {
@@ -91,7 +91,7 @@ impl News {
             News::DownloadDone(d) => Pill::DownloadDone(d.clone()),
             News::Meeting(ev) => Pill::Calendar(ev.clone()),
             News::Converted(label,_) => Pill::Converted(label.clone()),
-            News::SnapCopied(path) => Pill::SnapCopied(path.clone()),
+            News::SnapCopied(shot) => Pill::SnapCopied(shot.clone()),
         }
     }
 }
@@ -238,6 +238,12 @@ impl PillBox {
             }
             false
         });
+    }
+
+    pub(crate) fn retain_shots(&mut self, keep: impl Fn(&crate::snap::CopiedShot) -> bool) {
+        let discard = |news: &News| matches!(news, News::SnapCopied(shot) if !keep(shot));
+        self.queue.retain(|q| !discard(&q.news));
+        if self.active.as_ref().is_some_and(|a| discard(&a.news)) { self.active = None; }
     }
 
     pub(crate) fn clear_downloads(&mut self) {

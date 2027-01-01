@@ -9,7 +9,7 @@ use pilune_core::data::{Clip, ClipBody, ClipKind, Container, Hooked, Port, Proje
 use pilune_core::fmt;
 use pilune_core::msg::{Action, Page, Place};
 use pilune_ui::node::{
-    Align, Fill, Font, Key, Kind, Len, Live, Motion, Node, Shape, TextStyle, col, icon, pic, row,
+    Align, Fill, Font, Gesture, Key, Kind, Len, Live, Motion, Node, Shape, TextStyle, col, icon, pic, row,
     shape, space, text,
 };
 
@@ -446,6 +446,10 @@ fn clip_kind_label(kind: &ClipKind) -> &'static str {
     }
 }
 
+pub(super) fn drag_image(node: Node<Action>, id: u32) -> Node<Action> {
+    node.carry(u64::from(id)).on(Gesture::DragOut, Action::Clip(ClipDo::Drag(id)))
+}
+
 fn clip_row(cx: &Cx, c: &Clip, now: Unix, selected: bool, quick: Option<u8>) -> Node<Action> {
     let thumb = match &c.kind {
         // Chữ thì hiện thẳng chữ. Icon tờ giấy làm người dùng tưởng là một file.
@@ -515,6 +519,7 @@ fn clip_row(cx: &Cx, c: &Clip, now: Unix, selected: bool, quick: Option<u8>) -> 
             },
         );
 
+    let copy = if matches!(c.kind, ClipKind::Image(..)) { drag_image(copy, c.id) } else { copy };
     let eye = row([icon("f-eye", 14.0).color(MUTED)])
         .size(28.0, 28.0)
         .radius(8.0)
@@ -687,7 +692,7 @@ fn clip_preview_page(cx: &Cx, preview: &ClipPreview, max_h: f32) -> Node<Action>
                 .size(VIEW_W, img_h)
                 .fill(Fill::Pic(p.clone()))
                 .radius(10.0);
-            let frame = col([img_box])
+            let frame = col([drag_image(img_box, preview.id)])
                 .pad(12.0, 10.0, 12.0, 10.0)
                 .max_h(280.0)
                 .bg(BLACK.alpha(0.32))

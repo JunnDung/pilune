@@ -180,6 +180,61 @@ fn renders_all_clip_states_and_checks_layout() {
 }
 
 #[test]
+fn only_image_rows_and_their_preview_start_a_png_drag() {
+    use pilune_core::msg::Effect;
+    use pilune_ui::node::Gesture;
+    let ink = Ink::new().unwrap();
+    let mut app = rich_clips_app(&ink);
+    let drags = |app: &App| {
+        let (node, laid) = check_and_save(&ink, app, "drag-images");
+        let mut ids = vec![];
+        walk_laid(&node, &laid, &mut |n, _| {
+            for (g, a) in &n.on {
+                if let (Gesture::DragOut, Action::Clip(ClipDo::Drag(id))) = (g, a) {
+                    assert_eq!(n.carry, Some(u64::from(*id)));
+                    ids.push(*id);
+                }
+            }
+        });
+        ids
+    };
+    assert_eq!(drags(&app), [4, 1]);
+    app.on(20, Msg::Do(0, Action::Clip(ClipDo::Preview(4))));
+    app.on(30, Msg::Event(Event::ClipBody(4, Some(ClipBody::Image(sample_pic(&ink, "bierstadt-small"))))));
+    assert_eq!(drags(&app), [4]);
+    for id in [4, 5, 999] {
+        let fx = app.on(40, Msg::Do(0, Action::Clip(ClipDo::Drag(id))));
+        assert_eq!(fx.contains(&Effect::ClipDrag(id)), id == 4);
+    }
+}
+
+#[test]
+fn external_shot_lands_on_a_draggable_pill_and_expires_with_its_clip() {
+    use pilune_core::app::Pill;
+    use pilune_core::snap::{CopiedShot, SnapEvent};
+    use pilune_ui::node::{Gesture, Key};
+    use pilune_ui::{Ui, Win};
+
+    let ui = Ui::new().unwrap();
+    let mut app = rich_clips_app(ui.ink());
+    app.on(12, Msg::Do(0, Action::Dismiss));
+    let shot = CopiedShot::Clip(4, sample_pic(ui.ink(), "bierstadt-small"));
+    app.on(20, Msg::Event(Event::Snap(SnapEvent::Copied(shot.clone()))));
+    let frames = pilune::frames::pill(&Cx::new(&app, 0, ui.ink()), 1920.);
+    assert!(frames[0].content.on.contains(&(Gesture::DragOut, Action::Clip(ClipDo::Drag(4)))));
+    let win = Win::new(&ui, false, |_| {}).unwrap();
+    win.set(frames);
+    let rect = win.rect_of(Key::of("shot-thumb")).unwrap();
+    assert!(rect.w > 0. && rect.h > 0.);
+    app.on(30, Msg::Event(Event::Clips(vec![])));
+    assert!(!matches!(app.pill, Pill::SnapCopied(_)));
+    app.on(40, Msg::Event(Event::Clips(rich_clips_app(ui.ink()).coding.clips)));
+    app.on(50, Msg::Event(Event::Snap(SnapEvent::Copied(shot))));
+    app.on(60, Msg::Do(0, Action::PillClick));
+    assert_eq!(app.open.unwrap().place, Place::Panel(Page::Clips));
+}
+
+#[test]
 fn download_rows_open_and_drag_without_changing_clipboard_shortcuts() {
     let ink = Ink::new().unwrap();
     let mut app = rich_clips_app(&ink);

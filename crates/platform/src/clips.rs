@@ -84,6 +84,7 @@ enum Cmd {
     Undo,
     CommitDrop,
     Read(u32),
+    Drag(u32, Box<dyn FnOnce(DragImage) + Send>),
     Clear,
     Quit,
 }
@@ -139,6 +140,10 @@ impl Clips {
 
     pub fn commit_drop(&self) {
         self.send(Cmd::CommitDrop);
+    }
+
+    pub fn drag(&self, id: u32, ready: impl FnOnce(DragImage) + Send + 'static) {
+        self.send(Cmd::Drag(id, Box::new(ready)));
     }
 
     pub fn read(&self, id: u32) {
@@ -1045,14 +1050,28 @@ unsafe extern "system" fn clip_wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LP
             let send = RUNNER.with_borrow_mut(|slot| {
                 let r = slot.as_mut()?;
                 // SAFETY: Chỉ đọc số thứ tự clipboard hiện tại.
-                if r.last_seq == Some(unsafe { GetClipboardSequenceNumber() }) || written_by_ime() {
-                    return None;
-                }
+                let seq = unsafe { GetClipboardSequenceNumber() };
+                if r.last_seq == Some(seq) { return None; }
+                let owner = clipboard_owner().unwrap_or_default();
+                if pilune_core::data::is_vietnamese_ime(&owner) { return None; }
                 let (payload, thumb) = read_clipboard(hwnd, &r.fmts)?;
-                r.store.ingest(payload, thumb, now_unix(), false).then(|| (r.emit.clone(), r.store.clips()))
+                let capture = payload.is_image() && screenshot_tool(&owner);
+                if !r.store.ingest(payload, thumb, now_unix(), false) { return None; }
+                let shot = capture.then(|| {
+                    let entry = r.store.recent.front()?;
+                    let Payload::Image { fmt, raw, .. } = &entry.payload else { return None };
+                    let (_, _, pic) = image_at(*fmt, raw, 320)?;
+                    // SAFETY: Do not announce a different owner's image after a clipboard race.
+                    if unsafe { GetClipboardSequenceNumber() } != seq { return None; }
+                    Some(pilune_core::snap::CopiedShot::Clip(entry.clip.id, pic))
+                }).flatten();
+                Some((r.emit.clone(), r.store.clips(), shot))
             });
-            if let Some((emit, clips)) = send {
+            if let Some((emit, clips, shot)) = send {
                 emit(Event::Clips(clips));
+                if let Some(shot) = shot {
+                    emit(Event::Snap(pilune_core::snap::SnapEvent::Copied(shot)));
+                }
             }
             LRESULT(0)
         }
@@ -1144,6 +1163,17 @@ unsafe extern "system" fn clip_wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LP
                             }
                         }
                         Cmd::CommitDrop => r.store.commit_drop(),
+                        Cmd::Drag(id, ready) => {
+                            let payload = r.store.payload(id);
+                            let emit = r.emit.clone();
+                            crate::worker::aside(move || {
+                                if let Some(file) = payload.and_then(DragImage::export) {
+                                    ready(file);
+                                } else {
+                                    emit(Event::Say(t!("Không xuất được ảnh", "Could not export the image").into()));
+                                }
+                            });
+                        }
                         Cmd::Read(id) => {
                             let body = r.store.body(id);
                             events.push((r.emit.clone(), Event::ClipBody(id, body)));
@@ -1237,18 +1267,22 @@ fn read_global(fmt: u32, max: usize) -> Option<Vec<u8>> {
     }
 }
 
-/// Bộ gõ tiếng Việt ở chế độ "dùng clipboard" chép từng chữ vừa gõ rồi trả lại nội dung cũ, không phải người dùng chép.
-fn written_by_ime() -> bool {
+/// Identify IME writes and screen captures without reading the foreground window.
+fn clipboard_owner() -> Option<String> {
     let mut pid = 0u32;
     // SAFETY: Chỉ hỏi cửa sổ đang giữ clipboard và PID của nó.
     unsafe {
-        let Ok(owner) = GetClipboardOwner() else { return false };
+        let owner = GetClipboardOwner().ok()?;
         GetWindowThreadProcessId(owner, Some(&mut pid));
     }
-    pid != 0
-        && crate::apps::query_exe_and_start(pid)
-            .and_then(|(exe, _)| Some(Path::new(&exe).file_name()?.to_string_lossy().to_lowercase()))
-            .is_some_and(|name| pilune_core::data::is_vietnamese_ime(&name))
+    if pid == 0 { return None; }
+    let (exe, _) = crate::apps::query_exe_and_start(pid)?;
+    Some(Path::new(&exe).file_name()?.to_string_lossy().to_lowercase())
+}
+
+fn screenshot_tool(owner: &str) -> bool {
+    matches!(owner, "snippingtool.exe" | "screenclippinghost.exe" | "screensketch.exe"
+        | "sharex.exe" | "greenshot.exe" | "lightshot.exe" | "flameshot.exe")
 }
 
 fn read_clipboard(hwnd: HWND, fmts: &Formats) -> Option<(Payload, Option<Pic>)> {
@@ -1334,6 +1368,45 @@ fn read_hdrop() -> Option<Vec<String>> {
         paths.push(path);
     }
     (!paths.is_empty()).then_some(paths)
+}
+
+/// Created only after a deliberate drag. Keep the original clipboard payload unchanged.
+pub struct DragImage(PathBuf);
+
+impl DragImage {
+    pub fn path(&self) -> &Path { &self.0 }
+
+    fn export(payload: Payload) -> Option<Self> {
+        use std::io::Write;
+        let Payload::Image { fmt, raw, .. } = payload else { return None };
+        let png = match fmt {
+            ImageFmt::Png if raw.starts_with(b"\x89PNG\r\n\x1a\n") => raw,
+            ImageFmt::Png => return None,
+            ImageFmt::Dib | ImageFmt::DibV5 => {
+                let (factory, frame, w, h) = image_frame(fmt, &raw)?;
+                if u64::from(w) * u64::from(h) > MAX_DIB_PIXELS { return None; }
+                let mut px = vec![0; (w * h * 4) as usize];
+                // SAFETY: WIC writes exactly h full BGRA rows into the bounded buffer.
+                unsafe {
+                    let conv = factory.CreateFormatConverter().ok()?;
+                    conv.Initialize(&frame, &GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone,
+                        None, 0., WICBitmapPaletteTypeCustom).ok()?;
+                    conv.CopyPixels(std::ptr::null(), w * 4, &mut px).ok()?;
+                }
+                crate::snap::encode_png(&Bitmap { w, h, px }).ok()?
+            }
+        };
+        let name = format!("Pilune-{:?}.png", windows::core::GUID::new().ok()?);
+        let path = std::env::temp_dir().join(name);
+        let mut file = fs::File::create_new(&path).ok()?;
+        let image = Self(path);
+        file.write_all(&png).ok()?;
+        Some(image)
+    }
+}
+
+impl Drop for DragImage {
+    fn drop(&mut self) { let _ = fs::remove_file(&self.0); }
 }
 
 /// Cỡ thật của ảnh và hình nhỏ. WIC thu nhỏ ngay lúc giải mã, vì ảnh PNG vài trăm KB có thể bung ra cả GB.
@@ -2097,6 +2170,27 @@ mod tests {
             dib[hdr as usize] += 1;
             store.push(image(fmt, dib), None, 4);
             assert_eq!(store.recent.len(), 3);
+        }
+    }
+
+    #[test]
+    fn drag_exports_full_resolution_and_cleans_up_without_touching_clipboard() {
+        let _com = ComGuard::init();
+        assert!(screenshot_tool("snippingtool.exe"));
+        assert!(!screenshot_tool("pilune.exe") && !screenshot_tool("photos.exe"));
+        assert!(DragImage::export(Payload::Text("secret".into())).is_none());
+        let (w, h) = (1499, 43);
+        let bmp = Bitmap { w, h, px: [16, 32, 90, 255].repeat((w * h) as usize) };
+        let clip = crate::snap::build_clipboard_image(&bmp).unwrap();
+        let v5 = png_to_dib(&clip.png).unwrap();
+        for (fmt, raw) in [(ImageFmt::Png, clip.png), (ImageFmt::Dib, clip.dib), (ImageFmt::DibV5, v5)] {
+            let file = DragImage::export(Payload::Image { fmt, w, h, raw }).unwrap();
+            let path = file.path().to_owned();
+            let out = crate::snap::decode_png(&fs::read(&path).unwrap()).unwrap();
+            assert_eq!((out.w, out.h), (w, h));
+            assert_eq!(out.px, bmp.px);
+            drop(file);
+            assert!(!path.exists());
         }
     }
 

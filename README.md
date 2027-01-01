@@ -169,6 +169,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 <img src="docs/media/clipboard.webp" width="100%" alt="Searching, filtering, previewing and formatting copied items">
 
 - Win+V opens the last 30 items: text, code, commands, links, colors, images and files.
+- Drag an image from its row or preview to another app or folder as a full-size PNG. A copied screenshot flies to the pill, where you can drag it straight away. Pilune screenshots are also draggable from screenshot history.
 - Search, filter by type, preview with Space, paste with 1–9. Up to 50 pinned text items are stored encrypted.
 - Fix text before pasting: format or minify JSON, Base64, URL encoding, trim, change case, sort lines, remove duplicates.
 

@@ -91,7 +91,7 @@ pub enum Pill {
     DownloadDone(DownloadDone),
     /// 5. Đã chép ảnh chụp màn hình. Bấm để mở lại phần vẽ từ bản lịch sử.
     Converted(String),
-    SnapCopied(String),
+    SnapCopied(crate::snap::CopiedShot),
     /// Đang tải file từ trình duyệt. Đứng sau tin quan trọng hơn, trước nhạc trong 5 giây đầu rồi nhường nhạc.
     Download(Vec<ActiveDownload>),
     /// Đang kéo file từ Explorer tới pill.
@@ -3025,7 +3025,10 @@ impl App {
                                 self.set_open(Some(Open{monitor:mon,place:Place::Card(Card::Widget("calendar")),held:true}),fx);
                             }
                             News::Converted(_,path) => fx.push(Effect::RevealFile(path)),
-                            News::SnapCopied(path) => {
+                            News::SnapCopied(crate::snap::CopiedShot::Clip(..)) => {
+                                self.set_open(Some(Open { monitor: mon, place: Place::Panel(Page::Clips), held: true }), fx);
+                            }
+                            News::SnapCopied(crate::snap::CopiedShot::History(path, _)) => {
                                 fx.push(Effect::Snap(crate::snap::Ask::Reopen(path)));
                             }
                         }

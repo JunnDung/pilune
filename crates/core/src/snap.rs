@@ -1099,13 +1099,24 @@ pub enum Source {File(String),Clip(Pic)}
 #[derive(Clone,Copy,Debug,PartialEq)]
 pub enum Preset {Send,Large,Small,Jpeg,Png}
 
-/// Tin từ tầng chụp báo về `App`.
+#[derive(Clone, Debug, PartialEq)]
+pub enum CopiedShot {
+    History(String, Pic),
+    Clip(u32, Pic),
+}
+
+impl CopiedShot {
+    pub fn thumb(&self) -> &Pic {
+        match self { Self::History(_, p) | Self::Clip(_, p) => p }
+    }
+}
+
+/// Screenshot events.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SnapEvent {
     Renamed(Option<(String,String)>),
     Converted(String,String),
-    /// Đã chép ảnh vào clipboard và lưu bản lịch sử tại đường dẫn này.
-    Copied(String),
+    Copied(CopiedShot),
     /// Đã lưu ảnh ra thư mục người dùng, kèm đường dẫn bản lịch sử (nếu có).
     Saved { path: String, history: Option<String> },
     /// Lỗi hoặc thông báo ngắn (ví dụ máy chưa có gói ngôn ngữ OCR).
@@ -1408,9 +1419,10 @@ impl App {
                 self.state.pill.show_said(now,crate::t!("Đã đổi tên ảnh","Screenshot renamed").into(),FEEDBACK_MS);
             }
             SnapEvent::Converted(label,path) => self.state.pill.push(now, News::Converted(label,path), false),
-            SnapEvent::Copied(path) => {
+            SnapEvent::Copied(shot) => {
                 // Người dùng vừa chủ động chụp nên luôn hiện phản hồi trên pill, kể cả đang tập trung.
-                self.state.pill.push(now, News::SnapCopied(path), false);
+                self.state.pill.retain_shots(|_| false);
+                self.state.pill.push(now, News::SnapCopied(shot), false);
             }
             SnapEvent::Saved { .. } => {
                 self.state.pill.show_said(now, crate::t!("Đã lưu ảnh", "Image saved").into(), FEEDBACK_MS * 2);
@@ -1632,8 +1644,10 @@ mod tests {
         assert!(fx.contains(&Effect::Snap(Ask::Start)));
 
         // Chép xong -> pill hiện SnapCopied, bấm vào pill mở lại phần vẽ.
-        app.on(70, Msg::Event(Event::Snap(SnapEvent::Copied(r"C:\tmp\a.png".into()))));
-        assert_eq!(app.pill, Pill::SnapCopied(r"C:\tmp\a.png".into()));
+        let thumb = Bitmap { w: 1, h: 1, px: vec![255; 4] }.shrunk(1);
+        let shot = CopiedShot::History(r"C:\tmp\a.png".into(), thumb);
+        app.on(70, Msg::Event(Event::Snap(SnapEvent::Copied(shot.clone()))));
+        assert_eq!(app.pill, Pill::SnapCopied(shot));
         let fx = app.on(80, Msg::Do(0, Action::PillClick));
         assert!(fx.contains(&Effect::Snap(Ask::Reopen(r"C:\tmp\a.png".into()))));
 
