@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.2 (unreleased)
+## 0.2.2 (2027-01-01)
 
 - Pin folders to the bar: drop one on the free space between the app icons, or add it in Settings. A click shows its newest files, which you can open, browse or drag out.
 - Start accepts commands for volume, brightness, Wi-Fi, Bluetooth, dark mode, night light, quiet mode and airplane mode. It shows what will change first, and Enter or a click applies it.
