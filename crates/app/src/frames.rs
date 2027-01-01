@@ -292,7 +292,9 @@ fn decorate(cx: &Cx, f: Frame<Action>, allow_border: bool) -> Frame<Action> {
 
 // Only these frames use monitor-relative coordinates. Standalone windows keep their own backgrounds.
 fn decorate_overlay(cx: &Cx, mut f: Frame<Action>, allow_border: bool) -> Frame<Action> {
-    apply_mica(cx, &mut f);
+    if !(matches!(open_place(cx), Some(Place::Start)) && matches!(f.fill, Fill::Pic(_))) {
+        apply_mica(cx, &mut f);
+    }
     decorate(cx, f, allow_border)
 }
 
@@ -318,7 +320,26 @@ fn decorate_frame(cx: &Cx, mut f: Frame<Action>, allow_border: bool, light: bool
         Some(Place::Start | Place::Chat | Place::Panel(_)) => false,
         _ => view::pill::album_colors(cx).is_some(),
     };
-    if album {
+    let start_photo = matches!(open_place(cx), Some(Place::Start))
+        && f.id == Key::of("pill") && matches!(f.fill, Fill::Pic(_));
+    if start_photo {
+        // The photo has its own dark scrim. Keep light ink regardless of the desktop theme.
+        fn photo_ink(node: &mut Node<Action>, accent: Color) {
+            let bright = pilune_core::color::mix_color(accent, WHITE, 0.66);
+            if let Some(color) = &mut node.color {
+                if *color == pilune_core::color::MUTED {
+                    *color = WHITE.alpha(0.93);
+                } else if *color == accent && *color != BLACK {
+                    *color = bright;
+                }
+            }
+            if let Some(Fill::Color(c)) = &mut node.fill && *c == accent { *c = bright; }
+            if let Kind::Row(children) | Kind::Col(children) | Kind::Stack(children) = &mut node.kind {
+                for child in children { photo_ink(child, accent); }
+            }
+        }
+        photo_ink(&mut f.content, cx.theme().accent);
+    } else if album {
         // Album art keeps its dark palette. Lift the light theme's dark accent.
         fn on_album(n: &mut Node<Action>, accent: Color) {
             if let Some(Fill::Color(c)) = &mut n.fill && *c == accent {
@@ -915,7 +936,9 @@ fn grown(cx: &Cx, mut content: Node<Action>, screen_w: f32, y: f32) -> Frame<Act
     let fill = if matches!(open_place(cx), Some(Place::Start))
         && let Some(image) = &cx.app.start_background
     {
-        content = content.bg(BLACK.alpha(0.63)).radius(r);
+        content = content.color(WHITE).fill(Fill::Fade(vec![
+            (0., BLACK.alpha(0.68)), (0.45, BLACK.alpha(0.59)), (1., BLACK.alpha(0.66)),
+        ])).radius(r);
         Fill::Pic(image.clone())
     } else { fill };
     decorate_overlay(

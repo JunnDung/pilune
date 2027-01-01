@@ -896,6 +896,32 @@ fn notice_expands_and_leaves_a_dot() {
 }
 
 #[test]
+fn start_background_keeps_light_ink_and_scrim_in_both_themes() {
+    use pilune_core::color::{BLACK, WHITE, LIGHT_INK};
+    let ink = Ink::new().unwrap();
+    let mut app = sample::start(&|name| sample_pic(&ink, name));
+    for light in [true, false] {
+        app.themes[0].surface.light = light;
+        for value in [0, 255] {
+            let photo = Pic(Arc::new(Bitmap { w: 2, h: 1, px: vec![value, value, value, 255].repeat(2) }));
+            app.start_background = Some(photo.clone());
+            let frames = pilune::frames::pill(&Cx::new(&app, 0, &ink), 1920.);
+            let frame = frames.iter().find(|f| f.fill == Fill::Pic(photo.clone())).unwrap();
+            let mut scrim = false;
+            walk_nodes(&frame.content, &mut |n| {
+                if let Some(Fill::Fade(stops)) = &n.fill && n.color == Some(WHITE) {
+                    scrim |= stops.iter().all(|(_, c)| c.alpha(1.) == BLACK && c.a >= 0.58);
+                }
+                if let Kind::Text(..) | Kind::Input { .. } = &n.kind {
+                    assert_ne!(n.color.map(|c| c.alpha(1.)), Some(LIGHT_INK));
+                }
+            });
+            assert!(scrim);
+        }
+    }
+}
+
+#[test]
 fn start_background_ignores_a_late_result_after_removal() {
     let ink = Ink::new().unwrap();
     let mut app = sample::start(&|name| sample_pic(&ink, name));
