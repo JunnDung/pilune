@@ -770,3 +770,45 @@ fn idle_music() {
             start.elapsed(), cycles() - before, take());
     }
 }
+
+#[test]
+#[ignore = "Measure settings ticks on a private desktop"]
+fn desktop_tick_cost() {
+    use pilune_ui::measure::take_cycles;
+    // SAFETY: Attach only the test thread before it creates any windows.
+    unsafe {
+        let desk = CreateDesktopW(windows::core::w!("PiluneSettingsTick"), None, None, Default::default(), 0x1ff, None).unwrap();
+        SetThreadDesktop(desk).unwrap();
+    }
+    let ui = Ui::new().unwrap();
+    for tab in [settings::Tab::Bar, settings::Tab::Desktop] {
+        let mut app = sample::app(&|name| pilune_ui::sample_pic(ui.ink(), name));
+        app.config.clock.seconds = true;
+        app.on(app.now, Msg::Do(0, Action::Settings(settings::Do::Open(tab))));
+        let win = Win::window(&ui, "Measure", |_| {}).unwrap();
+        let mut previous = vec![];
+        for run in 0..4 {
+            take();
+            take_cycles();
+            let start = cycles();
+            for _ in 0..20 {
+                app.now += 1000;
+                let frames = {
+                    let _tree = span("tree");
+                    vec![frames::settings(&Cx::new(&app, 0, ui.ink()), app.settings.as_ref().unwrap())]
+                };
+                if previous != frames {
+                    previous.clone_from(&frames);
+                    win.rescale(1., frames);
+                }
+            }
+            let total = (cycles() - start) / 20;
+            let counts = take();
+            if run != 0 {
+                eprintln!("{tab:?} cycles/tick={total} private={} parts={:?}", pilune_platform::snap::process_memory_bytes().0,
+                    take_cycles().into_iter().map(|(k, v)| (k, counts[k].0, v / 20)).collect::<Vec<_>>());
+            }
+        }
+    }
+}
+
