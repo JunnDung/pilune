@@ -6,7 +6,7 @@ use pilune_core::config::{Config, Edge};
 use pilune_core::data::TodoPin;
 use pilune_core::msg::{Action, Card, Menu, Page, Place};
 use pilune_core::settings;
-use pilune_ui::node::{Fill, Gesture, Key, Kind, Len, Motion, Node, Shape as UiShape, row, shape, stack};
+use pilune_ui::node::{Fill, Gesture, Key, Kind, Len, Lens, Motion, Node, Shape as UiShape, row, shape, stack};
 use pilune_ui::{Frame, Laid, RectF, Shadow, layout};
 
 use crate::view::{self, Cluster, Cx};
@@ -315,7 +315,8 @@ fn decorate_frame(cx: &Cx, mut f: Frame<Action>, allow_border: bool, light: bool
         f.content = stack([f.content, border]).size(f.rect.w, f.rect.h);
     }
     let album = light && !matches!(f.fill, Fill::Mica(..)) && f.id == Key::of("pill") && match open_place(cx) {
-        Some(Place::Start | Place::Chat | Place::Panel(_)) => false,
+        Some(Place::Start) => start_picture(cx).is_some(),
+        Some(Place::Chat | Place::Panel(_)) => false,
         _ => view::pill::album_colors(cx).is_some(),
     };
     if album {
@@ -958,6 +959,11 @@ pub fn pill(cx: &Cx, screen_w: f32) -> Vec<Frame<Action>> {
     out
 }
 
+/// The picture chosen for Start, while Start is open.
+fn start_picture<'a>(cx: &Cx<'a>) -> Option<&'a pilune_core::data::Pic> {
+    cx.app.start_background.as_ref().filter(|_| matches!(open_place(cx), Some(Place::Start)))
+}
+
 /// Pill đã giãn ra thành bảng chính hoặc Start.
 fn grown(cx: &Cx, mut content: Node<Action>, screen_w: f32, y: f32) -> Frame<Action> {
     let max_w = if matches!(open_place(cx), Some(Place::Start)) {
@@ -972,16 +978,16 @@ fn grown(cx: &Cx, mut content: Node<Action>, screen_w: f32, y: f32) -> Frame<Act
     let r = view::PANEL_RAD;
     let fill = glass_fill(cx, view::panel::panel_fill(cx, 1.0));
     let radius = if cx.notch() { against_edge(cx, r) } else { [r; 4] };
-    let fill = if matches!(open_place(cx), Some(Place::Start))
-        && let Some(image) = &cx.app.start_background
-    {
-        content = content.bg(BLACK.alpha(0.63)).radius(r);
-        Fill::Pic(image.clone())
-    } else { fill };
-    decorate_overlay(
+    let picture = start_picture(cx);
+    // The chosen picture replaces the background of the theme, whatever its material.
+    let finish = if picture.is_some() { decorate } else { decorate_overlay };
+    finish(
         cx,
         Frame {
-            fill,
+            fill: picture.map_or(fill, |p| Fill::Lens(
+                Lens { pic: p.clone(), bounds: [0., 0., size.w, size.h], rim: false },
+                Box::new(Fill::Color(BLACK.alpha(0.63))),
+            )),
             radius,
             shadow: Shadow::Large,
             ..frame(Key::of("pill"), at_edge(cx, if cx.apart() && matches!(open_place(cx), Some(Place::Start)) {

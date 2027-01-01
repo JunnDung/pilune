@@ -163,11 +163,7 @@ pub fn switch(cx: &Cx, max_w: f32) -> N {
             title.clone_from(&name);
         }
         let image = |size| cx.app_pic(app, size).unwrap_or_else(|| icon("f-desktop", size));
-        let cell = options.cell(&grid, &name, image, |w, h| {
-            if cx.app.config.start.alt_tab_live && let Some((source, frame)) = &cx.app.video_frame && *source == id {
-                pilune_ui::node::pic(frame, w, h).radius(12.)
-            } else { shot(cx, app, window, w, h, 1.0) }
-        }, window.minimized);
+        let cell = options.cell(&grid, &name, image, |w, h| shot(cx, app, window, w, h, 1.0), window.minimized);
         let enter = Action::SwitchHover(Some(id));
         let leave = Action::SwitchHover(None);
         let cell = if s.hover == Some(id) {

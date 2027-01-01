@@ -274,6 +274,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         self.cancel_tip(st);
         if let Some(ho) = &mut st.hover_overlay { ho.hide(self.ui.compositor(), true); }
         if let Some(ring) = &st.focus_ring { ring.hide(); }
+        self.sync_thumbs(st);
     }
 
     pub(super) fn page_move(&self, st: &mut WinState<A>, x: f32, y: f32) -> Option<Vec<Input<A>>> {
@@ -356,6 +357,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         p.glide = Some(Glide { start: Instant::now(), from: p.dx, to, dest });
         // SAFETY: Hẹn riêng cửa sổ đang trượt, huỷ ở cuối hoặc khi ẩn.
         unsafe { let _ = SetTimer(Some(self.hwnd), TIMER_PAGE, 15, None); }
+        self.sync_thumbs(st);
     }
 
     pub(super) fn tick_page(&self, now: Instant) -> Vec<Input<A>> {
@@ -404,6 +406,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         st.kbd_focus = None;
         st.hovered_target = None;
         self.sync_hwnd_bounds(&mut st, true);
+        self.sync_thumbs(&mut st);
         let mut out = vec![Input::Do(make(index))];
         if let Some(goal) = queued.filter(|&goal| goal != index) {
             let p = st.pages.as_mut().unwrap();

@@ -41,7 +41,7 @@ const LIST_H: f32 = 452.0;
 const HOT: Color = WHITE.alpha(0.11);
 const CHIP: Color = WHITE.alpha(0.12);
 
-/// Bề rộng hiện tại của Start: giữ nguyên [`START_W`] ở trang chính và Tất cả, nới sang [`START_SEARCH_W`] khi tìm.
+/// The card of Phone Link beside the page, with its margin.
 const PHONE_W: f32 = 222.;
 
 fn phone_app(cx: &Cx) -> Option<String> {
@@ -69,6 +69,7 @@ pub fn start_width(cx: &Cx) -> f32 {
     (base_width(cx) + extra).min((cx.screen_w() - 24.).max(1.))
 }
 
+/// Bề rộng hiện tại của Start: giữ nguyên [`START_W`] ở trang chính và Tất cả, nới sang [`START_SEARCH_W`] khi tìm.
 fn base_width(cx: &Cx) -> f32 {
     let width = if cx.app.start.found.is_empty() { cx.app.start.custom.map_or(START_W, |r| r.0) } else { START_SEARCH_W };
     width.min((cx.screen_w() - 24.).max(1.))
@@ -1062,9 +1063,6 @@ fn footer(cx: &Cx) -> Node<Action> {
             .on(Gesture::Right, Action::StartMenu(Some(ACCOUNT_MENU.into())))
             .button(t!("Cài đặt Pilune", "Pilune settings"), Action::Settings(settings::Do::Open(settings::Tab::Hello))),
         row([text(question, 14.0, 600).color(WARN)]).grow().justify(Align::End),
-        row([icon("f-image", 18.)]).size(36., 36.).center().radius(11.).hover(CHIP)
-            .button(t!("Nền Start", "Start background"), Action::Settings(settings::Do::Open(settings::Tab::Start)))
-            .tip(t!("Nền Start", "Start background")),
         button("f-settings", t!("Cài đặt", "Settings"), Sys::Settings),
         button("f-lock-closed", t!("Khóa", "Lock"), Sys::Lock),
         button("f-sleep", t!("Ngủ", "Sleep"), Sys::Sleep),

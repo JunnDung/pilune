@@ -911,21 +911,13 @@ pub(super) fn home_media(cx: &Cx, media: &Media, lyrics: bool) -> Node<Action> {
         .gap(0.0)
         .pad(0.0, 0.0, 0.0, 6.0);
     if lyrics { return transport; }
-    let mut items = Vec::new();
-    if cx.app.config.music.video_preview && let Some((id, frame)) = &cx.app.video_frame
-        && cx.app.video_window().is_some_and(|w| w.id == *id)
-    {
-        let ratio = frame.0.w as f32 / frame.0.h.max(1) as f32;
-        let width = 402_f32.min(226. * ratio);
-        items.push(row([pic(frame, width, width / ratio).radius(15.)]).center().bg(BLACK.alpha(0.35)).radius(15.));
-    }
-    items.push(transport);
-    if let Some(line) = cx.app.current_lyric().filter(|s| !s.is_empty()) {
-        items.push(row([icon("f-mic", 17.).color(cx.theme().accent), ellipsis(line, 16., 600).grow(), icon("f-chevron-right", 14.).color(MUTED)])
-            .gap(10.).pad(14., 12., 14., 12.).bg(WHITE.alpha(0.10)).radius(16.)
-            .button(t!("Lời bài hát", "Lyrics"), Action::Open(Place::Panel(Page::Lyrics))));
-    }
-    if items.len() == 1 { items.remove(0) } else { col(items).gap(8.) }
+    // Windows draws the live picture itself. It has square corners, so it sits in a rounded black frame like a screen.
+    if cx.app.config.music.video_preview && let Some((app, window)) = cx.app.video_window() {
+        let live = Node::new(Kind::Window(window.id)).w(Len::Fill(1.)).h(Len::Px(210.));
+        let screen = row([live]).w(Len::Fill(1.)).pad(8., 8., 8., 8.).bg(BLACK).radius(14.)
+            .button(app.name.clone(), Action::WindowClick(window.id));
+        col([screen, transport]).gap(12.)
+    } else { transport }
 }
 
 const SEEK_H: f32 = 28.0;

@@ -680,6 +680,13 @@ pub fn import_start_background(dir: &Path) -> io::Result<Option<String>> {
     Ok(Some(name))
 }
 
+/// Delete the copies of pictures that Start no longer uses.
+pub fn keep_start_background(dir: &Path, name: &str) {
+    for file in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        if file.file_name() != name { let _ = std::fs::remove_file(file.path()); }
+    }
+}
+
 pub fn load_start_background(dir: &Path, name: &str) -> Option<Pic> {
     let hash = name.strip_suffix(".png")?;
     if hash.len() != 16 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) { return None; }
@@ -845,6 +852,19 @@ fn perf_icon() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_start_background_in_use_stays() {
+        let dir = std::env::temp_dir().join(format!("pilune-start-background-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["old.png", "new.png"] { std::fs::write(dir.join(name), b"x").unwrap(); }
+        keep_start_background(&dir, "new.png");
+        assert!(dir.join("new.png").exists() && !dir.join("old.png").exists());
+        keep_start_background(&dir, "");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
+        std::fs::remove_dir(&dir).unwrap();
+        assert!(load_start_background(&dir, "..\\0123456789abcdef.png").is_none());
+    }
 
     #[test]
     fn a_blank_page_is_not_an_app_icon() {

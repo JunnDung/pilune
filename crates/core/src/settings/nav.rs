@@ -269,7 +269,7 @@ impl Tab {
             about: || crate::t!("Đổi kiểu hiển thị, kích cỡ và màn hình của bảng chuyển cửa sổ Alt+Tab", "Customize style, size and display scope of the Alt+Tab window switcher"),
             parent: None, related: &[19, 18],
             @fields
-            start { alt_tab, alt_tab_live, alt_tab_delay, alt_tab_dim, alt_tab_hints, alt_tab_size, alt_tab_style, alt_tab_this_screen, alt_tab_titles }
+            start { alt_tab, alt_tab_delay, alt_tab_dim, alt_tab_hints, alt_tab_size, alt_tab_style, alt_tab_this_screen, alt_tab_titles }
         },
         Keys {
             category: Category::Windows, area: Area::None, icon: "i-windows11",

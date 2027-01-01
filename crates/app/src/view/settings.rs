@@ -4420,9 +4420,6 @@ fn switch_group(cx: &Cx, s: &Settings) -> Vec<N> {
     }
     let mut rows = vec![
         key_row(cx, &["Alt", "Tab"], (spec(89).title)(), t!("Gõ tên để lọc cửa sổ", "Type to filter windows"), c.alt_tab, "start", "alt_tab"),
-        toggle(cx, t!("Video trực tiếp", "Live video previews"),
-            t!("Cập nhật cửa sổ video khi Alt+Tab đang mở", "Refresh the playing video window while Alt+Tab is open"),
-            c.alt_tab_live, "start", "alt_tab_live"),
         setting(
             t!("Kiểu Alt+Tab", "Alt+Tab style"),
             "",
@@ -4610,10 +4607,11 @@ fn start(cx: &Cx, s: &Settings) -> Vec<N> {
         group(
             "Start",
             vec![
-                setting(t!("Nền Start", "Start background"), "PNG · JPG · BMP · WebP", row([
-                    button(t!("Chọn", "Choose"), Action::PickStartBackground),
-                    button(t!("Xóa", "Remove"), choose("start", "background", "")),
-                ]).gap(6.)),
+                setting(t!("Nền Start", "Start background"), "PNG · JPG · BMP · WebP", {
+                    let mut kids = vec![button(t!("Chọn", "Choose"), Action::PickStartBackground)];
+                    if !c.background.is_empty() { kids.push(button(t!("Xóa", "Remove"), choose("start", "background", ""))); }
+                    row(kids).gap(6.)
+                }),
                 toggle(cx, t!("Liên kết Điện thoại", "Phone Link"),
                     t!("Hiện tiêu đề thông báo điện thoại gần đây", "Show recent phone notification titles in Start"),
                     c.phone_link, "start", "phone_link"),

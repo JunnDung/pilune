@@ -897,6 +897,7 @@ fn notice_expands_and_leaves_a_dot() {
 
 #[test]
 fn start_background_ignores_a_late_result_after_removal() {
+    use pilune_core::look::{Brightness, Material};
     let ink = Ink::new().unwrap();
     let mut app = sample::start(&|name| sample_pic(&ink, name));
     let background = sample_pic(&ink, "i-app-edge");
@@ -905,9 +906,23 @@ fn start_background_ignores_a_late_result_after_removal() {
     app.on(1, Msg::Event(Event::StartBackground(name.clone(), Some(background.clone()))));
     let has_picture = |app: &App| {
         let frames = pilune::frames::pill(&Cx::new(app, 0, &ink), 1920.);
-        frames.iter().any(|frame| matches!(&frame.fill, Fill::Pic(_)))
+        frames.iter().any(|frame| matches!(&frame.fill, Fill::Lens(..)))
     };
     assert!(has_picture(&app));
+    for material in [Material::Mica, Material::MicaDark, Material::Solid] {
+        for light in [false, true] {
+            app.config.appearance.material = material;
+            app.config.appearance.brightness = if light { Brightness::Light } else { Brightness::Dark };
+            app.on(1, Msg::Event(Event::Theme(0, sample::app(&|name| sample_pic(&ink, name)).themes[0].clone())));
+            assert!(has_picture(&app), "{material:?} must not cover the picture");
+            let frames = pilune::frames::pill(&Cx::new(&app, 0, &ink), 1920.);
+            let mut dark = 0;
+            walk_nodes(&frames[0].content, &mut |n| {
+                if matches!(n.kind, Kind::Text(..)) && n.color == Some(pilune_core::color::LIGHT_INK) { dark += 1; }
+            });
+            assert_eq!(dark, 0, "the tint over the picture is dark, so its text stays light");
+        }
+    }
     app.config.start.background.clear();
     app.on(2, Msg::Event(Event::StartBackground(String::new(), None)));
     app.on(3, Msg::Event(Event::StartBackground(name, Some(background))));
@@ -948,13 +963,11 @@ fn video_preview_requires_an_unambiguous_playing_window() {
         }],
     }];
     app.on(1, Msg::Event(Event::MediaApps(vec![("browser".into(), true)])));
-    assert_eq!(app.video_window().unwrap().id, 123);
-    let frame = Pic(Arc::new(Bitmap { w: 16, h: 9, px: vec![255; 16 * 9 * 4] }));
-    app.video_frame = Some((123, frame.clone()));
+    assert_eq!(app.video_window().unwrap().1.id, 123);
     let shown = |app: &App| {
         let mut seen = false;
         walk_nodes(&view::panel(&Cx::new(app, 0, &ink), Page::Home), &mut |n| {
-            if let Kind::Pic(p) = &n.kind { seen |= Arc::ptr_eq(&p.0, &frame.0); }
+            seen |= matches!(n.kind, Kind::Window(123));
         });
         seen
     };
@@ -968,7 +981,7 @@ fn video_preview_requires_an_unambiguous_playing_window() {
     app.apps[0].windows.push(AppWindow { id: 456, ..copy });
     assert!(!shown(&app));
     app.apps[0].windows[0].title = "Different tab".into();
-    assert!(!shown(&app));
+    assert_eq!(app.video_window().unwrap().1.id, 456);
     app.apps[0].windows[1].minimized = true;
     assert!(app.video_window().is_none());
 }

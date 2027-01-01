@@ -4798,7 +4798,9 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         let now = Instant::now();
         st.thumbs.soft = std::mem::take(&mut st.thumbs_wait);
         let mut slots = vec![];
-        for f in st.frames.iter().filter(|_| st.visible) {
+        // Windows draws them over everything, so they cannot slide along with a page.
+        let shown = st.visible && !st.pages.as_ref().is_some_and(paging::Pages::busy);
+        for f in st.frames.iter().filter(|_| shown) {
             let at = (f.frame.rect.x, f.frame.rect.y);
             let found = thumbs::slots(&f.frame.content, &f.laid, at, &st.scrolls, &f.frame.fill);
             if !found.is_empty() && f.is_travelling(now) {
