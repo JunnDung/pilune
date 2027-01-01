@@ -1816,8 +1816,14 @@ fn run_hidden_thread(
     let mut busy_reported = None;
     hide_all_taskbars();
     let _ = set_auto(true);
-    hide_all_taskbars();
-    let _ = pump_messages();
+    // Explorer can recreate or show its tray during sign-in. Re-enumerate after
+    // pumping the hook, without delaying a successful first takeover.
+    let tray_hidden = wait_explorer(|| {
+        hide_all_taskbars();
+        let _ = pump_messages();
+        taskbars().is_ok_and(|bars| primary(&bars)
+            && !bars.into_iter().any(|h| on_covered_display(h, &wanted.screens) && visible(h)))
+    }, Duration::from_millis(500));
 
     let expected_taskbars = tb.len().max(1);
     let mut last_rebuilt_pid = Some(hook.pid);
@@ -1828,12 +1834,11 @@ fn run_hidden_thread(
     let mut leftover = Leftover::default();
     RECHECK.set(Some(Instant::now() + LEFTOVER_WAIT));
 
-    let visible_tray = taskbars().is_ok_and(|bars| bars.into_iter().any(|h| on_covered_display(h, &wanted.screens) && visible(h)));
-    if visible_tray || ready_tx.send(Ok(())).is_err() {
+    if !tray_hidden || ready_tx.send(Ok(())).is_err() {
         drop(hook);
         drop(bars);
         let _ = restore_with_stats(&path, false);
-        if visible_tray {
+        if !tray_hidden {
             let _ = ready_tx.send(Err(t!("Chưa ẩn được taskbar Windows", "Windows taskbar is still visible").into()));
         }
         drop(worker_guard);

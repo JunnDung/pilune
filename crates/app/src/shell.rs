@@ -125,6 +125,19 @@ fn retry_delay(attempt: u8) -> u32 {
     (500_u32 << attempt.min(6)).min(30_000)
 }
 
+fn bar_ready(taskbar_attempt: u8, wait_for_display: bool) -> bool {
+    taskbar_attempt == 0 && !wait_for_display
+}
+
+#[test]
+fn delay_first_frame_until_both_explorer_and_display_are_ready() {
+    for attempt in [1, 2, u8::MAX] {
+        assert!(!bar_ready(attempt, false));
+    }
+    assert!(!bar_ready(0, true));
+    assert!(bar_ready(0, false));
+}
+
 #[test]
 fn retry_start_with_an_old_explorer_backs_off() {
     assert_eq!([0, 1, 4, 6, 255].map(retry_delay), [500, 1000, 8000, 30000, 30000]);
@@ -839,6 +852,8 @@ fn start(opt: Options) -> windows::core::Result<()> {
         window_apps,
         drawer_hover_on: false,
     };
+    // Mark recovery before the first frame so Explorer owns the edge until takeover succeeds.
+    if opt.take_over && shell.src.hidden.is_none() { shell.retry_taskbar(); }
     let mut effects = Vec::new();
     shell.set_screens(screens, &mut effects)?;
     shell.sync_machine_need();
@@ -850,7 +865,6 @@ fn start(opt: Options) -> windows::core::Result<()> {
     for effect in effects {
         shell.perform(effect);
     }
-    if opt.take_over && shell.src.hidden.is_none() { shell.retry_taskbar(); }
     if opt.check {
         shell.timer(TIMER_CHECK, Some(500));
     }
@@ -2315,7 +2329,8 @@ impl Shell {
     }
 
     fn bar_visible(&self, i: usize) -> bool {
-        if !self.app.has_bar(i) || self.monitors.get(i).is_some_and(|m| m.wait_for_display) {
+        let waiting = self.monitors.get(i).is_some_and(|m| m.wait_for_display);
+        if !self.app.has_bar(i) || !bar_ready(self.taskbar_attempt, waiting) {
             return false;
         }
         show_bar_on_screen(&self.app, i, self.monitors.get(i).is_some_and(|m| m.fs_peek.shown))
