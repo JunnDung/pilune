@@ -949,14 +949,19 @@ fn workspaces(cx: &Cx) -> Node<Action> {
     let native = cx.app.config.dock.workspaces && cx.app.workspace_rest.is_none() && cx.app.config.dock.workspace_source != pilune_core::config::WorkspaceSource::Glazewm;
     let list = cx.app.workspaces.iter().flatten().filter(|w| native || w.shown || !w.windows.is_empty());
     let turn = || cx.app.workspaces.iter().flatten().find(|w| native && w.focused).and_then(|w| w.axis).map(|axis| axis_chip(cx, axis));
-    let chips = |icons| list.clone().map(|w| workspace_chip(cx, w, icons)).chain(turn()).collect::<Vec<_>>();
+    // App icons for each workspace on screen, and for each of the others.
+    let chips = |(shown, other)| {
+        list.clone().map(|w| workspace_chip(cx, w, if w.shown { shown } else { other })).chain(turn()).collect::<Vec<_>>()
+    };
     if cx.edge.vertical() {
-        return col(chips(0)).gap(CHIP_INSET).align(Align::Center);
+        return col(chips((0, 0))).gap(CHIP_INSET).align(Align::Center);
     }
-    let mut content = row(chips(3)).gap(CHIP_INSET);
-    if layout(cx.ink, &content, f32::INFINITY, bar_h(cx)).rect.w > cx.screen_w() * 0.25 {
-        content = row(chips(0)).gap(CHIP_INSET);
-    }
+    // Without the apps on the bar, only these icons tell where the windows are.
+    let most = cx.screen_w() * if cx.app.config.bar.has(Cluster::Apps.id()) { 0.25 } else { 1.0 / 3.0 };
+    let fits = |n: &Node<Action>| layout(cx.ink, n, f32::INFINITY, bar_h(cx)).rect.w <= most;
+    let content = |icons| row(chips(icons)).gap(CHIP_INSET);
+    // Icons go a few at a time. "+N" counts the apps left out.
+    let content = [(3, 3), (2, 2), (1, 1), (3, 0), (1, 0)].into_iter().map(content).find(fits).unwrap_or_else(|| content((0, 0)));
     island(cx, content.align(Align::Center), CHIP_INSET, CHIP_INSET)
 }
 

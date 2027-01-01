@@ -2220,6 +2220,41 @@ fn glaze_list_is_optional_and_disappears_when_disconnected() {
 }
 
 #[test]
+fn workspace_icons_go_a_few_at_a_time() {
+    use pilune_core::data::{AppEntry, AppWindow, Workspace};
+    let ink = Ink::new().unwrap();
+    let mut app = sample_app(&ink);
+    app.config.dock.workspaces = true;
+    app.config.bar.left_edge = vec!["workspaces".into()];
+    app.config.bar.left.clear();
+    app.config.bar.right.clear();
+    let picture = Pic(Arc::new(Bitmap { w: 12, h: 12, px: vec![255; 12 * 12 * 4] }));
+    let pictures = |app: &mut App, per: u64, shown: u64| {
+        app.apps = (0..9 * per).map(|n| AppEntry {
+            id: format!("app{n}"), name: format!("App {n}"), icon: Some(picture.clone()),
+            windows: vec![AppWindow { id: n as _, title: String::new(), monitor: 0, minimized: false, active: false, attention: false, used: n }],
+        }).collect();
+        app.workspaces = Some((0..9).map(|n| Workspace {
+            monitor: Some(0), axis: Some(pilune_core::tiling::Axis::Row), name: (n + 1).to_string(), label: (n + 1).to_string(),
+            focused: n == 0, shown: n == 0,
+            windows: if n < shown { (n * per..(n + 1) * per).map(|w| w as _).collect() } else { vec![] },
+        }).collect());
+        let cx = Cx::new(app, 0, &ink);
+        let bar = view::cluster(&cx, Cluster::of("workspaces"));
+        let (mut count, width) = (0, layout(&ink, &bar, f32::INFINITY, app.bar_height()).rect.w);
+        walk_nodes(&bar, &mut |n| count += usize::from(matches!(n.kind, Kind::Pic(_))));
+        (count, width / cx.screen_w(), collect_text(&bar))
+    };
+    // One app everywhere, then ever more of them: never none at all, and never wider than the cluster may be.
+    for (per, shown) in [(1, 1), (1, 3), (2, 3), (3, 3), (5, 3), (1, 9), (3, 9), (5, 9)] {
+        let (count, part, text) = pictures(&mut app, per, shown);
+        assert!(count > 0, "{per} apps in {shown} workspaces");
+        assert!(part <= 1.0 / 3.0 + 0.02, "{per} apps in {shown} workspaces: {part}");
+        assert!(per < 5 || text.contains('+'), "{text}");
+    }
+}
+
+#[test]
 fn native_workspace_views() {
     use pilune_core::settings::{Settings, Tab};
     let ink = Ink::new().unwrap();
