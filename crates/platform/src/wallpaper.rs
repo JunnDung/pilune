@@ -26,7 +26,8 @@ const DECODE_MAX: (u32, u32) = (256, 256);
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum WallpaperSource {
-    Solid,
+    /// No picture, only the background color of Windows, as a COLORREF.
+    Solid(u32),
     File(PathBuf, Option<SystemTime>),
 }
 
@@ -116,9 +117,10 @@ fn compute_needed(
 /// Đủ nét cho cụm ở góc trái và ô xem trước trong Cài đặt.
 const THUMB: u32 = 320;
 
-fn default_theme() -> Theme {
+fn default_theme(background: u32) -> Theme {
     // Nền một màu cũng phải có cụm ở góc trái, để mở được thẻ hình nền.
-    let plain = Pic(Arc::new(Bitmap { w: 1, h: 1, px: vec![0x20, 0x20, 0x20, 255] }));
+    let [r, g, b, _] = background.to_le_bytes();
+    let plain = Pic(Arc::new(Bitmap { w: 1, h: 1, px: vec![b, g, r, 255] }));
     Theme { thumb: Some(plain), ..color::theme(&Bitmap { w: 0, h: 0, px: Vec::new() }, None) }
 }
 
@@ -128,10 +130,10 @@ fn compute_theme(
     blur: fn(&Pic) -> Pic,
 ) -> Theme {
     match source {
-        WallpaperSource::Solid => default_theme(),
+        WallpaperSource::Solid(color) => default_theme(*color),
         WallpaperSource::File(path, _) => {
             let Some(small) = decode(path, DECODE_MAX) else {
-                return default_theme();
+                return default_theme(0x202020);
             };
             let backdrop = blur(&small);
             // `small` rơi khỏi phạm vi ngay sau dòng này, chỉ giữ ảnh mờ nhỏ trong `Theme`.
@@ -293,6 +295,7 @@ fn query_wallpaper_sources(screens: &[Screen]) -> Vec<WallpaperSource> {
 
     let mut entries = Vec::new();
     let mut fallback: Option<PathBuf> = None;
+    let mut background = 0x202020;
 
     // SAFETY: Truy vấn IDesktopWallpaper trên luồng worker đã khởi tạo COM.
     unsafe {
@@ -331,6 +334,7 @@ fn query_wallpaper_sources(screens: &[Screen]) -> Vec<WallpaperSource> {
                     entries.push((rect, PathBuf::from(path_str)));
                 }
             }
+            if let Ok(color) = wp.GetBackgroundColor() { background = color.0; }
             if let Ok(global_pw) = wp.GetWallpaper(PCWSTR::null()) {
                 let s = take_cotask_string(global_pw);
                 if !s.is_empty() {
@@ -343,7 +347,7 @@ fn query_wallpaper_sources(screens: &[Screen]) -> Vec<WallpaperSource> {
     match_monitor_wallpapers(screens, &entries, fallback.as_deref())
         .into_iter()
         .map(|opt| match opt {
-            None => WallpaperSource::Solid,
+            None => WallpaperSource::Solid(background),
             Some(path) => {
                 let mtime = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
                 WallpaperSource::File(path, mtime)
@@ -443,7 +447,7 @@ mod tests {
         assert_eq!(out[1].0, 1);
         assert_eq!(out[0].1.backdrop, out[1].1.backdrop);
         assert!(out[0].1.backdrop.is_some());
-        assert_ne!(out[0].1.accent, default_theme().accent);
+        assert_ne!(out[0].1.accent, default_theme(0).accent);
         assert_eq!(DECODE_CALLS.with(Cell::get), 1);
         assert_eq!(BLUR_CALLS.with(Cell::get), 1);
 
@@ -468,11 +472,12 @@ mod tests {
 
         let expected = color::theme(&Bitmap { w: 0, h: 0, px: Vec::new() }, None);
         let sources = vec![
-            WallpaperSource::Solid,
+            WallpaperSource::Solid(0x00c08040),
             WallpaperSource::File(PathBuf::from(r"C:\walls\broken.jpg"), None),
         ];
         let out = tracker.update(&screens, &sources, fake_decode, fake_blur);
         assert_eq!(out.len(), 2);
+        assert_eq!(out[0].1.thumb.as_ref().unwrap().0.px, [0xc0, 0x80, 0x40, 255], "the color chosen in Windows");
         for (_, theme) in out {
             // Vẫn có ảnh nhỏ một màu, để mở được thẻ hình nền từ thanh.
             assert!(theme.thumb.is_some());
