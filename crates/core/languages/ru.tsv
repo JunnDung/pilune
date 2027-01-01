@@ -2591,7 +2591,7 @@ Hides the Windows corner banner and keeps the sound	Скрывает уведо�
 Click the icon for the list. Calls always show	Список открывается щелчком по значку. Звонки видны всегда
 Back to the icon after a few seconds, never over fullscreen apps	Через несколько секунд снова значок, поверх полноэкранных приложений не показывается
 3 to 15 seconds	От 3 до 15 секунд
-Show browser download progress and completion	Ход и завершение загрузок из браузера
+Show browser, Steam and Epic downloads on the pill and its home page	Показывать загрузки браузера, Steam и Epic в капсуле и на её главной странице
 Mute app	Отключить уведомления
 App name, e.g. Zalo	Название приложения, например Zalo
 Default: Windows Downloads	По умолчанию: «Загрузки» Windows
@@ -3845,3 +3845,18 @@ Phone Link	Связь с телефоном
 Show recent phone notification titles in Start	Показывать заголовки последних уведомлений телефона в меню «Пуск»
 Video preview	Предпросмотр видео
 Show the entire playing window in the music tile	Показывать всё окно проигрывателя на плитке музыки
+Victory!	Победа!
+Defeat	Поражение
+Draw	Ничья
+New round	Новый раунд
+Bomb planted	Бомба установлена
+Bomb defused	Бомба обезврежена
+Bomb exploded	Взрыв бомбы
+Respawn in	Возрождение через
+Kills	Убийства
+Assists	Помощь
+Restart the game	Перезапустите игру
+Check GSI setup	Проверьте GSI
+Desktop notifications and unread count on the app icon	Уведомления и счётчик непрочитанных сообщений на значке
+Score and alerts. Creates a GSI file in the game folder. Restart the game.	Счёт и уведомления. Создаёт файл GSI в папке игры. Перезапустите игру.
+Score, K/D/A and a warning 3 s before respawning	Счёт, K/D/A и уведомление за 3 с до возрождения

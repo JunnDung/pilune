@@ -190,6 +190,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - **File shelf:** drop files on the pill and drag them out later, one or several at once. Press Space to preview pictures, text, PDF and video. Only paths are kept, and a file you rename or move is still found.
 - **Sort files:** rules by type, name, age, size and the site a file came from. Presets by type or month. Preview before moving, watch a folder, undo, and recover if a run was interrupted.
 - **Downloads:** several connections per file, pause and resume. Magnet and torrent links go to hyperdownload when it is running. Browser downloads show on the pill: click a finished one to open it, or find the last five in the Clipboard panel.
+- Expand the pill to see active downloads on its home page. In **Settings → Plugins and services**, switch on Steam or Epic Games individually. These two local integrations only use the pill. Keep **Downloads on pill** enabled.
 
 ### Make it yours
 
@@ -331,6 +332,8 @@ Dress them all alike or one by one: frosted glass, liquid glass, acrylic, a soli
 | Online | Exchange rates, News, Mail, Messages, Discord |
 
 #### All 29 plugins
+
+[Local plugins](docs/plugins.md#local-plugins-in-this-build) can also show Steam and Epic Games downloads in the pill, CS2 and League scores and match alerts, and a RustCord unread count on the app icon.
 
 <img src="docs/media/plugins.webp" width="100%" alt="Every bundled plugin">
 

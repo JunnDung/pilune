@@ -1,0 +1,6 @@
+name = "RustCord"
+description = "Desktop notifications and unread count"
+group = "Apps"
+icon = "f-chat"
+# Local event provider in Pilune. Uses the existing pill or app icon.
+command = ["pilune:rustcord"]

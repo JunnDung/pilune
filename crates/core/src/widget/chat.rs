@@ -14,6 +14,7 @@ pub enum ChatApp {
     WhatsApp,
     Telegram,
     Discord,
+    RustCord,
     Slack,
     Teams,
     Viber,
@@ -29,6 +30,7 @@ impl ChatApp {
             Self::WhatsApp => "WhatsApp",
             Self::Telegram => "Telegram",
             Self::Discord => "Discord",
+            Self::RustCord => "RustCord",
             Self::Slack => "Slack",
             Self::Teams => "Teams",
             Self::Viber => "Viber",
@@ -142,7 +144,7 @@ fn has_word(haystack: &str, word: &str) -> bool {
 
 /// Thông báo thuộc các app nhắn tin đang hiện trên thẻ Tin nhắn.
 pub fn chat_notices<'a>(app: &'a App) -> impl Iterator<Item = &'a Notice> + 'a {
-    app.notices.iter().filter(|n| classify(n).is_some())
+    app.notices.iter().filter(|n| classify(n).is_some_and(|chat| chat != ChatApp::RustCord || app.rustcord_enabled()))
 }
 
 pub fn chat_notice_ids(app: &App) -> std::collections::HashSet<u32> {
@@ -158,6 +160,12 @@ const CHIP_APPS: usize = 4;
 
 // A Windows app ID can be a full executable path. Parent folders are not app identities.
 pub(crate) fn native_entry(name: &str, id: &str) -> Option<ChatApp> {
+    let exe = id.rsplit(['/', '\\']).next().unwrap_or("").to_ascii_lowercase();
+    if matches!(exe.as_str(), "rustcord" | "rustcord.exe")
+        || exe.strip_prefix("rustcord.old").is_some_and(|n| n.bytes().all(|b| b.is_ascii_digit()))
+        || (!id.contains(['/', '\\']) && name.eq_ignore_ascii_case("RustCord")) {
+        return Some(ChatApp::RustCord);
+    }
     if let Some((_, file)) = id.rsplit_once(['/', '\\']) {
         let exe = file.to_ascii_lowercase();
         let stem = exe.strip_suffix(".exe")?;
@@ -206,6 +214,7 @@ impl<'a> Marks<'a> {
         let mut marks = Self::default();
         for n in app.notices.iter().filter(|n| app.is_unread(n)) {
             let Some((chat, web)) = source(n) else { continue };
+            if chat == ChatApp::RustCord && !app.rustcord_enabled() { continue; }
             if !web && app.saved.dock_seen.contains(&(n.id, n.at)) {
                 continue;
             }
@@ -574,6 +583,15 @@ mod tests {
         list.push(notice(41, "Discord", id, "A", "new", 99, None));
         again.on(1, Msg::Event(Event::Notices(list)));
         assert_eq!(count(&again), 1);
+    }
+
+    #[test]
+    fn rustcord_and_discord_keep_separate_counts() {
+        for id in ["RustCord", "RustCord.exe", r"C:\Apps\rustcord.old2"] {
+            assert_eq!(native_entry("",id), Some(ChatApp::RustCord));
+        }
+        assert_eq!(native_entry("",r"C:\RustCord\other.exe"), None);
+        assert_eq!(native_entry("Discord","Discord.exe"), Some(ChatApp::Discord));
     }
 
     #[test]

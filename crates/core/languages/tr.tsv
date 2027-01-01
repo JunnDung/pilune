@@ -2435,7 +2435,7 @@ Show alerts for less time	Uyarıları daha kısa göster
 Show alerts for longer	Uyarıları daha uzun göster
 Show all widgets	Tüm bileşenleri göster
 Show bar	Çubuğu göster
-Show browser download progress and completion	Tarayıcı indirme ilerlemesini ve bitişini göster
+Show browser, Steam and Epic downloads on the pill and its home page	Tarayıcı, Steam ve Epic indirmelerini hapta ve ana sayfasında göster
 Show child processes	Alt işlemleri göster
 Show delay	Gösterme gecikmesi
 Show desktop	Masaüstünü göster
@@ -3845,3 +3845,18 @@ Tilt	Eğ
 Under the pointer	İmlecin altında
 Use the shared look	Ortak görünümü kullan
 Add Clock, Weather and Music	Saat, hava durumu ve müzik ekle
+Victory!	Zafer!
+Defeat	Yenilgi
+Draw	Berabere
+New round	Yeni tur
+Bomb planted	Bomba kuruldu
+Bomb defused	Bomba imha edildi
+Bomb exploded	Bomba patladı
+Respawn in	Yeniden doğmaya kalan
+Kills	Skor
+Assists	Asist
+Restart the game	Oyunu yeniden başlat
+Check GSI setup	GSI ayarını kontrol et
+Desktop notifications and unread count on the app icon	Bildirimler ve simgede okunmamış ileti sayısı
+Score and alerts. Creates a GSI file in the game folder. Restart the game.	Skor ve bildirimler. Oyun klasöründe GSI dosyası oluşturur. Oyunu yeniden başlatın.
+Score, K/D/A and a warning 3 s before respawning	Skor, K/D/A ve yeniden doğmadan 3 sn önce uyarı

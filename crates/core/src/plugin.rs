@@ -495,6 +495,13 @@ impl Spec {
         if name.is_empty() {
             return Err(crate::t!("thiếu tên plugin", "missing plugin name").into());
         }
+        if raw.command.first().is_some_and(|c| c.starts_with("pilune:"))
+            && (raw.command != [format!("pilune:{id}")] || !matches!(id, "steam" | "epic" | "league" | "cs2" | "rustcord")
+                || raw.google.is_some() || raw.login.is_some() || !raw.remember.is_empty()
+                || !raw.field.is_empty())
+        {
+            return Err(crate::t!("lệnh chạy không hợp lệ", "invalid command").into());
+        }
         if raw.request.is_empty() && raw.command.is_empty() {
             return Err(crate::t!("thiếu nguồn dữ liệu (request hoặc command)", "missing source (request or command)").into());
         }
@@ -744,6 +751,10 @@ impl Spec {
             out.push("oauth2.googleapis.com".into());
         }
         out
+    }
+
+    pub fn native(&self) -> Option<&str> {
+        self.command.first()?.strip_prefix("pilune:")
     }
 
     pub fn command_display(&self) -> String {

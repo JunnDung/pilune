@@ -578,7 +578,7 @@ fn body(cx: &Cx, s: &Settings) -> Vec<N> {
         Tab::Pill => pill(cx, s),
         Tab::Music => music(cx, s),
         Tab::Alerts => alerts(cx, s),
-        Tab::Plugins => match s.plugin.and_then(|id| cx.app.widgets.plugins.iter().find(|p| p.id == id)) {
+        Tab::Plugins => match s.plugin.and_then(|id| cx.app.widgets.plugins.iter().chain(&cx.app.widgets.integrations).find(|p| p.id == id)) {
             Some(p) => plugin(cx, s, p),
             None => plugins(cx),
         },
@@ -3996,7 +3996,7 @@ fn alerts(cx: &Cx, s: &Settings) -> Vec<N> {
                 toggle(
                     cx,
                     t!("Báo tải file trên pill", "Downloads on pill"),
-                    t!("Hiện tiến độ khi trình duyệt đang tải và lúc tải xong", "Show browser download progress and completion"),
+                    t!("Hiện tải xuống từ trình duyệt, Steam và Epic trên pill và trang chính", "Show browser, Steam and Epic downloads on the pill and its home page"),
                     c.pill.download_notices,
                     "pill",
                     "download_notices",
@@ -4092,17 +4092,37 @@ fn plugin_state(p: &Plugin) -> Option<(String, Color)> {
     }
 }
 
+fn integration(cx: &Cx, p: &Plugin) -> Option<(&'static str, N)> {
+    let c = &cx.app.config.pill;
+    let switch = |on, action| onoff(cx, &p.name, on, action);
+    let downloads = t!("Báo tải file trên pill", "Downloads on pill");
+    Some(match p.command.as_str() {
+        "pilune:steam" => (downloads, switch(c.steam_downloads, put("pill", "steam_downloads", Value::Bool(!c.steam_downloads)))),
+        "pilune:epic" => (downloads, switch(c.epic_downloads, put("pill", "epic_downloads", Value::Bool(!c.epic_downloads)))),
+        "pilune:rustcord" => (t!("Thông báo và số tin chưa đọc trên biểu tượng", "Desktop notifications and unread count on the app icon"),
+            switch(c.rustcord, put("pill", "rustcord", Value::Bool(!c.rustcord)))),
+        "pilune:cs2" => (t!("Tỉ số và thông báo. Tạo tệp GSI trong thư mục game. Khởi động lại game.", "Score and alerts. Creates a GSI file in the game folder. Restart the game."),
+            switch(c.cs2, put("pill", "cs2", Value::Bool(!c.cs2)))),
+        "pilune:league" => (t!("Tỉ số, K/D/A và nhắc trước khi hồi sinh 3 giây", "Score, K/D/A and a warning 3 s before respawning"),
+            switch(c.league, put("pill", "league", Value::Bool(!c.league)))),
+        _ => return None,
+    })
+}
+
 fn plugins(cx: &Cx) -> Vec<N> {
     let side = roomier(cx);
     let list = &cx.app.widgets.plugins;
     let line_of = |p: &Plugin| {
+        let local = integration(cx, p);
+        let about = local.as_ref().map_or(p.about.as_str(), |(text, _)| *text);
         let sub = plugin_state(p).filter(|_| matches!(p.state, PluginState::Failed(_)));
         let words = col([
             ellipsis(&p.name, 14.0, 600),
-            ellipsis(sub.as_ref().map_or(p.about.as_str(), |s| &s.0), 13.0, 500).color(sub.as_ref().map_or(MUTED, |s| s.1)),
+            ellipsis(sub.as_ref().map_or(about, |s| &s.0), 13.0, 500).color(sub.as_ref().map_or(MUTED, |s| s.1)),
         ])
         .grow();
-        let open = row([cluster_icon(cx, p.id, 27.0), words, text(plugin_level(p), 12.5, 600).color(MUTED)])
+        let glyph = p.icon.as_ref().map_or_else(|| cluster_icon(cx, p.id, 27.), |g| super::widget::glyph(cx, g, 27.));
+        let open = row([glyph, words, text(plugin_level(p), 12.5, 600).color(MUTED)])
             .gap(12.0)
             .h(Len::Px(46.0))
             .pad(8.0, 0.0, 8.0, 0.0)
@@ -4110,10 +4130,16 @@ fn plugins(cx: &Cx) -> Vec<N> {
             .radius(10.0)
             .hover(HOVER)
             .button(&p.name, act(Do::Plugin(Some(p.id))));
-        row([open, placed(cx, side, p.id)]).gap(10.0).pad(7.0, 0.0, 13.0, 0.0).h(Len::Px(56.0)).w(Len::Px(full_w()))
+        let control = local.map_or_else(|| placed(cx, side, p.id), |(_, switch)| switch);
+        row([open, control]).gap(10.0).pad(7.0, 0.0, 13.0, 0.0).h(Len::Px(56.0)).w(Len::Px(full_w()))
     };
-    let mine: Vec<N> = list.iter().filter(|p| !p.bundled).map(line_of).collect();
-    let mut out = vec![];
+    let mine: Vec<N> = list.iter().filter(|p| !p.bundled).chain(&cx.app.widgets.integrations).map(line_of).collect();
+    let pill = &cx.app.config.pill;
+    let mut out = vec![group(t!("Trình duyệt và ứng dụng", "Browsers and apps"), vec![
+        toggle(cx, t!("Báo tải file trên pill", "Downloads on pill"),
+            t!("Hiện tải xuống từ trình duyệt, Steam và Epic trên pill và trang chính", "Show browser, Steam and Epic downloads on the pill and its home page"),
+            pill.download_notices, "pill", "download_notices"),
+    ])];
     if mine.is_empty() {
         out.push(note(t!("Chưa có plugin riêng. Thêm vào thư mục bên dưới rồi chọn Đọc lại.", "No custom plugins yet. Add one to the folder below and select Reload.")));
         out.push(blank(Len::Px(1.0), 12.0));
@@ -4143,6 +4169,15 @@ fn plugins(cx: &Cx) -> Vec<N> {
 fn plugin(cx: &Cx, s: &Settings, p: &Plugin) -> Vec<N> {
     use pilune_core::settings::Account;
     use pilune_core::widget::LoginState;
+    if let Some((about, switch)) = integration(cx, p) {
+        let mut rows = vec![setting(&p.name, about, switch)];
+        if matches!(p.id, "steam" | "epic") {
+            rows.push(toggle(cx, t!("Báo tải file trên pill", "Downloads on pill"),
+                t!("Hiện tải xuống từ trình duyệt, Steam và Epic trên pill và trang chính", "Show browser, Steam and Epic downloads on the pill and its home page"),
+                cx.app.config.pill.download_notices, "pill", "download_notices"));
+        }
+        return vec![group("", rows)];
+    }
     let form = &s.plugin_form;
     let busy = form.checking.is_some();
     let primary = |label: &str, action| {

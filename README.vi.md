@@ -190,6 +190,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 - **Kệ file:** thả file vào pill rồi kéo ra sau, từng file hoặc nhiều file cùng lúc. Nhấn phím cách để xem nhanh ảnh, văn bản, PDF và video. Chỉ lưu đường dẫn, file bị đổi tên hay chuyển chỗ vẫn tìm được.
 - **Sắp xếp file:** luật theo loại, tên, tuổi, dung lượng và trang đã tải file về. Có mẫu theo loại hoặc theo tháng. Xem trước khi chuyển, tự xếp file mới, hoàn tác, và khôi phục nếu lần trước bị ngắt giữa chừng.
 - **Tải xuống:** nhiều kết nối cho mỗi file, tạm dừng và nối tiếp. Liên kết magnet và torrent chuyển cho hyperdownload khi app đó đang chạy. Lượt tải của trình duyệt hiện trên pill: tải xong thì bấm để mở, hoặc tìm năm file gần nhất trong Kho tạm.
+- Mở pill để xem các lượt tải trên trang chính. Bật riêng Steam hoặc Epic Games trong **Cài đặt → Plugin và dịch vụ**. Hai nguồn này chỉ hiện trên pill và cần bật **Báo tải file trên pill**.
 
 ### Theo ý bạn
 
@@ -331,6 +332,8 @@ Trang trí tất cả như nhau hoặc từng cái một: kính mờ, kính lỏ
 | Trực tuyến | Tỷ giá, Tin tức, Thư, Tin nhắn, Discord |
 
 #### Đủ 29 plugin
+
+[Plugin cục bộ](docs/plugins.md#local-plugins-in-this-build) còn có thể hiện lượt tải Steam và Epic Games trên pill, tỉ số và thông báo trận đấu CS2 và League, cùng số tin RustCord chưa đọc trên biểu tượng ứng dụng.
 
 <img src="docs/media/plugins.webp" width="100%" alt="Mọi plugin có sẵn">
 

@@ -1161,6 +1161,11 @@ pub struct PillConfig {
     /// Báo trên pill khi trình duyệt đang tải file và lúc tải xong.
     #[serde(default = "default_true")]
     pub download_notices: bool,
+    pub steam_downloads: bool,
+    pub epic_downloads: bool,
+    pub cs2: bool,
+    pub league: bool,
+    pub rustcord: bool,
     /// Tell on the pill when Caps Lock or Num Lock changes.
     #[serde(default = "default_true")]
     pub lock_keys: bool,
@@ -1226,6 +1231,11 @@ impl Default for PillConfig {
             today: true,
             notice_seconds: default_notice_seconds(),
             download_notices: true,
+            steam_downloads: false,
+            epic_downloads: false,
+            cs2: false,
+            league: false,
+            rustcord: false,
             lock_keys: true,
             hide_banners: true,
             notice_icon: false,
@@ -2155,6 +2165,11 @@ today = true
 notice_seconds = 6
 # Tell on the pill when a browser downloads a file and when it is done.
 download_notices = true
+steam_downloads = false
+epic_downloads = false
+cs2 = false
+league = false
+rustcord = false
 # Tell on the pill when Caps Lock or Num Lock changes.
 lock_keys = true
 # Turn off Windows' own banners, so a notification shows only on the pill. Sounds and the list still work.
@@ -3144,6 +3159,8 @@ height = 38
 
     #[test]
     fn pill_download_notices_defaults_true_and_can_be_disabled() {
+        let pill = parse("[pill]\nsteam_downloads = true").unwrap().pill;
+        assert!(pill.steam_downloads && !pill.epic_downloads);
         assert!(Config::default().pill.download_notices);
         assert!(parse("").unwrap().pill.download_notices);
         assert!(parse(DEFAULT).unwrap().pill.download_notices);

@@ -153,6 +153,101 @@ fn screen_time_card_renders_picked_day_with_clickable_bars() {
     }
 }
 
+fn install_test_plugins(a: &mut App) {
+    use pilune_core::widget::{Plugin, PluginState, Glyph};
+    let plugins = pilune_platform::plugins::LOCAL.iter().map(|&(id, src)| {
+        let spec = pilune_core::plugin::Spec::parse(id, src).unwrap();
+        let (fields, _) = spec.effective_fields(&Default::default(), &Default::default());
+        Plugin {
+            id, command: spec.command_display(), name: spec.name, about: spec.about, group: spec.group,
+            icon: Some(Glyph::Icon(intern(&spec.icon))), bundled: false, hosts: vec![], steps: spec.steps, fields,
+            login: None, help: spec.help, key_page: None, state: PluginState::Off, face: Default::default(),
+        }
+    }).collect();
+    a.on(1, Msg::Event(pilune_core::msg::Event::Plugins(plugins)));
+}
+
+#[test]
+fn local_integrations_are_configurable_without_extra_tiles() {
+    use pilune_core::settings::{Settings, Tab};
+    let ink = Ink::new().unwrap();
+    let mut a = base_app(&ink);
+    install_test_plugins(&mut a);
+    assert_eq!(a.widgets.integrations.len(), 5);
+    assert!(a.widgets.plugins.is_empty());
+    let render = |tab, plugin| {
+        let s = Settings { tab, plugin, ..Settings::default() };
+        collect_text(&pilune::frames::settings(&Cx::new(&a, 0, &ink), &s).content)
+    };
+    for p in &a.widgets.integrations {
+        assert!(render(Tab::Plugins, Some(p.id)).contains(&p.name));
+    }
+    a.on(2, Msg::Event(pilune_core::msg::Event::Plugins(vec![])));
+    assert!(a.widgets.integrations.is_empty());
+}
+
+#[test]
+fn game_alerts_use_the_matching_taskbar_icon() {
+    use pilune_core::games::{Alert, Game};
+    let ink = Ink::new().unwrap();
+    let mut app = base_app(&ink);
+    let mut entries = app.apps.iter_mut().filter(|e| !e.windows.is_empty());
+    let cs = entries.next().unwrap();
+    cs.name = "Counter-Strike 2".into();
+    let cs_icon = cs.icon.clone().unwrap();
+    let league = entries.next().unwrap();
+    league.windows[0].title = "League of Legends (TM) Client".into();
+    let league_icon = league.icon.clone().unwrap();
+    assert_ne!(cs_icon, league_icon);
+    for (game, expected) in [(Game::League, league_icon), (Game::Cs2, cs_icon)] {
+        app.pill = Pill::Game(game, Alert::Win);
+        let node = view::pill(&Cx::new(&app, 0, &ink));
+        let mut found = false;
+        walk(&node, &layout(&ink, &node, 500., 100.), &mut |n, _| {
+            if let Kind::Pic(p) = &n.kind { found |= *p == expected; }
+        });
+        assert!(found, "{game:?}");
+    }
+}
+
+#[test]
+fn match_alerts_show_in_fullscreen_and_share_the_score_with_the_taskbar() {
+    use pilune_core::{games::{Alert, Game}, msg::Event};
+    let ink = Ink::new().unwrap();
+    let mut a = base_app(&ink);
+    a.config.pill.league = true;
+    a.config.pill.cs2 = true;
+    let app = a.apps.iter_mut().find(|e| !e.windows.is_empty()).unwrap();
+    app.name = "Counter-Strike 2".into();
+    for (game, alert, line) in [
+        (Game::League, Alert::Respawn(3), "3 s · 10–9  2/1/5"),
+        (Game::Cs2, Alert::Planted, "•CT 10–9 T · C4"),
+        (Game::Cs2, Alert::Win, "•CT 13–9 T"),
+        (Game::League, Alert::Loss, "10–11  2/1/5"),
+    ] {
+        a.on(100, Msg::Event(Event::Game(game, Some(line.into()), Some(alert))));
+        assert_eq!(a.pill, Pill::Game(game,alert));
+        assert!(a.fullscreen_feedback());
+        let n = view::pill(&Cx::new(&a, 0, &ink));
+        assert!(collect_text(&n).contains(&alert.text()));
+        look(&format!("game-{alert:?}"), &ink, &n, 500., 100.);
+        if game == Game::Cs2 {
+            let bar = view::cluster(&Cx::new(&a, 0, &ink), view::Cluster::Apps);
+            let text = collect_text(&bar);
+            assert!(text.contains(if alert == Alert::Win { "13–9" } else { "10–9" }), "{text}");
+            look(&format!("bar-{alert:?}"), &ink, &bar, 1920., 120.);
+        }
+    }
+    for n in (0..=3).rev() {
+        a.on(200, Msg::Event(Event::Game(Game::League, Some("21–16".into()), Some(Alert::Respawn(n)))));
+        if n == 0 { assert!(!matches!(a.pill, Pill::Game(_, Alert::Respawn(_)))); }
+        else { assert_eq!(a.pill, Pill::Game(Game::League, Alert::Respawn(n))); }
+    }
+    a.config.pill.league = false;
+    a.on(200, Msg::Event(Event::Game(Game::League,Some("old".into()),Some(Alert::Win))));
+    assert!(a.game_scores[Game::League as usize].is_none());
+}
+
 #[test]
 fn pill_alphanumeric_code_and_downloads_render_cleanly() {
     let ink = Ink::new().unwrap();
@@ -167,6 +262,18 @@ fn pill_alphanumeric_code_and_downloads_render_cleanly() {
     assert!(code_txt.contains("7KQ 2XM"), "{code_txt}");
 
     // 2. Pill đang tải 1 file (tên dài, cắt giữa giữ đuôi).
+    let mut expanded = base_app(&ink);
+    expanded.config.pill.download_notices = true;
+    expanded.on(1, Msg::Event(pilune_core::msg::Event::GameDownloads(vec![
+        ActiveDownload { name: "Steam · Demo · 37%".into(), bytes: 0, speed: 0 }
+    ])));
+    expanded.downloads.push(ActiveDownload { name: "demo.zip".into(), bytes: 8192, speed: 800 });
+    let home = |a: &App| collect_text(&view::panel(&Cx::new(a, 0, &ink), pilune_core::msg::Page::Home));
+    let shown = home(&expanded);
+    assert!(shown.contains("Steam") && shown.contains("37%") && shown.contains("demo.zip"), "{shown}");
+    expanded.config.pill.download_notices = false;
+    assert!(!home(&expanded).contains("demo.zip"));
+
     let mut app_dl = base_app(&ink);
     app_dl.pill = Pill::Download(vec![ActiveDownload {
         name: "ubuntu-24.04.1-desktop-amd64-release-final.iso".into(),

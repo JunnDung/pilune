@@ -1,0 +1,6 @@
+name = "League of Legends"
+description = "Team score, K/D/A and respawn countdown"
+group = "Apps"
+icon = "f-star"
+# Local event provider in Pilune. Uses the existing pill or app icon.
+command = ["pilune:league"]

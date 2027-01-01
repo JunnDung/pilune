@@ -90,6 +90,21 @@ pub const BUNDLED: &[(&str, &str)] = bundled![
     "youtube",
 ];
 
+pub const LOCAL: &[(&str, &str)] = bundled!["steam", "epic", "cs2", "league", "rustcord"];
+
+fn install_local(folder: &Path) -> io::Result<()> {
+    let marker = folder.join(".pilune-live-v1");
+    if marker.exists() { return Ok(()); }
+    fs::create_dir_all(folder)?;
+    for &(id, source) in LOCAL {
+        let dir = folder.join(id);
+        if dir.exists() { continue; }
+        fs::create_dir(&dir)?;
+        fs::write(dir.join("plugin.toml"), source)?;
+    }
+    fs::write(marker, [])
+}
+
 const HTTP_LIMIT: usize = 4 * 1024 * 1024;
 const HTTP_TIMEOUT: Duration = Duration::from_secs(15);
 const CMD_LIMIT: u64 = 1024 * 1024;
@@ -239,6 +254,9 @@ pub struct Plugins {
 impl Plugins {
     /// `folder` là nơi người dùng đặt plugin của mình, chưa có thì chưa cần tạo.
     pub fn start(_worker: &Worker, folder: PathBuf, config: &Config, emit: Emit, log: Log) -> Self {
+        if let Err(err) = install_local(&folder) {
+            log("plugin", &format!("Local plugins: {:?}", err.kind()));
+        }
         let reader: SecretReader = Arc::new(secrets::get);
         let writer: SecretWriter = Arc::new(|owner, key, value| {
             secrets::set(owner, key, value).map_err(|_| t!("không lưu được khoá vào Credential Manager", "Could not save key in Credential Manager").to_string())
@@ -336,7 +354,7 @@ impl Plugins {
 
     pub fn config(&mut self, config: &Config) {
         let mut st = self.shared.0.lock().unwrap();
-        if st.config.plugin != config.plugin {
+        if st.config.plugin != config.plugin || st.config.pill != config.pill {
             st.config = config.clone();
             st.config_dirty = true;
             self.shared.1.notify_one();
@@ -466,6 +484,8 @@ fn run_loop(
         load_all(&folder, &history_dir, config, &read_secret, include_bundled, old, &*log)
     };
     let mut entries = load(&initial_config, Vec::new());
+    let mut sources = games::Sources::default();
+    sources.sync(&entries, &initial_config.pill, &emit);
     emit_all(&emit, &entries, &initial_config, &read_secret);
     drop(initial_config);
 
@@ -560,6 +580,9 @@ fn run_loop(
                     }
                     changed = true;
                 }
+                if changed || st.config_dirty {
+                    sources.sync(&entries, &st.config.pill, &emit);
+                }
                 if st.config_dirty {
                     st.config_dirty = false;
                     if refresh_inputs(&mut entries, &st.history_dir, &st.config, &read_secret) {
@@ -602,7 +625,7 @@ fn run_loop(
                 let mut earliest: Option<Instant> = None;
 
                 for (idx, e) in entries.iter_mut().enumerate() {
-                    if st.paused || e.busy.is_some() {
+                    if st.paused || e.busy.is_some() || e.spec.native().is_some() {
                         continue;
                     }
                     let is_open = st.open == Some(e.id);
@@ -1443,6 +1466,8 @@ fn execute_plugin_with(
     (Ok((spec.render(&data, cfg, now), history)), google_cache)
 }
 
+mod games;
+
 fn collect_data(
     spec: &Spec,
     dir: Option<&Path>,
@@ -1452,6 +1477,9 @@ fn collect_data(
     signed_in: bool,
 ) -> Result<Map<String, Value>, String> {
     let now = local_now();
+    if spec.native().is_some() {
+        return Ok(Map::new());
+    }
     if dir.is_none() && local_session(spec, secrets) && spec.google.is_none() {
         return local_data(&spec.id, cfg, |args| session_output(&spec.id, args));
     }
@@ -1821,6 +1849,28 @@ mod tests {
 
     fn no_secrets(_owner: &str, _key: &str) -> Option<String> {
         None
+    }
+
+    #[test]
+    fn local_plugins_install_once_and_load_from_disk() {
+        let dir = Temp::new();
+        install_local(&dir.0).unwrap();
+        let load = || load_all(&dir.0, &dir.0, &Config::default(), &(Arc::new(no_secrets) as SecretReader),
+            false, vec![], &|_, reason| panic!("{reason}"));
+        let entries = load();
+        assert_eq!(entries.len(), LOCAL.len());
+        for entry in &entries {
+            assert_eq!(entry.spec.native(), Some(entry.id));
+            assert_eq!(entry.dir, Some(dir.0.join(entry.id)));
+            assert!(!entry.bundled);
+        }
+        fs::remove_file(dir.0.join("league/plugin.toml")).unwrap();
+        let steam = dir.0.join("steam/plugin.toml");
+        fs::write(&steam, fs::read_to_string(&steam).unwrap().replace("Steam", "Steam A")).unwrap();
+        install_local(&dir.0).unwrap();
+        let entries = load();
+        assert!(!entries.iter().any(|e| e.id == "league"));
+        assert!(entries.iter().any(|e| e.spec.name == "Steam A"));
     }
 
     #[test]

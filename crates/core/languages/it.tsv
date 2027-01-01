@@ -2591,7 +2591,7 @@ Hides the Windows corner banner and keeps the sound	Nasconde il banner di Window
 Click the icon for the list. Calls always show	Fai clic sull'icona per l'elenco. Le chiamate appaiono sempre
 Back to the icon after a few seconds, never over fullscreen apps	Torna all'icona dopo qualche secondo, mai sopra le app a schermo intero
 3 to 15 seconds	Da 3 a 15 secondi
-Show browser download progress and completion	Mostra avanzamento e fine dei download del browser
+Show browser, Steam and Epic downloads on the pill and its home page	Mostra i download del browser, di Steam e di Epic sulla pillola e nella pagina principale
 Mute app	Silenzia app
 App name, e.g. Zalo	Nome dell'app, es. Zalo
 Default: Windows Downloads	Predefinita: Download di Windows
@@ -3845,3 +3845,18 @@ Phone Link	Collegamento al telefono
 Show recent phone notification titles in Start	Mostra in Start i titoli delle notifiche recenti del telefono
 Video preview	Anteprima video
 Show the entire playing window in the music tile	Mostra tutta la finestra di riproduzione nel riquadro musicale
+Victory!	Vittoria!
+Defeat	Sconfitta
+Draw	Pareggio
+New round	Nuovo round
+Bomb planted	Bomba piazzata
+Bomb defused	Bomba disinnescata
+Bomb exploded	Bomba esplosa
+Respawn in	Rientro tra
+Kills	Uccisioni
+Assists	Assist
+Restart the game	Riavvia il gioco
+Check GSI setup	Controlla GSI
+Desktop notifications and unread count on the app icon	Notifiche e messaggi non letti sull’icona
+Score and alerts. Creates a GSI file in the game folder. Restart the game.	Punteggio e avvisi. Crea un file GSI nella cartella del gioco. Riavvia il gioco.
+Score, K/D/A and a warning 3 s before respawning	Punteggio, K/D/A e avviso 3 s prima del rientro
