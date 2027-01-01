@@ -2589,10 +2589,10 @@ fn client_on_screen(hwnd: HWND) -> Option<RECT> {
 }
 
 /// Which edge or corner of a resizable window is under the pointer.
-fn resize_edge(r: RECT, at: LPARAM) -> Option<u32> {
-    const GRAB: i32 = 6;
+fn resize_edge(r: RECT, at: LPARAM, dpi: u32) -> Option<u32> {
+    let grab = (8 * dpi.max(96) / 96) as i32;
     let (x, y) = ((at.0 & 0xffff) as i16 as i32, ((at.0 >> 16) & 0xffff) as i16 as i32);
-    let side = |v: i32, from: i32, to: i32| if v < from + GRAB { 0 } else if v >= to - GRAB { 2 } else { 1 };
+    let side = |v: i32, from: i32, to: i32| if v < from + grab { 0 } else if v >= to - grab { 2 } else { 1 };
     let edges = [[HTTOPLEFT, HTTOP, HTTOPRIGHT], [HTLEFT, HTCLIENT, HTRIGHT], [HTBOTTOMLEFT, HTBOTTOM, HTBOTTOMRIGHT]];
     Some(edges[side(y, r.top, r.bottom)][side(x, r.left, r.right)]).filter(|e| *e != HTCLIENT)
 }
@@ -7081,9 +7081,11 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             // SAFETY: Chuyển tiếp đúng thông điệp của chính cửa sổ này.
             WM_NCACTIVATE => Some(unsafe { DefWindowProcW(hwnd, msg, wparam, LPARAM(-1)) }),
             WM_NCHITTEST => {
-                // SAFETY: Only reads the state of this window.
-                if self.resizable && unsafe { !IsZoomed(hwnd).as_bool() }
-                    && let Some(edge) = self.state.try_borrow().ok().and_then(|st| resize_edge(st.hwnd_rect, lparam))
+                let mut rect = RECT::default();
+                // SAFETY: Query this live window even during a layout update.
+                if self.resizable && unsafe { !IsZoomed(hwnd).as_bool() && GetWindowRect(hwnd, &mut rect).is_ok() }
+                    // SAFETY: The window belongs to this thread.
+                    && let Some(edge) = resize_edge(rect, lparam, unsafe { windows::Win32::UI::HiDpi::GetDpiForWindow(hwnd) })
                 {
                     return Some(LRESULT(edge as isize));
                 }
@@ -7226,6 +7228,8 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     None
                 }
             }
+            // Windows supplies the directional resize cursor for non-client edges.
+            WM_SETCURSOR if self.resizable && (lparam.0 & 0xffff) as u32 != HTCLIENT => None,
             WM_SETCURSOR => {
                 let kind = self
                     .state
@@ -8463,6 +8467,14 @@ mod tests {
                 SetWindowPos(glass.hwnd(), None, 0, 0, w, h, SWP_NOACTIVATE | SWP_NOZORDER).unwrap();
             }
             assert_eq!(glass.client_size(), (w, h));
+            for (x, y, expected) in [(1, h/2, HTLEFT), (w-1, h/2, HTRIGHT), (w/2, 1, HTTOP),
+                (w/2, h-1, HTBOTTOM), (w-2, h-2, HTBOTTOMRIGHT), (w/2, h/2, HTCLIENT)] {
+                let at = LPARAM(((y << 16) | x) as isize);
+                assert_eq!(glass.inner.on_msg(glass.hwnd(), WM_NCHITTEST, WPARAM(0), at).unwrap().0, expected as isize);
+                if expected != HTCLIENT {
+                    assert!(glass.inner.on_msg(glass.hwnd(), WM_SETCURSOR, WPARAM(0), LPARAM(expected as isize)).is_none());
+                }
+            }
             update(w, h);
         }
         glass.toggle_maximize();

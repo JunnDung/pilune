@@ -208,6 +208,8 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 #### Cài đặt
 
+Kéo cạnh hoặc góc để đổi kích thước cửa sổ Cài đặt. Kích thước tối thiểu là 480 × 320 pixel logic.
+
 Mở Pilune lần nữa để vào Cài đặt hoặc quay lại trang đang xem.
 
 <img src="docs/media/settings.webp" width="100%" alt="Đi qua các mục Cài đặt và tìm “hide bar”">
