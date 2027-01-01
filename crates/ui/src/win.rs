@@ -5212,9 +5212,11 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                 let at = f.frame.rect;
                 (f.view.root.clone(), RectF { x: inp.rect.x - at.x, y: inp.rect.y - at.y, ..inp.rect })
             });
-            Some((inp, parent, r))
+            let color = f.hit.targets.get(inp.target_id).filter(|t| t.is_input)
+                .and_then(|t| t.input_color);
+            Some((inp, parent, r, color))
         });
-        let Some((inp, parent, r)) = found else {
+        let Some((inp, parent, r, color)) = found else {
             if let Some(io) = st.input_overlay.take() {
                 io.close();
                 self.ui.schedule_trim();
@@ -5228,6 +5230,8 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             w: (r.w - inp.pad[0] - inp.pad[2]).max(1.0),
             h: (r.h - inp.pad[1] - inp.pad[3]).max(1.0),
         };
+        let ink = color.unwrap_or_else(|| self.ui.ink_color());
+        let hint_ink = ink.alpha(if color == Some(WHITE) { 0.88 } else { 0.55 });
         let (disp, comp_start, comp_end) = inp.display_text();
         let single_line = inp.style.lines == 1;
         let layout_w = inp.layout_width(ir.w);
@@ -5275,10 +5279,10 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     ir,
                     Align::Start,
                     Align::Center,
-                    self.ui.ink_color().alpha(0.55),
+                    hint_ink,
                 );
             } else {
-                if let Some(b) = solid_brush(rt, self.ui.ink_color().alpha(0.26)) {
+                if let Some(b) = solid_brush(rt, ink.alpha(0.26)) {
                     let line_h = inp.style.size * inp.style.line;
                     let top = |y: f32| ir.y + (ir.h - line_h) * 0.5 + if single_line { 0.0 } else { offset - caret_y + y };
                     for (x0, x1, y) in &marked {
@@ -5287,9 +5291,9 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                         unsafe { rt.FillRectangle(&D2D_RECT_F { left, top: top(*y), right, bottom: top(*y) + line_h }, &b) };
                     }
                 }
-                draw_text_in(rt, &disp, inp.style, text_rect, Align::Start, Align::Center, self.ui.ink_color());
+                draw_text_in(rt, &disp, inp.style, text_rect, Align::Start, Align::Center, ink);
                 if comp_end > comp_start
-                    && let Some(b) = solid_brush(rt, self.ui.ink_color().alpha(0.75))
+                    && let Some(b) = solid_brush(rt, ink.alpha(0.75))
                 {
                     let line_h = inp.style.size * inp.style.line;
                     let uy = ir.y + (ir.h + line_h) * 0.5 - 1.0;
@@ -5308,7 +5312,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                 }
             }
             // Con trỏ tĩnh sắc nét (không dùng timer nhấp nháy để CPU lúc rảnh bằng 0).
-            if let Some(cb) = solid_brush(rt, self.ui.ink_color()) {
+            if let Some(cb) = solid_brush(rt, ink) {
                 let line_h = (inp.style.size * inp.style.line).min(ir.h);
                 let cy = ir.y + (ir.h - line_h) * 0.5 + offset;
                 let cx = (text_rect.x + caret_px).min(ir.x + (ir.w - INPUT_CARET_WIDTH).max(0.0));

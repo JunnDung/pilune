@@ -907,6 +907,10 @@ fn start_background_keeps_light_ink_and_scrim_in_both_themes() {
             app.start_background = Some(photo.clone());
             let frames = pilune::frames::pill(&Cx::new(&app, 0, &ink), 1920.);
             let frame = frames.iter().find(|f| f.fill == Fill::Pic(photo.clone())).unwrap();
+            let laid = layout(&ink, &frame.content, frame.rect.w, frame.rect.h);
+            let hit = pilune_ui::hit::build(&frame.content, &laid, (0., 0.), &Default::default());
+            let search = hit.targets.iter().find(|t| t.input_layer_key == Some(Key::of("start-input"))).unwrap();
+            assert_eq!(search.input_color, Some(WHITE));
             let mut scrim = false;
             walk_nodes(&frame.content, &mut |n| {
                 if let Some(Fill::Fade(stops)) = &n.fill && n.color == Some(WHITE) {
