@@ -331,6 +331,20 @@ fn wallpaper_page_targets_a_display_and_shows_the_gallery() {
     app.themes.push(app.themes[0].clone());
     let set = |a: Action| Action::Settings(Do::Wall(Box::new(a)));
     let list = app.coding.walls.as_ref().unwrap().list.clone();
+    {
+        use pilune_core::msg::StartWall;
+        let s = Settings { tab: Tab::Walls, wall_start: true, ..Settings::default() };
+        app.coding.walls.as_mut().unwrap().ask = s.wall_ask();
+        let f = pilune::frames::settings(&Cx::new(&app, 0, &ink), &s);
+        let node = f.content.fill(f.fill);
+        let laid = look("wallpaper-start", &ink, &node, false);
+        let mut actions = vec![];
+        walk(&node, &laid, &mut |n, _| actions.extend(n.on.iter().map(|g| format!("{g:?}"))));
+        let has = |a: Action| actions.iter().any(|g| g.contains(&format!("{a:?}")));
+        assert!(has(Action::Settings(Do::StartWall(StartWall::Display(1)))));
+        assert!(has(Action::Settings(Do::StartWall(StartWall::Gallery(list[0].id.clone())))));
+        assert!(!has(set(Action::WallSet(list[0].id.clone()))) && !has(set(Action::WallPick)));
+    }
     for (name, wall, on, state) in [
         ("wallpaper-art", WallTab::Art, None, WallsState::Ok),
         ("wallpaper-mine", WallTab::Mine, Some(1), WallsState::Ok),

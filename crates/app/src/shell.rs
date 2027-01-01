@@ -4210,6 +4210,7 @@ impl Shell {
                     clips.clear();
                 }
             }
+            Effect::StartWall(source) => self.src.walls.start_background(source),
             Effect::WallSet(monitor, id) => self.src.walls.set(monitor, id),
             Effect::WallRandom(monitor, tab) => self.src.walls.random(monitor, tab),
             Effect::WallUndo(monitor) => self.src.walls.undo(monitor),

@@ -671,13 +671,17 @@ pub fn pick_icon_file() -> Option<PathBuf> {
 
 pub fn import_start_background(dir: &Path) -> io::Result<Option<String>> {
     let Some(path) = pick_picture(true) else { return Ok(None) };
-    let pic = decode_wic_file(&path, 1600)
+    save_start_background(dir, &path).map(Some)
+}
+
+pub(crate) fn save_start_background(dir: &Path, path: &Path) -> io::Result<String> {
+    let pic = decode_wic_file(path, 1600)
         .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidData))?;
     let png = encode_png_wic(&pic.0)?;
     let name = format!("{:016x}.png", fnv1a_64(&png));
     std::fs::create_dir_all(dir)?;
     crate::files::write_atomic_file(&dir.join(&name), &png)?;
-    Ok(Some(name))
+    Ok(name)
 }
 
 pub fn load_start_background(dir: &Path, name: &str) -> Option<Pic> {

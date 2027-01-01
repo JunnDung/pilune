@@ -221,6 +221,7 @@ pub struct Settings {
     /// Kho ảnh ở trang Hình nền, và màn hình sẽ nhận ảnh (`None` là tất cả).
     pub wall: WallTab,
     pub wall_on: Option<MonitorId>,
+    pub wall_start: bool,
 }
 
 /// Chỉ giữ bản nháp trong trang hiện tại. Khoá chưa kiểm tra không vào cấu hình.
@@ -560,6 +561,9 @@ pub enum Do {
     CatalogOpen(bool),
     WallTab(WallTab),
     WallOn(Option<MonitorId>),
+    StartWalls(bool),
+    StartWall(crate::msg::StartWall),
+    ClearStartWall,
     /// Một việc `Action::Wall*` cho màn hình đang chọn.
     Wall(Box<Action>),
     /// Tìm theo tên hoặc tác giả trong Kho chủ đề.
@@ -1245,10 +1249,31 @@ impl App {
             Do::WallTab(tab) => {
                 if let Some(s) = &mut self.settings { s.wall = tab; }
             }
+            Do::StartWalls(enabled) => {
+                if !self.settings.as_ref().is_some_and(|s| s.tab == Tab::Walls) {
+                    self.settings_do(mon, Do::Open(Tab::Walls), fx);
+                }
+                if let Some(s) = &mut self.settings { s.wall_start = enabled; }
+            }
+            Do::StartWall(source) => {
+                if self.settings.as_ref().is_some_and(|s| s.tab == Tab::Walls && s.wall_start)
+                    && self.start_wall_pending.as_ref() != Some(&source)
+                {
+                    self.start_wall_pending = Some(source.clone());
+                    fx.push(Effect::StartWall(source));
+                }
+            }
+            Do::ClearStartWall => {
+                self.start_wall_pending = None;
+                fx.push(Effect::EditConfig(crate::config::Edit::Put(
+                    "start".into(), "background".into(), crate::config::Value::Text(String::new()),
+                )));
+            }
             Do::WallOn(on) => {
                 if let Some(s) = &mut self.settings { s.wall_on = on; }
             }
             Do::Wall(action) => {
+                if self.settings.as_ref().is_some_and(|s| s.wall_start) { return; }
                 let on = self.settings.as_ref().and_then(|s| s.wall_on).filter(|&i| i < self.monitors.len());
                 self.wall_do(on, *action, fx);
             }
