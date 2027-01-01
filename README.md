@@ -4,7 +4,7 @@
 
 # Pilune
 
-**A fast, good-looking taskbar replacement for Windows 11.<br>Made for everyone, with extra tools if you code.**
+**A fast, good-looking taskbar replacement for Windows 11.<br>Made for everyone who loves to customize their taskbar.**
 
 [![Build](https://github.com/JunnDung/pilune/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/JunnDung/pilune/actions/workflows/ci.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-e09a78)](LICENSE)
@@ -25,7 +25,11 @@
 
 ## Why
 
-The Windows taskbar shows which apps are open. Pilune also shows what you are doing: the song and its lyrics, the timer, the next meeting, the message you can answer without leaving your work. If you code, it also follows your agents, AI limits, Git and dev servers. Turn off whatever you do not need. It is native Rust drawing through Direct2D and Windows.UI.Composition. There is no Electron and no web view.
+The Windows taskbar shows which apps are open. Pilune also shows what you are doing: the song and its lyrics, the timer, the next meeting, the message you can answer without leaving your work.
+
+It is for everyone who wants a taskbar of their own. Choose the edge, the shape, the colors, the widgets and what each click does, and turn off whatever you do not need. A new install starts simple, with Start, your apps and the status icons.
+
+Pilune is native Rust drawing through Direct2D and Windows.UI.Composition. There is no Electron and no web view.
 
 During everyday use on the development PC, the bar held **35 MB** of private memory shortly after starting and **45 to 47 MB** after an hour. One sampled minute took about **0.1 %** of a 16-thread CPU, and the average since startup was 0.27 %.
 
@@ -36,10 +40,10 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 |  |  |
 |---|---|
 | **Every day** | [Bar](#bar) · [Pill](#pill) · [Music and lyrics](#music-and-lyrics) · [Notifications](#notifications) · [Start](#start) · [Alt+Tab and window layouts](#alttab-and-window-layouts) · [Control Center](#control-center) · [Clipboard](#clipboard) · [Screenshots and images](#screenshots-and-images) · [Files and downloads](#files-and-downloads) |
+| **Make it yours** | [Themes and wallpaper](#themes-and-wallpaper) · [Settings](#settings) |
 | **Time and plans** | [Focus and time](#focus-and-time) · [Calendar, mail and subscriptions](#calendar-mail-and-subscriptions) |
 | **Looking after the PC** | [Task manager](#task-manager) · [Clean up](#clean-up) |
-| **Make it yours** | [Themes and wallpaper](#themes-and-wallpaper) · [Settings](#settings) |
-| **Extra tools if you code** | [Coding](#coding) · [Terminal](#terminal) · [Ask AI](#ask-ai) |
+| **More tools** | [Ask AI](#ask-ai) · [Terminal](#terminal) · [Coding](#coding) |
 | **Widgets and plugins** | [All 49 widgets](#all-49-widgets) · [All 29 plugins](#all-29-plugins) |
 | **Shortcuts, privacy and recovery** | [Shortcuts](#shortcuts) · [Privacy and recovery](#privacy-and-recovery) |
 
@@ -51,13 +55,16 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 - Replaces the Windows taskbar on any edge, with a separate position for each display. On shared edges, pause on the last two pixels before crossing to reveal a hidden bar. Each display can show only its own apps.
 - Floats away from the edge, or attaches to it with a notch like a MacBook. The pill can sit on the bar, stand apart, or move to the opposite edge.
+- Adjust its height, width, opacity and corners. Maximized windows next to a floating bar can get rounded corners too.
 - Pinned and open apps with their real icons. Magnify on hover, labels, one icon per window, a “not responding” mark, custom icons.
 - Window previews on hover, also for minimized windows. Drag to reorder, or drop apps into named groups that open together. A click on an app minimizes or restores it, and can do so for all its windows.
 - Pin folders next to your apps: drop one on free space, then click it to see its newest files, open them or drag them out.
-- App menu: new window, run as administrator, open file location, pin, hide, keep a window always on top, move it to another display, uninstall, close all windows, force quit.
+- App icons show unread counts, and browsers with several profiles show the picture of each profile.
+- Put widgets in four areas of the bar and lock them in place. Apps sit at the start, center or end, or anywhere a slider puts them.
+- App menu: the app's own Jump List tasks, new window, run as administrator, open file location, pin, hide, keep a window always on top, move it to another display, uninstall, close all windows, force quit.
 - Its own system tray, with icons you can hide, keep visible or walk through with the arrow keys.
 - Shows which app is using the microphone or camera.
-- Status icons for Wi-Fi, sound, battery and keyboard. Vietnamese typing apps such as UniKey, EVKey and OpenKey stay on the bar with their own icon.
+- Status icons for Wi-Fi, sound, battery, keyboard and notifications, each of which can be hidden. Click the input language to switch it in every app. Vietnamese typing apps such as UniKey, EVKey and OpenKey stay on the bar with their own icon.
 - Auto-hide never, always, when a window is maximized or when one overlaps the bar. It can stay visible while music plays.
 - In fullscreen apps the bar hides completely, or appears after touching the edge for 0.3 s without taking input from a game.
 - Scroll over a playing app to change its volume, with Ctrl for brightness and Shift for 1 % steps.
@@ -65,7 +72,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - Double-click or middle-click empty space to show the desktop, open Task manager, mute, take a screenshot, open Start or hide the bar.
 - Clock with 12 or 24 hours, seconds, weekday, lunar date, several date formats, on one line or two.
 - Your own command buttons, with the open project folder as a variable.
-- Experimental workspaces with optional tiling and your own shortcuts. Off by default.
+- Experimental workspaces with optional tiling and your own shortcuts, and a preview before taking over GlazeWM settings. The bar can also list the workspaces of a running GlazeWM. Off by default.
 - Experimental Stage groups apps into workspaces and shows waiting windows as live cards on either screen edge.
 
 #### Pill
@@ -90,11 +97,11 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 <img src="docs/media/music.webp" width="100%" alt="Music in the main panel, with colors from the cover">
 
 - Cover, title, progress and controls for any app that reports to Windows media controls, including browsers.
-- Colors taken from the cover, and an animated waveform.
+- The pill takes its colors from the cover, with an animated waveform.
 - Synced lyrics from Better Lyrics with LRCLIB fallback that light up word by word, on the pill or as a full page. When a song has only line timing, word timing is estimated.
 - With lyrics enabled, Pilune asks [Better Lyrics](https://docs.betterlyrics.org/) for cached lyrics by title, artist, album and duration. LRCLIB receives title, artist and duration if word timing is unavailable or the answer has to be checked against a second source. Pilune stores the track details and any lyrics in plain JSON in `%LOCALAPPDATA%\Pilune\lyrics` (up to 32 MiB). It stops using cached lyrics after seven days and empty results after 15 minutes. Files remain until overwritten or deleted.
 - Drag to scroll the lyrics, follow again, copy a line or the whole song.
-- Chinese and Korean lyrics without a romanization get one on your PC, using a library that ships with Windows.
+- Show the original script, a romanization or both. Chinese and Korean lyrics without a romanization get one on your PC, using a library that ships with Windows.
 - Optional animated covers from Apple Music, with three quality levels and a local cache.
 - Playing music keeps the pill when a video starts elsewhere.
 
@@ -113,7 +120,10 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 <img src="docs/media/start.webp" width="100%" alt="Searching, calculating and adding an event from Start">
 
 - Opens with the Windows key, ready to type. Searches apps, projects, files, Steam games, Windows settings, Pilune settings and widgets. Accents are optional.
-- Home shows pinned apps, projects with their Git state and recent files. All apps can jump by letter.
+- Home shows pinned apps, projects with their Git state and recent files. Drop one pinned app on another to make a folder.
+- All apps opens from a button or at the end of the page, as a list or a grid, and can jump by letter.
+- Drag an edge to resize Start. It remembers a size for each display.
+- Press Space or F3 on a file to preview it.
 - Details beside each result, with actions: run as administrator, open file location, pin, hide, uninstall, open in VS Code, T3 Code or the terminal.
 - Typing also does things:
   - calculations and units, such as “5 km in miles”
@@ -131,7 +141,8 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 <img src="docs/media/switcher.webp" width="100%" alt="Switching windows and filtering them by typing">
 
-- Live previews in a panel at the top. Type to filter, press 1–9 to jump, Delete to close.
+- Three styles: live previews, icons or a list. Adjust the size, dimming, titles and key hints. Minimized windows show their last picture.
+- Type to filter, press 1–9 to jump, Delete to close.
 - A quick tap switches directly and never draws the panel. The delay is adjustable.
 - Show windows from all displays or only the one under the pointer.
 - Arrange windows in two columns, three columns, one large and two small, or a grid. Save positions under a name and restore them.
@@ -141,13 +152,14 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 <img src="docs/media/control.webp" width="100%" alt="Volume, Wi-Fi, Bluetooth, sound and displays">
 
 - **Wi-Fi:** scan, join, disconnect, show or copy the password, signal, channel, speeds, IP and MAC addresses.
+- **Mobile hotspot:** turn it on and see its name and password. PCs with a 4G or 5G modem also get a mobile data switch.
 - **Bluetooth:** scan, pair with a code or PIN, connect, disconnect, forget.
 - **Switches:** airplane mode, quiet, night light, dark mode.
 - **Stay awake:** for an hour, until you turn it off, or until the coding agent finishes.
 - **Displays:** duplicate, extend or one screen only. Brightness per display, including external monitors that support it. A new refresh rate reverts by itself if you do not keep it.
 - **Sound:** output device, volume per app, microphone mute and sensitivity.
 - **Power:** saver, balanced, performance, and every Windows power plan.
-- **Batteries** of the PC and of connected mice, keyboards, headphones and controllers.
+- **Batteries** of the PC and of connected mice, keyboards, headphones and game controllers, such as Xbox, DualSense, DualShock 4, Switch Pro and Joy-Con. A bolt marks the ones that are charging.
 - Screenshot, clipboard, settings, lock, sleep and shut down.
 
 #### Clipboard
@@ -166,6 +178,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - Print Screen, a shortcut of your own, or a button. Drag an area, click a window or take the full screen.
 - Arrow, rectangle, pen, text, numbers, mosaic and highlighter, with undo and redo.
 - Get text from the image with Windows OCR, or select individual words and lines right on the capture. Scan QR codes to copy their contents or open validated `http`/`https` links. Name the file from its content, if you turn that on.
+- HDR screens are captured with natural brightness.
 - History of the last 20. Resize or convert to JPEG or PNG, without GPS metadata.
 
 #### Files and downloads
@@ -175,6 +188,35 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - **File shelf:** drop files on the pill and drag them out later, one or several at once. Press Space to preview pictures, text, PDF and video. Only paths are kept, and a file you rename or move is still found.
 - **Sort files:** rules by type, name, age, size and the site a file came from. Presets by type or month. Preview before moving, watch a folder, undo, and recover if a run was interrupted.
 - **Downloads:** several connections per file, pause and resume. Magnet and torrent links go to hyperdownload when it is running. Browser downloads show on the pill: click a finished one to open it, or find the last five in the Clipboard panel.
+
+### Make it yours
+
+#### Themes and wallpaper
+
+<img src="docs/media/themes.webp" width="100%" alt="Colors following the wallpaper, then five themes">
+
+- Colors from your wallpaper, 17 built-in themes, or 1,276 more in the gallery, including Catppuccin, Nord, Dracula and Tokyo Night.
+- The bar can also follow the color of the app you are using.
+- When Wallpaper Engine is your desktop, Pilune takes colors and the wallpaper preview from its active wallpaper on each screen.
+- Choose dark, light or follow Windows, which can turn dark by itself at sunset or at an hour you set. Pair it with wallpaper, vivid wallpaper, Mica, Mica dark, Acrylic, frosted glass, liquid glass or a solid background. Your own accent and background colors, with contrast fixed for you.
+- Adjust corners, outline, shadow, edge gap, bar height, icon size, text size and weight, and animation style and speed.
+- Search Settings for **Icon spacing** to adjust the gap between apps from 6 to 18 px (default 9 px). The bar updates as you drag. With 16 px icons, the minimum gap is 12 px to keep each button at least 28 px wide.
+- Save themes, or share one as a short `pilune-1:` code.
+- Wallpaper per display, from public-domain paintings of the Cleveland Museum of Art, Wallhaven, or your own folder.
+
+#### Settings
+
+Launch Pilune again to open Settings or return to the page you were using.
+
+<img src="docs/media/settings.webp" width="100%" alt="Moving through Settings and searching for “hide bar”">
+
+- An overview with a small picture of your screen: click a part to change it. The search understands phrases such as “hide bar”.
+- Changed settings are marked. Reset one page and undo it, or reset everything with a backup.
+- Read the release notes in the app, or copy system details for a bug report. Pilune never sends them by itself.
+- Export and import a `.pilune` file, without addresses, private paths or secrets.
+- New versions download in the background and install the next time Pilune opens. Turn this off in Settings → System → Updates and about.
+- Screen readers can read Pilune and use its buttons, and the bar works from the keyboard.
+- English, Vietnamese, Spanish, Portuguese (Brazil), French, German, Italian, Polish, Russian, Turkish, Indonesian, Japanese, Korean, Simplified Chinese and Traditional Chinese. Most are first drafts: [corrections are welcome](CONTRIBUTING.md#add-a-language).
 
 ### Time and plans
 
@@ -220,36 +262,28 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 - Scans temporary files, thumbnails, shader caches, crash reports, browser and app caches, the recycle bin and old Windows updates.
 - Finds npm, pnpm, Yarn, Bun, pip, uv, Cargo, Go and Gradle caches, and build folders of projects you have not touched for a while.
+- Shows the free space, large files, temporary files and recycle bin of each fixed drive.
 - Says for each group whether it is safe, has to be downloaded again or is gone for good. Nothing is deleted before you press twice.
 - **Free up RAM:** choose the areas, or do it automatically above 90 %. Automatic runs skip the areas that can cause lag.
 
-### Make it yours
+### More tools
 
-#### Themes and wallpaper
+#### Ask AI
 
-<img src="docs/media/themes.webp" width="100%" alt="Colors following the wallpaper, then five themes">
+<img src="docs/media/chat.webp" width="100%" alt="Asking a question and reading the answer">
 
-- Colors from your wallpaper, 17 built-in themes, or 1,276 more in the gallery, including Catppuccin, Nord, Dracula and Tokyo Night.
-- When Wallpaper Engine is your desktop, Pilune takes colors and the wallpaper preview from its active wallpaper on each screen.
-- Choose dark, light or follow Windows, which can turn dark by itself at sunset or at an hour you set. Pair it with wallpaper, vivid wallpaper, Mica, Mica dark, Acrylic, frosted glass, liquid glass or a solid background. Your own accent and background colors, with contrast fixed for you.
-- Adjust corners, outline, shadow, edge gap, bar height, icon size, text size and weight, and animation style and speed.
-- Search Settings for **Icon spacing** to adjust the gap between apps from 6 to 18 px (default 9 px). The bar updates as you drag. With 16 px icons, the minimum gap is 12 px to keep each button at least 28 px wide.
-- Save themes, or share one as a short `pilune-1:` code.
-- Wallpaper per display, from public-domain paintings of the Cleveland Museum of Art, Wallhaven, or your own folder.
+- Alt+C opens a chat that uses Claude Code, Codex, Cursor, Command Code or an API key of your own. Each tool remembers its own model.
+- Claude Code can read files, use the web, edit files, run commands or call your MCP servers. Codex can search the web and link to its sources. All of this stays off until you turn it on.
+- Shows Markdown, code and math. Chats stay in memory and disappear when Pilune exits.
 
-#### Settings
+#### Terminal
 
-Launch Pilune again to open Settings or return to the page you were using.
+<img src="docs/media/terminal.webp" width="100%" alt="Running commands in the drop-down terminal">
 
-<img src="docs/media/settings.webp" width="100%" alt="Moving through Settings and searching for “hide bar”">
-
-- An overview with a small picture of your screen: click a part to change it. The search understands phrases such as “hide bar”.
-- Changed settings are marked. Reset one page and undo it, or reset everything with a backup.
-- Export and import a `.pilune` file, without addresses, private paths or secrets.
-- New versions download in the background and install the next time Pilune opens. Turn this off in Settings → System → Updates and about.
-- English, Vietnamese, Spanish, Portuguese (Brazil), French, German, Italian, Polish, Russian, Turkish, Indonesian, Japanese, Korean, Simplified Chinese and Traditional Chinese. Most are first drafts: [corrections are welcome](CONTRIBUTING.md#add-a-language).
-
-### Extra tools if you code
+- Win+` drops a terminal down from the bar. The session keeps running while hidden.
+- Tabs for PowerShell, Command Prompt, Git Bash and WSL. Ctrl+Shift+A opens an administrator tab.
+- Tabs show whether a command is running, waiting or done.
+- Asks before pasting several lines. Shell, height and font size are adjustable.
 
 #### Coding
 
@@ -266,23 +300,6 @@ Launch Pilune again to open Settings or return to the page you were using.
 - **Coding time** per editor and day.
 - **Tools:** JSON, Base64, URL encoding, hashes, UUID, Unix time, number bases, text and JWT.
 - **Color picker:** HEX, RGB, HSL, OKLCH and contrast, from anywhere on screen.
-
-#### Terminal
-
-<img src="docs/media/terminal.webp" width="100%" alt="Running commands in the drop-down terminal">
-
-- Win+` drops a terminal down from the bar. The session keeps running while hidden.
-- Tabs for PowerShell, Command Prompt, Git Bash and WSL. Ctrl+Shift+A opens an administrator tab.
-- Tabs show whether a command is running, waiting or done.
-- Asks before pasting several lines. Shell, height and font size are adjustable.
-
-#### Ask AI
-
-<img src="docs/media/chat.webp" width="100%" alt="Asking a question and reading the answer">
-
-- Alt+C opens a chat that uses Claude Code, Codex or an API key of your own. Each tool remembers its own model.
-- Claude Code can read files, use the web, edit files, run commands or call your MCP servers. All of this stays off until you turn it on.
-- Shows Markdown, code and math. Chats stay in memory and disappear when Pilune exits.
 
 ### Widgets and plugins
 
@@ -349,7 +366,18 @@ Services that support it offer browser sign-in or reuse the official command-lin
 
 Each one can be given back to Windows in Settings → Start, windows and keys → Keyboard shortcuts. The Windows key alone can be blocked in fullscreen games.
 
-On a Precision Touchpad, enable three- and four-finger gestures in Settings → Keyboard shortcuts and set matching Windows gestures to Nothing.
+On the icons of the bar:
+
+| Mouse | Action |
+|---|---|
+| Click | Open, minimize or restore |
+| Shift+click | Open another window |
+| Ctrl+click | Go through the windows of the app |
+| Ctrl+Shift+click | Run as administrator |
+| Middle-click | Open another window, or close the last used one if you choose that in Settings |
+| Drop files on an icon | Open them with that app, if it accepts them |
+
+**Touchpad gestures:** swipe or tap with three or four fingers to switch apps, change the volume or track, move between workspaces, or open Start, Control Center, notifications, the clipboard and more. They need a Precision Touchpad and are off by default: turn them on in Settings → Start, windows and keys → Keyboard shortcuts, and set the same gestures to Nothing in Windows.
 
 #### Privacy and recovery
 
@@ -367,7 +395,7 @@ The songs are real: *Blinding Lights* by The Weeknd and *Kill Bill* by SZA, with
 
 ## Install
 
-Pilune officially supports Windows 11 (x64). Get `Pilune-Setup.exe` from [Releases](https://github.com/JunnDung/pilune/releases), or [build it](#build-from-source). It installs for the current user without administrator rights, starts with Windows as soon as you sign in, and keeps itself up to date from GitHub Releases. The installer is not code-signed yet, so SmartScreen may warn about an unknown publisher. Compare the SHA-256 on the release page first.
+Pilune officially supports Windows 11 (x64). Get `Pilune-Setup.exe` from [Releases](https://github.com/JunnDung/pilune/releases), or [build it](#build-from-source). It installs for the current user without administrator rights, lets you choose the language and the folder, starts with Windows as soon as you sign in, and keeps itself up to date from GitHub Releases. The installer is not code-signed yet, so SmartScreen may warn about an unknown publisher. Compare the SHA-256 on the release page first.
 
 **Windows 10 22H2 (x64, build 19045) compatibility is experimental.** Pilune uses a solid background for frosted glass and opens Windows Settings for Focus assist and Night light. Search omits several Windows 11 settings pages. The installer, system tray and taskbar restoration still need testing on Windows 10.
 
