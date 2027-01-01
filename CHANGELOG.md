@@ -14,6 +14,7 @@
 - A click on an app with several windows can minimize and restore them all. Off by default, in Settings under Apps on the bar (#131).
 - Picking an item from the clipboard history works while a large picture is on the clipboard, and pictures from it paste into Chrome and Electron apps. Thanks to hairbui76 (#132).
 - Tiled windows that were open before Pilune started no longer cover each other. Thanks to hairbui76 (#132).
+- The Windows banner no longer appears together with the pill for desktop apps that Windows only knows by their path (#128).
 - Corrected wrong words in German, Spanish, French, Italian, Portuguese, Russian, Polish and Indonesian, such as the battery charge and the voice channel controls.
 
 ## 0.2.1 (2027-01-01)
