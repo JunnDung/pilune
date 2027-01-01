@@ -452,7 +452,7 @@ pub(crate) fn bar_pill_width(cx: &Cx, screen_w: f32) -> f32 {
         Some(Place::Panel(Page::Home)) => view::drawer::panel_width(cx),
         Some(Place::Panel(_)) => view::PANEL_W,
         Some(Place::Chat) => view::ask::width(cx),
-        Some(Place::Start) => view::start_width(cx),
+        Some(Place::Start) if !cx.app.config.start.from_button => view::start_width(cx),
         _ => layout(cx.ink, &view::pill(cx), screen_w, 100.0).rect.w,
     }
 }
@@ -884,19 +884,36 @@ pub fn steady_room(old: f32, room: f32) -> f32 {
 
 /// Các khung của cửa sổ pill: pill, hoặc bảng chính khi đang mở trên màn hình này. Khung đầu là pill.
 pub fn pill(cx: &Cx, screen_w: f32) -> Vec<Frame<Action>> {
-    if cx.apart() && matches!(open_place(cx), Some(Place::Start)) {
-        // Pill ở xa nút Windows, nên Start trượt lên từ thanh, còn pill nhường chỗ cho tới khi đóng.
+    if (cx.apart() || cx.app.config.start.from_button) && matches!(open_place(cx), Some(Place::Start)) {
         let y = cx.app.bar_height() + 8. + cx.bar_gap();
         let mut start = grown(cx, view::start(cx), screen_w, y);
         if cx.edge.vertical() {
             let y = view::bar::side_layout(cx).1.into_iter().find(|p| p.0 == Cluster::Apps).map_or(EDGE, |p| p.1.y);
             start.rect = beside(cx, start.rect, y + 24.);
         }
-        let away = beyond(cx, start.rect);
+        let away = if let Some(slot) = cx.start_slot {
+            start.radius = [view::PANEL_RAD; 4];
+            if cx.edge.vertical() {
+                start.rect = beside(cx, start.rect, slot.y + slot.h * 0.5);
+            } else {
+                start.rect.x = slot.x.clamp(EDGE, (screen_w - EDGE - start.rect.w).max(EDGE));
+            }
+            slot
+        } else {
+            beyond(cx, start.rect)
+        };
         (start.id, start.from, start.into) = (Key::of("start"), Some(away), Some(away));
         (start.enter, start.leave) = (Some(Action::PillEnter), Some(Action::PillLeave));
-        return vec![start];
+        let mut frames = vec![start];
+        if cx.app.config.start.from_button {
+            frames.extend(pill_content(cx, screen_w, None));
+        }
+        return frames;
     }
+    pill_content(cx, screen_w, open_place(cx))
+}
+
+fn pill_content(cx: &Cx, screen_w: f32, place: Option<&Place>) -> Vec<Frame<Action>> {
     let cx = &cx.for_pill();
     if cx.app.pill_tucked(cx.monitor) && cx.app.terminal_alert.is_none() {
         // Thu lại còn một vạch sát mép: chạm vào là pill hiện ra, mà gần như không chắn gì của app bên dưới.
@@ -915,7 +932,7 @@ pub fn pill(cx: &Cx, screen_w: f32) -> Vec<Frame<Action>> {
     }
     let notch = cx.notch();
     let y = cx.bar_gap();
-    let mut out = match open_place(cx) {
+    let mut out = match place {
         Some(Place::Panel(page)) => {
             // Opened by hovering, the panel covers the pill, so it takes the pill's right-click too.
             let panel = view::panel(cx, *page).on(Gesture::Right, Action::Open(Place::Menu(Menu::Pill)));

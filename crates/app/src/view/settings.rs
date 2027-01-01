@@ -4624,6 +4624,9 @@ fn start(cx: &Cx, s: &Settings) -> Vec<N> {
                     "start",
                     "win_key",
                 ),
+                toggle(cx, t!("Mở Start từ nút trên thanh", "Open Start from its taskbar button"),
+                    t!("Giữ nguyên vị trí các biểu tượng", "Keep taskbar icons in place"),
+                    c.from_button, "start", "from_button"),
                 toggle(
                     cx,
                     (spec(84).title)(),

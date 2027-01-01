@@ -1553,6 +1553,7 @@ pub struct StartConfig {
     pub project_folders: Vec<String>,
     /// Pilune nhận phím Win. Tắt thì Start của Windows mở như cũ.
     pub win_key: bool,
+    pub from_button: bool,
     pub alt_tab: bool,
     pub alt_tab_this_screen: bool,
     /// Only the windows of the workspace in use.
@@ -1612,6 +1613,7 @@ impl Default for StartConfig {
             grid: false,
             project_folders: vec![],
             win_key: true,
+            from_button: false,
             alt_tab: true,
             alt_tab_this_screen: false,
             alt_tab_this_workspace: false,
@@ -2227,6 +2229,7 @@ pinned_only = false
 project_folders = []
 # The Win key opens Pilune's Start. Off opens Windows Start.
 win_key = true
+from_button = false
 # Pilune's Alt+Tab.
 alt_tab = true
 # List only windows on the screen the pointer is on when Alt+Tab starts.

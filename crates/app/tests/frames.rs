@@ -56,6 +56,27 @@ fn app(ink: &Ink) -> App {
     sample::app(&|name| sample_pic(ink, name))
 }
 
+#[test]
+fn start_from_button_keeps_bar_layout_and_fits_at_the_right_edge() {
+    let ink = Ink::new().unwrap();
+    let mut a = app(&ink);
+    a.config.start.from_button = true;
+    a.open = None;
+    let before = frames::bar(&Cx::new(&a, 0, &ink), W).1;
+    let closed = frames::pill(&Cx::new(&a, 0, &ink), W);
+    a.open = Some(Open { monitor: 0, place: Place::Start, held: true });
+    let mut cx = Cx::new(&a, 0, &ink);
+    cx.start_slot = Some(RectF { x: W - 54., y: 4., w: 40., h: 40. });
+    assert_eq!(frames::bar(&cx, W).1, before);
+    let frames = frames::pill(&cx, W);
+    assert_eq!(frames.len(), closed.len() + 1);
+    assert_eq!((frames[1].id, frames[1].rect), (closed[0].id, closed[0].rect));
+    let menu = &frames[0];
+    assert_eq!(menu.from, cx.start_slot);
+    assert_eq!(menu.into, cx.start_slot);
+    assert!((W - 54. ..=W).contains(&(menu.rect.x + menu.rect.w)));
+}
+
 fn cluster(app: &App, ink: &Ink, card: &Card) -> RectF {
     let (_, places) = frames::bar(&Cx::new(app, 0, ink), W);
     places.into_iter().find(|p| p.0 == frames::home(app, card)).unwrap().1

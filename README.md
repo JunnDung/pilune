@@ -118,6 +118,8 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 #### Start
 
+In **Settings → Start and search**, enable **Open Start from its taskbar button** to keep taskbar icons in place.
+
 <img src="docs/media/start.webp" width="100%" alt="Searching, calculating and adding an event from Start">
 
 - Opens with the Windows key, ready to type. Searches apps, projects, files, Steam games, Windows settings, Pilune settings and widgets. Accents are optional.
