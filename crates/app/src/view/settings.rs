@@ -4366,6 +4366,13 @@ fn start(cx: &Cx, s: &Settings) -> Vec<N> {
         group(
             "Start",
             vec![
+                setting(t!("Nền Start", "Start background"), "PNG · JPG · BMP · WebP", row([
+                    button(t!("Chọn", "Choose"), Action::PickStartBackground),
+                    button(t!("Xóa", "Remove"), choose("start", "background", "")),
+                ]).gap(6.)),
+                toggle(cx, t!("Liên kết Điện thoại", "Phone Link"),
+                    t!("Hiện tiêu đề thông báo điện thoại gần đây", "Show recent phone notification titles in Start"),
+                    c.phone_link, "start", "phone_link"),
                 key_row(
                     cx,
                     &["Win"],

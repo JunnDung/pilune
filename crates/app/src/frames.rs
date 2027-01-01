@@ -912,6 +912,12 @@ fn grown(cx: &Cx, mut content: Node<Action>, screen_w: f32, y: f32) -> Frame<Act
     let r = view::PANEL_RAD;
     let fill = glass_fill(cx, view::panel::panel_fill(cx, 1.0));
     let radius = if cx.notch() { against_edge(cx, r) } else { [r; 4] };
+    let fill = if matches!(open_place(cx), Some(Place::Start))
+        && let Some(image) = &cx.app.start_background
+    {
+        content = content.bg(BLACK.alpha(0.63)).radius(r);
+        Fill::Pic(image.clone())
+    } else { fill };
     decorate_overlay(
         cx,
         Frame {

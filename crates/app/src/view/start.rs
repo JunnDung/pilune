@@ -42,7 +42,34 @@ const HOT: Color = WHITE.alpha(0.11);
 const CHIP: Color = WHITE.alpha(0.12);
 
 /// Bề rộng hiện tại của Start: giữ nguyên [`START_W`] ở trang chính và Tất cả, nới sang [`START_SEARCH_W`] khi tìm.
+const PHONE_W: f32 = 222.;
+
+fn phone_app(cx: &Cx) -> Option<String> {
+    let s = &cx.app.start;
+    if !cx.app.config.start.phone_link || !s.found.is_empty() || s.view == View::All
+        || s.folder.is_some() || s.moving.is_some() { return None; }
+    s.apps.iter().find(|a| a.id.eq_ignore_ascii_case("Microsoft.YourPhone_8wekyb3d8bbwe!App"))
+        .map(|a| a.id.clone())
+}
+
+fn phone_card(cx: &Cx, id: String) -> Node<Action> {
+    let label = t!("Liên kết Điện thoại", "Phone Link");
+    let mut lines = vec![row([pin_icon(cx, &id, 28.), text(label, 15., 650)]).gap(10.)];
+    for notice in cx.app.notices.iter().filter(|n| n.is_phone_link()).take(3) {
+        lines.push(ellipsis(&notice.title, 13., 500).max_w(168.).color(MUTED));
+    }
+    lines.push(row([text(t!("Mở", "Open"), 13., 600), icon("f-chevron-right", 12.)])
+        .center().gap(8.).h(Len::Px(32.)).bg(CHIP).radius(12.));
+    col(lines).gap(15.).pad(15., 18., 15., 16.).w(Len::Px(PHONE_W - 20.))
+        .bg(CHIP).hover(HOT).radius(20.).button(label, Action::AppOpen(id))
+}
+
 pub fn start_width(cx: &Cx) -> f32 {
+    let extra = if phone_app(cx).is_some() { PHONE_W } else { 0. };
+    (base_width(cx) + extra).min((cx.screen_w() - 24.).max(1.))
+}
+
+fn base_width(cx: &Cx) -> f32 {
     let width = if cx.app.start.found.is_empty() { cx.app.start.custom.map_or(START_W, |r| r.0) } else { START_SEARCH_W };
     width.min((cx.screen_w() - 24.).max(1.))
 }
@@ -108,9 +135,13 @@ pub fn start(cx: &Cx) -> Node<Action> {
         page.label = Some(t!("Quay lại", "Back").into());
         page = page.on(Gesture::Click, Action::Back);
     }
-    let scale = start_width(cx) / w;
+    let phone = phone_app(cx);
+    let scale = if phone.is_some() { start_width(cx) / (w + PHONE_W) } else { start_width(cx) / w };
     if let Some((_, height)) = s.custom && s.found.is_empty() {
         page = page.h(Len::Px(height / scale));
+    }
+    if let Some(id) = phone {
+        page = row([page, col([phone_card(cx, id)]).pad(0., 20., 20., 0.)]).align(Align::Start);
     }
     if scale < 1. { page.shrink(scale) } else { page }
 }
@@ -1031,6 +1062,9 @@ fn footer(cx: &Cx) -> Node<Action> {
             .on(Gesture::Right, Action::StartMenu(Some(ACCOUNT_MENU.into())))
             .button(t!("Cài đặt Pilune", "Pilune settings"), Action::Settings(settings::Do::Open(settings::Tab::Hello))),
         row([text(question, 14.0, 600).color(WARN)]).grow().justify(Align::End),
+        row([icon("f-image", 18.)]).size(36., 36.).center().radius(11.).hover(CHIP)
+            .button(t!("Nền Start", "Start background"), Action::Settings(settings::Do::Open(settings::Tab::Start)))
+            .tip(t!("Nền Start", "Start background")),
         button("f-settings", t!("Cài đặt", "Settings"), Sys::Settings),
         button("f-lock-closed", t!("Khóa", "Lock"), Sys::Lock),
         button("f-sleep", t!("Ngủ", "Sleep"), Sys::Sleep),

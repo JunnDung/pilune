@@ -896,6 +896,42 @@ fn notice_expands_and_leaves_a_dot() {
 }
 
 #[test]
+fn start_background_ignores_a_late_result_after_removal() {
+    let ink = Ink::new().unwrap();
+    let mut app = sample::start(&|name| sample_pic(&ink, name));
+    let background = sample_pic(&ink, "i-app-edge");
+    let name = "123456789abcdef0.png".to_string();
+    app.config.start.background = name.clone();
+    app.on(1, Msg::Event(Event::StartBackground(name.clone(), Some(background.clone()))));
+    let has_picture = |app: &App| {
+        let frames = pilune::frames::pill(&Cx::new(app, 0, &ink), 1920.);
+        frames.iter().any(|frame| matches!(&frame.fill, Fill::Pic(_)))
+    };
+    assert!(has_picture(&app));
+    app.config.start.background.clear();
+    app.on(2, Msg::Event(Event::StartBackground(String::new(), None)));
+    app.on(3, Msg::Event(Event::StartBackground(name, Some(background))));
+    assert!(!has_picture(&app));
+}
+
+#[test]
+fn start_phone_card_requires_both_setting_and_installed_app() {
+    let ink = Ink::new().unwrap();
+    let mut app = sample::start(&|name| sample_pic(&ink, name));
+    let width = |app: &App| view::start_width(&Cx::new(app, 0, &ink));
+    let base = width(&app);
+    app.config.start.phone_link = true;
+    assert_eq!(width(&app), base);
+    app.start.apps[0].id = "Microsoft.YourPhone_8wekyb3d8bbwe!App".into();
+    let cx = Cx::new(&app, 0, &ink);
+    assert!(width(&app) > base);
+    let page = view::start(&cx);
+    assert!(layout(&ink, &page, width(&app), 1000.).rect.w <= width(&app) + 1.);
+    app.config.start.phone_link = false;
+    assert_eq!(width(&app), base);
+}
+
+#[test]
 fn missing_cover_uses_music_note() {
     let ink = Ink::new().unwrap();
     let mut app = sample_app(&ink);

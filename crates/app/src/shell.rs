@@ -666,6 +666,12 @@ fn start(opt: Options) -> windows::core::Result<()> {
     };
     src.apps.watch_bounds(config.bar.auto_hide.smart() || config.bar.round_window_corners);
     src.apps.configure(&config);
+    if !config.start.background.is_empty() {
+        let dir = files.local().join("start-background");
+        let name = config.start.background.clone();
+        let send = emit.clone();
+        worker.run(move || send(Event::StartBackground(name.clone(), icons::load_start_background(&dir, &name))));
+    }
     if !config.apps.icons.is_empty() {
         let icon_dir = files.local().join("icon");
         let entries = config.apps.icons.clone();
@@ -2040,6 +2046,13 @@ impl Shell {
             self.app.touchpad = touchpad::connected().then(touchpad::windows_gestures);
         }
         if let Some(stage) = &mut self.stage { stage.dirty = true; }
+        if old.start.background != self.app.config.start.background {
+            self.app.start_background = None;
+            let dir = self.files.local().join("start-background");
+            let name = self.app.config.start.background.clone();
+            let send = self.emit.clone();
+            self.worker.run(move || send(Event::StartBackground(name.clone(), icons::load_start_background(&dir, &name))));
+        }
         if old.terminal != self.app.config.terminal || old.bar.position != self.app.config.bar.position || old.bar.screen_edges != self.app.config.bar.screen_edges { self.term_config_changed(); }
         let hidden = self.src.hidden.is_some();
         if self.app.config.appearance != old.appearance || self.app.config.color != old.color {
@@ -3956,6 +3969,7 @@ impl Shell {
                     | Effect::FetchLyrics(_)
                     | Effect::FetchArtwork(_)
                     | Effect::ForceKillApp(..)
+                    | Effect::PickStartBackground
                     | Effect::PickAppIcon(_)
                     | Effect::StartPicture(_)
                     | Effect::Procs(procs::Ask::Kill { .. } | procs::Ask::Eco { .. })
@@ -4057,6 +4071,15 @@ impl Shell {
             }
             Effect::StartPicture(source) => {
                 pilune_platform::start_picture::change(&self.worker, self.files.local(), source, self.emit.clone());
+            }
+            Effect::PickStartBackground => {
+                let dir = self.files.local().join("start-background");
+                let emit = self.emit.clone();
+                worker::aside(move || match icons::import_start_background(&dir) {
+                    Ok(Some(name)) => emit(Event::StartBackgroundPicked(name)),
+                    Ok(None) => {}
+                    Err(_) => emit(Event::Say(pilune_core::t!("Không đọc được hình từ file đã chọn", "Could not read selected image").into())),
+                });
             }
             Effect::PickAppIcon(app_id) => {
                 let icon_dir = self.files.local().join("icon");

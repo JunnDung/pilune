@@ -440,6 +440,7 @@ pub struct App {
     /// Màn hình mà thanh tự ẩn đang hiện, xem [`App::sync_bar`].
     pub bar_up: Option<MonitorId>,
     /// Icon riêng đã nạp theo mã app.
+    pub start_background: Option<Pic>,
     pub custom_icons: HashMap<String, Pic>,
     pub browser_profiles: HashMap<String, (String, Pic)>,
     pub large_icons: HashMap<String, Pic>,
@@ -676,6 +677,7 @@ impl App {
             seek_near: false,
             tucked: false,
             bar_up: None,
+            start_background: None,
             custom_icons: HashMap::new(),
             browser_profiles: HashMap::new(),
             large_icons: HashMap::new(),
@@ -2484,6 +2486,14 @@ impl App {
                 self.start.picture_source = source;
                 self.start.picture = pic;
             }
+            Event::StartBackground(name, pic) => {
+                if name == self.config.start.background { self.start_background = pic; }
+            }
+            Event::StartBackgroundPicked(name) => {
+                fx.push(Effect::EditConfig(crate::config::Edit::Put(
+                    "start".into(), "background".into(), crate::config::Value::Text(name),
+                )));
+            }
             Event::AppIconPicked(id, file, pic) => {
                 if self.state.raw_apps.is_empty() && !self.apps.is_empty() {
                     self.state.raw_apps = self.apps.clone();
@@ -3289,6 +3299,10 @@ impl App {
                     self.config.apps.hidden.retain(|x| x != &id);
                 }
                 fx.push(Effect::EditConfig(Edit::HiddenApps(self.config.apps.hidden.clone())));
+            }
+            Action::PickStartBackground => {
+                self.set_open(None, fx);
+                fx.push(Effect::PickStartBackground);
             }
             Action::AppPickIcon(id) => {
                 if matches!(self.open, Some(Open { place: Place::Menu(Menu::App(_)), .. })) {

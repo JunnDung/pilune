@@ -58,6 +58,8 @@ pub enum Event {
     /// Các icon riêng đã đọc từ `%LOCALAPPDATA%\Pilune\icon\`.
     CustomIcons(std::collections::HashMap<String, Pic>),
     /// Người dùng vừa chọn file icon riêng cho một app.
+    StartBackground(String, Option<Pic>),
+    StartBackgroundPicked(String),
     AppIconPicked(String, String, Pic),
     StartPicture(start::Picture, Option<Pic>),
     Net(Net),
@@ -591,6 +593,7 @@ pub enum Action {
     /// Ẩn khỏi thanh (`true`) hoặc hiện lại (`false`).
     AppHide(String, bool),
     /// Mở hộp thoại chọn icon riêng cho app.
+    PickStartBackground,
     AppPickIcon(String),
     /// Trả app về icon gốc.
     AppResetIcon(String),
@@ -874,6 +877,7 @@ pub enum Effect {
     /// Tắt các tiến trình đang giữ cửa sổ của app này.
     ForceKillApp(String, Vec<WindowId>),
     /// Mở hộp thoại chọn file icon cho app này.
+    PickStartBackground,
     PickAppIcon(String),
     StartPicture(start::Picture),
     /// Mở app theo `AppEntry::id`. Đang chạy rồi thì mở thêm cửa sổ.

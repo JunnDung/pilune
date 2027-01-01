@@ -666,21 +666,47 @@ fn fnv1a_64(bytes: &[u8]) -> u64 {
 /// Mở hộp thoại chọn file của Windows (`IFileOpenDialog`) cho `.png .ico .exe .lnk`.
 /// Phải gọi trên luồng nền có COM STA, không chặn luồng giao diện.
 pub fn pick_icon_file() -> Option<PathBuf> {
+    pick_picture(false)
+}
+
+pub fn import_start_background(dir: &Path) -> io::Result<Option<String>> {
+    let Some(path) = pick_picture(true) else { return Ok(None) };
+    let pic = decode_wic_file(&path, 1600)
+        .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidData))?;
+    let png = encode_png_wic(&pic.0)?;
+    let name = format!("{:016x}.png", fnv1a_64(&png));
+    std::fs::create_dir_all(dir)?;
+    crate::files::write_atomic_file(&dir.join(&name), &png)?;
+    Ok(Some(name))
+}
+
+pub fn load_start_background(dir: &Path, name: &str) -> Option<Pic> {
+    let hash = name.strip_suffix(".png")?;
+    if hash.len() != 16 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) { return None; }
+    let _com = ComGuard::init();
+    decode_wic_file(&dir.join(name), 1600)
+}
+
+fn pick_picture(background: bool) -> Option<PathBuf> {
     let _com = ComGuard::init();
     // SAFETY: COM STA đã khởi tạo; chuỗi bộ lọc sống suốt lời gọi SetFileTypes và Show; PWSTR được giải phóng bằng CoTaskMemFree.
     unsafe {
         let dialog: IFileOpenDialog =
             CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
-        let _ = dialog.SetTitle(t!(w!("Chọn icon"), w!("Choose icon")));
+        let _ = dialog.SetTitle(if background {
+            t!(w!("Nền Start"), w!("Start background"))
+        } else { t!(w!("Chọn icon"), w!("Choose icon")) });
         if let Ok(opts) = dialog.GetOptions() {
             let _ = dialog.SetOptions(
                 opts | FOS_FILEMUSTEXIST | FOS_FORCEFILESYSTEM | FOS_NODEREFERENCELINKS,
             );
         }
-        let specs = [COMDLG_FILTERSPEC {
+        let specs = [if background {
+            COMDLG_FILTERSPEC { pszName: w!("PNG, JPG, BMP, WebP"), pszSpec: w!("*.png;*.jpg;*.jpeg;*.bmp;*.webp") }
+        } else { COMDLG_FILTERSPEC {
             pszName: t!(w!("Icon và ứng dụng (*.png; *.ico; *.exe; *.lnk)"), w!("Icons and apps (*.png; *.ico; *.exe; *.lnk)")),
             pszSpec: w!("*.png;*.ico;*.exe;*.lnk"),
-        }];
+        }}];
         let _ = dialog.SetFileTypes(&specs);
         crate::files::with_dialog_owner(|owner| dialog.Show(owner)).ok()?;
         let item = dialog.GetResult().ok()?;
