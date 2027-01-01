@@ -2362,7 +2362,7 @@ impl Shell {
         let mut own: Vec<isize> = [self.pop.hwnd(), self.switch.hwnd(), self.host].map(|h| h.0 as isize).into();
         own.extend(self.monitors.iter().flat_map(|m| [m.bar.hwnd().0 as isize, m.pill.hwnd().0 as isize]));
         own.extend(self.voice_float.as_ref().map(|v| v.win.hwnd().0 as isize));
-        own.extend(self.desktop.iter().map(|v| v.win.hwnd().0 as isize));
+        own.extend(self.desktop.iter().flat_map(|v| v.win.widget_windows()));
         own.extend(self.pinned_todos.as_ref().map(|v| v.win.hwnd().0 as isize));
         self.src.apps.own(&own);
         self.src.wallpaper.screens(&screens);
@@ -3463,7 +3463,7 @@ impl Shell {
         if let Some(v) = &self.voice_float {
             out.push(v.win.hwnd().0 as isize);
         }
-        out.extend(self.desktop.iter().map(|v| v.win.hwnd().0 as isize));
+        out.extend(self.desktop.iter().flat_map(|v| v.win.widget_windows()));
         if let Some(v) = &self.pinned_todos {
             out.push(v.win.hwnd().0 as isize);
         }

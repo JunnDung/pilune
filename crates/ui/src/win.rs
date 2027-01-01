@@ -3712,6 +3712,8 @@ struct PopupDrag {
 
 struct WinInner<A> {
     desktop: bool,
+    widget_art: Option<HWND>,
+    widget_timer: Cell<bool>,
     raw: std::cell::OnceCell<RawInput>,
     popup_drag: std::cell::OnceCell<PopupDrag>,
     ui: Rc<Ui>,
@@ -3865,6 +3867,8 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
             )?
         };
 
+        // An owned window follows the input window in Z order and is destroyed with it.
+        let mut widget_art = None;
         let setup = (|| -> windows::core::Result<(
             DesktopWindowTarget,
             ContainerVisual,
@@ -3872,8 +3876,19 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         )> {
             let comp = ui.compositor();
             let interop: ICompositorDesktopInterop = comp.cast()?;
-            // SAFETY: hwnd thuộc luồng hiện tại đã có DispatcherQueueController.
-            let target = unsafe { interop.CreateDesktopWindowTarget(hwnd, true)? };
+            let display = if desktop {
+                use windows::Win32::UI::WindowsAndMessaging::{LWA_ALPHA, SetLayeredWindowAttributes, WS_EX_LAYERED, WS_EX_TRANSPARENT};
+                // SAFETY: Both windows are ours. The full-opacity visual passes input even across threads.
+                unsafe {
+                    let art = CreateWindowExW(ex_style | WS_EX_LAYERED | WS_EX_TRANSPARENT, HOST_CLASS,
+                        None, style, 0, 0, 1, 1, Some(hwnd), None, Some(hinstance), None)?;
+                    SetLayeredWindowAttributes(art, Default::default(), 255, LWA_ALPHA)?;
+                    widget_art = Some(art);
+                    art
+                }
+            } else { hwnd };
+            // SAFETY: Both targets belong to this thread with its dispatcher queue.
+            let target = unsafe { interop.CreateDesktopWindowTarget(display, true)? };
             let root = comp.CreateContainerVisual()?;
             root.SetSize(Vector2 { x: 1.0, y: 1.0 })?;
             let host_root = comp.CreateContainerVisual()?;
@@ -3897,6 +3912,8 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
 
         let inner = Rc::new(WinInner {
             desktop,
+            widget_art,
+            widget_timer: Cell::new(false),
             ui: Rc::clone(ui),
             hwnd,
             takes_keys: Cell::new(takes_keys),
@@ -4020,6 +4037,11 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         st.pages.as_ref().map_or(0, paging::Pages::bytes) + st.frames.iter().chain(&st.exiting_frames).map(|f| {
             f.view.pixel_bytes() + f.fading_views.iter().map(|v| v.set.pixel_bytes()).sum::<usize>()
         }).sum::<usize>()
+    }
+
+    /// Include the passive visual in desktop stacking and capture exclusions.
+    pub fn widget_windows(&self) -> impl Iterator<Item = isize> {
+        std::iter::once(self.hwnd().0 as isize).chain(self.inner.widget_art.map(|h| h.0 as isize))
     }
 
     pub fn hwnd(&self) -> HWND {
@@ -4342,6 +4364,7 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         // SAFETY: Hiện (không cướp tiêu điểm) hoặc ẩn cửa sổ thuộc tiến trình hiện tại.
         unsafe {
             let _ = ShowWindow(self.inner.hwnd, show_cmd);
+            if let Some(art) = self.inner.widget_art { let _ = ShowWindow(art, show_cmd); }
         }
     }
 
@@ -4990,6 +5013,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             // SAFETY: Đổi vị trí/cỡ cửa sổ thuộc tiến trình hiện tại mà không cướp tiêu điểm.
             unsafe {
                 let _ = SetWindowPos(self.hwnd, None, left, top, w, h, flags);
+                if let Some(art) = self.widget_art { let _ = SetWindowPos(art, None, left, top, w, h, flags); }
             }
         }
         if !st.thumbs.is_empty() {
@@ -5078,6 +5102,9 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         let px = cx + (st.hwnd_rect.left - st.origin.0);
         let py = cy + (st.hwnd_rect.top - st.origin.1);
         let (x, y) = (px as f32 / st.scale, py as f32 / st.scale);
+        if self.desktop && let Some(card) = tilt::Card::current(st, Instant::now()) {
+            return card.local(px as f32, py as f32, st.scale);
+        }
         (x, st.desktop.as_ref().map_or(y, |d| d.edge_y(st, x, y)))
     }
 
@@ -7173,6 +7200,17 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         }
         match msg {
             WM_ERASEBKGND => Some(LRESULT(1)),
+            WM_TIMER if self.desktop && wparam.0 == tilt::TIMER_WIDGET => {
+                if let Ok(st) = self.state.try_borrow() { self.widget_region(&st); }
+                Some(LRESULT(0))
+            }
+            WM_NCHITTEST if self.desktop => {
+                let st = self.state.try_borrow().ok()?;
+                let x = (lparam.0 as i16 as i32 - st.origin.0) as f32;
+                let y = ((lparam.0 >> 16) as i16 as i32 - st.origin.1) as f32;
+                let hit = tilt::Card::current(&st, Instant::now()).is_some_and(|card| card.contains(x, y));
+                Some(LRESULT(if hit { HTCLIENT as isize } else { HTTRANSPARENT as isize }))
+            }
             // Bóng đổ của thẻ phủ lên một phần thanh. Chuột ở đó là của thanh, không phải của thẻ.
             WM_NCHITTEST if !self.covers(lparam) => {
                 let others = HOSTS.with_borrow(|h| h.clone());

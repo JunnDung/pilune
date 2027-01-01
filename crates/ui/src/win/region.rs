@@ -29,6 +29,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
     // pixel geometry changes, even when content animates on every update.
     pub(super) fn sync_region(&self, st: &mut WinState<A>) {
         if self.framed { return; }
+        if self.desktop { return self.widget_region(st); }
         let edge = st.desktop.as_mut().and_then(|d| {
             let area = st.frames.iter().filter(|f| d.ids.contains(&f.id))
                 .map(|f| f.frame.rect).reduce(rect_union)

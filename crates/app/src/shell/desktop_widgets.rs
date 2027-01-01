@@ -1,4 +1,4 @@
-//! One non-activating window per desktop widget. Reuse the shell event queue and display inventory.
+//! Non-activating desktop widgets. Reuse the shell event queue and display inventory.
 use super::*;
 use pilune_core::{
     desktop::{Do, Size},
@@ -144,7 +144,7 @@ impl Shell {
             v.level();
         }
         if removed || self.desktop.len() != old {
-            self.src.apps.widget_windows(self.desktop.iter().map(|v| v.win.hwnd().0 as isize).collect());
+            self.src.apps.widget_windows(self.desktop.iter().flat_map(|v| v.win.widget_windows()).collect());
             self.src.apps.own(&self.own_hwnds());
         }
     }

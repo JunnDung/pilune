@@ -10,6 +10,8 @@ pub(super) struct Tilt {
     props: CompositionPropertySet,
     light: SpriteVisual,
     raised: bool,
+    lean: TrackedSpring2,
+    rise: TrackedSpring,
     scale: f32,
 }
 
@@ -56,7 +58,7 @@ impl Tilt {
         glow.SetReferenceParameter(h!("p"), &props)?;
         light.StartAnimation(h!("Opacity"), &glow)?;
         f.shell.Children()?.InsertAbove(&light, &f.bg_visual)?;
-        Ok(Self { kind, frame: f.id, props, light, raised: false, scale })
+        Ok(Self { kind, frame: f.id, props, light, raised: false, lean: TrackedSpring2::settled(Vector2::zero()), rise: TrackedSpring::settled(0.), scale })
     }
 
     fn aim(&mut self, comp: &Compositor, rise: f32, at: Option<(Vector2, Vector2)>) -> windows::core::Result<()> {
@@ -70,9 +72,12 @@ impl Tilt {
                 self.props.InsertVector2(h!("At"), px)?;
             }
         }
-        self.props.StartAnimation(h!("Lean"), &Spring::Slide.vector2(comp, lean, None)?)?;
-        if self.raised != (rise > 0.) || rise > 1. {
-            self.props.StartAnimation(h!("Rise"), &Spring::Slide.scalar(comp, rise, None)?)?;
+        let now = Instant::now();
+        let velocity = self.lean.retarget(Spring::Slide, lean, now);
+        self.props.StartAnimation(h!("Lean"), &Spring::Slide.vector2(comp, lean, Some(velocity))?)?;
+        if self.rise.target != rise {
+            let velocity = self.rise.retarget(Spring::Slide, rise, now);
+            self.props.StartAnimation(h!("Rise"), &Spring::Slide.scalar(comp, rise, Some(velocity))?)?;
         }
         self.raised = rise > 0.;
         Ok(())
@@ -91,15 +96,17 @@ impl Tilt {
 impl<A: Clone + PartialEq + 'static> Win<A> {
     /// What the only frame of this window does under the pointer.
     pub fn hover_effect(&self, kind: Hover) {
-        self.inner.hover.set(kind);
+        if self.inner.hover.replace(kind) == kind { return; }
         let mut st = self.inner.state.borrow_mut();
         self.inner.sync_tilt(&mut st);
+        if self.inner.desktop { self.inner.widget_region(&st); }
     }
 
     /// Held by the mouse: higher than under a resting pointer, and flat.
     pub fn held(&self, on: bool) {
         let mut st = self.inner.state.borrow_mut();
         if let Some(t) = &mut st.tilt { let _ = t.aim(self.inner.ui.compositor(), if on { 1.8 } else { 0. }, None); }
+        if self.inner.desktop { self.inner.widget_region(&st); }
     }
 }
 
@@ -124,6 +131,112 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             (Vector2 { x: x * st.scale, y: y * st.scale }, Vector2 { x: x / r.w * 2. - 1., y: y / r.h * 2. - 1. })
         });
         let _ = t.aim(self.ui.compositor(), if at.is_some() { 1. } else { 0. }, at);
+        if self.desktop { self.widget_region(st); }
+    }
+}
+
+pub(super) const TIMER_WIDGET: usize = 11;
+
+/// The same scale, Y rotation, X rotation and perspective as the expression above.
+/// Coordinates are physical pixels relative to the widget origin.
+pub(super) struct Card {
+    center: Vector2,
+    half: Vector2,
+    radius: f32,
+    zoom: f32,
+    yaw: (f32, f32),
+    pitch: (f32, f32),
+    depth: f32,
+    moving: bool,
+}
+
+impl Card {
+    pub(super) fn current<A: Clone + PartialEq + 'static>(st: &WinState<A>, now: Instant) -> Option<Self> {
+        let f = st.frames.first().filter(|f| f.frame.opacity > 0.)?;
+        let pos = f.pos_track.current(now).0;
+        let size = f.size_track.current(now).0;
+        let half = Vector2 { x: size.x * 0.5, y: size.y * 0.5 };
+        let mut moving = [&f.pos_track, &f.size_track, &f.rad_track].iter().any(|t| !t.is_settled(now));
+        let mut lean = Vector2::zero();
+        let mut zoom = 1.;
+        if let Some(t) = &st.tilt {
+            zoom += t.rise.current(now).0 * 0.025;
+            moving |= !t.rise.is_settled(now, 0.001, 0.01);
+            if t.kind == Hover::Tilt {
+                let (p, v) = t.lean.current(now);
+                lean = p;
+                moving |= (p.x - t.lean.target.x).abs() + (p.y - t.lean.target.y).abs() > 0.001
+                    || v.x.abs() + v.y.abs() > 0.01;
+            }
+        }
+        Some(Self {
+            center: Vector2 { x: pos.x + half.x, y: pos.y + half.y }, half,
+            radius: f.rad_track.current(now).0.x.clamp(0., half.x.min(half.y).max(0.)),
+            zoom, yaw: (lean.x * LEAN).sin_cos(), pitch: (lean.y * LEAN).sin_cos(),
+            depth: 900. * st.scale, moving,
+        })
+    }
+
+    fn project(&self, x: f32, y: f32) -> (f32, f32) {
+        let ((s, c), (t, d)) = (self.yaw, self.pitch);
+        let k = self.zoom / (1. + self.zoom * (s * d * x + t * y) / self.depth);
+        (self.center.x + c * x * k, self.center.y + (d * y + s * t * x) * k)
+    }
+
+    fn inverse(&self, x: f32, y: f32) -> (f32, f32) {
+        let ((s, c), (t, d)) = (self.yaw, self.pitch);
+        let u = (x - self.center.x) / c;
+        let v = (y - self.center.y - s * t * u) / d;
+        let k = self.zoom * (1. - (s * d * u + t * v) / self.depth);
+        (u / k, v / k)
+    }
+
+    pub(super) fn local(&self, x: f32, y: f32, scale: f32) -> (f32, f32) {
+        let (u, v) = self.inverse(x, y);
+        ((u + self.half.x) / scale, (v + self.half.y) / scale)
+    }
+
+    pub(super) fn contains(&self, x: f32, y: f32) -> bool {
+        let (u, v) = self.inverse(x, y);
+        let dx = (u.abs() - self.half.x + self.radius).max(0.);
+        let dy = (v.abs() - self.half.y + self.radius).max(0.);
+        dx * dx + dy * dy <= self.radius * self.radius
+    }
+
+    fn outline(&self, left: i32, top: i32) -> Vec<POINT> {
+        let mut points = Vec::with_capacity(68);
+        for (corner, (sx, sy)) in [(1., 1.), (-1., 1.), (-1., -1.), (1., -1.)].into_iter().enumerate() {
+            for step in 0..=16 {
+                let angle = (corner as f32 + step as f32 / 16.) * std::f32::consts::FRAC_PI_2;
+                let (sin, cos) = angle.sin_cos();
+                let (x, y) = self.project(sx * (self.half.x - self.radius) + self.radius * cos,
+                    sy * (self.half.y - self.radius) + self.radius * sin);
+                points.push(POINT { x: left + x.round() as i32, y: top + y.round() as i32 });
+            }
+        }
+        points
+    }
+}
+
+impl<A: Clone + PartialEq + 'static> WinInner<A> {
+    pub(super) fn widget_region(&self, st: &WinState<A>) {
+        use windows::Win32::Graphics::Gdi::{CreatePolygonRgn, WINDING};
+        let card = Card::current(st, Instant::now());
+        let moving = st.visible && card.as_ref().is_some_and(|c| c.moving);
+        // SAFETY: Only the input window has a region. Windows takes ownership on success.
+        unsafe {
+            if moving && !self.widget_timer.get() {
+                self.widget_timer.set(SetTimer(Some(self.hwnd), TIMER_WIDGET, 10, None) != 0);
+            } else if !moving && self.widget_timer.replace(false) {
+                let _ = KillTimer(Some(self.hwnd), TIMER_WIDGET);
+            }
+            let region = if let Some(c) = card {
+                CreatePolygonRgn(&c.outline(st.origin.0 - st.hwnd_rect.left, st.origin.1 - st.hwnd_rect.top), WINDING)
+            } else { CreateRectRgn(0, 0, 0, 0) };
+            if !region.is_invalid() && SetWindowRgn(self.hwnd, Some(region), false) == 0 {
+                let _ = DeleteObject(region.into());
+            }
+        }
     }
 }
 
@@ -182,4 +295,77 @@ fn desktop_glass_is_a_picture_with_room_to_lean() {
     assert!(shown().0 == first && shown().2 == 0);
     win.set(vec![glass(300., true)]);
     assert!(shown().2 == 1, "liquid glass has a rim");
+}
+
+#[test]
+fn desktop_card_hits_only_the_projected_face() {
+    use pilune_core::desktop::Size;
+    use windows::Win32::System::StationsAndDesktops::{CreateDesktopW, SetThreadDesktop};
+    use windows::Win32::UI::WindowsAndMessaging::{WindowFromPoint, WS_VISIBLE};
+    let name = HSTRING::from(format!("PiluneWidgetHit{}", std::process::id()));
+    let attach = move || {
+        // SAFETY: The two test threads use a private desktop, never the input desktop.
+        unsafe {
+            let desk = CreateDesktopW(&name, None, None, Default::default(), 0x1ff, None).unwrap();
+            SetThreadDesktop(desk).unwrap();
+        }
+    };
+    attach();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let (done, wait) = std::sync::mpsc::channel();
+    let background = std::thread::spawn(move || {
+        attach();
+        // SAFETY: The simulated desktop belongs to this thread.
+        unsafe {
+            let hwnd = CreateWindowExW(WS_EX_NOACTIVATE, w!("STATIC"), None, WS_POPUP | WS_VISIBLE,
+                0, 0, 1000, 1000, None, None, None, None).unwrap();
+            tx.send(hwnd.0 as isize).unwrap();
+            let _ = wait.recv_timeout(Duration::from_secs(30));
+            DestroyWindow(hwnd).unwrap();
+        }
+    });
+    let below = HWND(rx.recv().unwrap() as _);
+    let ui = Ui::new().unwrap();
+    for size in [Size::Small, Size::Medium, Size::Large] {
+        for scale in [1., 1.25, 1.5, 2.] {
+            let win = Win::<()>::desktop(&ui, |_| {}).unwrap();
+            win.origin(80, 80, scale);
+            let [w, h] = size.dimensions().map(|d| d as f32);
+            win.set(vec![Frame {
+                id: Key::of("widget-hit"), rect: RectF { x: 0., y: 0., w, h }, radius: [24.; 4],
+                fill: Fill::Color(WHITE), shadow: Shadow::Tile(82), background_opacity: 1., opacity: 1.,
+                from: None, into: None, content: crate::node::text("Sample", 14., 600), enter: None, leave: None,
+            }]);
+            win.visible(true);
+            let check = |x: f32, y: f32, inside: bool| {
+                let point = POINT { x: 80 + (x * scale).round() as i32, y: 80 + (y * scale).round() as i32 };
+                let at = LPARAM((point.y as isize) << 16 | point.x as isize);
+                let hit = win.inner.on_msg(win.hwnd(), WM_NCHITTEST, WPARAM(0), at).unwrap();
+                assert_eq!(hit.0, if inside { HTCLIENT as isize } else { HTTRANSPARENT as isize }, "{size:?} {scale} {x},{y}");
+                // SAFETY: Queries only the test desktop.
+                let actual = unsafe { WindowFromPoint(point) };
+                assert_eq!(actual, if inside { win.hwnd() } else { below }, "{size:?} {scale} {x},{y}");
+            };
+            check(w / 2., h / 2., true);
+            check(2., 2., false);
+            check(-3., h / 2., false);
+            check(w / 2., h + 4., false);
+            for (kind, rise, lean) in [(Hover::Lift, 1., 0.), (Hover::Tilt, 1., 1.), (Hover::Tilt, 1.8, 0.)] {
+                win.hover_effect(kind);
+                let mut st = win.inner.state.borrow_mut();
+                let t = st.tilt.as_mut().unwrap();
+                t.rise.snap(rise);
+                t.lean.snap(Vector2 { x: lean, y: -lean });
+                win.inner.widget_region(&st);
+                drop(st);
+                check(-1., h / 2., true);
+                check(-13., h / 2., false);
+                check(w / 2., h / 2., true);
+                check(w + 12., h / 2., false);
+                if lean != 0. && w > 300. { check(-6., h / 2., true); }
+            }
+        }
+    }
+    done.send(()).unwrap();
+    background.join().unwrap();
 }

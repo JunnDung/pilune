@@ -4,6 +4,7 @@
 
 - Keep Hijri or Jalali dates in the calendar while the bar and the pill show only Gregorian ones. Thanks to tbsagdic (#144).
 - Choose the background of Start from the wallpaper gallery or take the one of a display, and read its labels in light themes too. Thanks to tbsagdic (#142).
+- Click through desktop widget shadows and rounded corners, even when a card tilts or lifts.
 - Ask AI explains missing tools, sign-in, model list and service errors.
 - Mail and plugin sign-in now distinguish expired sessions, permissions, request limits and server outages.
 
