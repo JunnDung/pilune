@@ -1054,7 +1054,7 @@ pub fn pop(cx: &Cx, place: &Place, screen_w: f32, anchor: RectF) -> Option<Frame
     };
     let rect = RectF { x, y, w: size.w, h: size.h };
     let in_start = matches!(place, Place::Menu(Menu::StartApp(_)));
-    Some(decorate_overlay(
+    let mut popup = decorate_overlay(
         cx,
         Frame {
             enter,
@@ -1077,7 +1077,11 @@ pub fn pop(cx: &Cx, place: &Place, screen_w: f32, anchor: RectF) -> Option<Frame
             } else if in_start { rect } else { at_edge(cx, rect) }, content)
         },
         true,
-    ))
+    );
+    if matches!(place, Place::Card(Card::Control(_))) {
+        popup.content.motion = Motion::QuickOpen;
+    }
+    Some(popup)
 }
 
 /// Khung Alt+Tab, giữa mép trên màn hình, kể cả khi thanh ở dưới.

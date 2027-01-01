@@ -29,12 +29,14 @@ fn cards_grow_from_their_cluster_and_stay_on_screen() {
         Card::Machine(Tab::Cpu),
         Card::Machine(Tab::Clean),
         Card::Quota,
+        Card::Control(pilune_core::msg::ControlPage::Main),
         Card::Tray,
         Card::Windows("vscode".into()),
     ];
     for card in cards {
         let anchor = cluster(&app, &ink, &card);
         let f = frames::pop(&Cx::new(&app, 0, &ink), &Place::Card(card.clone()), W, anchor).unwrap();
+        assert_eq!(f.content.motion == pilune_ui::node::Motion::QuickOpen, matches!(card, Card::Control(_)));
         assert_eq!(f.id, Key::of("card"), "mọi thẻ dùng chung một khung để trượt sang nhau");
         assert_eq!((f.from, f.into), (Some(anchor), Some(anchor)), "{card:?}");
         assert!(f.rect.x >= 14.0 && f.rect.x + f.rect.w <= W - 14.0, "{card:?} ra ngoài màn hình: {:?}", f.rect);
