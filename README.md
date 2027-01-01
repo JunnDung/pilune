@@ -16,9 +16,9 @@
 
 </div>
 
-<a href="docs/media/pilune.mp4"><img src="docs/media/pilune.avif" width="100%" alt="A two-minute film of everything Pilune does: the pill, lyrics, replies, Start, Alt+Tab, Control Center, clipboard, screenshots, files, focus, task manager, cleanup, coding tools, 49 widgets, 29 plugins, themes and settings"></a>
+<a href="docs/media/pilune.mp4"><img src="docs/media/pilune.avif" width="100%" alt="A three-minute film of what Pilune does: the pill, colors from your wallpaper, lyrics, replies, Start, Alt+Tab, window layouts, touchpad gestures, Control Center, clipboard, screenshots, files, focus, task manager, cleanup, 49 widgets, 29 plugins, themes and settings"></a>
 
-<div align="center"><a href="docs/media/pilune.mp4">Watch the film with sound</a> (2:12)</div>
+<div align="center"><a href="docs/media/pilune.mp4">Watch the film with sound</a> (3:12)</div>
 
 > [!NOTE]
 > Pilune is young. It runs on the maintainer's PC but has seen few other machines. Expect rough edges, and please [report them](https://github.com/JunnDung/pilune/issues/new/choose). One command brings the Windows taskbar back at any time.
@@ -389,7 +389,7 @@ On the icons of the bar:
 
 ### About these images
 
-Pilune's own renderer drew every panel here, and a [test](crates/app/tests/readme/mod.rs) runs the real app code to reach them. A script then joined those frames into animations and added the desktop, the pointer, the key hints and the transitions, so these are not screen recordings. The film at the top is made the same way, and its music was written in code for this project. The pictures inside window previews are illustrations. Weather, air quality, sun times, exchange rates, news, npm, crates.io, PyPI, crypto and service status show real public data from late December 2026, with London as the location. Everything that would be personal is sample data: notifications, mail, projects, processes, networks and business figures.
+Pilune's own renderer drew every panel here, and a [test](crates/app/tests/readme/mod.rs) runs the real app code to reach them. A script then joined those frames into animations and added the desktop, the pointer, the key hints and the transitions, so these are not screen recordings. The film at the top is made the same way, and its music was written in code for this project. The songs in the film are invented, its covers and wallpapers are public-domain paintings, and its figures are samples. The pictures inside window previews are illustrations. Weather, air quality, sun times, exchange rates, news, npm, crates.io, PyPI, crypto and service status show real public data from late December 2026, with London as the location. Everything that would be personal is sample data: notifications, mail, projects, processes, networks and business figures.
 
 The songs are real: *Blinding Lights* by The Weeknd and *Kill Bill* by SZA, with covers from the iTunes catalog. The covers belong to their owners and are shown only as an example of the player. Lyrics come from LRCLIB. They are under copyright, so every line except the current one is blurred here. The app shows them all. The moving cover is the one Apple Music provides for the album.
 

@@ -16,9 +16,9 @@
 
 </div>
 
-<a href="docs/media/pilune.mp4"><img src="docs/media/pilune.avif" width="100%" alt="Phim hai phút về mọi thứ Pilune làm được: pill, lời bài hát, trả lời tin nhắn, Start, Alt+Tab, Control Center, clipboard, chụp màn hình, tệp, tập trung, quản lý tác vụ, dọn máy, đồ nghề lập trình, 49 widget, 29 plugin, chủ đề và cài đặt"></a>
+<a href="docs/media/pilune.mp4"><img src="docs/media/pilune.avif" width="100%" alt="Phim ba phút về những gì Pilune làm được: pill, màu lấy từ hình nền, lời bài hát, trả lời tin nhắn, Start, Alt+Tab, bố cục cửa sổ, cử chỉ touchpad, Control Center, clipboard, chụp màn hình, tệp, tập trung, quản lý tác vụ, dọn máy, 49 widget, 29 plugin, chủ đề và cài đặt"></a>
 
-<div align="center"><a href="docs/media/pilune.mp4">Xem phim có tiếng</a> (2:12)</div>
+<div align="center"><a href="docs/media/pilune.mp4">Xem phim có tiếng</a> (3:12)</div>
 
 > [!NOTE]
 > Pilune còn mới. Bản này đang chạy trên máy người viết nhưng chưa thử trên nhiều máy khác. Nếu gặp lỗi, bạn [báo giúp](https://github.com/JunnDung/pilune/issues/new/choose) nhé. Một lệnh là taskbar Windows trở lại bất cứ lúc nào.
@@ -389,7 +389,7 @@ Trên các icon của thanh:
 
 ### Về các ảnh ở đây
 
-Mọi bảng trong ảnh do chính bộ vẽ của Pilune vẽ ra, và một [bài thử](crates/app/tests/readme/mod.rs) chạy đúng mã của app để tới từng bảng. Sau đó một đoạn mã ghép các khung thành hình động, thêm màn hình phía sau, con trỏ, gợi ý phím và chuyển cảnh, nên đây không phải video quay màn hình. Phim ở đầu trang cũng dựng như vậy, nhạc nền được viết bằng mã riêng cho dự án. Hình bên trong ô xem trước cửa sổ là hình minh hoạ. Thời tiết, không khí, giờ mặt trời, tỷ giá, tin tức, npm, crates.io, PyPI, tiền số và tình trạng dịch vụ là số thật, công khai, lấy cuối tháng 12/2026, với địa điểm là London. Phần nào có thể là chuyện riêng thì dùng dữ liệu mẫu: thông báo, thư, dự án, tiến trình, mạng và số liệu kinh doanh.
+Mọi bảng trong ảnh do chính bộ vẽ của Pilune vẽ ra, và một [bài thử](crates/app/tests/readme/mod.rs) chạy đúng mã của app để tới từng bảng. Sau đó một đoạn mã ghép các khung thành hình động, thêm màn hình phía sau, con trỏ, gợi ý phím và chuyển cảnh, nên đây không phải video quay màn hình. Phim ở đầu trang cũng dựng như vậy, nhạc nền được viết bằng mã riêng cho dự án. Bài hát trong phim là bài tự đặt ra, bìa nhạc và hình nền là tranh thuộc phạm vi công cộng, số liệu là số mẫu. Hình bên trong ô xem trước cửa sổ là hình minh hoạ. Thời tiết, không khí, giờ mặt trời, tỷ giá, tin tức, npm, crates.io, PyPI, tiền số và tình trạng dịch vụ là số thật, công khai, lấy cuối tháng 12/2026, với địa điểm là London. Phần nào có thể là chuyện riêng thì dùng dữ liệu mẫu: thông báo, thư, dự án, tiến trình, mạng và số liệu kinh doanh.
 
 Bài hát là thật: *Blinding Lights* của The Weeknd và *Kill Bill* của SZA, bìa lấy từ kho iTunes. Bìa thuộc về chủ sở hữu, chỉ dùng để minh hoạ trình phát nhạc. Lời lấy từ LRCLIB. Lời có bản quyền nên trong ảnh chỉ để rõ câu đang hát, các câu khác được làm mờ. Trong app thì hiện đủ. Bìa động là bản Apple Music cung cấp cho album này.
 
