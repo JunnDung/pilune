@@ -422,6 +422,22 @@ fn glass_contrast_meets_wcag_aa_across_all_hues_and_frames() {
     app.open = Some(Open { monitor: 0, place: Place::Start, held: true });
     assert!(matches!(frames::pill(&Cx::new(&app, 0, &ink), w)[0].fill, Fill::Glass(_)), "Start phải có nền kính");
 
+    // Windows shows black behind glass: every frame takes the piece of the wallpaper that is behind it.
+    app.saved.backdrop_black = true;
+    app.themes[0].thumb = Some(sample_pic(&ink, "cole-small"));
+    let broken = Cx::new(&app, 0, &ink);
+    let start = frames::pill(&broken, w).remove(0);
+    let Fill::Lens(lens, tint) = &start.fill else { panic!("Start: {:?}", start.fill) };
+    assert_eq!(lens.bounds, [-start.rect.x, -start.rect.y, broken.screen_w(), broken.screen_h()]);
+    let Fill::Glass(same) = frames::glass_fill(&broken, Fill::Down(vec![(0., BLACK), (1., BLACK)])) else { panic!() };
+    assert_eq!(std::mem::discriminant(tint.as_ref()), std::mem::discriminant(same.as_ref()), "the tint stays");
+    app.open = None;
+    let broken = Cx::new(&app, 0, &ink);
+    let all = frames::bar(&broken, w).0.into_iter().chain(frames::pill(&broken, w))
+        .chain(frames::pop(&broken, &Place::Menu(Menu::Pill), w, anchor));
+    assert_eq!(all.filter(|f| matches!(f.fill, Fill::Glass(_))).count(), 0);
+    app.saved.backdrop_black = false;
+
     // Khi môi trường Windows không hỗ trợ thì tự về nền đặc.
     app.glass_block = Some(GlassBlock::Transparency);
     app.open = None;

@@ -2501,6 +2501,12 @@ impl App {
                 self.start.picture_source = source;
                 self.start.picture = pic;
             }
+            Event::BackdropBlack(on) => {
+                if self.saved.backdrop_black != on {
+                    self.saved.backdrop_black = on;
+                    fx.push(Effect::Save(Box::new(self.saved.clone())));
+                }
+            }
             Event::StartBackground(name, pic) => {
                 if name == self.config.start.background { self.start_background = pic; }
             }

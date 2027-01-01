@@ -57,6 +57,8 @@ pub enum Event {
     AppMenuStatus { app_id: String, hung: Vec<WindowId>, top: Vec<WindowId>, can_kill: bool },
     /// Các icon riêng đã đọc từ `%LOCALAPPDATA%\Pilune\icon\`.
     CustomIcons(std::collections::HashMap<String, Pic>),
+    /// Whether Windows shows black behind glass.
+    BackdropBlack(bool),
     /// The background of Start with this file name, once read.
     StartBackground(String, Option<Pic>),
     StartBackgroundPicked(String),

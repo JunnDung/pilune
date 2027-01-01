@@ -1161,6 +1161,8 @@ pub struct Saved {
     pub desktop: std::collections::BTreeMap<String, crate::desktop::Widget>,
     pub desktop_look: crate::desktop::Look,
     pub drag_to_desktop: bool,
+    /// Windows showed black behind glass at the last check, so glass is made from the wallpaper.
+    pub backdrop_black: bool,
     pub seen_version: String,
     pub start_sizes: std::collections::BTreeMap<String, (u16, u16)>,
     #[serde(skip)]

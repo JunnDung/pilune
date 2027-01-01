@@ -763,11 +763,20 @@ fn bar_contrast(node: &mut Node<Action>) {
 fn apply_mica(cx: &Cx, frame: &mut Frame<Action>) {
     let t = cx.theme();
     let mat = t.surface.material;
+    let bounds = [-frame.rect.x, -frame.rect.y, cx.screen_w(), cx.screen_h()];
+    if cx.app.saved.backdrop_black && let Some(src) = &t.thumb && let Fill::Glass(tint) = &mut frame.fill {
+        let lens = Lens {
+            pic: pilune_ui::paint::desktop_glass(src, mat, t.surface.light, t.surface.glass.blur),
+            bounds,
+            rim: mat == pilune_core::look::Material::LiquidGlass,
+        };
+        frame.fill = Fill::Lens(lens, std::mem::replace(tint, Box::new(CLEAR)));
+    }
     if mat.is_mica() && !is_clear(&frame.fill) {
         frame.fill = match &t.thumb {
             Some(src) => Fill::Mica(
                 pilune_ui::paint::material_sample(src, mat, t.surface.light),
-                [-frame.rect.x, -frame.rect.y, cx.screen_w(), cx.screen_h()],
+                bounds,
             ),
             None => Fill::Color(t.deep),
         };
@@ -1054,7 +1063,7 @@ pub fn desktop(cx: &Cx, id: pilune_core::widget::WidgetId, size: pilune_core::de
     if style.backing == pilune_core::desktop::Backing::Theme && !matches!(f.fill, Fill::Fade(_)) {
         f.fill = glass_fill(cx, f.fill);
         apply_mica(cx, &mut f);
-        if let Fill::Mica(_, bounds) = &mut f.fill { *bounds = [-at[0], -at[1], screen[0], screen[1]]; }
+        if let Fill::Mica(_, bounds) | Fill::Lens(Lens { bounds, .. }, _) = &mut f.fill { *bounds = [-at[0], -at[1], screen[0], screen[1]]; }
     }
     f
 }

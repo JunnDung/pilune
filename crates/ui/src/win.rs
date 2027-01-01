@@ -157,6 +157,8 @@ const TIMER_TYPED: usize = 5;
 const TIMER_SORT_SCROLL: usize = 6;
 mod access;
 mod paging;
+mod probe;
+pub use probe::GlassProbe;
 mod resize;
 mod region;
 mod tilt;
@@ -598,6 +600,7 @@ pub struct Ui {
     glass_gen: Cell<u32>,
     build: u32,
     glass_failed: Cell<bool>,
+    backdrop_black: Cell<bool>,
     trim_hwnd: HWND,
     trim_armed: Rc<Cell<Trim>>,
     /// Đang kéo file từ kệ ra. Chung cho mọi cửa sổ, để thả lại vào pill ở màn hình khác cũng không nhận.
@@ -699,6 +702,7 @@ impl Ui {
             glass_gen: Cell::new(0),
             build,
             glass_failed: Cell::new(false),
+            backdrop_black: Cell::new(false),
             trim_hwnd,
             trim_armed,
             dragging_out: Arc::default(),
@@ -765,12 +769,20 @@ impl Ui {
         self.glass_failed.get()
     }
 
+    /// Windows shows black behind glass, see [`GlassProbe`]. Glass without a picture of its own turns solid.
+    pub fn set_backdrop_black(&self, on: bool) {
+        if self.backdrop_black.replace(on) != on {
+            self.glass_gen.set(self.glass_gen.get().wrapping_add(1));
+            self.release_glass();
+        }
+    }
+
     pub fn glass_block(&self) -> Option<GlassBlock> {
         glass_block_for(self.build, self.glass_failed())
     }
 
     pub(crate) fn glass_brush(&self) -> Option<CompositionBrush> {
-        if !glass_supported(self.build, self.glass_failed.get()) {
+        if !glass_supported(self.build, self.glass_failed.get()) || self.backdrop_black.get() {
             return None;
         }
         let mut slot = self.glass.borrow_mut();

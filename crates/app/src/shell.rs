@@ -60,7 +60,7 @@ use pilune_platform::worker::{self, PollHandle, Worker};
 use pilune_platform::update::Updater;
 use pilune_platform::{autostart, clean, desktop, icons, idle, secrets, system};
 use pilune_ui::node::{Key, Kick};
-use pilune_ui::win::{DropSite, FileDrop};
+use pilune_ui::win::{DropSite, FileDrop, GlassProbe};
 use pilune_ui::{Frame, Input, RectF, Ui, Win};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromPoint};
@@ -114,6 +114,7 @@ const TIMER_DISPLAY: usize = 12;
 const TIMER_BAR_NEAR: usize = 13;
 const TIMER_TASKBAR: usize = 14;
 const TIMER_VOICE_FLY: usize = 18;
+const TIMER_GLASS: usize = 19;
 const TIMER_DRAWER_MOVE: usize = 15;
 const TIMER_DRAWER_HOVER: usize = 16;
 const TIMER_DRAWER_BODY: usize = 17;
@@ -406,6 +407,9 @@ struct Shell {
     /// Đợi luồng kích hoạt chuyển tiêu điểm trước khi ẩn bảng đang ở trước.
     switch_wait: Option<Instant>,
     screens_pending: bool,
+    /// Asks the screen once whether glass works, when a glass theme is first in use.
+    glass_probe: Option<GlassProbe>,
+    glass_asked: bool,
     switch_frames: Vec<Frame<Action>>,
     /// Cửa sổ Cài đặt, chỉ tạo khi mở lần đầu rồi dùng lại.
     settings: Option<Win<Action>>,
@@ -776,6 +780,7 @@ fn start(opt: Options) -> windows::core::Result<()> {
     app.taskbar_shown = src.hidden.is_none();
     app.set_windows_light(pilune_ui::win::windows_light());
     app.set_glass_block(ui.glass_block());
+    ui.set_backdrop_black(app.saved.backdrop_black);
     ui.set_light(app.look().light);
     app.power_saver = pilune_platform::artwork::is_power_saver();
     app.can_hibernate = system::can_hibernate();
@@ -820,6 +825,8 @@ fn start(opt: Options) -> windows::core::Result<()> {
         switch_back: None,
         switch_wait: None,
         screens_pending: false,
+        glass_probe: None,
+        glass_asked: false,
         switch_frames: Vec::new(),
         settings: None,
         recorder: None,
@@ -2521,6 +2528,37 @@ impl Shell {
         if self.app.glass() && self.ui.glass_failed() {
             self.sync_glass();
             self.render_once();
+        }
+        if self.app.glass() && !self.glass_asked {
+            self.glass_asked = true;
+            self.timer(TIMER_GLASS, Some(600));
+        }
+    }
+
+    fn glass_tick(&mut self) {
+        // The dot must not sit on a game, and a locked screen shows nothing.
+        let busy = self.app.away || self.app.fullscreen.contains(&true) || self.monitors.is_empty();
+        if !self.app.glass() || busy {
+            self.glass_probe = None;
+            self.glass_asked = self.app.glass();
+            self.timer(TIMER_GLASS, self.glass_asked.then_some(10_000));
+            return;
+        }
+        let Some(probe) = &mut self.glass_probe else {
+            let r = self.monitors[0].screen.info.rect;
+            // In the corner at the edge without the bar.
+            let y = if self.app.config.bar.position == Edge::Top { r.y + r.h - 4 } else { r.y };
+            self.glass_probe = GlassProbe::new(&self.ui, r.x, y).ok();
+            self.timer(TIMER_GLASS, self.glass_probe.is_some().then_some(100));
+            return;
+        };
+        let Some(black) = probe.step(&self.ui) else { return };
+        self.glass_probe = None;
+        self.timer(TIMER_GLASS, None);
+        if black != self.app.saved.backdrop_black {
+            self.ui.set_backdrop_black(black);
+            self.clear_frames();
+            self.queue.push(Item::Msg(Msg::Event(Event::BackdropBlack(black))));
         }
     }
 
@@ -4959,6 +4997,7 @@ impl Shell {
                     self.toggle_taskbar();
                 }
             }
+            TIMER_GLASS => self.glass_tick(),
             TIMER_DISPLAY => {
                 self.timer(TIMER_DISPLAY, None);
                 self.queue.push(Item::DisplaySettled);
