@@ -693,6 +693,30 @@ mod tests {
     }
 
     #[test]
+    fn start_wallpaper_does_not_write_to_the_desktop_or_apply_late_results() {
+        use crate::settings::{Do, Tab};
+        use crate::msg::StartWall;
+        let mut app = App::new(Config::default(), Saved::default());
+        let action = |what| Msg::Do(0, Action::Settings(what));
+        app.on(1, action(Do::StartWalls(true)));
+        assert!(app.settings.as_ref().is_some_and(|s| s.tab == Tab::Walls && s.wall_start));
+        let id = StartWall::Gallery("art-1".into());
+        let select = app.on(2, action(Do::StartWall(id.clone())));
+        assert!(select.contains(&Effect::StartWall(id.clone())));
+        let desktop = app.on(3, action(Do::Wall(Box::new(Action::WallSet("art-1".into())))));
+        assert!(!desktop.iter().any(|e| matches!(e, Effect::WallSet(..))));
+        let screen = StartWall::Display(0);
+        let next = app.on(4, action(Do::StartWall(screen.clone())));
+        assert!(next.contains(&Effect::StartWall(screen.clone())));
+        let writes = |fx: &[Effect]| fx.iter().any(|e| matches!(e, Effect::EditConfig(_)));
+        assert!(!writes(&app.on(5, Msg::Event(Event::StartWallReady(id, Some("old.png".into()))))));
+        assert!(writes(&app.on(6, Msg::Event(Event::StartWallReady(screen.clone(), Some("new.png".into()))))));
+        app.on(7, action(Do::StartWall(screen.clone())));
+        app.on(8, action(Do::ClearStartWall));
+        assert!(!writes(&app.on(9, Msg::Event(Event::StartWallReady(screen, Some("late.png".into()))))));
+    }
+
+    #[test]
     fn wallpaper_page_loads_pictures_only_while_it_is_open() {
         use crate::settings::{Do, Tab};
         let mut app = App::new(Config::default(), Saved::default());

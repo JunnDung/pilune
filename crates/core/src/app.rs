@@ -440,6 +440,8 @@ pub struct App {
     pub tucked: bool,
     /// Màn hình mà thanh tự ẩn đang hiện, xem [`App::sync_bar`].
     pub bar_up: Option<MonitorId>,
+    /// The picture being prepared for Start. A later choice replaces it.
+    pub start_wall_pending: Option<crate::msg::StartWall>,
     pub start_background: Option<Pic>,
     /// Icon riêng đã nạp theo mã app.
     pub custom_icons: HashMap<String, Pic>,
@@ -679,6 +681,7 @@ impl App {
             seek_near: false,
             tucked: false,
             bar_up: None,
+            start_wall_pending: None,
             start_background: None,
             custom_icons: HashMap::new(),
             browser_profiles: HashMap::new(),
@@ -2524,6 +2527,18 @@ impl App {
             Event::StartBackground(name, pic) => {
                 if name == self.config.start.background { self.start_background = pic; }
             }
+            Event::StartWallReady(source, name) => {
+                if self.start_wall_pending.as_ref() == Some(&source) {
+                    self.start_wall_pending = None;
+                    if let Some(name) = name {
+                        fx.push(Effect::EditConfig(crate::config::Edit::Put(
+                            "start".into(), "background".into(), crate::config::Value::Text(name),
+                        )));
+                    } else {
+                        self.coding_event(now, Event::Say(crate::t!("Không đọc được hình từ file đã chọn", "Could not read selected image").into()));
+                    }
+                }
+            }
             Event::StartBackgroundPicked(name) => {
                 fx.push(Effect::EditConfig(crate::config::Edit::Put(
                     "start".into(), "background".into(), crate::config::Value::Text(name),
@@ -3358,6 +3373,7 @@ impl App {
                 fx.push(Effect::EditConfig(Edit::HiddenApps(self.config.apps.hidden.clone())));
             }
             Action::PickStartBackground => {
+                self.start_wall_pending = None;
                 self.set_open(None, fx);
                 fx.push(Effect::PickStartBackground);
             }

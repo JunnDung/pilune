@@ -15,6 +15,12 @@ use crate::start;
 use crate::widget::{self, WidgetId};
 use crate::wifi;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StartWall {
+    Display(MonitorId),
+    Gallery(String),
+}
+
 /// Hàm gửi sự kiện về luồng giao diện. Gọi được từ mọi luồng.
 pub type Emit = Arc<dyn Fn(Event) + Send + Sync>;
 
@@ -62,6 +68,7 @@ pub enum Event {
     /// The background of Start with this file name, once read.
     StartBackground(String, Option<Pic>),
     StartBackgroundPicked(String),
+    StartWallReady(StartWall, Option<String>),
     /// Người dùng vừa chọn file icon riêng cho một app.
     AppIconPicked(String, String, Pic),
     StartPicture(start::Picture, Option<Pic>),
@@ -925,6 +932,7 @@ pub enum Effect {
     ClipClear,
     /// Đặt hình nền cho một màn hình.
     /// `None` là mọi màn hình.
+    StartWall(StartWall),
     WallSet(Option<MonitorId>, String),
     WallRandom(Option<MonitorId>, WallTab),
     WallUndo(Option<MonitorId>),

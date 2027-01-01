@@ -141,6 +141,26 @@ impl WallLibrary {
         });
     }
 
+    /// Resolve a full-size gallery picture or read one display without writing to the desktop.
+    pub fn start_background(&self, source: pilune_core::msg::StartWall) {
+        use pilune_core::msg::StartWall;
+        let s = self.shared.clone();
+        worker::aside(move || {
+            let path = match &source {
+                StartWall::Gallery(id) => {
+                    let entry = s.st.lock().unwrap().known.get(id).cloned();
+                    entry.and_then(|e| resolve_file(&s, &e, true))
+                }
+                StartWall::Display(index) => {
+                    let screen = s.st.lock().unwrap().screens.get(*index).cloned();
+                    screen.and_then(|screen| (s.wall_io)(&screen, None))
+                }
+            };
+            let name = path.and_then(|p| crate::icons::save_start_background(&s.local.join("start-background"), &p).ok());
+            (s.emit)(Event::StartWallReady(source, name));
+        });
+    }
+
     pub fn random(&self, monitor: Option<MonitorId>, tab: WallTab) {
         let (s, turns) = (self.shared.clone(), next_turns(&self.shared, monitor));
         worker::aside(move || {
@@ -630,6 +650,33 @@ mod tests {
         touch(&m.0.join("a.png"), b"ok", 2_000);
         touch(&m.0.join("b.webp"), b"ok", 2_060);
         assert_eq!(scan_mine(&m.0).iter().map(|e| e.title.as_str()).collect::<Vec<_>>(), ["b", "a"]);
+    }
+
+    #[test]
+    fn start_wallpaper_copies_full_resolution_without_setting_a_display() {
+        use pilune_core::msg::StartWall;
+        let tmp = Temp::new();
+        let (tx, rx) = mpsc::channel();
+        let bmp = Bitmap { w: 32, h: 16, px: vec![255; 32 * 16 * 4] };
+        let png = crate::icons::encode_png_wic(&bmp).unwrap();
+        let desktop = tmp.0.join("desktop.png");
+        fs::write(&desktop, &png).unwrap();
+        let lib = WallLibrary::build(&tmp.0, String::new(), &[screen()], decode,
+            Arc::new(move |ev| { let _ = tx.send(ev); }),
+            Arc::new(move |_, write| { assert!(write.is_none()); Some(desktop.clone()) }),
+            Arc::new(move |url, _, _| { assert_eq!(url, "full.png"); Ok(png.clone()) }));
+        lib.shared.st.lock().unwrap().known.insert("test".into(), Entry {
+            id: "test".into(), title: String::new(), by: String::new(),
+            src: Source::Remote { thumb: "thumb.png".into(), full: "full.png".into() },
+        });
+        for source in [StartWall::Display(0), StartWall::Gallery("test".into())] {
+            lib.start_background(source.clone());
+            let Event::StartWallReady(done, Some(name)) = rx.recv_timeout(Duration::from_secs(5)).unwrap()
+                else { panic!("Missing Start background") };
+            assert_eq!(done, source);
+            let pic = crate::icons::load_start_background(&tmp.0.join("start-background"), &name).unwrap();
+            assert_eq!((pic.0.w, pic.0.h), (32, 16));
+        }
     }
 
     #[test]

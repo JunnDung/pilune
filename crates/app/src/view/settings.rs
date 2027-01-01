@@ -3170,7 +3170,11 @@ fn focus(cx: &Cx, s: &Settings) -> Vec<N> {
 
 /// Trang Hình nền: chọn màn hình nhận ảnh ở trên, kho ảnh ở dưới.
 fn walls(cx: &Cx, s: &Settings) -> Vec<N> {
-    vec![wall_screens(cx, s), wall_store(cx, s)]
+    let target = segments(cx, "wall-target", &[
+        (t!("Màn hình nền", "Desktop"), !s.wall_start, act(Do::StartWalls(false))),
+        (t!("Nền Start", "Start background"), s.wall_start, act(Do::StartWalls(true))),
+    ]);
+    vec![row([target]).center(), wall_screens(cx, s), wall_store(cx, s)]
 }
 
 /// Các màn hình xếp đúng như ngoài bàn. Bấm vào màn hình nào thì ảnh chọn bên dưới chỉ đặt cho màn hình đó.
@@ -3195,14 +3199,34 @@ fn wall_screens(cx: &Cx, s: &Settings) -> N {
             let number = row([text((i + 1).to_string(), 13.0, 600).color(WHITE)]).center().size(24.0, 24.0).bg(BLACK.alpha(0.55)).radius(12.0);
             layers.push(row([number]).pad(6.0, 6.0, 0.0, 0.0));
         }
-        let ring = if many && on.is_none_or(|o| o == i) { cx.theme().accent } else { WHITE.alpha(0.0) };
+        let ring = if !s.wall_start && many && on.is_none_or(|o| o == i) { cx.theme().accent } else { WHITE.alpha(0.0) };
         let mut tile = row([stack(layers).size(w, h).radius(10.0)]).center().size(w + 6.0, h + 6.0).bg(ring).radius(13.0);
-        if many {
+        if s.wall_start {
+            let label = tf!("Chọn màn hình {}", "Select display {}", i + 1);
+            tile = tile.button(&label, act(Do::StartWall(pilune_core::msg::StartWall::Display(i)))).tip(&label);
+        } else if many {
             let next = if on == Some(i) { None } else { Some(i) };
             tile = tile.button(tf!("Chọn màn hình {}", "Select display {}", i + 1), act(Do::WallOn(next)));
         }
         row([tile]).pad((r.x - left) as f32 * k + 2.0, (r.y - top) as f32 * k + 2.0, 0.0, 0.0)
     }).collect();
+    if s.wall_start {
+        let mut actions = Vec::new();
+        if let Some(image) = &cx.app.start_background {
+            actions.push(pic(image, 58., 34.).radius(7.));
+        }
+        actions.push(button(t!("Chọn file", "Choose file"), Action::PickStartBackground));
+        actions.push(button(t!("Xóa", "Remove"), act(Do::ClearStartWall)));
+        let hint = if cx.app.start_wall_pending.is_some() {
+            t!("Đang tải", "Loading").to_owned()
+        } else {
+            format!("{} · {}", t!("Màn hình", "Displays"), t!("Kho hình nền", "Wallpaper gallery"))
+        };
+        return group("", vec![
+            row([stack(screens).size(width * k, height * k)]).center().size(full_w(), height * k + 16.),
+            setting(t!("Nền Start", "Start background"), &hint, row(actions).gap(8.)),
+        ]);
+    }
     let name = match on {
         Some(i) => tf!("Đổi cho màn hình {}", "Changing display {}", i + 1),
         None if many => t!("Đổi cho mọi màn hình", "Changing all displays").into(),
@@ -3262,7 +3286,13 @@ fn wall_store(cx: &Cx, s: &Settings) -> N {
             list.iter()
                 .map(|w| {
                     let id = Some(w.id.as_str());
-                    library::wall_cell(cx, w, current == id, busy == id, cell, wall(Action::WallSet(w.id.clone())))
+                    if s.wall_start {
+                        let source = pilune_core::msg::StartWall::Gallery(w.id.clone());
+                        let pending = cx.app.start_wall_pending.as_ref() == Some(&source);
+                        library::wall_cell(cx, w, false, pending, cell, act(Do::StartWall(source)))
+                    } else {
+                        library::wall_cell(cx, w, current == id, busy == id, cell, wall(Action::WallSet(w.id.clone())))
+                    }
                 })
                 .collect()
         };
@@ -3278,6 +3308,7 @@ fn wall_store(cx: &Cx, s: &Settings) -> N {
             t!("Thư mục Ảnh của Windows", "Windows Pictures"),
             Slot::Text("wallpaper".into(), "folder".into()),
         )),
+        tab if s.wall_start => out.push(note(library::wall_source(cx, tab))),
         tab => out.push(setting(library::wall_source(cx, tab).as_str(), "", button(t!("Đổi ngẫu nhiên", "Shuffle"), wall(Action::WallRandom)))),
     }
     group((spec(71).title)(), out)
@@ -4608,8 +4639,11 @@ fn start(cx: &Cx, s: &Settings) -> Vec<N> {
             "Start",
             vec![
                 setting(t!("Nền Start", "Start background"), "PNG · JPG · BMP · WebP", {
-                    let mut kids = vec![button(t!("Chọn", "Choose"), Action::PickStartBackground)];
-                    if !c.background.is_empty() { kids.push(button(t!("Xóa", "Remove"), choose("start", "background", ""))); }
+                    let mut kids = vec![
+                        button(t!("Hình nền", "Wallpaper"), act(Do::StartWalls(true))),
+                        button(t!("Chọn", "Choose"), Action::PickStartBackground),
+                    ];
+                    if !c.background.is_empty() { kids.push(button(t!("Xóa", "Remove"), act(Do::ClearStartWall))); }
                     row(kids).gap(6.)
                 }),
                 toggle(cx, t!("Liên kết Điện thoại", "Phone Link"),
