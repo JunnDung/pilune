@@ -3794,3 +3794,7 @@ After you exit, the pill shows the unread count and app names	退出全屏后，
 Power timer missed and cancelled	已错过预定时间，电源操作已取消
 Click an app with several windows	点击有多个窗口的应用
 An app with one window always minimizes or restores	只有一个窗口的应用始终最小化或还原
+Video preview	视频预览
+Show the entire playing window in the music tile	在音乐磁贴中显示整个播放窗口
+Live video previews	实时视频预览
+Refresh the playing video window while Alt+Tab is open	打开 Alt+Tab 时刷新正在播放的视频窗口

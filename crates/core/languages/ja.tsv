@@ -3794,3 +3794,7 @@ After you exit, the pill shows the unread count and app names	全画面表示を
 Power timer missed and cancelled	予定時刻を過ぎたため電源操作をキャンセルしました
 Click an app with several windows	複数ウィンドウのアプリをクリック
 An app with one window always minimizes or restores	ウィンドウが 1 つのアプリは、常に最小化または元に戻します
+Video preview	動画のプレビュー
+Show the entire playing window in the music tile	音楽タイルに再生中のウィンドウ全体を表示
+Live video previews	動画のライブプレビュー
+Refresh the playing video window while Alt+Tab is open	Alt+Tab を開いている間、再生中の動画ウィンドウを更新
