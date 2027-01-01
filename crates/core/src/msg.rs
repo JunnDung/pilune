@@ -94,6 +94,7 @@ pub enum Event {
     Notice(Notice),
     /// Thông báo đang nằm trong trung tâm thông báo của Windows, mới nhất đứng trước.
     Notices(Vec<Notice>),
+    DigestQuiet(Ms, bool),
     NoticeResult(u32, bool),
     /// Không ẩn được taskbar, kèm lý do để hiện.
     TaskbarBusy(String),
@@ -852,6 +853,7 @@ pub enum Effect {
     Resize(snap::Source,snap::Preset),
     /// Hẹn gửi lại [`Event::Wake`] vào mốc này. Thay cho lần hẹn trước, `None` là huỷ.
     Wake(Option<Ms>),
+    CheckDigestQuiet(Ms),
     Activate(WindowId),
     Minimize(WindowId),
     CloseWindow(WindowId),

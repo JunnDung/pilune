@@ -237,7 +237,7 @@ impl Tab {
             about: || crate::t!("Chỉnh cách hiện tin báo trên Pill, thời gian hiện và chặn ứng dụng làm phiền", "Control how alerts appear on the Pill, duration and muted apps"),
             parent: None, related: &[185, 159, 100],
             @fields
-            pill { download_notices, hide_banners, ignored_apps, lock_keys, notice_icon, notice_pop, notice_seconds }
+            pill { download_notices, hide_banners, hold_fullscreen, ignored_apps, lock_keys, notice_icon, notice_pop, notice_seconds }
         },
         Focus {
             category: Category::Notifications, area: Area::Windows, icon: "f-alert",

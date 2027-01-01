@@ -3985,6 +3985,10 @@ impl Shell {
                     (self.emit)(Event::FocusBlocked(probe, key));
                 }
             }
+            Effect::CheckDigestQuiet(at) => {
+                let quiet = pilune_platform::control::power::quiet() == Some(true);
+                (self.emit)(Event::DigestQuiet(at, quiet));
+            }
             Effect::Wake(at) => {
                 self.timer(TIMER_WAKE, at.map(|at| at.saturating_sub(now()).clamp(10, 86_400_000) as u32));
             }

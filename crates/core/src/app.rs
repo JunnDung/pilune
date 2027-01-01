@@ -462,6 +462,14 @@ pub(crate) struct AppCycle {
     index: usize,
 }
 
+#[derive(Default)]
+enum Digest {
+    #[default]
+    Holding,
+    Waiting(Ms),
+    Checking(Ms),
+}
+
 struct RecentNotice {
     phone_link: bool,
     title: String,
@@ -527,6 +535,8 @@ pub(crate) struct State {
     app_menu_poll: Option<Ms>,
     recent_notices: Vec<RecentNotice>,
     pill_unseen: Vec<(u32, Unix)>,
+    held_notices: HashMap<u32, Unix>,
+    digest: Digest,
     download_since: Option<Ms>,
 }
 
@@ -716,6 +726,8 @@ impl App {
                 app_menu_poll: None,
                 recent_notices: Vec::new(),
                 pill_unseen: Vec::new(),
+                held_notices: HashMap::new(),
+                digest: Digest::Holding,
                 download_since: None,
             },
         };
@@ -849,6 +861,9 @@ impl App {
         self.sort_after();
         self.widgets_after(&mut fx);
         self.sync_artwork(&mut fx);
+        if !self.state.held_notices.is_empty() {
+            self.sync_digest(now, &mut fx);
+        }
         self.sync_pill(now);
         if self.pill.is_news() { self.reveal_hidden_pill(); }
         self.sync_bar(now);
@@ -1638,6 +1653,9 @@ impl App {
         {
             consider(at);
         }
+        if let Digest::Waiting(at) = self.state.digest && at > now {
+            consider(at);
+        }
         if let Some(at) = self.state.pill.next_deadline() {
             consider(at);
         }
@@ -2003,6 +2021,9 @@ impl App {
         }
         self.fullscreen[mon] = on;
         if on {
+            if self.config.pill.hold_fullscreen {
+                self.state.pill.enter_fullscreen(&mut self.state.held_notices);
+            }
             // A previous Win+T should not keep the bar above a new fullscreen window.
             // A fresh Win+T while already fullscreen can still reveal it.
             if self.bar_focus == Some(mon) { self.bar_focus = None; }
@@ -2588,6 +2609,15 @@ impl App {
                     self.state.clean_done_until = Some(now.saturating_add(CLEAN_DONE_MS));
                 }
             }
+            Event::DigestQuiet(at, quiet) => {
+                if matches!(self.state.digest, Digest::Checking(t) if t == at) {
+                    self.state.digest = Digest::Holding;
+                    if !quiet && self.config.pill.hold_fullscreen && !self.away && !self.is_focus() && !self.any_fullscreen() {
+                        self.show_digest(now);
+                    }
+                    self.state.held_notices.clear();
+                }
+            }
             Event::Notice(notice) => {
                 if self.reply_id() == Some(notice.id)
                     && !self.notices.iter().any(|n| n.id == notice.id && n.app_id == notice.app_id && n.toast == notice.toast)
@@ -2613,6 +2643,10 @@ impl App {
                     self.set_open(None, fx);
                 }
                 self.state.pill_unseen.retain(|key| list.iter().any(|n| (n.id, n.at) == *key));
+                if !self.state.held_notices.is_empty() {
+                    self.state.held_notices.retain(|id, at| list.iter().any(|n| n.id == *id && n.at == *at));
+                    if self.state.held_notices.is_empty() { self.state.digest = Digest::Holding; }
+                }
                 self.notices = list;
                 self.prune_notices_picked();
             }
@@ -2845,6 +2879,9 @@ impl App {
                             }
                             News::Renewal(id, _) => {
                                 self.edit_plan(mon, id, fx);
+                            }
+                            News::Digest(_) => {
+                                self.set_open(Some(Open { monitor: mon, place: Place::Panel(Page::Notices), held: true }), fx);
                             }
                             News::Notice(n) if n.id == POPUP_NOTICE => {
                                 let front = self.apps.iter().find(|a| a.id == n.app_id)
@@ -5483,6 +5520,8 @@ impl App {
     /// Chat apps such as Zalo draw their own popup and never tell Windows, so the pill can only say that
     /// something arrived. A toast from the same app already said more.
     fn on_app_popup(&mut self, now: Ms, id: String) {
+        // Popup-only apps have no unread item in the notification list.
+        if self.config.pill.hold_fullscreen && self.any_fullscreen() { return; }
         let known = self.state.known_apps.get(&id);
         let Some(chat) = chat::native_entry(known.map_or("", |k| &k.0), &id) else { return };
         let at = self.clock.unix;
@@ -5507,7 +5546,51 @@ impl App {
         self.config.pill.ignored_apps.iter().map(|s| s.to_lowercase()).any(|s| s == app || s == id)
     }
 
+    fn sync_digest(&mut self, now: Ms, fx: &mut Vec<Effect>) {
+        if !self.config.pill.hold_fullscreen || self.away || self.is_focus() {
+            self.state.held_notices.clear();
+            self.state.digest = Digest::Holding;
+        } else if self.any_fullscreen() {
+            self.state.digest = Digest::Holding;
+        } else if matches!(self.state.digest, Digest::Holding) {
+            self.state.digest = Digest::Waiting(now.saturating_add(2_000));
+        } else if let Digest::Waiting(at) = self.state.digest && now >= at {
+            // A call or a feedback overlay already owns its wake. Count only when the pill is free.
+            self.state.pill.tick(now, false);
+            if self.state.pill.idle() {
+                self.state.digest = Digest::Checking(at);
+                fx.push(Effect::CheckDigestQuiet(at));
+            }
+        }
+    }
+
+    fn show_digest(&mut self, now: Ms) {
+        let mut unread = 0;
+        let mut apps = Vec::new();
+        for n in &self.notices {
+            if self.state.held_notices.get(&n.id) == Some(&n.at) && self.is_unread(n) {
+                unread += 1;
+                let name = n.app.trim();
+                if !name.is_empty() && !apps.contains(&name) { apps.push(name); }
+            }
+        }
+        if unread == 0 { return; }
+        let title = crate::tf!("{unread} thông báo mới", "{unread} new notifications" | "{unread} new notification" if unread == 1);
+        let mut body = apps[..apps.len().min(2)].join(", ");
+        if apps.len() > 2 { body.push_str(&format!(" +{}", apps.len() - 2)); }
+        let digest = Notice {
+            id: POPUP_NOTICE, app_id: String::new(), app: String::new(), icon: None,
+            toast: Default::default(), title, body, at: self.unix(),
+        };
+        self.state.pill.push(now, News::Digest(digest), false);
+    }
+
     fn on_notice(&mut self, now: Ms, notice: Notice) {
+        if !self.state.held_notices.is_empty() && self.state.held_notices.remove(&notice.id).is_some()
+            && self.state.held_notices.is_empty()
+        {
+            self.state.digest = Digest::Holding;
+        }
         // Windows may reuse an ID for a new notification.
         self.saved.notices_read_ids.retain(|id| *id != notice.id);
         self.state.pill_unseen.retain(|&(id, _)| id != notice.id);
@@ -5571,6 +5654,18 @@ impl App {
         }
 
         let focus = self.is_focus();
+        let code = if self.config.pill.notice_icon || notice.toast.persistent() {
+            None
+        } else {
+            code::find(&notice.title, &notice.body)
+        };
+        if self.config.pill.hold_fullscreen && self.any_fullscreen() && !notice.toast.persistent() && code.is_none() {
+            if !focus && !self.away && self.is_unread(&notice) {
+                self.state.held_notices.insert(notice.id, notice.at);
+            }
+            self.prune_notices_picked();
+            return;
+        }
         if self.config.pill.notice_icon && !notice.toast.call() {
             // The icon counts it from now on. The pill only shows it for a moment, unless that would be in the way.
             let reading = matches!(self.open, Some(Open { place: Place::Card(Card::Notices) | Place::Panel(Page::Notices), .. }));
@@ -5582,7 +5677,7 @@ impl App {
             return;
         }
 
-        if !notice.toast.persistent() && let Some(code) = code::find(&notice.title, &notice.body) {
+        if let Some(code) = code {
             self.state.pill.push(
                 now,
                 News::Code { app: notice.app, code, ends: now.saturating_add(CODE_MS) },
@@ -5847,6 +5942,103 @@ mod tests {
         assert!(!app.on(5, late).iter().any(|e| matches!(e, Effect::FocusMinimize(..))));
         app.on(6, Msg::Do(0, Action::StopTimer));
         assert!(app.focus.is_none());
+    }
+
+    fn fullscreen_notices(names: &[&str]) -> App {
+        let mut app = mk_app();
+        app.config.pill.hold_fullscreen = true;
+        app.on(0, Msg::Event(Event::Fullscreen(1, true)));
+        for (i, name) in names.iter().enumerate() {
+            app.on(1, Msg::Event(Event::Notice(mk_notice(i as u32 + 1, name, "Private", "Secret"))));
+        }
+        assert_eq!(app.unread(), names.len());
+        assert_eq!(app.pill, Pill::Date);
+        app
+    }
+
+    #[test]
+    fn fullscreen_digest_is_opt_in_and_keeps_priority_notices() {
+        let mut app = mk_app();
+        assert!(!app.config.pill.hold_fullscreen);
+        app.on(0, Msg::Event(Event::Fullscreen(0, true)));
+        app.on(1, Msg::Event(Event::Notice(mk_notice(1, "Mail", "A", "B"))));
+        assert!(matches!(app.pill, Pill::Notice(_)));
+        assert!(app.state.held_notices.is_empty());
+        for scenario in ["incomingCall", "alarm", "reminder"] {
+            let mut app = fullscreen_notices(&["Mail"]);
+            let mut n = mk_notice(2, "Phone", "A", "B");
+            std::sync::Arc::make_mut(&mut n.toast).scenario = scenario.into();
+            app.on(2, Msg::Event(Event::Notice(n)));
+            assert!(matches!(app.pill, Pill::Notice(ref n) if n.id == 2));
+        }
+        let mut app = fullscreen_notices(&[]);
+        app.on(2, Msg::Event(Event::Notice(mk_notice(1, "Mail", "Login", "OTP: 7391"))));
+        assert!(matches!(app.pill, Pill::Code { .. }));
+    }
+
+    #[test]
+    fn fullscreen_digest_waits_for_last_screen_and_opens_history_once() {
+        let mut app = fullscreen_notices(&["Mail", "Teams", "Zalo", "Discord", "Discord"]);
+        app.on(10, Msg::Event(Event::Fullscreen(0, true)));
+        app.on(20, Msg::Event(Event::Fullscreen(1, false)));
+        assert!(matches!(app.state.digest, Digest::Holding));
+        app.on(30, Msg::Event(Event::Fullscreen(0, false)));
+        app.on(2_029, Msg::Event(Event::Fullscreen(0, true)));
+        assert!(!app.on(2_030, Msg::Event(Event::Wake)).contains(&Effect::CheckDigestQuiet(2_030)));
+        app.on(3_000, Msg::Event(Event::Fullscreen(0, false)));
+        assert_eq!(app.next_wake(3_000), Some(5_000));
+        assert!(app.on(5_000, Msg::Event(Event::Wake)).contains(&Effect::CheckDigestQuiet(5_000)));
+        app.on(5_001, Msg::Event(Event::DigestQuiet(5_000, false)));
+        assert!(matches!(&app.pill, Pill::Notice(n) if n.title.starts_with('5') && n.body == "Discord, Zalo +2"));
+        app.on(5_002, Msg::Do(0, Action::PillClick));
+        assert!(matches!(app.open, Some(Open { place: Place::Panel(Page::Notices), .. })));
+        assert_eq!(app.notices.len(), 5);
+        app.on(10_000, Msg::Event(Event::Wake));
+        assert!(!matches!(app.pill, Pill::Notice(_)));
+        assert!(app.state.held_notices.is_empty());
+    }
+
+    #[test]
+    fn fullscreen_digest_holds_queued_notices_and_prunes_removed_items() {
+        let mut app = mk_app();
+        app.config.pill.hold_fullscreen = true;
+        for id in 1..=2 {
+            app.on(id.into(), Msg::Event(Event::Notice(mk_notice(id, "Mail", "A", "B"))));
+        }
+        app.on(10, Msg::Event(Event::Fullscreen(0, true)));
+        assert_eq!(app.pill, Pill::Date);
+        assert_eq!(app.state.held_notices.len(), 1);
+        app.on(20, Msg::Event(Event::Fullscreen(0, false)));
+        app.on(21, Msg::Event(Event::Notices(vec![])));
+        assert!(!app.on(2_020, Msg::Event(Event::Wake)).contains(&Effect::CheckDigestQuiet(2_020)));
+        assert_eq!(app.pill, Pill::Date);
+    }
+
+    #[test]
+    fn fullscreen_digest_excludes_dismissed_and_read_items() {
+        let mut app = fullscreen_notices(&["Mail", "Teams", "Zalo"]);
+        app.on(10, Msg::Do(0, Action::NoticeClose(1)));
+        app.on(11, Msg::Do(0, Action::NoticeHold(2)));
+        app.on(12, Msg::Do(0, Action::NoticesPickedRead));
+        app.on(20, Msg::Event(Event::Fullscreen(1, false)));
+        app.on(2_020, Msg::Event(Event::Wake));
+        app.on(2_021, Msg::Event(Event::DigestQuiet(2_020, false)));
+        assert!(matches!(&app.pill, Pill::Notice(n) if n.title.starts_with('1') && n.body == "Zalo"));
+    }
+
+    #[test]
+    fn fullscreen_digest_drops_when_quiet_locked_or_read() {
+        for event in [Msg::Event(Event::Away(true)), Msg::Do(0, Action::StartTimer(TimerKind::Focus, 10)),
+            Msg::Do(0, Action::NoticesRead), Msg::Event(Event::DigestQuiet(2_010, true))]
+        {
+            let mut app = fullscreen_notices(&["Mail"]);
+            app.on(10, Msg::Event(Event::Fullscreen(1, false)));
+            app.on(2_010, Msg::Event(Event::Wake));
+            app.on(2_011, event);
+            app.on(2_012, Msg::Event(Event::DigestQuiet(2_010, false)));
+            assert!(!matches!(app.pill, Pill::Notice(_)));
+            assert!(app.state.held_notices.is_empty());
+        }
     }
 
     #[test]

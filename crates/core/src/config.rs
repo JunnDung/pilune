@@ -1161,6 +1161,8 @@ pub struct PillConfig {
     /// With the icon, a new notification still shows on the pill for `notice_seconds` before it waits there.
     #[serde(default = "default_true")]
     pub notice_pop: bool,
+    #[serde(default)]
+    pub hold_fullscreen: bool,
     /// AppUserModelID hoặc tên app không được hiện thông báo trên pill.
     pub ignored_apps: Vec<String>,
 }
@@ -1215,6 +1217,7 @@ impl Default for PillConfig {
             hide_banners: true,
             notice_icon: false,
             notice_pop: true,
+            hold_fullscreen: false,
             ignored_apps: Vec::new(),
         }
     }
@@ -2121,6 +2124,8 @@ hide_banners = true
 notice_icon = false
 # With that icon, show a new notification on the pill for notice_seconds first. Never while an app is full screen.
 notice_pop = true
+# Hold ordinary notifications while any display is fullscreen and summarize unread ones after leaving.
+hold_fullscreen = false
 # AppUserModelIDs or names of apps that never notify on the pill.
 ignored_apps = []
 

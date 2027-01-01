@@ -3731,6 +3731,14 @@ fn alerts(cx: &Cx, s: &Settings) -> Vec<N> {
                 } else {
                     row([])
                 },
+                toggle(
+                    cx,
+                    t!("Giữ thông báo khi toàn màn hình", "Hold notifications in fullscreen apps"),
+                    t!("Khi thoát, pill hiện số thông báo chưa đọc và tên ứng dụng", "After you exit, the pill shows the unread count and app names"),
+                    c.pill.hold_fullscreen,
+                    "pill",
+                    "hold_fullscreen",
+                ),
                 setting(t!("Thời gian hiện tin trên pill", "Pill alert duration"), t!("Từ 3 tới 15 giây", "3 to 15 seconds"), duration),
                 toggle(
                     cx,
@@ -6153,10 +6161,14 @@ fn navigation_and_search_targets_exist() {
     let ink = pilune_ui::Ink::new().unwrap();
     let app = pilune_core::sample::app(&|s| pilune_ui::sample_pic(&ink, s));
     let cx = Cx::new(&app, 0, &ink);
-    assert_eq!(ROWS.len(), 216);
+    assert_eq!(ROWS.len(), 217);
     const QUERIES: &[(&str, usize)] = &[
         ("doi ngon ngu", 175),
         ("phong thoai discord", 214),
+        ("giu thong bao khi toan man hinh", 217),
+        ("hold notifications", 217),
+        ("tu doi sang toi", 215),
+        ("caps lock", 216),
         ("tu an thanh", 4),
         ("kinh mo", 58),
         ("trong suot", 3),
