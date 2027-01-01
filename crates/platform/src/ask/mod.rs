@@ -962,6 +962,12 @@ fn ask_ai_antigravity_fake_cli() {
         return;
     }
     let c = ChatConfig { provider: Provider::Antigravity, ..Default::default() };
+    let mut d = Decoder { source: c.provider, ..Default::default() };
+    assert_eq!(d.feed(b"{\"event\":\"init\",\"init\":{\"tools\":[\"write_to_file\"]}}\n", &mut |_| panic!()), Err(failed()));
+    let mut d = Decoder { source: c.provider, ..Default::default() };
+    let mut single = String::new();
+    d.feed(b"{\"event\":\"result\",\"result\":{\"status\":\"SUCCESS\",\"response\":\"ok\"}}\n", &mut |s| single.push_str(s)).unwrap();
+    assert_eq!(single, "ok");
     let req = Request { id: 1, messages: vec![(true, "hello".into())] };
     for mode in ["ok", "signed-out", "missing"] {
         let mut d = Decoder { source: c.provider, ..Default::default() };

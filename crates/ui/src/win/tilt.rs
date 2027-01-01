@@ -96,10 +96,13 @@ impl Tilt {
 impl<A: Clone + PartialEq + 'static> Win<A> {
     /// What the only frame of this window does under the pointer.
     pub fn hover_effect(&self, kind: Hover) {
-        if self.inner.hover.replace(kind) == kind { return; }
+        self.inner.hover.set(kind);
         let mut st = self.inner.state.borrow_mut();
+        let previous = st.tilt.as_ref().map(|t| t.kind);
         self.inner.sync_tilt(&mut st);
-        if self.inner.desktop { self.inner.widget_region(&st); }
+        if self.inner.desktop && previous != st.tilt.as_ref().map(|t| t.kind) {
+            self.inner.widget_region(&st);
+        }
     }
 
     /// Held by the mouse: higher than under a resting pointer, and flat.
@@ -131,7 +134,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             (Vector2 { x: x * st.scale, y: y * st.scale }, Vector2 { x: x / r.w * 2. - 1., y: y / r.h * 2. - 1. })
         });
         let _ = t.aim(self.ui.compositor(), if at.is_some() { 1. } else { 0. }, at);
-        if self.desktop { self.widget_region(st); }
+        if self.desktop && !self.widget_timer.get() { self.widget_region(st); }
     }
 }
 
