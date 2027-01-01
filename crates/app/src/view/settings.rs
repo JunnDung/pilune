@@ -933,7 +933,7 @@ fn weather_rows(cx: &Cx, s: &Settings) -> Vec<N> {
     let c = &cx.app.config;
     let st = &cx.app.widgets.online;
     let mut rows = vec![toggle(cx, t!("Vị trí tự động", "Automatic location"),
-        t!("Gửi vị trí gần đúng tới Open-Meteo. Nếu không, dùng thành phố đã lưu.", "Send approximate Windows location to Open-Meteo. Fall back to your saved city."),
+        t!("Gửi vị trí gần đúng tới Open-Meteo. Không lấy được thì dùng thành phố đã lưu.", "Send approximate Windows location to Open-Meteo. Fall back to your saved city."),
         c.weather.auto_location, "weather", "auto_location")];
     if s.editing == Some(Slot::City) {
         rows.push(typing(cx, s, t!("Gõ tên thành phố, ví dụ Hà Nội", "Enter a city, e.g. Hanoi"), false));
