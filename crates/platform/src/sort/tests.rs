@@ -508,9 +508,10 @@ fn unfinished_downloads_ignored_and_watcher_sorts_renamed_and_batches() {
     let trash = Arc::new(FakeTrash::new(t.dir("trash")));
     let pace = WatchPace {
         on_chunk: None,
-        settle: Duration::from_millis(120),
+        // Longer than a slow disk needs to write the 22 files below, or they arrive as two batches.
+        settle: Duration::from_millis(1000),
         settle_renamed: Duration::from_millis(40),
-        batch_max: Duration::from_millis(400),
+        batch_max: Duration::from_millis(4000),
         retry_base: Duration::from_millis(60),
         retry_max: Duration::from_millis(300),
     };
