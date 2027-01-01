@@ -88,6 +88,9 @@ const ICON_PX: u32 = 48;
 const LARGE_ICON_PX: u32 = 96;
 const TIMER_REFRESH: usize = 1;
 const TIMER_FRAME: usize = 2;
+const TIMER_ORDER: usize = 4;
+/// Explorer changes the window order in several steps. This is long enough for the last one.
+const ORDER_SETTLE_MS: u32 = 150;
 const TIMER_FULLSCREEN: usize = 3;
 // Chromium may change its style and DWM bounds in separate compositor frames.
 const FULLSCREEN_SETTLE_MS: [u32; 2] = [150, 450];
@@ -1435,6 +1438,10 @@ fn lookup_by_hwnd(hwnd: HWND) -> Option<SharedInner> {
     })
 }
 
+fn helper_of(host: &WeakInner) -> Option<HWND> {
+    HOST_BY_HWND.with(|slot| slot.borrow().iter().find(|(_, w)| w.ptr_eq(host)).map(|(k, _)| HWND(*k as *mut c_void)))
+}
+
 fn lookup_by_hook(hook: HWINEVENTHOOK) -> Option<(SharedInner, WeakInner)> {
     let key = hook.0 as isize;
     HOST_BY_HOOK.with(|slot| {
@@ -1498,6 +1505,12 @@ unsafe extern "system" fn helper_wnd_proc(
             }
             if msg == WM_TIMER && wparam.0 == TIMER_FRAME {
                 st.on_frame_tick(&weak, cursor_at());
+                return LRESULT(0);
+            }
+            if msg == WM_TIMER && wparam.0 == TIMER_ORDER {
+                // SAFETY: The helper belongs to this thread.
+                unsafe { let _ = KillTimer(Some(hwnd), TIMER_ORDER); }
+                st.on_reorder();
                 return LRESULT(0);
             }
             if msg == WM_PAUSE_LOCATION {
@@ -1575,10 +1588,14 @@ unsafe extern "system" fn win_event_proc(
     if event == EVENT_OBJECT_REORDER {
         // SAFETY: A constant handle.
         if hwnd == unsafe { GetDesktopWindow() }
-            && let Some((rc, _)) = lookup_by_hook(hook)
-            && let Ok(st) = rc.try_borrow()
+            && let Some((rc, weak)) = lookup_by_hook(hook)
         {
-            st.on_reorder();
+            // Busy while a scan waits for another program. The timer looks again, and stays until it can.
+            if let Ok(st) = rc.try_borrow() { st.on_reorder(); }
+            if let Some(helper) = helper_of(&weak) {
+                // SAFETY: The helper belongs to this thread.
+                unsafe { SetTimer(Some(helper), TIMER_ORDER, ORDER_SETTLE_MS, None) };
+            }
         }
         return;
     }
