@@ -267,6 +267,22 @@ fn frame_fits(pool: (i32, i32), content: (i32, i32)) -> bool {
 }
 
 fn capture_format(item: &GraphicsCaptureItem, hdr_white: Option<f32>) -> Result<Bitmap> {
+    capture_frames(item, hdr_white, None)?.ok_or_else(|| Error::from(E_FAIL))
+}
+
+/// Keep one capture session for the lifetime of the preview. Never capture the desktop.
+pub fn preview_window(id: WindowId, mut update: impl FnMut(Option<Bitmap>) -> bool) -> Result<()> {
+    ensure_winrt();
+    let interop = windows::core::factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>()?;
+    // SAFETY: WGC validates the selected window handle, which may have closed.
+    let item: GraphicsCaptureItem = unsafe { interop.CreateForWindow(HWND(id as _))? };
+    capture_frames(&item, None, Some(&mut update)).map(|_| ())
+}
+
+fn capture_frames(
+    item: &GraphicsCaptureItem, hdr_white: Option<f32>,
+    mut preview: Option<&mut dyn FnMut(Option<Bitmap>) -> bool>,
+) -> Result<Option<Bitmap>> {
     let size = item.Size()?;
     if size.Width <= 0 || size.Height <= 0 {
         return Err(Error::from(E_FAIL));
@@ -299,10 +315,9 @@ fn capture_format(item: &GraphicsCaptureItem, hdr_white: Option<f32>) -> Result<
             }))?;
             let result = pool.CreateCaptureSession(item).and_then(|session| using(session, |session| {
                 let _ = session.SetIsCursorCaptureEnabled(false);
-                let _ = session.SetIsBorderRequired(false);
+                if preview.is_none() { let _ = session.SetIsBorderRequired(false); }
                 session.StartCapture()?;
-                rx.recv_timeout(Duration::from_millis(800)).map_err(|_| Error::from(E_FAIL))?;
-                using(pool.TryGetNextFrame()?, |frame| {
+                let read = || using(pool.TryGetNextFrame()?, |frame| {
                     let content = frame.ContentSize()?;
                     if !frame_fits((size.Width, size.Height), (content.Width, content.Height)) {
                         return Err(Error::from(E_FAIL));
@@ -312,7 +327,19 @@ fn capture_format(item: &GraphicsCaptureItem, hdr_white: Option<f32>) -> Result<
                     // SAFETY: Bề mặt và khung còn sống trong khi đọc texture D3D11.
                     let tex: ID3D11Texture2D = unsafe { access.GetInterface()? };
                     read_texture_bgra(&device, &ctx, &tex, hdr_white)
-                })
+                });
+                if let Some(update) = preview.as_mut() {
+                    while update(None) {
+                        if rx.recv_timeout(Duration::from_millis(80)).is_ok() && !update(Some(read()?)) {
+                            break;
+                        }
+                        std::thread::sleep(Duration::from_millis(60));
+                    }
+                    Ok(None)
+                } else {
+                    rx.recv_timeout(Duration::from_millis(800)).map_err(|_| Error::from(E_FAIL))?;
+                    read().map(Some)
+                }
             }));
             let _ = pool.RemoveFrameArrived(token);
             result
@@ -719,7 +746,8 @@ mod tests {
             // SAFETY: Tô kín vùng khách của cửa sổ test bằng màu đồng nhất.
             unsafe {
                 let hdc = BeginPaint(hwnd, &mut ps);
-                let brush = CreateSolidBrush(COLORREF(TEST_RGB));
+                let color = PREVIEW_COLOR.get();
+                let brush = CreateSolidBrush(COLORREF(color));
                 let _ = FillRect(hdc, &ps.rcPaint, brush);
                 let _ = DeleteObject(brush.into());
                 let _ = EndPaint(hwnd, &ps);
@@ -728,6 +756,40 @@ mod tests {
         }
         // SAFETY: Chuyển các tin khác cho Windows.
         unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
+    }
+
+    thread_local! {
+        static PREVIEW_COLOR: std::cell::Cell<u32> = const { std::cell::Cell::new(TEST_RGB) };
+    }
+
+    #[test]
+    #[ignore = "Requires a Windows desktop and Windows Graphics Capture"]
+    fn live_preview_delivers_changed_pixels_and_stops() {
+        let win = TestWin::open(200, 140);
+        let start = std::time::Instant::now();
+        let mut first = None;
+        let mut changed = false;
+        preview_window(win.0.0 as WindowId, |frame| {
+            TestWin::pump();
+            if let Some(frame) = frame {
+                let offset = ((frame.h / 2) * frame.w + frame.w / 2) as usize * 4;
+                let b = frame.px[offset];
+                if first.is_some_and(|value| value != b) {
+                    changed = true;
+                    return false;
+                }
+                first = Some(b);
+                PREVIEW_COLOR.set(TEST_RGB ^ 0xffffff);
+            }
+            // SAFETY: The test owns the window and paints it on its UI thread.
+            unsafe {
+                let _ = RedrawWindow(Some(win.0), None, None, RDW_INVALIDATE | RDW_UPDATENOW);
+                let _ = GdiFlush();
+            }
+            start.elapsed() < Duration::from_secs(4)
+        }).unwrap();
+        PREVIEW_COLOR.set(TEST_RGB);
+        assert!(changed);
     }
 
     #[test]

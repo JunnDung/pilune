@@ -194,6 +194,7 @@ enum Item {
     PadChanged,
     Stage(pilune_platform::desks::stage::Update),
     StageClick(usize, stage::Click),
+    VideoFrame(WindowId, std::sync::Weak<AtomicBool>, Option<pilune_core::data::Pic>),
     PreparePage(MonitorId, usize),
     AdminSetup(bool, bool),
     AdminStatus(bool),
@@ -385,6 +386,7 @@ struct Shell {
     /// Đợi luồng kích hoạt chuyển tiêu điểm trước khi ẩn bảng đang ở trước.
     switch_wait: Option<Instant>,
     screens_pending: bool,
+    preview_stream: Option<(WindowId, String, Arc<AtomicBool>)>,
     switch_frames: Vec<Frame<Action>>,
     /// Cửa sổ Cài đặt, chỉ tạo khi mở lần đầu rồi dùng lại.
     settings: Option<Win<Action>>,
@@ -792,6 +794,7 @@ fn start(opt: Options) -> windows::core::Result<()> {
         switch_back: None,
         switch_wait: None,
         screens_pending: false,
+        preview_stream: None,
         switch_frames: Vec::new(),
         settings: None,
         recorder: None,
@@ -1457,6 +1460,12 @@ impl Shell {
                         self.cancel_pad(&mut effects);
                     }
                     Item::Msg(msg) => self.feed(msg, &mut effects),
+                    Item::VideoFrame(id, owner, pic) => {
+                        if let Some(pending) = owner.upgrade() {
+                            pending.store(false, Ordering::Release);
+                            self.app.video_frame = pic.map(|frame| (id, frame));
+                        }
+                    }
                     Item::PreparePage(i, page) => self.prepare_page(i, page),
                     Item::Pick(Pick::Move { x, y, area }) => self.loupe(x, y, &area),
                     Item::Pick(Pick::Done(color)) => {
@@ -2466,7 +2475,47 @@ impl Shell {
         true
     }
 
+    fn update_preview(&mut self) {
+        let app = &self.app;
+        let switch = app.visible_switch().filter(|_| app.config.start.alt_tab_live
+            && app.config.start.alt_tab_style == pilune_core::config::AltTabStyle::Previews);
+        let music = app.config.music.video_preview
+            && matches!(app.open, Some(Open { place: Place::Panel(pilune_core::msg::Page::Home), .. }))
+            && app.tile_page("music") == Some(app.page_index());
+        let target = (music || switch.is_some()).then(|| app.video_window()).flatten()
+            .filter(|w| music || switch.is_some_and(|s| s.windows.contains(&w.id)));
+        if self.preview_stream.as_ref().map(|(id, title, _)| (*id, title))
+            == target.map(|w| (w.id, &w.title)) { return; }
+        self.preview_stream = target.map(|window| {
+            let pending = Arc::new(AtomicBool::new(false));
+            let owner = Arc::downgrade(&pending);
+            let queue = self.queue.clone();
+            let id = window.id;
+            let title = window.title.clone();
+            worker::aside(move || {
+                let _ = pilune_platform::snap::capture::preview_window(id, |frame| {
+                    let Some(flag) = owner.upgrade() else { return false };
+                    let Some(frame) = frame else { return true };
+                    let mut buf = [0u16; 2048];
+                    // SAFETY: GetWindowTextW checks the HWND and receives a bounded output slice.
+                    let len = unsafe { windows::Win32::UI::WindowsAndMessaging::GetWindowTextW(HWND(id as _), &mut buf) };
+                    if len <= 0 || String::from_utf16_lossy(&buf[..len as usize]) != title { return false; }
+                    if !flag.swap(true, Ordering::AcqRel) {
+                        queue.push(Item::VideoFrame(id, owner.clone(), Some(frame.shrunk(480))));
+                    }
+                    true
+                });
+                if owner.strong_count() != 0 {
+                    queue.push(Item::VideoFrame(id, owner, None));
+                }
+            });
+            (id, window.title.clone(), pending)
+        });
+        self.app.video_frame = None;
+    }
+
     fn render_once(&mut self) {
+        self.update_preview();
         self.set_fs_edge();
         self.watch_bar_edge();
         if self.stage.is_some() { self.render_stage(); }

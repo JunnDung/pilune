@@ -786,14 +786,14 @@ mod tests {
         assert!(fx.contains(&Effect::FetchLyrics(key.clone())));
         assert!(!app.on(1, Msg::Event(Event::Media(Some(m)))).contains(&Effect::FetchLyrics(key.clone())));
         app.on(2, Msg::Event(Event::Lyrics(key, Some(parse_lrc("[00:03]A")))));
-        assert_eq!(app.wake_deadlines(2)[0], None);
+        assert_eq!(app.wake_deadlines(2)[0], Some(3000));
         app.on(3, open(Page::Lyrics));
         assert_eq!(app.page_index(), 1);
         assert!(!app.lyrics_from_media());
         assert_eq!(app.wake_deadlines(3)[0], Some(3000));
         app.on(4, Msg::Do(0, Action::Settings(crate::settings::Do::PillPage(0))));
         assert_eq!(app.open.as_ref().unwrap().place, Place::Panel(Page::Home));
-        assert_eq!(app.wake_deadlines(4)[0], None);
+        assert_eq!(app.wake_deadlines(4)[0], Some(3000));
         app.on(3000, Msg::Do(0, Action::Dismiss));
         app.on(3001, Msg::Do(0, Action::PillClick));
         assert_eq!(app.page_index(), 1);

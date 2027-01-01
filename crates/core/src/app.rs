@@ -440,6 +440,7 @@ pub struct App {
     /// Màn hình mà thanh tự ẩn đang hiện, xem [`App::sync_bar`].
     pub bar_up: Option<MonitorId>,
     /// Icon riêng đã nạp theo mã app.
+    pub video_frame: Option<(isize, Pic)>,
     pub custom_icons: HashMap<String, Pic>,
     pub browser_profiles: HashMap<String, (String, Pic)>,
     pub large_icons: HashMap<String, Pic>,
@@ -676,6 +677,7 @@ impl App {
             seek_near: false,
             tucked: false,
             bar_up: None,
+            video_frame: None,
             custom_icons: HashMap::new(),
             browser_profiles: HashMap::new(),
             large_icons: HashMap::new(),
@@ -1294,6 +1296,7 @@ impl App {
             }
             match self.open.as_ref().filter(|o| o.monitor == mon).map(|o| &o.place) {
                 Some(p) if self.shows_lyrics(p) => page = true,
+                Some(Place::Panel(Page::Home)) if self.tile_page("music") == Some(self.page_index()) => page = true,
                 Some(Place::Panel(_) | Place::Chat | Place::Start) => {}
                 _ => pill |= self.terminal_alert.is_none() && matches!(self.pill, Pill::Media(_)),
             }
@@ -2725,6 +2728,21 @@ impl App {
 
     pub fn media_status(&self, id: &str) -> Option<bool> {
         self.media_session(id).map(|(_, playing)| *playing)
+    }
+
+    /// Only show a uniquely identified, visible video window. Never guess a browser tab.
+    pub fn video_window(&self) -> Option<&crate::data::AppWindow> {
+        let media = self.media.as_ref()?;
+        let title = media.title.trim();
+        if !media.playing || !media.video || title.chars().count() < 3 { return None; }
+        let mut windows = self.apps.iter().filter(|a| self.media_status(&a.id) == Some(true))
+            .flat_map(|a| &a.windows).filter(|w| {
+                !w.minimized && w.title.trim().strip_prefix(title).is_some_and(|tail| {
+                    tail.is_empty() || tail.starts_with(" - ") || tail.starts_with(" — ")
+                })
+            });
+        let window = windows.next()?;
+        windows.next().is_none().then_some(window)
     }
 
     fn media_session(&self, id: &str) -> Option<&(String, bool)> {

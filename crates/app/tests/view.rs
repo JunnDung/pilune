@@ -896,6 +896,48 @@ fn notice_expands_and_leaves_a_dot() {
 }
 
 #[test]
+fn video_preview_requires_an_unambiguous_playing_window() {
+    let ink = Ink::new().unwrap();
+    let mut app = sample_app(&ink);
+    app.config.music.lyrics = false;
+    let media = app.media.as_mut().unwrap();
+    media.title = "Window preview test".into();
+    media.video = true;
+    media.playing = true;
+    app.apps = vec![AppEntry {
+        id: "browser".into(), name: "Browser".into(), icon: None,
+        windows: vec![AppWindow {
+            id: 123, title: "Window preview test - YouTube - Browser".into(), monitor: 0,
+            minimized: false, active: false, attention: false, used: 1,
+        }],
+    }];
+    app.on(1, Msg::Event(Event::MediaApps(vec![("browser".into(), true)])));
+    assert_eq!(app.video_window().unwrap().id, 123);
+    let frame = Pic(Arc::new(Bitmap { w: 16, h: 9, px: vec![255; 16 * 9 * 4] }));
+    app.video_frame = Some((123, frame.clone()));
+    let shown = |app: &App| {
+        let mut seen = false;
+        walk_nodes(&view::panel(&Cx::new(app, 0, &ink), Page::Home), &mut |n| {
+            if let Kind::Pic(p) = &n.kind { seen |= Arc::ptr_eq(&p.0, &frame.0); }
+        });
+        seen
+    };
+    assert!(!shown(&app));
+    app.config.music.video_preview = true;
+    assert!(shown(&app));
+    app.media.as_mut().unwrap().video = false;
+    assert!(!shown(&app));
+    app.media.as_mut().unwrap().video = true;
+    let copy = app.apps[0].windows[0].clone();
+    app.apps[0].windows.push(AppWindow { id: 456, ..copy });
+    assert!(!shown(&app));
+    app.apps[0].windows[0].title = "Different tab".into();
+    assert!(!shown(&app));
+    app.apps[0].windows[1].minimized = true;
+    assert!(app.video_window().is_none());
+}
+
+#[test]
 fn missing_cover_uses_music_note() {
     let ink = Ink::new().unwrap();
     let mut app = sample_app(&ink);
