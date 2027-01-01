@@ -54,7 +54,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 <img src="docs/media/bar.webp" width="100%" alt="Window previews, the app menu, the system tray and the quick menu">
 
 - Replaces the Windows taskbar on any edge, with a separate position for each display. On shared edges, pause on the last two pixels before crossing to reveal a hidden bar. Each display can show only its own apps.
-- Floats away from the edge, or attaches to it with a notch like a MacBook. The pill can sit on the bar, stand apart, or move to the opposite edge.
+- Floats away from the edge, or attaches to it with a notch like a MacBook. The pill can sit at the left, center or right of the bar, between the widgets you choose, stand apart, or move to the opposite edge.
 - Adjust its height, width, opacity and corners. Maximized windows next to a floating bar can get rounded corners too.
 - Pinned and open apps with their real icons. Magnify on hover, labels, one icon per window, a “not responding” mark, custom icons.
 - Window previews on hover, also for minimized windows. Drag to reorder, or drop apps into named groups that open together. A click on an app minimizes or restores it, and can do so for all its windows.

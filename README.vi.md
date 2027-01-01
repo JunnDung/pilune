@@ -54,7 +54,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 <img src="docs/media/bar.webp" width="100%" alt="Xem trước cửa sổ, menu của app, khay hệ thống và menu nhanh">
 
 - Thay taskbar Windows ở bất kỳ mép nào, mỗi màn hình chọn một vị trí riêng. Ở mép giáp màn hình khác, dừng chuột ở hai pixel cuối trước khi đi qua để gọi thanh đang ẩn. Mỗi màn hình có thể chỉ hiện app của mình.
-- Nổi cách mép, hoặc dính vào mép với tai thỏ như MacBook. Pill nằm trên thanh, tách riêng hoặc dời sang mép đối diện.
+- Nổi cách mép, hoặc dính vào mép với tai thỏ như MacBook. Pill nằm bên trái, giữa hay bên phải thanh, xen giữa các widget bạn chọn, tách riêng hoặc dời sang mép đối diện.
 - Chỉnh chiều cao, chiều rộng, độ đục và độ bo góc của thanh. Cửa sổ phóng to cạnh thanh nổi cũng bo góc được.
 - App ghim và app đang mở với icon thật. Phóng to khi rê chuột, hiện tên, mỗi cửa sổ một icon, đánh dấu app không phản hồi, đổi icon tuỳ ý.
 - Xem trước cửa sổ khi rê chuột, kể cả cửa sổ đang thu nhỏ. Kéo để đổi chỗ, hoặc thả app vào nhóm có tên rồi mở cả nhóm. Bấm vào app để thu nhỏ hoặc mở lại, làm được với mọi cửa sổ của app.

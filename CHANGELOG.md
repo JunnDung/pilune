@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Put the pill at the left, center or right of the bar, or drag it between the bar widgets. Thanks to tbsagdic (#135).
+- Weather, air quality and sunrise can follow the location Windows reports. Off by default, and rounded to about a kilometer before it leaves your PC. Thanks to tbsagdic (#137).
+- Battery level of SteelSeries Arctis Nova 5 and 7 headsets on their USB receiver. Thanks to tbsagdic (#139).
+- Control Center opens faster, and so does the panel of a pill standing apart at the top of the screen. Thanks to tbsagdic (#134, #138).
+- Pilune waits for the Windows taskbar to hide before it shows its own bar at sign-in, so the two no longer overlap. Thanks to tbsagdic (#133).
+- City search for weather answers in your language, and the Turkish texts are clearer. Thanks to tbsagdic (#136, #137).
+
 ## 0.2.2 (2027-01-01)
 
 - Pin folders to the bar: drop one on the free space between the app icons, or add it in Settings. A click shows its newest files, which you can open, browse or drag out.
