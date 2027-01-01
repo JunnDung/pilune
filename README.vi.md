@@ -105,6 +105,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 - Thông báo của Windows hiện trên pill. Bảng ở góc màn hình được ẩn khi Pilune chạy và trả lại khi Pilune tắt.
 - Mở thông báo để trả lời, chọn mục hoặc bấm nút của chính app đó. Cuộc gọi, báo thức và lời nhắc ở lại tới khi bạn xử lý.
 - Danh sách thông báo gần đây, bỏ từng cái, xoá hết, chặn app, đặt thời gian hiện từ 3 tới 15 giây. Bấm giữ một thông báo để chọn nhiều cái, rồi đánh dấu đã đọc hoặc xoá.
+- Giữ thông báo khi có app toàn màn hình, thoát ra thì pill tóm tắt một lần. Mặc định tắt.
 - Chế độ yên lặng, và tiện ích Tin nhắn cho Zalo, Messenger, WhatsApp, Telegram cùng các app chat khác, kèm số tin chưa đọc.
 
 #### Start

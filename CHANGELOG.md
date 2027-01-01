@@ -8,6 +8,7 @@
 - The pill says when Caps Lock or Num Lock turns on or off. This can be turned off in Settings.
 - Automatic dark mode, off by default: Windows turns dark at sunset or at an hour you choose, and light again in the morning.
 - The app menu can move a window to another display.
+- Hold notifications in fullscreen apps, off by default: calls, alarms, reminders and codes still show, and the pill sums up the rest two seconds after you leave.
 
 ## 0.2.1 (2027-01-01)
 
