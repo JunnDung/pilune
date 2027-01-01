@@ -910,6 +910,10 @@ fn start_background_keeps_light_ink_and_scrim_in_both_themes() {
             let Fill::Lens(lens, scrim) = &frame.fill else { panic!("no picture") };
             let Fill::Fade(stops) = &**scrim else { panic!("no scrim") };
             assert!(lens.pic == photo && stops.iter().all(|(_, c)| c.alpha(1.) == BLACK && c.a >= 0.58));
+            let laid = layout(&ink, &frame.content, frame.rect.w, frame.rect.h);
+            let hit = pilune_ui::hit::build(&frame.content, &laid, (0., 0.), &Default::default());
+            let search = hit.targets.iter().find(|t| t.input_layer_key == Some(Key::of("start-input"))).unwrap();
+            assert_eq!(search.input_color, Some(WHITE));
             walk_nodes(&frame.content, &mut |n| {
                 if let Kind::Text(..) | Kind::Input { .. } = &n.kind {
                     assert_ne!(n.color.map(|c| c.alpha(1.)), Some(LIGHT_INK));

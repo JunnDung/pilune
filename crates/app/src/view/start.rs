@@ -183,6 +183,7 @@ fn search_box(cx: &Cx) -> Node<Action> {
     .grow()
     .h(Len::Px(44.0))
     .align(Align::Center);
+    if cx.app.start_background.is_some() { field.color = Some(WHITE); }
     field.label = Some(hint.into());
     let glyph = if editing { "f-text-t" } else { "f-search" };
     row([icon(glyph, 17.0).color(MUTED), field, kbd("esc")]).h(Len::Px(54.0)).gap(11.0).pad(PAD, 0.0, PAD, 0.0)
