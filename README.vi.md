@@ -118,6 +118,8 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 #### Start
 
+Trong **Cài đặt → Start và tìm kiếm**, chọn **Mở Start từ nút trên thanh** để giữ nguyên vị trí các biểu tượng.
+
 <img src="docs/media/start.webp" width="100%" alt="Tìm kiếm, tính toán và thêm sự kiện trong Start">
 
 - Mở bằng phím Windows, gõ được ngay. Tìm app, dự án, file, game Steam, cài đặt Windows, cài đặt Pilune và tiện ích. Không cần gõ dấu.

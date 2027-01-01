@@ -261,7 +261,7 @@ impl Tab {
             about: || crate::t!("Bật Start của Pilune, chọn công cụ tìm kiếm web và thư mục dự án", "Use Pilune Start, pick a default web search engine and project folders"),
             parent: None, related: &[98, 97, 115],
             @fields
-            start { background, phone_link, hidden, pinned_only, project_folders, search_engines, web_search, win_key }
+            start { background, phone_link, hidden, pinned_only, project_folders, search_engines, web_search, win_key, from_button }
         },
         Switch {
             category: Category::Windows, area: Area::Windows, icon: "i-windows11",

@@ -2786,7 +2786,9 @@ impl Shell {
         }
         let resizing = matches!(self.app.open, Some(Open { monitor, place: Place::Start, .. }) if monitor == i)
             && self.app.start.found.is_empty();
-        let edge = self.app.config.pill_at(self.app.bar_edge(i));
+        let bar = self.app.bar_edge(i);
+        let anchored = self.app.config.start.from_button;
+        let edge = if anchored { bar } else { self.app.config.pill_at(bar) };
         let screen = &self.monitors[i].screen;
         let bounds = ((screen.work.w as f32 / screen.info.scale - 24.).max(1.),
                       (screen.work.h as f32 / screen.info.scale - 24.).max(1.));
@@ -2796,11 +2798,14 @@ impl Shell {
             s.display.clone_from(&screen.key);
             s.bounds = bounds;
             s.custom = s.sizing.or_else(|| self.app.saved.start_sizes.get(&screen.key).map(|&share| view::start::restored_size(share, bounds)));
-            s.room = s.custom.map_or(screen.info.rect.h as f32 / screen.info.scale, |(_, h)| h + 24.);
+            s.room = s.custom.map_or(if anchored { bounds.1 + 24. } else { screen.info.rect.h as f32 / screen.info.scale }, |(_, h)| h + 24.);
         }
         let art_surf = self.art_surface_for(i);
         let mut cx = self.cx(i);
         cx.art = art_surf.as_ref();
+        if anchored {
+            cx.start_slot = self.monitors[i].bar.rect_of(Key::of("app-start"));
+        }
         cx.pill_slot = self.monitors[i].clusters.iter()
             .find(|p| p.0.id() == settings::PILL_ID).map(|p| p.1);
         let shared = !cx.apart() && !cx.edge.vertical() && !cx.app.config.bar.locked
@@ -2808,7 +2813,7 @@ impl Shell {
         let pill = frames::pill(&cx, self.logical_width(i));
         let m = &mut self.monitors[i];
         m.pill.share_sort_row(&m.bar, shared);
-        m.pill_rect = pill[0].rect;
+        m.pill_rect = pill.iter().find(|f| f.id == Key::of("pill")).unwrap_or(&pill[0]).rect;
         if m.pill_frames != pill {
             m.pill_frames.clone_from(&pill);
             let tucked = self.app.pill_tucked(i);

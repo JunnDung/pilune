@@ -64,6 +64,7 @@ pub struct Cx<'a> {
     pub preview_width: Option<f32>,
     /// Width reserved in the widget order and its resulting position on the bar.
     pub inline_width: Option<f32>,
+    pub start_slot: Option<pilune_ui::RectF>,
     pub pill_slot: Option<pilune_ui::RectF>,
     /// Too little room for every cluster: the corner shows only the time.
     /// See [`bar::make_room`].
@@ -88,7 +89,7 @@ static FALLBACK_THEME: Theme = Theme {
 
 impl<'a> Cx<'a> {
     pub fn new(app: &'a App, monitor: MonitorId, ink: &'a Ink) -> Self {
-        Self { app, monitor, ink, wave: [1.0; 4], pointer: None, zoom: f32::INFINITY, lyric_room: LYRIC_W, apps_cap: None, preview_width: None, inline_width: None, pill_slot: None, tight: false, edge: app.bar_edge(monitor), video: None, art: None }
+        Self { app, monitor, ink, wave: [1.0; 4], pointer: None, zoom: f32::INFINITY, lyric_room: LYRIC_W, apps_cap: None, preview_width: None, inline_width: None, start_slot: None, pill_slot: None, tight: false, edge: app.bar_edge(monitor), video: None, art: None }
     }
 
     pub fn thickness(&self) -> f32 {
