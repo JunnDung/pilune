@@ -3720,7 +3720,8 @@ pub(crate) mod tests {
 
     #[test]
     fn a_window_is_kept_on_top_and_let_go() {
-        let win = TestWindow::create(WINDOW_EX_STYLE(0), WS_POPUP, "top", Rect { x: -32000, y: -32000, w: 200, h: 100 }, None);
+        // Visible like a real app window: Windows can ignore the request for a hidden one.
+        let win = TestWindow::create(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, WS_POPUP | WS_VISIBLE, "top", Rect { x: -32000, y: -32000, w: 200, h: 100 }, None);
         let id = win.0.0 as WindowId;
         assert!(keep_on_top(id, true) && is_on_top(win.0));
         assert_eq!(inspect_menu(&[id]).1, [id]);
