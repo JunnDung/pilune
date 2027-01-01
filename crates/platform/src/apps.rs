@@ -61,10 +61,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CHILDID_SELF, CURSOR_SHOWING, CURSORINFO,
     CreateWindowExW, DefWindowProcW, DeregisterShellHookWindow, DestroyWindow,
     EVENT_OBJECT_CLOAKED, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE,
-    EVENT_OBJECT_SHOW, EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_DESKTOPSWITCH, EVENT_SYSTEM_FOREGROUND,
+    EVENT_OBJECT_REORDER, EVENT_OBJECT_SHOW, EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_DESKTOPSWITCH, EVENT_SYSTEM_FOREGROUND,
     EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, EnumChildWindows, EnumWindows, FLASHW_STOP,
-    FLASHWINFO, FlashWindowEx, GA_ROOT, GA_ROOTOWNER,
-    GW_OWNER, GWL_EXSTYLE, GWL_STYLE, GetAncestor, GetClassNameW, GetClipCursor, GetCursorInfo,
+    FLASHWINFO, FindWindowExW, FlashWindowEx, GA_ROOT, GA_ROOTOWNER,
+    GW_HWNDPREV, GW_OWNER, GWL_EXSTYLE, GWL_STYLE, GetAncestor, GetClassNameW, GetClipCursor, GetCursorInfo,
     GetCursorPos, GetDesktopWindow, GetForegroundWindow, GetLastActivePopup, GetShellWindow,
     GetWindow, GetWindowLongW, GetWindowRect, GetWindowTextLengthW, GetWindowTextW,
     GetWindowThreadProcessId, HSHELL_HIGHBIT, HSHELL_LANGUAGE, HSHELL_REDRAW,
@@ -199,6 +199,8 @@ struct Inner {
     large_icons: HashMap<String, Pic>,
     watch_bounds: bool,
     desktop_widgets: bool,
+    /// Tells when Explorer moves the desktop in the window order, and its process.
+    order_hook: Option<(HWINEVENTHOOK, u32)>,
     last_bounds: Vec<(MonitorId, bool, Rect)>,
     last_fullscreen: Vec<bool>,
     exclusive_probe: Option<(WindowId, Frame, bool)>,
@@ -329,6 +331,7 @@ impl Apps {
             large_icons: HashMap::new(),
             watch_bounds: false,
             desktop_widgets: false,
+            order_hook: None,
             last_bounds: vec![],
             last_fullscreen: initial_fs,
             exclusive_probe: None,
@@ -403,9 +406,10 @@ impl Apps {
         let mut st = self.inner.borrow_mut();
         if st.desktop_widgets != enabled {
             st.desktop_widgets = enabled;
+            st.sync_order_hook(&Rc::downgrade(&self.inner));
             // SAFETY: Query only. Also initialize when the first widget is added on the desktop.
             let hwnd = unsafe { GetForegroundWindow() };
-            (st.emit)(Event::DesktopFront(enabled && (is_class(hwnd, "Progman") || is_class(hwnd, "WorkerW"))));
+            (st.emit)(Event::DesktopFront(enabled && is_desktop(hwnd)));
             st.scan_and_emit();
         }
     }
@@ -503,7 +507,8 @@ impl Drop for Apps {
                 let _ = UnhookWinEvent(h);
             }
         }
-        for h in st.static_hooks.drain(..) {
+        let order = st.order_hook.take().map(|(h, _)| h);
+        for h in st.static_hooks.drain(..).chain(order) {
             unregister_hook(h);
             // SAFETY: h là hook hợp lệ do luồng này cài đặt.
             unsafe {
@@ -652,6 +657,40 @@ impl Inner {
         if done {
             self.locations = LocationBurst::default();
             self.stop_frame_watch();
+        }
+    }
+
+    /// Explorer lifts the desktop for "Show desktop" a moment after it becomes the foreground window,
+    /// and lowers it a moment after an app does. Only the change of order tells when.
+    fn sync_order_hook(&mut self, weak: &Weak<RefCell<Inner>>) {
+        let mut pid = 0;
+        if self.desktop_widgets {
+            // SAFETY: Only reads which process owns the desktop.
+            unsafe { GetWindowThreadProcessId(GetShellWindow(), Some(&mut pid)) };
+        }
+        if self.order_hook.map_or(0, |(_, p)| p) == pid { return; }
+        if let Some((old, _)) = self.order_hook.take() {
+            unregister_hook(old);
+            // SAFETY: This thread owns the hook.
+            unsafe { let _ = UnhookWinEvent(old); }
+        }
+        if pid == 0 { return; }
+        // SAFETY: An out-of-context hook on one process. It is removed above or in Drop.
+        let h = unsafe {
+            SetWinEventHook(EVENT_OBJECT_REORDER, EVENT_OBJECT_REORDER, None, Some(win_event_proc), pid, 0, WINEVENT_OUTOFCONTEXT)
+        };
+        if !h.is_invalid() {
+            register_hook(h, weak.clone());
+            self.order_hook = Some((h, pid));
+        }
+    }
+
+    /// Something else than a widget is right above the desktop.
+    fn on_reorder(&self) {
+        // SAFETY: Only reads the window order.
+        let (above, fg) = unsafe { (GetWindow(desktop_window(), GW_HWNDPREV), GetForegroundWindow()) };
+        if above.is_ok_and(|h| !self.is_own(h.0 as isize)) {
+            (self.emit)(Event::DesktopFront(is_desktop(fg)));
         }
     }
 
@@ -1276,7 +1315,8 @@ impl Inner {
             }
             EVENT_SYSTEM_FOREGROUND => {
                 if self.desktop_widgets {
-                    (self.emit)(Event::DesktopFront(is_class(hwnd, "Progman") || is_class(hwnd, "WorkerW")));
+                    self.sync_order_hook(weak);
+                    (self.emit)(Event::DesktopFront(is_desktop(hwnd)));
                 }
                 self.profiles_dirty |= self.hwnd_cache.get(&wid).is_some_and(|(_, w)| w.profile.is_some());
                 self.sync_fg_location_hook(hwnd, weak);
@@ -1520,6 +1560,16 @@ unsafe extern "system" fn win_event_proc(
     _event_thread: u32,
     event_time: u32,
 ) {
+    if event == EVENT_OBJECT_REORDER {
+        // SAFETY: A constant handle.
+        if hwnd == unsafe { GetDesktopWindow() }
+            && let Some((rc, _)) = lookup_by_hook(hook)
+            && let Ok(st) = rc.try_borrow()
+        {
+            st.on_reorder();
+        }
+        return;
+    }
     if matches!(event, EVENT_SYSTEM_DESKTOPSWITCH | EVENT_SYSTEM_FOREGROUND | EVENT_OBJECT_CLOAKED | EVENT_OBJECT_UNCLOAKED)
         && let Some((rc, _)) = lookup_by_hook(hook)
         && let Ok(st) = rc.try_borrow()
@@ -3463,6 +3513,33 @@ pub(crate) fn is_class(hwnd: HWND, expected: &str) -> bool {
     // SAFETY: Đọc tên lớp cửa sổ vào bộ đệm stack.
     let len = unsafe { GetClassNameW(hwnd, &mut buf) };
     len > 0 && String::from_utf16_lossy(&buf[..len as usize]) == expected
+}
+
+#[test]
+fn desktop_window_holds_the_icons() {
+    let h = desktop_window();
+    // No desktop at all on a build machine without Explorer.
+    assert!(h.is_invalid() || is_desktop(h));
+}
+
+fn is_desktop(hwnd: HWND) -> bool {
+    is_class(hwnd, "Progman") || is_class(hwnd, "WorkerW")
+}
+
+/// The top-level window that holds the desktop icons. "Show desktop" lifts this one.
+pub fn desktop_window() -> HWND {
+    // SAFETY: Only looks windows up.
+    unsafe {
+        let shell = GetShellWindow();
+        let holds = |h: HWND| FindWindowExW(Some(h), None, w!("SHELLDLL_DefView"), None).is_ok();
+        if holds(shell) { return shell; }
+        let mut last = None;
+        while let Ok(h) = FindWindowExW(None, last, w!("WorkerW"), None) {
+            if holds(h) { return h; }
+            last = Some(h);
+        }
+        shell
+    }
 }
 
 struct ChildSearch {

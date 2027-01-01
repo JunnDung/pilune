@@ -318,9 +318,10 @@ impl App {
     }
 
     fn desktop_room(&self, mon: MonitorId) -> [i32; 2] {
-        self.monitors
-            .get(mon)
-            .map_or([1280, 720], |m| [m.rect.w, m.rect.h].map(|v| (v as f32 / m.scale.max(0.5) / self.desktop_zoom()) as i32))
+        let Some(m) = self.monitors.get(mon) else { return [1280, 720] };
+        let mut room = [m.rect.w, m.rect.h].map(|v| v as f32 / m.scale.max(0.5));
+        for (edge, px) in self.config.reserved(self.bar_edge(mon)) { room[usize::from(!edge.vertical())] -= px; }
+        room.map(|v| (v / self.desktop_zoom()) as i32)
     }
 
     /// Whether `w` keeps `gap` to every widget on this display but `id`.
@@ -481,6 +482,21 @@ mod tests {
         assert_eq!(places(&app), [[560, 16], [920, 196], [920, 376]]);
         app.desktop_do(0, Do::Resize("clock", Size::Small), &mut vec![]);
         assert_eq!(places(&app)[0], [740, 16]);
+    }
+
+    #[test]
+    fn the_bar_takes_room_from_the_widgets() {
+        use crate::{config::Edge, data::{MonitorInfo, Rect}};
+        let mut app = App::new(Default::default(), serde_json::from_str::<Saved>("{}").unwrap());
+        app.monitors = vec![MonitorInfo { rect: Rect { x: 0, y: 0, w: 1920, h: 740 }, scale: 1., hz: 60 }];
+        let bar = app.config.reserved(Edge::Top)[0].1 as i32;
+        assert!(bar > 20);
+        assert_eq!(app.desktop_room(0), [1920, 740 - bar]);
+        // Four fit under each other on the bare display, not under the bar.
+        for id in ["clock", "weather", "music", "todos"] { app.desktop_do(0, Do::Add(id), &mut vec![]); }
+        assert_eq!(app.saved.desktop["todos"].inset, [376, 16]);
+        app.config.bar.position = Edge::Left;
+        assert_eq!(app.desktop_room(0)[1], 740);
     }
 
     #[test]

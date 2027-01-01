@@ -2,7 +2,7 @@
 
 use pilune_core::t;
 use pilune_core::color::{BLACK, Color, WHITE, adjust_chroma};
-use pilune_core::config::{Config, Edge};
+use pilune_core::config::Edge;
 use pilune_core::data::TodoPin;
 use pilune_core::msg::{Action, Card, Menu, Page, Place};
 use pilune_core::settings;
@@ -13,15 +13,6 @@ use crate::view::{self, Cluster, Cx};
 
 const CLEAR: Fill = Fill::Color(BLACK.alpha(0.0));
 const EDGE: f32 = 14.0;
-
-/// Work area reservations in logical pixels. An attached pill shares the bar's space.
-pub fn reserved(c: &Config, edge: Edge) -> Vec<(Edge, f32)> {
-    let pill = c.pill_at(edge);
-    let mut bands = Vec::new();
-    if !c.bar.auto_hide.enabled() { bands.push((edge, c.reserved_at(edge))); }
-    if edge != pill && c.pill.reserve_space { bands.push((pill, c.bar_height_reserved())); }
-    bands
-}
 
 fn bar_shadow(cx: &Cx) -> Shadow {
     match cx.app.bar_style(false) {

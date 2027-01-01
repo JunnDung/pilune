@@ -62,7 +62,7 @@ pub(crate) fn rect_to_win(r: Rect) -> RECT {
 }
 
 /// Whole display and the part the bar leaves free, as they are now.
-pub(crate) fn work_of(handle: isize) -> Option<(Rect, Rect)> {
+pub fn work_of(handle: isize) -> Option<(Rect, Rect)> {
     use windows::Win32::Graphics::Gdi::MONITORINFO;
     let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
     // SAFETY: `info` has the size it says. A display that is gone gives `false`.

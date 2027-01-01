@@ -659,9 +659,9 @@ fn the_notch_grows_out_of_the_edge_the_bar_is_on() {
     assert_eq!((panel.rect.y + panel.rect.h, panel.radius[2]), (1080.0, 0.0));
     let band = &frames::bar(&Cx::new(&app, 0, &ink), W).0[0];
     assert_eq!((band.rect.y, band.rect.h), (1048.0, 32.0));
-    assert_eq!(frames::reserved(&app.config, app.bar_edge(0)), [(Edge::Bottom, 34.0)]);
+    assert_eq!(app.config.reserved(app.bar_edge(0)), [(Edge::Bottom, 34.0)]);
     app.config.bar.position = Edge::Top;
-    assert_eq!(frames::reserved(&app.config, app.bar_edge(0)), [(Edge::Top, 34.0)]);
+    assert_eq!(app.config.reserved(app.bar_edge(0)), [(Edge::Top, 34.0)]);
 }
 
 #[test]
@@ -670,10 +670,10 @@ fn floating_reserves_the_top_edge_by_default_until_auto_hide_is_enabled() {
     let mut config = Config::default();
     assert_eq!(config.pill.shape, Shape::Floating);
     assert_eq!(config.bar.auto_hide, AutoHide::Never);
-    assert_eq!(frames::reserved(&config, config.bar.position), [(Edge::Top, 48.)]);
+    assert_eq!(config.reserved(config.bar.position), [(Edge::Top, 48.)]);
     for mode in [AutoHide::Always, AutoHide::Maximized, AutoHide::Touching] {
         config.bar.auto_hide = mode;
-        assert!(frames::reserved(&config, config.bar.position).is_empty());
+        assert!(config.reserved(config.bar.position).is_empty());
     }
 }
 
@@ -689,7 +689,7 @@ fn an_auto_hiding_bar_leaves_a_thin_strip_and_takes_no_room() {
     for (shape, edge) in [(Shape::Floating, Edge::Top), (Shape::Floating, Edge::Bottom), (Shape::Notch, Edge::Top), (Shape::Notch, Edge::Bottom)] {
         app.config.pill.shape = shape;
         app.config.bar.position = edge;
-        assert!(frames::reserved(&app.config, app.bar_edge(0)).is_empty());
+        assert!(app.config.reserved(app.bar_edge(0)).is_empty());
         let touches = |r: RectF| if edge == Edge::Top { r.y == 0.0 } else { r.y + r.h == 1080.0 };
 
         app.bar_up = None;

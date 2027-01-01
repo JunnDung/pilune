@@ -7,12 +7,13 @@ use pilune_core::{
 };
 use pilune_ui::node::{Fill, Lens};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_MENU};
-use windows::Win32::UI::WindowsAndMessaging::{GW_HWNDPREV, GetWindow, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE};
+use windows::Win32::UI::WindowsAndMessaging::{GW_HWNDPREV, GetWindow, HWND_BOTTOM, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE};
 
 pub(super) struct Window {
     pub id: WidgetId,
     pub win: Win<Action>,
-    pub front: Option<bool>,
+    /// Right above the desktop, as far as Windows has told.
+    pub seated: bool,
     spot: Rc<float::Spot>,
     frame: Option<Frame<Action>>,
     moving: bool,
@@ -58,7 +59,7 @@ impl Window {
             let pointer = float::pointer().unwrap_or(at);
             queue.push(Item::DesktopDrag(Drag { id, at, pointer, done, cancel }));
         });
-        Ok(Self { id, win, front: None, spot, frame: None, moving: false })
+        Ok(Self { id, win, seated: false, spot, frame: None, moving: false })
     }
 
     fn place(&self, screen: &Screen, zoom: f32, mon: MonitorId, pos: [i32; 2]) {
@@ -70,24 +71,17 @@ impl Window {
         self.win.origin(r.x + x, r.y + y, scale);
     }
 
-    fn level(&mut self, front: bool) {
-        if self.front == Some(front) {
+    fn level(&mut self) {
+        if self.seated {
             return;
         }
         // "Show desktop" lifts the desktop above the app windows. Stand right above it, wherever it is:
         // after a plain click on the desktop that is still below every app.
-        let after = if front {
-            // SAFETY: Only reads the window order.
-            unsafe { GetWindow(GetForegroundWindow(), GW_HWNDPREV) }.unwrap_or(HWND_TOP)
-        } else {
-            HWND_BOTTOM
-        };
+        // SAFETY: Only reads the window order.
+        let after = unsafe { GetWindow(apps::desktop_window(), GW_HWNDPREV) }.unwrap_or(HWND_BOTTOM);
         // SAFETY: The HWND is owned by this thread. Never activate it or move it here.
-        if unsafe { SetWindowPos(self.win.hwnd(), Some(after), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE) }
-            .is_ok()
-        {
-            self.front = Some(front);
-        }
+        self.seated = after == self.win.hwnd()
+            || unsafe { SetWindowPos(self.win.hwnd(), Some(after), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE) }.is_ok();
     }
 }
 
@@ -112,8 +106,9 @@ impl Shell {
                     && !self.desktop[i].moving
                 {
                     // A hidden window never hears that the mouse has left.
-                    if self.desktop[i].front.take().is_some() { self.desktop[i].win.held(false); }
+                    self.desktop[i].win.held(false);
                     self.desktop[i].win.visible(false);
+                    self.desktop[i].seated = false;
                 }
                 continue;
             }
@@ -143,7 +138,7 @@ impl Shell {
             }
             v.win.hover_effect(look.hover);
             v.win.visible(true);
-            v.level(self.app.desktop_front);
+            v.level();
         }
         if removed || self.desktop.len() != old {
             self.src.apps.own(&self.own_hwnds());

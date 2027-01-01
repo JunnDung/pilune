@@ -74,7 +74,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     AllowSetForegroundWindow, CreateWindowExW, DefWindowProcW, GetCursorPos, GetForegroundWindow,
     GetWindowRect, HWND_TOPMOST, IsIconic, KillTimer, PBT_APMRESUMEAUTOMATIC,
     PBT_APMSUSPEND, PostMessageW, PostQuitMessage,
-    RegisterClassExW, SIZE_MINIMIZED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    RegisterClassExW, SIZE_MINIMIZED, SPI_SETWORKAREA, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
     SetCoalescableTimer, SetForegroundWindow, SetTimer, SetWindowPos, WA_INACTIVE, WM_ACTIVATE, WM_APP,
     WM_CAPTURECHANGED, WM_ENDSESSION, WM_EXITSIZEMOVE, WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP,
     WM_MOUSEMOVE, WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_SIZE, WM_SYSKEYDOWN, WM_TIMER,
@@ -239,6 +239,8 @@ enum Item {
     TaskbarStarted(Result<Hidden, String>),
     OverlayReady,
     GlassCheck,
+    /// The bar or another program took or gave back room on a display.
+    WorkArea,
     OpenSettings,
     /// The Settings window got another size.
     SettingsSized,
@@ -963,9 +965,10 @@ fn scale_screens(raw: &[Screen], c: &Config) -> Vec<Screen> {
         .collect()
 }
 
-/// Vùng làm việc khả dụng của màn hình, lùi về khung toàn màn nếu hệ thống không báo work area.
+/// Where windows may stand now. The list of displays can be older than the room Pilune's bar takes.
 fn usable_rect(screen: &Screen) -> Rect {
-    if screen.work.w > 0 && screen.work.h > 0 { screen.work } else { screen.info.rect }
+    let work = screens::work_of(screen.handle).map_or(screen.work, |(_, work)| work);
+    if work.w > 0 && work.h > 0 { work } else { screen.info.rect }
 }
 
 /// Khoá phiên RDP hoặc rút màn cuối có lúc báo danh sách rỗng. Giữ thanh cũ tới khi có màn thật.
@@ -1031,7 +1034,7 @@ fn reservations(screens: &[Screen], c: &Config) -> Vec<Reservation> {
     let mut out = Vec::new();
     for (i, screen) in screens.iter().enumerate() {
         let edge = c.bar.edge_for(i, &screen.key);
-        out.extend(frames::reserved(c, edge).into_iter().map(|(edge, thickness)| {
+        out.extend(c.reserved(edge).into_iter().map(|(edge, thickness)| {
             Reservation { display: screen.handle, edge, thickness }
         }));
     }
@@ -1438,7 +1441,7 @@ impl Shell {
             let only_table_hover = coalesce_table_hover(&mut items);
             let alert = self.app.terminal_alert;
             let mut glass = GlassBatch::default();
-            let only_glass = items.iter().all(|item| matches!(item, Item::GlassCheck));
+            let only_glass = items.iter().all(|item| matches!(item, Item::GlassCheck | Item::WorkArea));
             let old_glass = (self.app.glass_block, self.app.power_saver);
             let was_away = self.app.away;
             let old_sample = self.app.sample;
@@ -1452,12 +1455,12 @@ impl Shell {
             let only_term = items.iter().all(|item| matches!(item, Item::Term(_)));
             // Each report may come with a new place of the desktop in the window order.
             if items.iter().any(|i| matches!(i, Item::Msg(Msg::Event(Event::DesktopFront(_))))) {
-                for w in &mut self.desktop { w.front = None; }
+                for w in &mut self.desktop { w.seated = false; }
             }
             let desktop_update = !self.desktop.is_empty() && items.iter().any(|item| match item {
                 Item::Msg(Msg::Event(Event::Sample(_))) => self.app.desktop_visible("machine"),
                 Item::Msg(Msg::Event(Event::Agents(_))) => self.app.desktop_visible("agent"),
-                Item::Msg(Msg::Event(_)) => true,
+                Item::Msg(Msg::Event(_)) | Item::WorkArea => true,
                 _ => false,
             });
             let mut effects = Vec::new();
@@ -1629,6 +1632,8 @@ impl Shell {
                         }
                     }
                     Item::GlassCheck => self.app.set_windows_light(pilune_ui::win::windows_light()),
+                    // The widgets on the desktop read it when they are placed.
+                    Item::WorkArea => {}
                     Item::SettingsSized => self.settings_frames.clear(),
                     Item::SettingsMoved => {
                         if let Some(win) = &self.settings {
@@ -4884,7 +4889,7 @@ impl Shell {
     }
 
     fn taskbar_changed(&mut self) {
-        for w in &mut self.desktop { w.front = None; }
+        for w in &mut self.desktop { w.seated = false; }
         self.app.taskbar_shown = self.src.hidden.is_none();
         if self.app.taskbar_shown {
             self.app.workspaces = None;
@@ -5653,6 +5658,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                                 shell.queue.push(Item::Msg(Msg::Event(Event::Suspended(false))));
                             }
                         }
+                        if msg == WM_SETTINGCHANGE && wp.0 == SPI_SETWORKAREA.0 as usize { shell.queue.push(Item::WorkArea); }
                         shell.queue.push(Item::GlassCheck);
                     } else if msg == WM_QUEUE {
                         shell.pump();

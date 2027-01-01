@@ -98,7 +98,7 @@ fn layout_at_all_four_sizes_and_three_dpis_does_not_overflow_and_hits_match() {
     for sz in sizes {
         let mut cfg = pilune_core::config::Config::default();
         cfg.appearance.size = sz;
-        let res = frames::reserved(&cfg, cfg.bar.position)[0].1 * sz.factor();
+        let res = cfg.reserved(cfg.bar.position)[0].1 * sz.factor();
         assert!(res > prev_res, "chỗ chừa phải tăng theo cỡ: {sz:?} => {res}");
         prev_res = res;
     }
@@ -1097,14 +1097,14 @@ fn the_pill_can_sit_on_the_other_edge_from_the_bar() {
         app.open = None;
         // Cùng mép với thanh: như trước, pill nằm giữa thanh ở dưới.
         app.config.pill.edge = PillEdge::Bar;
-        assert_eq!(frames::reserved(&app.config, app.bar_edge(0)), [(Edge::Bottom, thick)]);
+        assert_eq!(app.config.reserved(app.bar_edge(0)), [(Edge::Bottom, thick)]);
         let cx = Cx::new(&app, 0, &ink);
         assert!(frames::pill(&cx, w)[0].rect.y > h * 0.9);
 
         app.config.pill.edge = PillEdge::Top;
-        assert_eq!(frames::reserved(&app.config, app.bar_edge(0)), [(Edge::Bottom, thick)], "tự ẩn thì không chiếm chỗ của app");
+        assert_eq!(app.config.reserved(app.bar_edge(0)), [(Edge::Bottom, thick)], "tự ẩn thì không chiếm chỗ của app");
         app.config.pill.reserve_space = true;
-        assert_eq!(frames::reserved(&app.config, app.bar_edge(0)), [(Edge::Bottom, thick), (Edge::Top, thick)]);
+        assert_eq!(app.config.reserved(app.bar_edge(0)), [(Edge::Bottom, thick), (Edge::Top, thick)]);
         app.config.pill.reserve_space = false;
 
         // Đã thu vào: còn một vạch mảnh sát mép trên, chạm vào thì gọi pill ra.

@@ -1264,6 +1264,15 @@ impl Config {
         if self.pill.shape == Shape::Notch { h } else { h + f32::from(self.bar.gap.min(24)) + 4. }
     }
 
+    /// Work area reservations in logical pixels of a display with its bar at `edge`. An attached pill shares the bar's space.
+    pub fn reserved(&self, edge: Edge) -> Vec<(Edge, f32)> {
+        let pill = self.pill_at(edge);
+        let mut bands = Vec::new();
+        if !self.bar.auto_hide.enabled() { bands.push((edge, self.reserved_at(edge))); }
+        if edge != pill && self.pill.reserve_space { bands.push((pill, self.bar_height_reserved())); }
+        bands
+    }
+
     /// Thanh nằm ở mép dưới màn hình.
     pub fn bar_below(&self) -> bool {
         self.bar.position == Edge::Bottom
