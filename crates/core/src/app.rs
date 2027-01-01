@@ -433,6 +433,8 @@ pub struct App {
     pub menu_tasks: Vec<String>,
     /// Các cửa sổ đang treo của app mở menu chuột phải.
     pub menu_hung: Vec<WindowId>,
+    /// Windows of the app menu that stay above the others.
+    pub menu_top: Vec<WindowId>,
     /// App đang mở menu không được phép buộc tắt (như `explorer.exe` hoặc nằm trong thư mục Windows).
     pub menu_no_kill: bool,
     /// App vừa bấm "Buộc tắt" lần đầu, đang chờ bấm lần nữa trong 3 giây.
@@ -650,6 +652,7 @@ impl App {
             large_icons: HashMap::new(),
             menu_tasks: Vec::new(),
             menu_hung: Vec::new(),
+            menu_top: Vec::new(),
             menu_no_kill: false,
             app_kill_confirm: None,
             settings_up: false,
@@ -2348,9 +2351,10 @@ impl App {
                     self.menu_tasks = tasks;
                 }
             }
-            Event::AppMenuStatus { app_id, hung, can_kill } => {
+            Event::AppMenuStatus { app_id, hung, top, can_kill } => {
                 if matches!(&self.open, Some(Open { place: Place::Menu(Menu::App(m)), .. }) if m == &app_id) {
                     self.menu_hung = hung;
+                    self.menu_top = top;
                     self.menu_no_kill = !can_kill || is_protected_app_id(&app_id);
                     if self.menu_no_kill {
                         self.app_kill_confirm = None;
@@ -3063,6 +3067,14 @@ impl App {
                     fx.push(Effect::EditConfig(Edit::HiddenApps(self.config.apps.hidden.clone())));
                 }
             }
+            Action::WindowTop(id, on) => {
+                // The menu stays open, and its next look at the windows corrects a refused change.
+                self.menu_top.retain(|w| *w != id);
+                if on {
+                    self.menu_top.push(id);
+                }
+                fx.push(Effect::KeepOnTop(id, on));
+            }
             Action::AppClose(id) => {
                 self.state.app_cycle = None;
                 if let Some(entry) = self.apps.iter().find(|a| a.id == id) {
@@ -3354,6 +3366,13 @@ impl App {
                 fx.push(Effect::Set(Set::Mute(muted)));
                 if !self.panel_open() {
                     self.state.pill.show_volume(now, self.volume);
+                }
+            }
+            Action::Hot(Hot::LockKey { num, on }) => {
+                if self.config.pill.lock_keys && !self.away {
+                    let key = if num { "Num Lock" } else { "Caps Lock" };
+                    let state = if on { crate::t!("Bật", "On") } else { crate::t!("Tắt", "Off") };
+                    self.state.pill.show_said(now, format!("{key}: {state}"), FEEDBACK_MS);
                 }
             }
             Action::Hot(Hot::Chat) => {
@@ -4024,6 +4043,7 @@ impl App {
         if old_app_menu != new_app_menu {
             self.menu_tasks.clear();
             self.menu_hung.clear();
+            self.menu_top.clear();
             self.app_kill_confirm = None;
             if let Some(id) = new_app_menu {
                 self.menu_no_kill = is_protected_app_id(&id);
@@ -4176,6 +4196,7 @@ impl App {
         if let Some(id) = app_menu_id(&self.open).map(str::to_string) {
             let live = self.app_window_ids(&id);
             self.menu_hung.retain(|w| live.contains(w));
+            self.menu_top.retain(|w| live.contains(w));
             if live.is_empty() {
                 self.state.app_menu_poll = None;
             }
@@ -5633,6 +5654,20 @@ mod tests {
 
     fn mk_clock(unix: Unix) -> Clock {
         Clock { unix, year: 2026, month: 12, day: 24, weekday: 3, hour: 14, minute: 5 }
+    }
+
+    #[test]
+    fn lock_keys_show_on_the_pill_unless_turned_off() {
+        let mut app = App::new(Config::default(), Saved::default());
+        let press = |num, on| Msg::Do(0, Action::Hot(Hot::LockKey { num, on }));
+        app.on(0, press(false, true));
+        assert_eq!(app.pill, Pill::Said("Caps Lock: Bật".into()));
+        app.on(10, press(true, false));
+        assert_eq!(app.pill, Pill::Said("Num Lock: Tắt".into()));
+        app.on(5_000, Msg::Event(Event::Wake));
+        app.config.pill.lock_keys = false;
+        app.on(5_010, press(false, false));
+        assert!(!matches!(app.pill, Pill::Said(_)));
     }
 
     #[test]
@@ -7806,8 +7841,14 @@ mod tests {
         assert!(fx.contains(&Effect::InspectAppMenu("vscode".into(), vec![10, 11])));
         assert_eq!(wakes(&fx), vec![Some(2_000)]);
 
-        app.on(1_100, Msg::Event(Event::AppMenuStatus { app_id: "vscode".into(), hung: vec![11], can_kill: true }));
+        app.on(1_100, Msg::Event(Event::AppMenuStatus { app_id: "vscode".into(), hung: vec![11], top: vec![], can_kill: true }));
         assert_eq!(app.menu_hung, vec![11]);
+        // Keeping a window on top shows at once and leaves the menu open. Windows has the last word.
+        assert_eq!(app.on(1_110, Msg::Do(0, Action::WindowTop(11, true))), [Effect::KeepOnTop(11, true)]);
+        assert_eq!(app.menu_top, [11]);
+        assert!(app_menu_id(&app.open).is_some());
+        app.on(1_120, Msg::Event(Event::AppMenuStatus { app_id: "vscode".into(), hung: vec![11], top: vec![], can_kill: true }));
+        assert!(app.menu_top.is_empty());
         assert!(!app.menu_no_kill);
 
         // Sau 1 giây hỏi tiếp.

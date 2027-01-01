@@ -1132,6 +1132,9 @@ pub struct PillConfig {
     /// Báo trên pill khi trình duyệt đang tải file và lúc tải xong.
     #[serde(default = "default_true")]
     pub download_notices: bool,
+    /// Tell on the pill when Caps Lock or Num Lock changes.
+    #[serde(default = "default_true")]
+    pub lock_keys: bool,
     /// Tắt banner của Windows để một tin chỉ hiện trên pill.
     #[serde(default = "default_true")]
     pub hide_banners: bool,
@@ -1191,6 +1194,7 @@ impl Default for PillConfig {
             today: true,
             notice_seconds: default_notice_seconds(),
             download_notices: true,
+            lock_keys: true,
             hide_banners: true,
             notice_icon: false,
             notice_pop: true,
@@ -2082,6 +2086,8 @@ today = true
 notice_seconds = 6
 # Tell on the pill when a browser downloads a file and when it is done.
 download_notices = true
+# Tell on the pill when Caps Lock or Num Lock changes.
+lock_keys = true
 # Turn off Windows' own banners, so a notification shows only on the pill. Sounds and the list still work.
 hide_banners = true
 # Collect notifications behind an icon on the bar. Incoming calls stay on the pill until you act.

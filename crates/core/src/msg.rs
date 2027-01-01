@@ -53,7 +53,7 @@ pub enum Event {
     BrowserProfiles(HashMap<String, (String, Pic)>),
     /// Trạng thái treo và quyền buộc tắt cho menu chuột phải của một app.
     AppTasks(String, Vec<String>),
-    AppMenuStatus { app_id: String, hung: Vec<WindowId>, can_kill: bool },
+    AppMenuStatus { app_id: String, hung: Vec<WindowId>, top: Vec<WindowId>, can_kill: bool },
     /// Các icon riêng đã đọc từ `%LOCALAPPDATA%\Pilune\icon\`.
     CustomIcons(std::collections::HashMap<String, Pic>),
     /// Người dùng vừa chọn file icon riêng cho một app.
@@ -370,6 +370,8 @@ pub enum Hot {
     VolumeUp,
     VolumeDown,
     VolumeMute,
+    /// Caps Lock, or Num Lock with `num`, was just turned on or off.
+    LockKey { num: bool, on: bool },
     /// Phím Print Screen hoặc phím chụp người dùng đặt.
     Snap,
     Chat,
@@ -571,6 +573,8 @@ pub enum Action {
     AppMiddle(String),
     AppPin(String, bool),
     AppClose(String),
+    /// Keep a window above the others, or stop that.
+    WindowTop(WindowId, bool),
     /// Kéo từng icon app đổi chỗ trong hàng app.
     AppSort(u64, Sorted),
     OverflowDrop(OverflowDrop),
@@ -844,6 +848,7 @@ pub enum Effect {
     Tile(crate::desks::Tile),
     /// Đóng mọi cửa sổ của một app.
     CloseApp(Vec<WindowId>),
+    KeepOnTop(WindowId, bool),
     /// Hỏi `IsHungAppWindow` và quyền buộc tắt cho các cửa sổ của app đang mở menu.
     LoadAppTasks(String, Vec<WindowId>),
     RunAppTask(String, Vec<WindowId>, String),

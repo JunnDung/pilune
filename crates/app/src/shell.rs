@@ -3973,6 +3973,11 @@ impl Shell {
             Effect::Minimize(w) => apps::minimize(w),
             Effect::CloseWindow(w) => self.close_windows(&[w]),
             Effect::CloseApp(windows) => self.close_windows(&windows),
+            Effect::KeepOnTop(w, on) => {
+                if !apps::keep_on_top(w, on) {
+                    (self.emit)(Event::Say(pilune_core::t!("Windows không cho đổi cửa sổ này", "Windows did not allow this for that window").into()));
+                }
+            }
             Effect::FocusWorkspace(name) => {
                 if let Some(s) = &self.src.spaces
                     && let Ok(n @ 1..=9) = name.parse::<usize>()
@@ -4010,8 +4015,8 @@ impl Shell {
             Effect::InspectAppMenu(app_id, windows) => {
                 let emit = self.emit.clone();
                 self.worker.run(move || {
-                    let (hung, can_kill) = apps::inspect_menu(&windows);
-                    emit(Event::AppMenuStatus { app_id, hung, can_kill });
+                    let (hung, top, can_kill) = apps::inspect_menu(&windows);
+                    emit(Event::AppMenuStatus { app_id, hung, top, can_kill });
                 });
             }
             Effect::ForceKillApp(_, windows) => {

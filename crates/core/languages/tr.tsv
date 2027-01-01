@@ -887,6 +887,10 @@ Downloading version {version}, {percent}%	Sürüm {version} indiriliyor, %{perce
 Downloads	İndirilenler
 Downloads in the background, installs next time Pilune opens	Arka planda indirilir, Pilune bir sonraki açılışta kurulur
 Downloads on pill	Pill'de indirmeler
+Always on top	Her zaman üstte
+Windows did not allow this for that window	Windows bu pencere için buna izin vermedi
+Caps Lock on pill	Pill'de Caps Lock
+Show when Caps Lock or Num Lock turns on or off	Caps Lock veya Num Lock açıldığında ya da kapandığında gösterir
 Draft question	Taslak soru
 Drag icons here to hide	Gizlemek için simgeleri buraya sürükle
 Drag to a page number to move a tile, or outside to remove it.	Taşımak için bir sayfa numarasına, kaldırmak için dışarı sürükle.

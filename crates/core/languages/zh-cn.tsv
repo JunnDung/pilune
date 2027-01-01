@@ -887,6 +887,10 @@ Downloading version {version}, {percent}%	正在下载版本 {version}，{percen
 Downloads	下载
 Downloads in the background, installs next time Pilune opens	后台下载，下次打开 Pilune 时安装
 Downloads on pill	胶囊显示下载进度
+Always on top	窗口置顶
+Windows did not allow this for that window	Windows 不允许对该窗口执行此操作
+Caps Lock on pill	胶囊显示 Caps Lock
+Show when Caps Lock or Num Lock turns on or off	Caps Lock 或 Num Lock 打开或关闭时显示
 Draft question	草拟问题
 Drag icons here to hide	将图标拖到此处以隐藏
 Drag to a page number to move a tile, or outside to remove it.	拖到页码上可移动磁贴，拖到外部可移除。

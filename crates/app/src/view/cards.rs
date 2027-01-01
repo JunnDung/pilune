@@ -1459,11 +1459,14 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
                         ])
                         .h(Len::Px(42.0))
                     } else {
-                        row([
+                        let mut parts = vec![
                             icon("f-window", 15.0).color(if w.active { WHITE } else { MUTED }),
                             ellipsis(title, 13.5, if w.active { 600 } else { 500 }).grow(),
-                        ])
-                        .h(Len::Px(32.0))
+                        ];
+                        if cx.app.menu_top.contains(&w.id) {
+                            parts.push(icon("f-layer", 14.0).color(MUTED));
+                        }
+                        row(parts).h(Len::Px(32.0))
                     };
                     kids.push(
                         row_node
@@ -1490,6 +1493,12 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
                 kids.push(item(label, Some(if pinned { "f-pin-off" } else { "f-pin" }), Action::StartPin(id.clone(), !pinned)));
             }
             kids.push(item(t!("Ẩn khỏi thanh", "Hide from bar"), Some("f-eye"), Action::AppHide(id.clone(), true)));
+            // The window used last. The list above marks every window that stays on top.
+            if let Some(w) = entry.and_then(|a| a.windows.iter().max_by_key(|w| w.used)) {
+                let on = cx.app.menu_top.contains(&w.id);
+                let image = if on { "f-checkmark" } else { "f-layer" };
+                kids.push(item(t!("Luôn ở trên cùng", "Always on top"), Some(image), Action::WindowTop(w.id, !on)));
+            }
             kids.push(item(t!("Đổi icon", "Change icon"), Some("f-image"), Action::AppPickIcon(id.clone())));
             if has_custom {
                 kids.push(item(t!("Về icon gốc", "Reset icon"), Some("f-arrow-clockwise"), Action::AppResetIcon(id.clone())));

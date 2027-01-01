@@ -397,6 +397,7 @@ fn app_menu_shows_header_windows_hung_actions_and_force_kill_confirm() {
         })
         .collect();
     app.menu_hung = vec![20];
+    app.menu_top = vec![10];
     app.menu_tasks = vec!["New file".into()];
 
     let node = view::menu(&Cx::new(&app, 0, &ink), &Menu::App("vscode".into()));

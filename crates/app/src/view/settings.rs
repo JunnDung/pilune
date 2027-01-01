@@ -3684,6 +3684,14 @@ fn alerts(cx: &Cx, s: &Settings) -> Vec<N> {
                     "pill",
                     "download_notices",
                 ),
+                toggle(
+                    cx,
+                    t!("Báo Caps Lock trên pill", "Caps Lock on pill"),
+                    t!("Hiện khi Caps Lock hoặc Num Lock vừa bật hay tắt", "Show when Caps Lock or Num Lock turns on or off"),
+                    c.pill.lock_keys,
+                    "pill",
+                    "lock_keys",
+                ),
             ],
         ),
         group(
