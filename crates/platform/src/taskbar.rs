@@ -72,6 +72,7 @@ static GUARD_STOP_HANDLE: AtomicUsize = AtomicUsize::new(0);
 thread_local! {
     static CREATED_MSG: Cell<u32> = const { Cell::new(0) };
     static REBUILD_PENDING: Cell<bool> = const { Cell::new(false) };
+    static FIT_DUE: Cell<Option<(Instant, HWND, bool)>> = const { Cell::new(None) };
     static POS_PENDING: Cell<bool> = const { Cell::new(false) };
     static RECHECK: Cell<Option<Instant>> = const { Cell::new(None) };
     static TRAY_SHOWN: RefCell<Vec<HWND>> = const { RefCell::new(Vec::new()) };
@@ -1013,7 +1014,7 @@ fn hide_all_taskbars() {
 
 unsafe extern "system" fn on_window_shown(
     _: HWINEVENTHOOK,
-    _: u32,
+    event: u32,
     h: HWND,
     object: i32,
     child: i32,
@@ -1021,6 +1022,10 @@ unsafe extern "system" fn on_window_shown(
     _: u32,
 ) {
     // Ẩn ngay trong callback khiến Explorer vừa hiện xong lại phải xử lý tin ẩn.
+    if event == EVENT_SYSTEM_FOREGROUND && !h.0.is_null() {
+        // Let launch animations and monitor DPI transitions finish before measuring.
+        FIT_DUE.set(Some((Instant::now() + Duration::from_millis(350), h, true)));
+    }
     if object == 0 && child == 0 && taskbar(h) && visible(h) {
         TRAY_SHOWN.with_borrow_mut(|list| {
             if !list.contains(&h) { list.push(h); }
@@ -1094,26 +1099,26 @@ fn watch_explorer() -> Result<ExplorerHook, String> {
 
 fn install_hook(pid: u32) -> Result<ExplorerHook, String> {
     // SAFETY: Callback tĩnh chạy trên luồng đăng ký, chỉ ẩn cửa sổ taskbar đã xác minh.
-    let listen = |event| unsafe {
+    let listen = |event, process| unsafe {
         SetWinEventHook(
             event,
             event,
             None,
             Some(on_window_shown),
-            pid,
+            process,
             0,
             WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
         )
     };
-    let hook = listen(EVENT_OBJECT_SHOW);
+    let hook = listen(EVENT_OBJECT_SHOW, pid);
     if hook.0.is_null() {
         return Err(t!("SetWinEventHook thất bại", "SetWinEventHook failed").into());
     }
     let mut watcher = ExplorerHook { hooks: [hook, Default::default(), Default::default()], pid, process: None };
     if pid != 0 {
         // Win+T/B and fullscreen exit can focus or uncloak an already-created tray.
-        watcher.hooks[1] = listen(EVENT_SYSTEM_FOREGROUND);
-        watcher.hooks[2] = listen(EVENT_OBJECT_UNCLOAKED);
+        watcher.hooks[1] = listen(EVENT_SYSTEM_FOREGROUND, 0);
+        watcher.hooks[2] = listen(EVENT_OBJECT_UNCLOAKED, pid);
         // SAFETY: Chỉ xin quyền chờ tiến trình Explorer kết thúc; OwnedHandle tự đóng khi gỡ hook.
         let raw = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, false, pid) }
             .map_err(|e| format!("OpenProcess: {e}"))?;
@@ -1527,6 +1532,43 @@ fn own_hwnds(bars: &[Bar]) -> Vec<HWND> {
     bars.iter().map(Bar::hwnd).collect()
 }
 
+/// Ignore invisible resize borders, ordinary windows and borderless fullscreen players.
+fn overlaps_bottom(style: u32, seen: RECT, work: RECT, monitor: RECT) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{WS_CAPTION, WS_MAXIMIZE, WS_THICKFRAME};
+    let required = WS_CAPTION.0 | WS_MAXIMIZE.0 | WS_THICKFRAME.0;
+    style & required == required && work.bottom < monitor.bottom
+        && seen.left.abs_diff(work.left) <= 2 && seen.right.abs_diff(work.right) <= 2
+        && seen.top.abs_diff(work.top) <= 2 && seen.bottom > work.bottom + 2
+        && seen.bottom <= monitor.bottom + 2
+}
+
+fn fit_foreground(h: HWND, bars: &[Bar]) {
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowLongW, GWL_STYLE, IsIconic};
+    use crate::arrange;
+    if bars.is_empty() || !visible(h) || !arrange::zoomed(h) { return; }
+    let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+    // SAFETY: Only query the active window and its current monitor into a sized buffer.
+    let style = unsafe {
+        if GetForegroundWindow() != h || IsIconic(h).as_bool() { return; }
+        let monitor = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST);
+        if !GetMonitorInfoW(monitor, &mut info).as_bool() { return; }
+        GetWindowLongW(h, GWL_STYLE) as u32
+    };
+    let Some(bar) = bars.iter().find(|b| b.monitor == info.rcMonitor && b.edge() == Edge::Bottom) else { return };
+    if !bar.reserved(info.rcWork) {
+        if !bar.pushed(info.rcWork) { POS_PENDING.set(true); }
+        return;
+    }
+    let Some(rect) = arrange::visible(h) else { return };
+    let seen = RECT { left: rect.x, top: rect.y, right: rect.x + rect.w, bottom: rect.y + rect.h };
+    if overlaps_bottom(style, seen, info.rcWork, info.rcMonitor)
+        && let Some(target) = arrange::fit(h, arrange::from_win(info.rcWork))
+        && arrange::zoomed(h)
+    {
+        arrange::set(h, target);
+    }
+}
+
 fn bars_all_reserved(bars: &[Bar], ms: &[MONITORINFO]) -> bool {
     bars.iter().all(|bar| {
         ms.iter()
@@ -1864,7 +1906,7 @@ fn run_hidden_thread(
         let mut limit = if retrying { RETRY_MS } else { INFINITE };
         // Lúc đăng ký AppBar cũng bơm tin, có thể đã nhận lần hiện cuối trước khi vào vòng chờ.
         if TRAY_SHOWN.with_borrow(|list| !list.is_empty()) { limit = 0; }
-        for at in [RECHECK.get(), hide_at].into_iter().flatten() {
+        for at in [RECHECK.get(), hide_at, FIT_DUE.get().map(|v| v.0)].into_iter().flatten() {
             limit = limit.min(at.saturating_duration_since(Instant::now()).as_millis().max(1) as u32);
         }
         // Hiding one tray waits for Explorer, and a show event of the other tray can arrive meanwhile. It is then
@@ -1910,6 +1952,13 @@ fn run_hidden_thread(
             break ExitMode::LocalDrop;
         }
 
+        if let Some((deadline, window, retry)) = FIT_DUE.get() && Instant::now() >= deadline {
+            FIT_DUE.set(None);
+            if retry {
+                FIT_DUE.set(Some((Instant::now() + Duration::from_millis(650), window, false)));
+            }
+            if !awaiting_explorer && !retrying { fit_foreground(window, &bars); }
+        }
         let shown = TRAY_SHOWN.take();
         if awaiting_explorer && !shown.is_empty() {
             recent.clear();
@@ -2347,6 +2396,24 @@ mod tests {
         Screen {
             info: pilune_core::data::MonitorInfo { rect: work, scale: 1., hz: 60 },
             work, handle, adapter: (1, 0), device: String::new(), key: String::new(),
+        }
+    }
+
+    #[test]
+    fn maximized_bottom_overlap_uses_visible_bounds_on_the_correct_display() {
+        use windows::Win32::UI::WindowsAndMessaging::{WS_CAPTION, WS_MAXIMIZE, WS_THICKFRAME};
+        let style = WS_CAPTION.0 | WS_MAXIMIZE.0 | WS_THICKFRAME.0;
+        for (left, top, height, reserve) in [(-1920, 115, 1080, 54), (0, 0, 1200, 67)] {
+            let mon = RECT { left, top, right: left + 1920, bottom: top + height };
+            let work = RECT { bottom: mon.bottom - reserve, ..mon };
+            assert!(overlaps_bottom(style, mon, work, mon));
+            assert!(overlaps_bottom(style, RECT { bottom: work.bottom + 14, ..work }, work, mon));
+            assert!(!overlaps_bottom(style, work, work, mon));
+            assert!(!overlaps_bottom(style, RECT { bottom: work.bottom + 2, ..work }, work, mon));
+            assert!(!overlaps_bottom(style, RECT { left: left + 40, ..mon }, work, mon));
+            assert!(!overlaps_bottom(WS_MAXIMIZE.0, mon, work, mon));
+            assert!(!overlaps_bottom(style & !WS_MAXIMIZE.0, mon, work, mon));
+            assert!(!overlaps_bottom(style, mon, mon, mon));
         }
     }
 
