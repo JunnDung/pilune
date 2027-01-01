@@ -3324,7 +3324,7 @@ fn link_args(id: &str) -> String {
     }
 }
 
-fn shell_item_display_name(parsing_name: &str) -> Option<String> {
+pub(crate) fn shell_item_display_name(parsing_name: &str) -> Option<String> {
     let wide = encode_wide_nul(parsing_name);
     // SAFETY: COM đã khởi tạo; wide kết thúc bằng NUL; chuỗi trả về được giải phóng bằng CoTaskMemFree.
     unsafe {

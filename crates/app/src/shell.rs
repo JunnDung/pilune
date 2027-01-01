@@ -2329,10 +2329,10 @@ impl Shell {
         if self.bar_asleep != asleep {
             self.bar_asleep = asleep;
             self.worker.hide_bar(asleep);
-            self.src.notices.pause(asleep);
             self.src.plugins.pause(asleep);
             if let Some(tray) = &self.src.tray { tray.pause(asleep); }
         }
+        self.src.notices.pause(notices_asleep(asleep, self.app.away, self.app.config.pill.hold_fullscreen));
         let edge_touch = self.app.config.bar.fullscreen == FullscreenBar::EdgeTouch;
         for (i, m) in self.monitors.iter_mut().enumerate() {
             let fs = self.app.fullscreen.get(i).copied().unwrap_or(false);
@@ -6156,8 +6156,17 @@ fn bar_asleep(away: bool, open: bool, any_visible: bool) -> bool {
     away || (!open && !any_visible)
 }
 
+/// Notices that come while this sleeps count as old, so there would be nothing to sum up after a fullscreen app.
+fn notices_asleep(bar_asleep: bool, away: bool, hold: bool) -> bool {
+    bar_asleep && (away || !hold)
+}
+
 #[test]
 fn sleep_only_when_all_bars_covered_or_away() {
+    assert!(!notices_asleep(true, false, true));
+    assert!(notices_asleep(true, true, true));
+    assert!(notices_asleep(true, false, false));
+    assert!(!notices_asleep(false, false, false));
     assert!(bar_asleep(true, true, true));
     assert!(bar_asleep(false, false, false));
     assert!(!bar_asleep(false, true, false));
