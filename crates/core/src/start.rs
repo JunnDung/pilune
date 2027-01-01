@@ -470,6 +470,12 @@ impl App {
             self.start.windows_build,
         );
         if !found.is_empty() {
+            if let Some((plan, _)) = self.state.power_timer
+                && matches!(search::bare(self.start.query.trim()).as_str(),
+                    "cancel shutdown" | "cancel restart" | "cancel sleep" | "huy tat may" | "huy khoi dong lai" | "huy ngu")
+            {
+                found.insert(0, Found::CancelPower(plan));
+            }
             if let Some(command) = &self.start.command {
                 command.insert(self, &mut found);
             }
@@ -604,6 +610,10 @@ impl App {
                 self.state.pill.show_said(now, crate::tf!("Đã chép {value}", "Copied {value}"), FEEDBACK_MS);
                 fx.push(Effect::Copy(value));
             }
+            Found::Power(plan) if plan.at > self.unix() => {
+                self.state.power_timer = Some((plan, (plan.at - self.unix()) as u32));
+            }
+            Found::CancelPower(_) => self.on_action(now, mon, Action::CancelPowerTimer, fx),
             Found::Control { set, .. } => self.on_action(now, mon, Action::Set(set), fx),
             Found::Timer(n) => self.on_action(now, mon, Action::StartTimer(TimerKind::Timer, n), fx),
             Found::Focus(n) => self.on_action(now, mon, Action::StartTimer(TimerKind::Focus, n), fx),
@@ -1096,6 +1106,87 @@ mod tests {
     }
 
     const ENTER: Nav = Nav::Enter { ctrl: false, shift: false };
+
+    #[test]
+    fn conversion_copies_the_displayed_value() {
+        let mut a = controls();
+        act(&mut a, 2, Action::StartType("5 km in miles".into()));
+        let Found::Calc { value, .. } = a.start.found[0].clone() else { panic!() };
+        assert_eq!(value, "3,1069 mi");
+        assert!(act(&mut a, 3, Action::StartNav(ENTER)).contains(&Effect::Copy(value)));
+    }
+
+    fn scheduled() -> App {
+        let mut a = controls();
+        let clock = crate::data::Clock { unix: crate::sample::NOW, year: 2026, month: 12, day: 24, weekday: 3, hour: 14, minute: 5 };
+        a.on(2, Msg::Event(Event::Clock(clock)));
+        let fx = act(&mut a, 2, Action::StartType("shutdown in 2 min".into()));
+        assert!(!fx.iter().any(|e| matches!(e, Effect::Sys(_))));
+        assert!(a.state.power_timer.is_none());
+        act(&mut a, 2, Action::StartNav(ENTER));
+        assert!(matches!(a.pill, crate::app::Pill::PowerTimer { warning: false, .. }));
+        assert!(a.saved.timer.is_none());
+        a
+    }
+
+    #[test]
+    fn power_timer_warns_fires_once_and_can_be_replaced() {
+        let mut a = scheduled();
+        a.on(60_002, Msg::Event(Event::Wake));
+        assert!(matches!(a.pill, crate::app::Pill::PowerTimer { warning: true, .. }));
+        act(&mut a, 60_003, Action::PillClick);
+        assert!(a.panel_open() && a.state.power_timer.is_some(), "a click still opens the panel");
+        let fx = a.on(124_000, Msg::Event(Event::Wake));
+        assert!(fx.contains(&Effect::Sys(Sys::ShutDown)), "a few seconds late is fine");
+        assert!(!a.on(124_001, Msg::Event(Event::Wake)).contains(&Effect::Sys(Sys::ShutDown)));
+        let mut a = scheduled();
+        act(&mut a, 3, Action::StartButton);
+        act(&mut a, 4, Action::StartType("restart in 1 min".into()));
+        act(&mut a, 5, Action::StartRun(0));
+        assert!(a.on(60_002, Msg::Event(Event::Wake)).contains(&Effect::Sys(Sys::Restart)));
+        assert!(!a.on(120_002, Msg::Event(Event::Wake)).contains(&Effect::Sys(Sys::ShutDown)));
+    }
+
+    #[test]
+    fn power_timer_distinguishes_an_off_display_from_suspend() {
+        let mut a = scheduled();
+        a.on(10, Msg::Event(Event::Away(true)));
+        assert!(a.on(120_002, Msg::Event(Event::Wake)).contains(&Effect::Sys(Sys::ShutDown)));
+
+        let mut a = scheduled();
+        a.on(10, Msg::Event(Event::Away(true)));
+        a.on(11, Msg::Event(Event::Suspended(true)));
+        for (at, event) in [(120_002, Event::Wake), (120_003, Event::Suspended(false)), (140_000, Event::Away(false))] {
+            let fx = a.on(at, Msg::Event(event));
+            assert!(!fx.iter().any(|e| matches!(e, Effect::Sys(_))));
+        }
+        assert!(matches!(a.pill, crate::app::Pill::Said(_)));
+    }
+
+    #[test]
+    fn power_timer_cancel_and_missed_wakes_never_emit_system_actions() {
+        for q in ["cancel shutdown", "huỷ tắt máy", ""] {
+            let mut a = scheduled();
+            if q.is_empty() {
+                act(&mut a, 65_000, Action::CancelPowerTimer);
+            } else {
+                act(&mut a, 3, Action::StartButton);
+                act(&mut a, 4, Action::StartType(q.into()));
+                assert!(matches!(a.start.found[0], Found::CancelPower(_)));
+                act(&mut a, 5, Action::StartNav(ENTER));
+            }
+            assert!(a.state.power_timer.is_none());
+            assert!(!a.on(120_002, Msg::Event(Event::Wake)).iter().any(|e| matches!(e, Effect::Sys(_))));
+        }
+        for (at, event) in [(120_003, Event::Suspended(false)), (160_000, Event::Wake)] {
+            let mut a = scheduled();
+            if at == 120_003 { a.on(10, Msg::Event(Event::Suspended(true))); }
+            let fx = a.on(at, Msg::Event(event));
+            assert!(!fx.iter().any(|e| matches!(e, Effect::Sys(_))));
+            assert!(matches!(a.pill, crate::app::Pill::Said(_)));
+            assert!(a.state.power_timer.is_none());
+        }
+    }
 
     #[test]
     fn win_opens_and_closes_and_loads_once() {

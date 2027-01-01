@@ -116,7 +116,8 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - Home shows pinned apps, projects with their Git state and recent files. All apps can jump by letter.
 - Details beside each result, with actions: run as administrator, open file location, pin, hide, uninstall, open in VS Code, T3 Code or the terminal.
 - Typing also does things:
-  - calculations
+  - calculations and units, such as “5 km in miles”
+  - “shut down in 30 minutes” or “sleep at 23:30”, with a countdown on the pill
   - a timer or a focus session, by typing minutes
   - a local port, to open it in the browser
   - volume, brightness, Wi-Fi, Bluetooth, dark mode, night light, quiet mode and airplane mode

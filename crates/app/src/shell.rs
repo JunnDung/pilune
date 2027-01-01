@@ -5514,8 +5514,10 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                         if msg == WM_POWERBROADCAST {
                             if wp.0 == PBT_APMSUSPEND as usize {
                                 shell.src.taskmgr.on_suspend();
+                                shell.queue.push(Item::Msg(Msg::Event(Event::Suspended(true))));
                             } else if wp.0 == PBT_APMRESUMEAUTOMATIC as usize {
                                 shell.src.taskmgr.on_resume();
+                                shell.queue.push(Item::Msg(Msg::Event(Event::Suspended(false))));
                             }
                         }
                         shell.queue.push(Item::GlassCheck);

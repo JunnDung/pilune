@@ -335,6 +335,7 @@ impl PillBox {
     pub(crate) fn resolve(
         &self,
         now: Ms,
+        power: Option<Pill>,
         timer: Option<&Timer>,
         calendar: Option<CalendarPill>,
         downloads: Option<(&[ActiveDownload], Ms)>,
@@ -347,9 +348,10 @@ impl PillBox {
                 OverlayKind::Said(s) | OverlayKind::Wheel(s) => Pill::Said(s.clone()),
             };
         }
-        if let Some(a) = &self.active {
+        if let Some(a) = &self.active && !matches!(power, Some(Pill::PowerTimer { warning: true, .. })) {
             return a.news.to_pill(a.ends);
         }
+        if let Some(power) = power { return power; }
         if let Some(t) = timer {
             return Pill::Timer(t.clone());
         }

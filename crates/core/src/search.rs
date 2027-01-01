@@ -1,7 +1,7 @@
 //! Tìm trong Start: bỏ dấu, trả chữ về các phím đã gõ khi UniKey đang bật, và đọc lệnh.
 
 use crate::app::App;
-use crate::msg::Set;
+use crate::msg::{Set, Sys};
 use crate::{t, tf};
 use crate::data::{Clock, FileHit, Installed, Repo, Unix, Use};
 use crate::when::{self, When};
@@ -31,6 +31,8 @@ pub enum Found {
     Timer(u32),
     Focus(u32),
     Control { set: Set, title: String, current: String },
+    Power(PowerPlan),
+    CancelPower(PowerPlan),
     /// Mở `http://localhost:<cổng>`.
     Port(u16),
     /// Luôn là dòng cuối.
@@ -334,7 +336,7 @@ pub(crate) fn find_for_build(query: &str, src: &Source, decimal: char, build: Op
     }
     hits.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(b.1)));
 
-    let mut out = commands(query, &ways, &src.clock, decimal);
+    let mut out = commands(query, &ways, &src.clock, src.now, decimal);
     let mut win_pages = 0usize;
     for (_, _, item) in hits {
         if out.len() >= ROWS {
@@ -480,13 +482,58 @@ fn todo_command(query: &str) -> Option<String> {
     (!text.is_empty()).then(|| text.to_string())
 }
 
-fn commands(query: &str, ways: &[String], clock: &Clock, decimal: char) -> Vec<Found> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PowerPlan {
+    pub what: Sys,
+    pub at: Unix,
+}
+
+impl PowerPlan {
+    pub fn label(self) -> &'static str {
+        match self.what {
+            Sys::Sleep => t!("Ngủ", "Sleep"),
+            Sys::Restart => t!("Khởi động lại", "Restart"),
+            Sys::ShutDown => t!("Tắt máy", "Shut down"),
+            _ => unreachable!(),
+        }
+    }
+
+    pub fn time(self, clock: &Clock, now: Unix) -> String {
+        let offset = when::clock_offset_secs(clock);
+        let local = self.at + offset;
+        let day = if local.div_euclid(86400) > (now + offset).div_euclid(86400) {
+            t!("Ngày mai", "Tomorrow")
+        } else {
+            t!("Hôm nay", "Today")
+        };
+        format!("{day} · {:02}:{:02}:{:02}", local / 3600 % 24, local / 60 % 60, local % 60)
+    }
+}
+
+fn power_command(q: &str, clock: &Clock, now: Unix) -> Option<PowerPlan> {
+    if clock.unix == 0 { return None; }
+    let (what, rest) = [
+        ("tat may ", Sys::ShutDown), ("shutdown ", Sys::ShutDown), ("shut down ", Sys::ShutDown),
+        ("khoi dong lai ", Sys::Restart), ("restart ", Sys::Restart),
+        ("ngu ", Sys::Sleep), ("sleep ", Sys::Sleep),
+    ].into_iter().find_map(|(prefix, what)| q.strip_prefix(prefix).map(|s| (what, s)))?;
+    let delay = when::power_delay(rest.trim(), now + when::clock_offset_secs(clock))?;
+    Some(PowerPlan { what, at: now + delay })
+}
+
+fn commands(query: &str, ways: &[String], clock: &Clock, now: Unix, decimal: char) -> Vec<Found> {
     let mut out = Vec::new();
+    if let Some(plan) = power_command(&ways[0], clock, now) {
+        return vec![Found::Power(plan)];
+    }
     if let Some(text) = todo_command(query) {
         out.push(Found::Todo(text));
         return out;
     }
-    if let Some(value) = calc(query, decimal) {
+    if let Some((number, unit)) = widget::tools::units::search(&ways[0]) {
+        let value = format!("{} {unit}", formatted(number, decimal));
+        out.push(Found::Calc { value, input: query.into() });
+    } else if let Some(value) = calc(query, decimal) {
         out.push(Found::Calc { value, input: query.into() });
     }
     // Số phút theo sau tên lệnh. `Some(None)` là chỉ có tên lệnh.
@@ -710,6 +757,42 @@ mod tests {
 
     fn test_clock() -> Clock {
         Clock { unix: NOW, year: 2026, month: 12, day: 24, weekday: 3, hour: 14, minute: 5 }
+    }
+
+    #[test]
+    fn start_units_require_a_quantity_and_compatible_units() {
+        for (q, expected) in [
+            ("5 km in miles", "3.1069 mi"), ("5 mile sang km", "8.0467 km"),
+            ("70kg to lb", "154.3236 lb"), ("70 kg", "154.3236 lb"),
+            ("180 cm in ft", "5.9055 ft"), ("100 f to c", "37.7778 °C"),
+            ("100 độ f sang độ c", "37.7778 °C"), ("-40 do c to f", "-40 °F"),
+            ("2 cups to ml", "473.1765 mL"), ("1.5 gb in mb", "1,500 MB"),
+            ("1,5 GiB to MiB", "1,536 MiB"), ("90 km/h to mph", "55.9234 mph"),
+            ("3 acres in m2", "12,140.5693 m²"), ("2 in in cm", "5.08 cm"),
+        ] {
+            let rows = commands(q, &ways(q), &test_clock(), NOW, '.');
+            assert!(matches!(rows.first(), Some(Found::Calc { value, .. }) if value == expected), "{q}: {rows:?}");
+        }
+        for q in ["m", "5", "c", "gb", "in", "5 kg in m", "3 km to", "5 km.exe", "1 usd to eur", "1.2.3 kg"] {
+            assert_eq!(widget::tools::units::search(q), None, "{q}");
+        }
+    }
+
+    #[test]
+    fn power_commands_are_explicit_and_local() {
+        for (q, what, minutes) in [
+            ("tắt máy sau 30 phút", Sys::ShutDown, 30), ("shutdown in 30 min", Sys::ShutDown, 30),
+            ("restart in 1 hour", Sys::Restart, 60), ("sleep in 45 minutes", Sys::Sleep, 45),
+            ("ngủ sau 1 giờ", Sys::Sleep, 60), ("tắt máy lúc 23:30", Sys::ShutDown, 565),
+            ("shut down at 11:30 pm", Sys::ShutDown, 565), ("restart at 12:05 am", Sys::Restart, 600),
+        ] {
+            let plan = PowerPlan { what, at: NOW + minutes * 60 };
+            assert_eq!(search(q, &[], NOW).first(), Some(&Found::Power(plan)), "{q}");
+        }
+        for q in ["shutdown", "sleep", "restart 1 hour", "shutdown in 0 min", "shutdown in -1 min",
+            "sleep at 25:00", "shutdown at 11:60", "sleep in 5 min.exe", "restart in 2 hours please", "lock in 1 min"] {
+            assert_eq!(power_command(q, &test_clock(), NOW), None, "{q}");
+        }
     }
 
     fn search(q: &str, uses: &[Use], now: Unix) -> Vec<Found> {

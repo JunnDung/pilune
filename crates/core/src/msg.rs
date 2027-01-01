@@ -39,6 +39,7 @@ pub enum Event {
     ReducedMotion(bool),
     /// Khoá máy hoặc tắt màn hình.
     Away(bool),
+    Suspended(bool),
     Fullscreen(MonitorId, bool),
     /// Danh sách đầy đủ, theo thứ tự mở. Đã gộp cửa sổ theo app.
     Apps(Vec<AppEntry>),
@@ -787,6 +788,7 @@ pub enum Action {
     FocusSite(String),
     FocusApp(String, String),
     FocusResume(bool),
+    CancelPowerTimer,
     StartTimer(TimerKind, u32),
     Prompt,
     StopTimer,

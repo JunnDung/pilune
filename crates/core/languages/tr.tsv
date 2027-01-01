@@ -3791,3 +3791,4 @@ Exit (Esc)	Çık (Esc)
 Ctrl+P move  ·  Del take out  ·  Shift+Enter rename	Ctrl+P taşı  ·  Del çıkar  ·  Shift+Enter yeniden adlandır
 Hold notifications in fullscreen apps	Tam ekran uygulamalarda bildirimleri beklet
 After you exit, the pill shows the unread count and app names	Tam ekrandan çıktığınızda kapsülde okunmamış bildirim sayısı ve uygulama adları görünür
+Power timer missed and cancelled	Süre geçti, güç işlemi iptal edildi

@@ -18,6 +18,7 @@ use crate::msg::{Action, Card, ControlPage, Effect, Event, Hot, Look, Menu, Msg,
 use crate::pill::{CODE_MS, DOWNLOAD_BEFORE_MEDIA_MS, ERROR_MS, FEEDBACK_MS, News, PillBox};
 pub use crate::pill::CalendarPill;
 use crate::start::Start;
+use crate::search::PowerPlan;
 use crate::switch::Switch;
 
 /// Số lần đọc giữ lại cho biểu đồ 60 giây.
@@ -48,6 +49,8 @@ const AUTO_CLEAN_GAP_MS: Ms = 10 * 60 * 1000;
 const APP_KILL_CONFIRM_MS: Ms = 3_000;
 const APP_MENU_POLL_MS: Ms = 1_000;
 const TIMER_OVERDUE_DROP_SECS: Unix = 60;
+/// How late a planned shutdown may still happen.
+const POWER_LATE_SECS: Unix = 30;
 const AGENT_RECENT_SECS: Unix = 30 * 60;
 const AGENT_MAX: usize = 5;
 
@@ -74,6 +77,7 @@ pub enum Pill {
     Said(String),
     /// 6. Hẹn giờ hoặc phiên tập trung đang chạy.
     Timer(Timer),
+    PowerTimer { plan: PowerPlan, total: u32, warning: bool },
     /// 6. Sự kiện lịch sắp bắt đầu trong vòng 30 phút (đứng trước nhạc).
     Calendar(CalendarPill),
     Renewal(u32, i32),
@@ -101,6 +105,7 @@ impl Pill {
             self,
             Pill::Code { .. }
                 | Pill::TimeUp(_)
+                | Pill::PowerTimer { warning: true, .. }
                 | Pill::AgentWaiting(_)
                 | Pill::AgentDone(_)
                 | Pill::Renewal(..)
@@ -123,6 +128,7 @@ impl Pill {
             Pill::Media(m) => (&m.title, &m.artist).hash(&mut h),
             Pill::Calendar(ev) => ev.title.hash(&mut h),
             Pill::Timer(t) => t.ends_at.hash(&mut h),
+            Pill::PowerTimer { plan, warning, .. } => (plan.at, warning).hash(&mut h),
             _ => {}
         }
         h.finish()
@@ -484,6 +490,9 @@ pub(crate) struct State {
     last_wake: Option<Ms>,
     has_clock: bool,
     timer_restored: bool,
+    pub(crate) power_timer: Option<(PowerPlan, u32)>,
+    power_missed: bool,
+    suspended: bool,
     pub(crate) has_volume: bool,
     panel_level: Option<u8>,
     pub(crate) pill_hovered: Option<MonitorId>,
@@ -683,6 +692,9 @@ impl App {
                 last_wake: None,
                 has_clock: false,
                 timer_restored,
+                power_timer: None,
+                power_missed: false,
+                suspended: false,
                 has_volume: false,
                 panel_level: None,
                 pill_hovered: None,
@@ -763,6 +775,11 @@ impl App {
             Msg::Event(Event::Clock(c)) => {
                 self.on_clock(now, c, &mut fx);
                 self.advance_timers(now, &mut fx);
+            }
+            Msg::Event(Event::Suspended(on)) => {
+                self.state.suspended = true;
+                self.advance_timers(now, &mut fx);
+                self.state.suspended = on;
             }
             Msg::Event(Event::Away(true)) => {
                 self.away = true;
@@ -863,6 +880,11 @@ impl App {
         self.sync_artwork(&mut fx);
         if !self.state.held_notices.is_empty() {
             self.sync_digest(now, &mut fx);
+        }
+        if self.state.power_missed && !self.away && !self.state.suspended {
+            self.state.power_missed = false;
+            let missed = crate::t!("Đã quá giờ, huỷ hẹn nguồn", "Power timer missed and cancelled");
+            self.state.pill.show_said(now, missed.into(), 8_000);
         }
         self.sync_pill(now);
         if self.pill.is_news() { self.reveal_hidden_pill(); }
@@ -993,6 +1015,9 @@ impl App {
                 .map(|at| (active_dl.as_slice(), at));
             self.state.pill.resolve(
                 now,
+                self.state.power_timer.map(|(plan, total)| Pill::PowerTimer {
+                    plan, total, warning: plan.at - self.unix() <= 60,
+                }),
                 self.saved.timer.as_ref(),
                 crate::widget::days::pill_event(self),
                 dl,
@@ -1368,6 +1393,17 @@ impl App {
     }
 
     fn advance_timers(&mut self, now: Ms, fx: &mut Vec<Effect>) {
+        if let Some((plan, _)) = self.state.power_timer
+            && self.unix() >= plan.at
+        {
+            self.state.power_timer = None;
+            // A busy PC may wake Pilune a little late. After a sleep the time has passed for good.
+            if self.unix() <= plan.at + POWER_LATE_SECS && !self.state.suspended {
+                fx.push(Effect::Sys(plan.what));
+            } else {
+                self.state.power_missed = true;
+            }
+        }
         if self.state.icon_deadline.is_some_and(|at| now >= at) {
             self.state.icon_deadline = None;
             self.tint();
@@ -1693,6 +1729,18 @@ impl App {
         }
 
         let now_unix = self.unix();
+        if let Some((plan, _)) = self.state.power_timer {
+            let end = self.clock_at.saturating_add((plan.at - self.clock.unix).max(0) as Ms * 1000);
+            let visible = !self.away && matches!(self.pill, Pill::PowerTimer { .. })
+                && (0..self.monitors.len().max(1)).any(|i| self.has_bar(i) && !self.pill_tucked(i));
+            if visible {
+                consider(now + 1000 - now.saturating_sub(self.clock_at) % 1000);
+            } else if end > now + 60_000 {
+                consider(end - 60_000);
+            } else {
+                consider(end);
+            }
+        }
         if let Some(t) = &self.saved.timer
             && (!self.state.timer_restored || self.state.has_clock)
             && t.ends_at > now_unix
@@ -2127,6 +2175,7 @@ impl App {
                 }
             }
             Event::Wake
+            | Event::Suspended(_)
             | Event::Clock(_)
             | Event::Away(_)
             | Event::Fullscreen(_, _)
@@ -2848,6 +2897,11 @@ impl App {
                 let Some(News::DownloadDone(done)) = self.state.pill.take_active() else { return };
                 if matches!(action, Action::RevealDownload) { fx.push(Effect::RevealFile(done.path)); }
             }
+            Action::CancelPowerTimer => {
+                if self.state.power_timer.take().is_some() {
+                    self.state.pill.show_said(now, crate::t!("Đã huỷ", "Cancelled").into(), FEEDBACK_MS);
+                }
+            }
             Action::PillClick => {
                 self.state.hover_open = None;
                 self.state.hover_close = None;
@@ -2867,7 +2921,7 @@ impl App {
                 let retry = matches!(&self.pill, Pill::Said(s)
                     if copy_failed(|vi, en| s == vi || s == en || s == crate::lang::label(vi, en)))
                     && self.state.pill.code().is_some();
-                if !self.panel_open() && (self.pill.is_news() || retry) && self.pill_visible_on(mon) {
+                if !self.panel_open() && (self.pill.is_news() || retry) && !matches!(self.pill, Pill::PowerTimer { .. }) && self.pill_visible_on(mon) {
                     // Mã còn trên pill tới khi chép xong, để bấm lại được nếu app khác đang giữ clipboard.
                     if let Some(code) = self.state.pill.code() {
                         fx.push(Effect::CopyText(code.into()));

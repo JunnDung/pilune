@@ -116,7 +116,8 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 - Trang đầu có app đã ghim, dự án kèm trạng thái Git và file gần đây. Danh sách mọi app nhảy được theo chữ cái.
 - Phần chi tiết cạnh kết quả có sẵn việc cần làm: chạy quyền quản trị, mở vị trí file, ghim, ẩn, gỡ cài đặt, mở bằng VS Code, T3 Code hoặc terminal.
 - Gõ để làm luôn:
-  - phép tính
+  - phép tính và đổi đơn vị, như “5 mile sang km”
+  - “tắt máy sau 30 phút” hoặc “ngủ lúc 23:30”, pill đếm ngược và huỷ được
   - hẹn giờ hoặc phiên tập trung, bằng số phút
   - cổng trên máy, để mở trong trình duyệt
   - âm lượng, độ sáng, Wi-Fi, Bluetooth, chế độ tối, ánh đêm, chế độ yên lặng và chế độ máy bay

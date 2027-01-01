@@ -623,6 +623,10 @@ fn result(cx: &Cx, i: usize, f: &Found, w: f32) -> Node<Action> {
             line(image, cx.app.cluster_name(id), t!("Tiện ích", "Widgets"))
         }
         Found::Calc { value, input } => line(plain("f-calculator"), value, input),
+        Found::Power(plan) | Found::CancelPower(plan) => {
+            let title = power_title(f, plan.label());
+            line(plain("f-power"), &title, &plan.time(&cx.app.clock, cx.app.unix()))
+        }
         Found::Control { title, current, .. } => line(plain("f-settings"), title, current),
         Found::Timer(n) => line(plain("f-timer"), &tf!("Hẹn giờ {n} phút", "{n} min timer"), t!("Bắt đầu ngay", "Start now")),
         Found::Focus(n) => line(plain("f-weather-moon"), &tf!("Tập trung {n} phút", "Focus for {n} min"), t!("Bắt đầu ngay", "Start now")),
@@ -666,6 +670,14 @@ struct DetailAction {
     /// `None`: không có phím tắt; `Some(None)`: `↵`; `Some(Some("Ctrl"))`: `Ctrl ↵`.
     key: Option<Option<&'static str>>,
     action: Action,
+}
+
+fn power_title(f: &Found, label: &str) -> String {
+    if matches!(f, Found::CancelPower(_)) {
+        format!("{} · {label}", t!("Huỷ", "Cancel"))
+    } else {
+        label.into()
+    }
 }
 
 fn detail_icon_box(inner: Node<Action>) -> Node<Action> {
@@ -846,6 +858,12 @@ fn detail_pane(cx: &Cx, picked: usize, f: &Found) -> Node<Action> {
             infos.push(input.clone());
             actions.push(DetailAction { icon: "f-copy", label: t!("Chép", "Copy"), key: Some(None), action: run_now });
             (detail_icon_box(icon("f-calculator", 30.0)), value.clone(), t!("Phép tính", "Calculator"))
+        }
+        Found::Power(plan) | Found::CancelPower(plan) => {
+            infos.push(plan.time(&cx.app.clock, cx.app.unix()));
+            let label = if matches!(f, Found::CancelPower(_)) { t!("Huỷ", "Cancel") } else { t!("Bắt đầu", "Start") };
+            actions.push(DetailAction { icon: "f-timer", label, key: Some(None), action: run_now });
+            (detail_icon_box(icon("f-power", 30.0)), power_title(f, plan.label()), t!("Hẹn giờ", "Timer"))
         }
         Found::Control { title, current, .. } => {
             infos.push(current.clone());

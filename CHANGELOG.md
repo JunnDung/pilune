@@ -4,6 +4,8 @@
 
 - Pin folders to the bar: drop one on the free space between the app icons, or add it in Settings. A click shows its newest files, which you can open, browse or drag out.
 - Start accepts commands for volume, brightness, Wi-Fi, Bluetooth, dark mode, night light, quiet mode and airplane mode. It shows what will change first, and Enter or a click applies it.
+- Start converts units as you type, such as "5 km in miles" or "70 kg", without a network.
+- Start plans a shutdown, restart or sleep: "shut down in 30 minutes" or "sleep at 23:30". The pill counts down and can cancel it, and apps with unsaved work can still stop it.
 - "Always on top" in the app menu keeps a window above the others.
 - The pill says when Caps Lock or Num Lock turns on or off. This can be turned off in Settings.
 - Automatic dark mode, off by default: Windows turns dark at sunset or at an hour you choose, and light again in the morning.
