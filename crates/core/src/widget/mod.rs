@@ -405,6 +405,7 @@ pub static ALL: crate::lang::Table<Info> = crate::lang::table!(label, [
     info("screen_time", label("Thời gian dùng máy", "Screen time"), Group::Machine, "k-data-line", label("Hôm nay dùng app nào bao lâu", "Time spent in each app today")),
     info("quick_commands", label("Nút nhanh", "Shortcuts"), Group::Machine, "k-lightbulb", label("Chụp màn hình, hiện desktop, bàn phím ảo và các việc hay làm", "Screenshots, desktop, on-screen keyboard and more")),
     info("subscriptions", label("Gói đăng ký", "Subscriptions"), Group::Time, "k-calendar-clock", label("Kỳ thanh toán và tổng chi tháng này", "Renewals and spending this month")),
+    info("clock", label("Đồng hồ", "Clock"), Group::Time, "k-clock", label("Giờ", "Time")),
     info("calendar", label("Lịch", "Calendar"), Group::Time, "k-calendar", label("Lịch tháng có âm lịch, sự kiện từ Google hoặc Outlook", "Lunar dates and events from Google or Outlook")).net(label("địa chỉ lịch bạn thêm", "calendar URLs you add")),
     info("world_clock", label("Giờ thế giới", "World clock"), Group::Time, "k-globe", label("Giờ ở các thành phố khác", "Time in other cities")),
     info("timer", label("Hẹn giờ", "Timer"), Group::Time, "k-clock", label("Đếm lùi rồi kêu", "Count down and ring")).page(Page::Timer),
@@ -459,6 +460,8 @@ pub fn find_tile(id: &str) -> Option<&'static Info> {
 /// Bấm vào tiện ích này thì mở gì, khi không bấm từ cụm trên thanh.
 pub fn place(id: WidgetId) -> Place {
     match id {
+        "clock" => Place::Card(Card::Widget("calendar")),
+        "music" => Place::Panel(Page::Home),
         "wallpaper" => Place::Card(Card::Walls(Default::default())),
         "project" => Place::Card(Card::Project),
         "machine" => Place::Card(Card::Machine(crate::msg::Tab::Cpu)),
@@ -611,7 +614,17 @@ impl App {
         if let Some(p) = self.widgets.plugins.iter().find(|p| p.id == id) {
             return Some(p.face.clone());
         }
-        find(id)?;
+        find_tile(id)?;
+        let fact = match id {
+            "clock" => Some(self.bar_time()),
+            "music" => Some(self.media.as_ref().map_or_else(String::new, |m| m.title.clone())),
+            "notifications" => Some(self.notices.len().to_string()),
+            "agent" | "layouts" => Some(self.cluster_name(id).to_owned()),
+            _ => None,
+        };
+        if let Some(value) = fact {
+            return Some(Face { chip: vec![Bit::Text(value, Tone::Plain)], card: vec![] });
+        }
         if id == "discord" {
             // The bar and the card draw the avatars themselves; a pill tile shows the channel.
             let room = self.discord.room.as_ref().filter(|_| !self.voice_people().is_empty());
@@ -703,7 +716,7 @@ impl App {
 
     /// Ô này của bảng chính đang ở trước mắt người dùng.
     pub(crate) fn tile_visible(&self, id: &str) -> bool {
-        self.panel_home() && self.tile_page(id) == Some(self.page_index())
+        self.desktop_visible(id) || self.panel_home() && self.tile_page(id) == Some(self.page_index())
     }
 
     pub(crate) fn widget_event(&mut self, now: Ms, data: Data, fx: &mut Vec<Effect>) {
@@ -742,6 +755,7 @@ impl App {
         {
             on.push(intern("disk_busy"));
         }
+        on.extend(self.saved.desktop.keys().filter(|id| self.desktop_visible(id)).filter_map(|id| self.desktop_id(id)));
         if self.tile_visible("file_sort") {
             on.push("file_sort");
         }

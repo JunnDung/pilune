@@ -822,6 +822,12 @@ Delete {} worktrees?	{} worktree silinsin mi?
 Deleted · Undo	Silindi · Geri al
 Deleted: {line}	Silindi: {line}
 Delivery optimization	Teslim İyileştirme
+Put on desktop	Masaüstüne yerleştir
+Move to bar	Çubuğa taşı
+Move to pill	Hapa taşı
+Remove from desktop	Masaüstünden kaldır
+Widget settings	Widget ayarları
+Drag widgets to the desktop	Widget’ları masaüstüne sürükle
 Desktop	Masaüstü
 Destination	Hedef
 Destination cannot be empty	Hedef boş olamaz

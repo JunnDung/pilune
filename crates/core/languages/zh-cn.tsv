@@ -822,6 +822,12 @@ Delete {} worktrees?	删除 {} 个工作树？
 Deleted · Undo	已删除 · 撤销
 Deleted: {line}	已删除：{line}
 Delivery optimization	传递优化
+Put on desktop	放到桌面
+Move to bar	移到栏上
+Move to pill	移到胶囊
+Remove from desktop	从桌面移除
+Widget settings	小组件设置
+Drag widgets to the desktop	将小组件拖到桌面
 Desktop	桌面
 Destination	目标位置
 Destination cannot be empty	目标位置不能为空

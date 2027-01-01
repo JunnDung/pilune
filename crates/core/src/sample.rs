@@ -100,6 +100,8 @@ pub fn app(pic: &dyn Fn(&str) -> Pic) -> App {
     let mut app = App::new(
         config,
         Saved {
+            desktop: Default::default(),
+            drag_to_desktop: false,
             seen_version: String::new(),
             start_sizes: Default::default(),
             focus: None,

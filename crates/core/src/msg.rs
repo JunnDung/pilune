@@ -67,6 +67,7 @@ pub enum Event {
     BrightnessWheel(u8),
     WheelResult(Result<String, i32>),
     ChargeTime(u64, Option<u32>),
+    DesktopFront(bool),
     BarWindows(Vec<(MonitorId, bool, Rect)>),
     Battery(Option<Battery>),
     Privacy(Privacy),
@@ -313,6 +314,8 @@ pub enum Menu {
     Windows,
     /// Bấm phải một cụm trên thanh.
     Cluster(WidgetId),
+    Desktop(WidgetId),
+    Tile(WidgetId),
     StatusIcon(&'static str),
     /// Bấm phải một app trong Start. Chỉ dùng để dựng hình khi `Start::menu` có giá trị, không nằm trong `App::open`.
     StartApp(String),

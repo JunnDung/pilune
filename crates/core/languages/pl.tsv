@@ -727,6 +727,12 @@ Use a `[[folder]]` table list	Użyj listy tabel `[[folder]]`
 Missing valid `path`	Brak prawidłowego `path`
 Use a `[[folder.rule]]` table list	Użyj listy tabel `[[folder.rule]]`
 Enter size (e.g. 10 MB or 500 KB)	Podaj rozmiar (np. 10 MB lub 500 KB)
+Put on desktop	Umieść na pulpicie
+Move to bar	Przenieś na pasek
+Move to pill	Przenieś do pigułki
+Remove from desktop	Usuń z pulpitu
+Widget settings	Ustawienia widżetu
+Drag widgets to the desktop	Przeciągaj widżety na pulpit
 Desktop	Pulpit
 Pictures	Obrazy
 Any type	Dowolny typ

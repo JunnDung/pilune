@@ -727,6 +727,12 @@ Use a `[[folder]]` table list	Utilisez une liste de tables `[[folder]]`
 Missing valid `path`	Il manque un `path` valide
 Use a `[[folder.rule]]` table list	Utilisez une liste de tables `[[folder.rule]]`
 Enter size (e.g. 10 MB or 500 KB)	Indiquez la taille (ex. : 10 MB ou 500 KB)
+Put on desktop	Placer sur le bureau
+Move to bar	Déplacer vers la barre
+Move to pill	Déplacer vers la capsule
+Remove from desktop	Retirer du bureau
+Widget settings	Réglages du widget
+Drag widgets to the desktop	Faire glisser les widgets sur le bureau
 Desktop	Bureau
 Pictures	Images
 Any type	Tout type

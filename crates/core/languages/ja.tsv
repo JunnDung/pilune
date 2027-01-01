@@ -727,6 +727,12 @@ Use a `[[folder]]` table list	`[[folder]]` のテーブル配列を使ってく�
 Missing valid `path`	有効な `path` がありません
 Use a `[[folder.rule]]` table list	`[[folder.rule]]` のテーブル配列を使ってください
 Enter size (e.g. 10 MB or 500 KB)	サイズを入力（例：10 MB、500 KB）
+Put on desktop	デスクトップに配置
+Move to bar	バーに移動
+Move to pill	ピルに移動
+Remove from desktop	デスクトップから削除
+Widget settings	ウィジェットの設定
+Drag widgets to the desktop	ウィジェットをデスクトップにドラッグ
 Desktop	デスクトップ
 Pictures	ピクチャ
 Any type	すべての種類

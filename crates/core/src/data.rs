@@ -1157,6 +1157,9 @@ pub struct CodeDay {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Saved {
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub desktop: std::collections::BTreeMap<String, crate::desktop::Widget>,
+    pub drag_to_desktop: bool,
     pub seen_version: String,
     pub start_sizes: std::collections::BTreeMap<String, (u16, u16)>,
     #[serde(skip)]
@@ -1197,6 +1200,8 @@ impl Saved {
     pub fn recover(&mut self, mut old: Self) {
         if self.recovered { return; }
         if self.focus.is_none() { self.focus=old.focus.take(); }
+        for (id, widget) in old.desktop { self.desktop.entry(id).or_insert(widget); }
+        self.drag_to_desktop |= old.drag_to_desktop;
         // ID cấp từ kho rỗng có thể trùng với ID cũ.
         macro_rules! merge_ids {
             ($new:expr, $old:expr) => {{

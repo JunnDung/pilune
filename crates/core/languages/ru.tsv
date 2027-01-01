@@ -727,6 +727,12 @@ Use a `[[folder]]` table list	Используйте список таблиц `
 Missing valid `path`	Нет правильного `path`
 Use a `[[folder.rule]]` table list	Используйте список таблиц `[[folder.rule]]`
 Enter size (e.g. 10 MB or 500 KB)	Введите размер (например, 10 MB или 500 KB)
+Put on desktop	Поместить на рабочий стол
+Move to bar	Переместить на панель
+Move to pill	Переместить в капсулу
+Remove from desktop	Убрать с рабочего стола
+Widget settings	Настройки виджета
+Drag widgets to the desktop	Перетаскивать виджеты на рабочий стол
 Desktop	Рабочий стол
 Pictures	Изображения
 Any type	Любой тип

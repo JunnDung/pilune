@@ -727,6 +727,12 @@ Use a `[[folder]]` table list	請使用 `[[folder]]` 資料表清單
 Missing valid `path`	缺少有效的 `path`
 Use a `[[folder.rule]]` table list	請使用 `[[folder.rule]]` 資料表清單
 Enter size (e.g. 10 MB or 500 KB)	輸入大小（例如 10 MB 或 500 KB）
+Put on desktop	放到桌面
+Move to bar	移至工具列
+Move to pill	移至膠囊
+Remove from desktop	從桌面移除
+Widget settings	小工具設定
+Drag widgets to the desktop	將小工具拖曳到桌面
 Desktop	桌面
 Pictures	圖片
 Any type	任何類型

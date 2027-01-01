@@ -727,6 +727,12 @@ Use a `[[folder]]` table list	`[[folder]]` 테이블 목록을 사용하세요
 Missing valid `path`	유효한 `path`가 없어요
 Use a `[[folder.rule]]` table list	`[[folder.rule]]` 테이블 목록을 사용하세요
 Enter size (e.g. 10 MB or 500 KB)	크기 입력(예: 10 MB 또는 500 KB)
+Put on desktop	바탕 화면에 배치
+Move to bar	바로 이동
+Move to pill	필로 이동
+Remove from desktop	바탕 화면에서 제거
+Widget settings	위젯 설정
+Drag widgets to the desktop	위젯을 바탕 화면으로 드래그
 Desktop	바탕 화면
 Pictures	사진
 Any type	모든 형식

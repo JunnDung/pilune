@@ -83,8 +83,8 @@ pub struct Page {
 // Compare typed fields only. Private data and bookkeeping never enter page resets.
 macro_rules! pages {
     ($($tab:ident { $($name:ident: $value:expr,)* @fields $($section:ident { $($key:ident),+ })* }),+ $(,)?) => {
-        pub const ALL_WITH_HELLO: [Self; 36] = [$(Self::$tab),+];
-        pub const ALL: [Self; 35] = {
+        pub const ALL_WITH_HELLO: [Self; 37] = [$(Self::$tab),+];
+        pub const ALL: [Self; 36] = {
             let [Self::Hello, rest @ ..] = Self::ALL_WITH_HELLO else { panic!("Overview must be first") };
             rest
         };
@@ -181,6 +181,13 @@ impl Tab {
             @fields
             pill { alignment, edge, hide_after, open_by, panel_menu, reserve_space, shape, stay_for_music }
             clipboard { enabled }
+        },
+        Desktop {
+            category: Category::Bar, area: Area::Desktop, icon: "f-desktop",
+            name: || crate::t!("Màn hình nền", "Desktop"),
+            about: || crate::t!("Kéo tiện ích ra màn hình nền", "Drag widgets to the desktop"),
+            parent: None, related: &[44],
+            @fields
         },
         Tiles {
             category: Category::Panel, area: Area::Panel, icon: "k-clock-alarm",

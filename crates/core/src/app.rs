@@ -290,6 +290,7 @@ pub struct App {
     pub clock_at: Ms,
     pub config: Config,
     pub saved: Saved,
+    pub desktop_front: bool,
     pub focus: Option<Box<crate::focus::Session>>,
     pub focus_question: Option<Box<(u32, String)>>,
     pub monitors: Vec<MonitorInfo>,
@@ -572,6 +573,7 @@ impl App {
             clock_at: 0,
             config,
             saved,
+            desktop_front: false,
             focus: None,
             focus_question: None,
             monitors: Vec::new(),
@@ -756,6 +758,7 @@ impl App {
 
     /// Cửa vào duy nhất để đổi trạng thái. `now` là `GetTickCount64`.
     pub fn on(&mut self, now: Ms, msg: Msg) -> Vec<Effect> {
+        let desktop_cpu = self.desktop_cpu();
         self.now = now.max(self.now);
         let now = self.now;
         self.state.pill.set_notices(self.config.pill.notice_ms(), self.config.pill.notice_icon);
@@ -876,7 +879,6 @@ impl App {
         self.watch_trees(&mut fx);
         self.sweep_after(&mut fx);
         self.sort_after();
-        self.widgets_after(&mut fx);
         self.sync_artwork(&mut fx);
         if !self.state.held_notices.is_empty() {
             self.sync_digest(now, &mut fx);
@@ -889,6 +891,11 @@ impl App {
         self.sync_pill(now);
         if self.pill.is_news() { self.reveal_hidden_pill(); }
         self.sync_bar(now);
+        self.widgets_after(&mut fx);
+        if desktop_cpu != self.desktop_cpu() && machine_tab(&self.open).is_none() {
+            self.detail = None;
+            fx.push(Effect::WatchDetail(self.desktop_cpu().then_some(Tab::Cpu)));
+        }
         self.sync_tuck(now);
         self.sync_lyrics(&mut fx);
 
@@ -1078,6 +1085,11 @@ impl App {
         self.state.bar_near = None;
         self.state.bar_show = None;
         self.state.bar_hide = None;
+    }
+
+    pub fn desktop_uncovered(&self, mon: MonitorId) -> bool {
+        !self.away && (self.desktop_front || (self.fullscreen.get(mon) != Some(&true)
+            && !self.state.bar_windows.iter().any(|&(i, max, _)| i == mon && max)))
     }
 
     /// Only mask a maximized frame that actually meets the reserved work area.
@@ -1658,10 +1670,11 @@ impl App {
         }
         if let Some((_, _, Some(at))) = self.start.pin_drag && at > now { consider(at); }
         if let Some(s) = &self.switch && s.show_at > now { consider(s.show_at); }
-        let second = if self.config.clock.seconds && self.config.bar.shows("time") && !self.away && self.monitors.iter().enumerate().any(|(i, _)| {
-            self.has_bar(i) && !self.bar_tucked(i)
-                && !self.fullscreen.get(i).copied().unwrap_or(false)
-        }) {
+        let bar_clock = || (self.config.bar.shows("time") || self.side_of("clock").is_some())
+            && !self.away && self.monitors.iter().enumerate().any(|(i, _)| {
+                self.has_bar(i) && !self.bar_tucked(i) && !self.fullscreen.get(i).copied().unwrap_or(false)
+            });
+        let second = if self.config.clock.seconds && (self.tile_visible("clock") || bar_clock()) {
             let elapsed = now.saturating_sub(self.clock_at);
             Some(now.saturating_add(1000 - elapsed % 1000))
         } else { None };
@@ -2508,6 +2521,7 @@ impl App {
                 }
                 self.net = net;
             }
+            Event::DesktopFront(front) => self.desktop_front = front,
             Event::BarWindows(list) => {
                 self.state.bar_pending = list;
                 self.state.bar_settle = Some(now.saturating_add(BAR_SETTLE_MS));
@@ -4148,7 +4162,8 @@ impl App {
             let new_detail = new_tab.filter(|t| *t != Tab::Procs);
             if old_detail != new_detail {
                 self.detail = None;
-                fx.push(Effect::WatchDetail(new_detail.filter(|_| !self.away)));
+                let tab = new_detail.or_else(|| (new_tab.is_none() && self.desktop_cpu()).then_some(Tab::Cpu));
+                fx.push(Effect::WatchDetail(tab.filter(|_| !self.away)));
             }
             let was_procs = old_tab == Some(Tab::Procs);
             let now_procs = new_tab == Some(Tab::Procs);
@@ -5513,7 +5528,15 @@ impl App {
         }
     }
 
+    fn desktop_cpu(&self) -> bool {
+        self.saved.desktop.get("machine").is_some_and(|w| w.size == crate::desktop::Size::Large
+            && self.desktop_uncovered(self.desktop_monitor(w)))
+    }
+
     fn detail_matches_open(&self, detail: &Detail) -> bool {
+        if self.desktop_cpu() && machine_tab(&self.open).is_none() && matches!(detail, Detail::Cpu { .. }) {
+            return true;
+        }
         matches!(
             (&self.open, detail),
             (Some(Open { place: Place::Card(Card::Machine(Tab::Cpu)), .. }), Detail::Cpu { .. })

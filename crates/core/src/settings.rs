@@ -26,6 +26,7 @@ pub enum Tab {
     Status,
     Pill,
     Tiles,
+    Desktop,
     Music,
     Look,
     Glass,
@@ -406,6 +407,7 @@ pub enum Side {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Do {
+    Desktop(crate::desktop::Do),
     PreviewGlaze,
     FinishGlaze(bool),
     ReleaseNotes(bool),
@@ -1001,6 +1003,7 @@ impl App {
             s.discord = discord::Wizard::default();
         }
         match what {
+            Do::Desktop(action) => self.desktop_do(mon, action, fx),
             Do::PreviewGlaze => fx.push(Effect::Settings(Ask::PreviewGlaze)),
             Do::FinishGlaze(apply) => {
                 if let Some(Some(plan)) = self.settings.as_mut().and_then(|s| s.glaze.take()) && apply {
