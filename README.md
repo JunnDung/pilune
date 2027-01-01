@@ -208,6 +208,8 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 #### Settings
 
+Drag any edge or corner to resize Settings. The minimum size is 480 × 320 logical pixels.
+
 Launch Pilune again to open Settings or return to the page you were using.
 
 <img src="docs/media/settings.webp" width="100%" alt="Moving through Settings and searching for “hide bar”">
