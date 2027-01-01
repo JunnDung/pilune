@@ -113,6 +113,10 @@ pub(super) fn focus_changed(hwnd: HWND) {
     }
 }
 #[cfg(test)]
+pub(super) fn names<A: Clone + PartialEq + 'static>(win: &WinInner<A>) -> Vec<String> {
+    query(win, None, Request::Read).unwrap().into_iter().map(|i| i.id.name).collect()
+}
+#[cfg(test)]
 pub(super) fn focus_named<A: Clone + PartialEq + 'static>(win: &WinInner<A>, name: &str) {
     let items = query(win, None, Request::Read).unwrap();
     let item = items.iter().find(|i| i.id.name == name).unwrap();
@@ -188,7 +192,8 @@ fn query<A: Clone + PartialEq + 'static>(
             if t.is_input {
                 win.activate_input_target(&mut st, tr, None)
             } else {
-                if let Some(ring) = &st.focus_ring {
+                // A window that never takes the keyboard has no use for a ring that nothing would take away.
+                if (win.takes_keys.get() || win.framed || st.button_filter.is_some()) && let Some(ring) = &st.focus_ring {
                     ring.show(t.rect, t.radius, st.scale);
                 }
                 if let Some(filter) = st.button_filter {
@@ -216,10 +221,19 @@ struct Walk<'a, A> {
     index: usize,
     items: &'a mut Vec<Item>,
 }
+/// A number whose digits roll one by one is a row of single characters. It reads as one word.
+fn rolling<A>(n: &Node<A>) -> Option<String> {
+    let Kind::Row(k) = &n.kind else { return None };
+    (k.len() > 1).then(|| k.iter().map(|n| match &n.kind {
+        Kind::Text(t, _) if t.chars().count() == 1 => t.chars().next(),
+        _ => None,
+    }).collect()).flatten()
+}
 fn caption<A>(n: &Node<A>) -> String {
     match &n.kind {
         Kind::Text(t, _) => t.clone(),
         Kind::Input { hint, .. } => hint.clone(),
+        Kind::Row(_) if let Some(s) = rolling(n) => s,
         Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) => k
             .iter()
             .map(caption)
@@ -251,7 +265,8 @@ impl<A: Clone + PartialEq + 'static> Walk<'_, A> {
         let click = target.is_some_and(|t| t.gesture(Gesture::Click).is_some());
         let edit = matches!(n.kind, Kind::Input { .. });
         let action = click || edit || matches!(n.control, Control::Slider { .. });
-        if (action || (!nested && (matches!(n.kind, Kind::Text(..)) || n.label.is_some())))
+        let number = !nested && rolling(n).is_some();
+        if (action || number || (!nested && (matches!(n.kind, Kind::Text(..)) || n.label.is_some())))
             && let Some(bounds) = hit::rect_intersect(rect, clip.unwrap_or(f.frame.rect))
             && let Some(bounds) = hit::rect_intersect(bounds, f.frame.rect)
         {
@@ -335,7 +350,7 @@ impl<A: Clone + PartialEq + 'static> Walk<'_, A> {
         };
         if let Kind::Row(kids) | Kind::Col(kids) | Kind::Stack(kids) = &n.kind {
             for (child, laid) in kids.iter().zip(&l.kids) {
-                self.visit(child, laid, y, clip, nested || action);
+                self.visit(child, laid, y, clip, nested || action || number);
             }
         }
     }

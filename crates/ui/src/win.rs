@@ -4537,6 +4537,8 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         if st.pages.as_ref().is_some_and(paging::Pages::busy) { self.reset_pages(&mut st); }
         st.discarded_while_hidden = false;
         st.saved_frames.clear();
+        let focused = st.kbd_focus.and_then(|tr| self.get_target(&st, tr))
+            .map(|t| (t.rect, t.gesture(Gesture::Click).cloned()));
         let now = Instant::now();
         let scale = st.scale;
         let reduced = self.ui.is_reduced_motion();
@@ -4654,6 +4656,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
 
         // Đồng bộ lại trạng thái ô gõ nếu vẫn còn tồn tại.
         self.sync_input_after_frames(&mut st);
+        self.refresh_focus(&mut st, focused);
         self.reveal_kids(&mut st);
         self.refresh_hover(&mut st);
         if st.active_press.as_ref().and_then(|p| p.sort.as_ref()).is_some_and(|s| s.last.is_some()) {
@@ -4676,6 +4679,26 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         self.sync_thumbs(&mut st);
         if discarded {
             self.ui.schedule_trim();
+        }
+    }
+
+    /// New content keeps the keyboard focus on the button that had it, or on the one in its place.
+    fn refresh_focus(&self, st: &mut WinState<A>, old: Option<(RectF, Option<A>)>) {
+        let (Some(tr), Some((rect, action)), None) = (st.kbd_focus, old, &st.input_state) else { return };
+        let center = |r: RectF| (r.x + r.w * 0.5, r.y + r.h * 0.5);
+        let (x, y) = center(rect);
+        let far = |t: &&hit::Target<A>| { let (a, b) = center(t.rect); (a - x).abs() + (b - y).abs() };
+        let found = st.frames.iter().find(|f| f.id == tr.frame_id).and_then(|f| {
+            f.hit.targets.iter().filter(|t| action.is_some() && t.gesture(Gesture::Click) == action.as_ref())
+                .min_by(|a, b| far(a).total_cmp(&far(b)))
+                .or_else(|| f.hit.targets.get(tr.target_id).filter(|t| hit::rect_contains(t.rect, x, y)))
+        });
+        let at = found.map(|t| (t.id, t.rect, t.radius));
+        st.kbd_focus = at.map(|(target_id, ..)| TargetRef { target_id, ..tr });
+        let Some(ring) = st.focus_ring.as_ref().filter(|r| r.visual.Opacity().is_ok_and(|o| o > 0.)) else { return };
+        match at {
+            Some((_, rect, radius)) => ring.show(rect, radius, st.scale),
+            None => ring.hide(),
         }
     }
 
@@ -7303,6 +7326,12 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             }
             WM_ACTIVATE => {
                 let active = (wparam.0 & 0xffff) as u32;
+                if active == WA_INACTIVE
+                    && let Ok(st) = self.state.try_borrow()
+                    && let Some(ring) = &st.focus_ring
+                {
+                    ring.hide();
+                }
                 if self.framed && active != WA_INACTIVE {
                     self.emit(vec![Input::Activated]);
                 }
@@ -9942,6 +9971,45 @@ mod tests {
         assert_eq!(key(VK_RETURN), [Input::Do(2)]);
         key(VK_DOWN);
         assert_eq!(key(VK_RETURN), [Input::Do(3)]);
+    }
+
+    #[test]
+    fn focus_ring_follows_its_button_and_leaves_with_it() {
+        let ui = Ui::new().unwrap();
+        let win = Win::new(&ui, true, |_| {}).unwrap();
+        win.origin(0, 0, 1.0);
+        let button = |n: i32| row([]).size(40., 30.).button(n.to_string(), n);
+        let show = |n: &[i32]| win.set(vec![at_origin(row(n.iter().map(|n| button(*n)).collect::<Vec<_>>()), 200., 40.)]);
+        let ring = || {
+            let st = win.inner.state.borrow();
+            let v = &st.focus_ring.as_ref().unwrap().visual;
+            (v.Opacity().unwrap() > 0.).then(|| v.Offset().unwrap().x)
+        };
+        show(&[1, 2, 3]);
+        access::focus_named(&win.inner, "2");
+        assert_eq!(ring(), Some(40.));
+        show(&[9, 1, 2, 3]);
+        assert_eq!(ring(), Some(80.), "the button moved");
+        show(&[9, 1, 5, 3]);
+        assert_eq!(ring(), Some(80.), "another button took its place, as a switch does");
+        assert_eq!(win.inner.handle_key_down_inner(VK_RETURN.0, false, false), [Input::Do(5)]);
+        show(&[9]);
+        assert_eq!(ring(), None);
+        assert!(win.inner.state.borrow().kbd_focus.is_none());
+        show(&[1, 2]);
+        access::focus_named(&win.inner, "2");
+        win.inner.on_msg(win.hwnd(), WM_ACTIVATE, WPARAM(WA_INACTIVE as usize), LPARAM(0));
+        assert_eq!(ring(), None, "another window has the keyboard");
+    }
+
+    #[test]
+    fn rolling_digits_read_as_one_number() {
+        let ui = Ui::new().unwrap();
+        let win = Win::new(&ui, true, |_| {}).unwrap();
+        win.origin(0, 0, 1.0);
+        let digits = |s: &str| row(s.chars().map(|c| text(c.to_string(), 14., 500)).collect::<Vec<_>>());
+        win.set(vec![at_origin(row([digits("00:05"), digits("80").on(Gesture::Click, 1), row([text("CPU", 14., 500), text("5%", 14., 500)])]), 200., 40.)]);
+        assert_eq!(access::names(&win.inner), ["00:05", "80", "CPU", "5%"]);
     }
 
     #[test]
