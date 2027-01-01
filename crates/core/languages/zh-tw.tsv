@@ -586,6 +586,15 @@ Run commands	執行命令
 Working folder	工作資料夾
 MCP server profile	MCP 伺服器設定檔
 Brightness	亮度
+Volume [audio]	音量
+Set {name} to {n}%	將{name}設為 {n}%
+Currently {old}%	目前為 {old}%
+Unmute [audio]	取消靜音
+Turn on {name}	開啟{name}
+Turn off {name}	關閉{name}
+Dark mode	深色模式
+Light mode	淺色模式
+Quiet mode	靜音模式
 Calendar system	曆法
 Include Pilune settings in screenshots	擷取畫面時包含 Pilune 設定
 Lyrics script	歌詞顯示方式

@@ -586,6 +586,15 @@ Run commands	コマンドの実行
 Working folder	作業フォルダー
 MCP server profile	MCP サーバー プロファイル
 Brightness	明るさ
+Volume [audio]	音量
+Set {name} to {n}%	{name}を{n}%に設定
+Currently {old}%	現在 {old}%
+Unmute [audio]	ミュートを解除
+Turn on {name}	{name}をオンにする
+Turn off {name}	{name}をオフにする
+Dark mode	ダークモード
+Light mode	ライトモード
+Quiet mode	サイレントモード
 Calendar system	暦の種類
 Include Pilune settings in screenshots	スクリーンショットに Pilune の設定を含める
 Lyrics script	歌詞の表記

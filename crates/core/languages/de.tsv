@@ -586,6 +586,15 @@ Run commands	Befehle ausführen
 Working folder	Arbeitsordner
 MCP server profile	MCP-Serverprofil
 Brightness	Helligkeit
+Volume [audio]	Lautstärke
+Set {name} to {n}%	{name} auf {n} % setzen
+Currently {old}%	Derzeit {old} %
+Unmute [audio]	Ton einschalten
+Turn on {name}	{name} einschalten
+Turn off {name}	{name} ausschalten
+Dark mode	Dunkler Modus
+Light mode	Heller Modus
+Quiet mode	Ruhemodus
 Calendar system	Kalendersystem
 Include Pilune settings in screenshots	Pilune-Einstellungen in Screenshots aufnehmen
 Lyrics script	Schrift der Liedtexte

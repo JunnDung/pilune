@@ -468,7 +468,7 @@ pub(crate) struct State {
     last_wake: Option<Ms>,
     has_clock: bool,
     timer_restored: bool,
-    has_volume: bool,
+    pub(crate) has_volume: bool,
     panel_level: Option<u8>,
     pub(crate) pill_hovered: Option<MonitorId>,
     hover_open: Option<(MonitorId, Ms)>,
@@ -2431,6 +2431,7 @@ impl App {
                 let changed = self.state.has_volume && self.volume != vol;
                 self.volume = vol;
                 self.state.has_volume = true;
+                self.refresh_command(fx);
                 if changed && !self.panel_open() {
                     self.state.pill.show_volume(now, vol);
                 }

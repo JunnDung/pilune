@@ -1,5 +1,8 @@
 //! Tìm trong Start: bỏ dấu, trả chữ về các phím đã gõ khi UniKey đang bật, và đọc lệnh.
 
+use crate::app::App;
+use crate::msg::Set;
+use crate::{t, tf};
 use crate::data::{Clock, FileHit, Installed, Repo, Unix, Use};
 use crate::when::{self, When};
 use crate::widget::{self, Plugin, PluginState, WidgetId};
@@ -27,6 +30,7 @@ pub enum Found {
     /// Số phút.
     Timer(u32),
     Focus(u32),
+    Control { set: Set, title: String, current: String },
     /// Mở `http://localhost:<cổng>`.
     Port(u16),
     /// Luôn là dòng cuối.
@@ -346,6 +350,125 @@ pub(crate) fn find_for_build(query: &str, src: &Source, decimal: char, build: Op
     }
     out.push(Found::Web(query.into()));
     out
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum Command {
+    Volume(u8),
+    Brightness(u8),
+    Mute(bool),
+    Switch {
+        name: &'static str,
+        target: Option<bool>,
+        read: fn(&App) -> Option<bool>,
+        set: fn(bool) -> Set,
+    },
+}
+
+impl Command {
+    pub(crate) fn watches_control(&self) -> bool {
+        matches!(self, Self::Brightness(_) | Self::Switch { .. })
+    }
+
+    pub(crate) fn insert(&self, app: &App, found: &mut Vec<Found>) -> Option<()> {
+        let level = |name: &str, n: u8, old: u8, set| {
+            let title = tf!("Đặt {name} ở mức {n}%", "Set {name} to {n}%");
+            let current = tf!("Hiện tại {old}%", "Currently {old}%");
+            Found::Control { set, title, current }
+        };
+        let state = |on| if on { t!("Đang bật", "On") } else { t!("Đang tắt", "Off") };
+        let row = match *self {
+            Self::Volume(n) if app.state.has_volume => level(t!("Âm lượng", "Volume", "audio"), n, app.volume.level, Set::Volume(n)),
+            Self::Mute(on) if app.state.has_volume => {
+                let title = if on { t!("Tắt tiếng", "Mute") } else { t!("Bật tiếng", "Unmute", "audio") };
+                let current = format!("{} · {}", t!("Âm thanh", "Sound"), state(!app.volume.muted));
+                Found::Control { set: Set::Mute(on), title: title.into(), current }
+            }
+            Self::Volume(_) | Self::Mute(_) => return None,
+            Self::Brightness(n) => {
+                let mon = app.open.as_ref()?.monitor;
+                let old = app.control.displays.as_ref()?.list.iter().find(|d| d.monitor == mon)?.brightness?;
+                level(t!("Độ sáng", "Brightness"), n, old, Set::Brightness(mon, n))
+            }
+            Self::Switch { name, target, read, set } => {
+                let old = read(app)?;
+                let on = target.unwrap_or(!old);
+                let title = if on { tf!("Bật {name}", "Turn on {name}") } else { tf!("Tắt {name}", "Turn off {name}") };
+                Found::Control { set: set(on), title, current: state(old).into() }
+            }
+        };
+        // Reserve one slot before the web result, keeping plain searches first.
+        let at = if matches!(self, Self::Switch { target: None, .. }) { (found.len() - 1).min(ROWS - 1) } else { 0 };
+        found.insert(at, row);
+        if found.len() > ROWS + 1 { found.remove(ROWS); }
+        Some(())
+    }
+}
+
+pub(crate) fn control_command(query: &str) -> Option<Command> {
+    let radios = |a: &App| {
+        let r = a.control.radios;
+        if r.wifi.is_none() && matches!(a.net, crate::data::Net::Wifi(_)) {
+            return r.bluetooth.map(|_| false);
+        }
+        let known = [r.wifi, r.bluetooth, r.mobile];
+        known.iter().any(Option::is_some).then(|| !known.contains(&Some(true)))
+    };
+    let dark = t!("Chế độ tối", "Dark mode");
+    let light = t!("Chế độ sáng", "Light mode");
+    type Switch = (&'static str, &'static str, &'static str, fn(&App) -> Option<bool>, fn(bool) -> Set);
+    let switches: [Switch; 7] = [
+        ("wifi|wi-fi|wi‑fi", t!("Wi-Fi", "Wi-Fi"), "", |a| a.control.radios.wifi, Set::Wifi),
+        ("bluetooth", "Bluetooth", "", |a| a.control.radios.bluetooth, Set::Bluetooth),
+        ("dark mode|che do toi", dark, t!("Nền tối cho ứng dụng", "Dark mode for apps"), |a| Some(a.control.displays.as_ref()?.dark), Set::Dark),
+        ("light mode|che do sang", light, "", |a| Some(!a.control.displays.as_ref()?.dark), |on| Set::Dark(!on)),
+        ("night light|anh dem", t!("Ánh đêm", "Night light"), t!("Ánh đêm", "Night light", "button"), |a| a.control.power.night, Set::Night),
+        ("quiet mode|quiet|yen lang|che do yen lang|im lang|che do im lang", t!("Chế độ yên lặng", "Quiet mode"), t!("Yên lặng", "Quiet"), |a| a.control.power.quiet, Set::Quiet),
+        ("airplane mode|airplane|may bay|che do may bay", t!("Chế độ máy bay", "Airplane mode"), t!("Máy bay", "Airplane"), radios, Set::Airplane),
+    ];
+    let on = bare(t!("Bật", "On"));
+    let off = bare(t!("Tắt", "Off"));
+    for q in ways(query.trim()) {
+        if q == "mute" || q == "tat tieng" || q == bare(t!("Tắt tiếng", "Mute")) {
+            return Some(Command::Mute(true));
+        }
+        if q == "unmute" || q == "bat tieng" || q == bare(t!("Bật tiếng", "Unmute", "audio")) {
+            return Some(Command::Mute(false));
+        }
+        if let Some((name, digits)) = q.rsplit_once(' ')
+            && digits.bytes().all(|b| b.is_ascii_digit())
+            && let Ok(n @ 0..=100) = digits.parse()
+        {
+            let name = name.trim_end();
+            if matches!(name, "vol" | "volume" | "am luong") || name == bare(t!("Âm lượng", "Volume", "audio"))
+                || name == bare(t!("Âm lượng", "Volume"))
+            {
+                return Some(Command::Volume(n));
+            }
+            if matches!(name, "brightness" | "do sang") || name == bare(t!("Độ sáng", "Brightness")) {
+                return Some(Command::Brightness(n));
+            }
+        }
+        for (aliases, label, extra, read, set) in switches {
+            let local = bare(label);
+            let alternate = bare(extra);
+            for name in aliases.split('|').chain([local.as_str(), alternate.as_str()]).filter(|s| !s.is_empty()) {
+                let target = if q == name {
+                    None
+                } else {
+                    let word = q.strip_prefix(name).and_then(|s| s.strip_prefix(' '))
+                        .or_else(|| q.strip_suffix(name).and_then(|s| s.strip_suffix(' ')));
+                    match word.map(str::trim) {
+                        Some(w) if matches!(w, "on" | "bat") || w == on => Some(true),
+                        Some(w) if matches!(w, "off" | "tat") || w == off => Some(false),
+                        _ => continue,
+                    }
+                };
+                return Some(Command::Switch { name: label, target, read, set });
+            }
+        }
+    }
+    None
 }
 
 fn todo_command(query: &str) -> Option<String> {

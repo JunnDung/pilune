@@ -3431,6 +3431,15 @@ Bottom corner	Alt köşe
 Bottom corner shows desktop	Alt köşe masaüstünü gösterir
 App names are only shown on horizontal bars.	Uygulama adları yalnızca yatay çubuklarda gösterilir.
 Brightness	Parlaklık
+Volume [audio]	Ses düzeyi
+Set {name} to {n}%	{name} değerini %{n} yap
+Currently {old}%	Şu anda %{old}
+Unmute [audio]	Sesi aç
+Turn on {name}	{name} aç
+Turn off {name}	{name} kapat
+Dark mode	Koyu mod
+Light mode	Açık mod
+Quiet mode	Sessiz mod
 Dark	Koyu
 Light	Açık
 Follow Windows	Windows’u izle

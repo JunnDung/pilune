@@ -586,6 +586,15 @@ Run commands	명령 실행
 Working folder	작업 폴더
 MCP server profile	MCP 서버 프로필
 Brightness	밝기
+Volume [audio]	볼륨
+Set {name} to {n}%	{name} {n}%(으)로 설정
+Currently {old}%	현재 {old}%
+Unmute [audio]	음소거 해제
+Turn on {name}	{name} 켜기
+Turn off {name}	{name} 끄기
+Dark mode	다크 모드
+Light mode	라이트 모드
+Quiet mode	무음 모드
 Calendar system	달력 종류
 Include Pilune settings in screenshots	스크린샷에 Pilune 설정 포함
 Lyrics script	가사 표기 방식

@@ -586,6 +586,15 @@ Run commands	Uruchamiaj polecenia
 Working folder	Folder roboczy
 MCP server profile	Profil serwera MCP
 Brightness	Jasność
+Volume [audio]	Głośność
+Set {name} to {n}%	Ustaw {name} na {n}%
+Currently {old}%	Obecnie {old}%
+Unmute [audio]	Włącz dźwięk
+Turn on {name}	Włącz {name}
+Turn off {name}	Wyłącz {name}
+Dark mode	Tryb ciemny
+Light mode	Tryb jasny
+Quiet mode	Tryb cichy
 Calendar system	System kalendarza
 Include Pilune settings in screenshots	Uwzględniaj ustawienia Pilune na zrzutach
 Lyrics script	Pismo tekstów piosenek

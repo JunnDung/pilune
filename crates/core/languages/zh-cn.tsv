@@ -3431,6 +3431,15 @@ Bottom corner	底角
 Bottom corner shows desktop	底角显示桌面
 App names are only shown on horizontal bars.	应用名称仅在横向任务栏上显示。
 Brightness	亮度
+Volume [audio]	音量
+Set {name} to {n}%	将{name}设为 {n}%
+Currently {old}%	当前为 {old}%
+Unmute [audio]	取消静音
+Turn on {name}	开启{name}
+Turn off {name}	关闭{name}
+Dark mode	深色模式
+Light mode	浅色模式
+Quiet mode	静音模式
 Dark	深色
 Light	浅色
 Follow Windows	跟随 Windows

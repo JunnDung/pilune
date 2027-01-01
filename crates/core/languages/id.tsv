@@ -586,6 +586,15 @@ Run commands	Jalankan perintah
 Working folder	Folder kerja
 MCP server profile	Profil server MCP
 Brightness	Kecerahan
+Volume [audio]	Volume
+Set {name} to {n}%	Atur {name} ke {n}%
+Currently {old}%	Saat ini {old}%
+Unmute [audio]	Aktifkan suara
+Turn on {name}	Aktifkan {name}
+Turn off {name}	Nonaktifkan {name}
+Dark mode	Mode gelap
+Light mode	Mode terang
+Quiet mode	Mode senyap
 Calendar system	Sistem kalender
 Include Pilune settings in screenshots	Sertakan pengaturan Pilune di cuplikan layar
 Lyrics script	Aksara lirik

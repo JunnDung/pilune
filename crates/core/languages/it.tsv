@@ -586,6 +586,15 @@ Run commands	Esegui comandi
 Working folder	Cartella di lavoro
 MCP server profile	Profilo server MCP
 Brightness	Luminosità
+Volume [audio]	Volume
+Set {name} to {n}%	Imposta {name} al {n}%
+Currently {old}%	Ora al {old}%
+Unmute [audio]	Riattiva audio
+Turn on {name}	Attiva {name}
+Turn off {name}	Disattiva {name}
+Dark mode	Modalità scura
+Light mode	Modalità chiara
+Quiet mode	Modalità silenziosa
 Calendar system	Tipo di calendario
 Include Pilune settings in screenshots	Includi le impostazioni di Pilune negli screenshot
 Lyrics script	Scrittura dei testi

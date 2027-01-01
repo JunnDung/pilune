@@ -65,6 +65,7 @@ pub struct Start {
     /// Tăng mỗi lần Pilune tự đổi `query`, để ô tìm biết phải thay chữ đang có trong ô.
     pub refill: u32,
     pub found: Vec<Found>,
+    pub(crate) command: Option<search::Command>,
     /// Ô đang chọn: vị trí trong `found`, hoặc trong [`cells`]. `None` khi vừa mở, chưa dùng mũi tên.
     pub picked: Option<usize>,
     /// Tăng mỗi lần phải cuộn tới `letter` hoặc `picked`.
@@ -399,6 +400,12 @@ impl App {
             self.start.folder = None;
             self.start.moving = None;
         }
+        let watching = self.start_watches_control();
+        self.start.command = (self.start_open() && self.config.start.web_target(&text).1 == text)
+            .then(|| search::control_command(&text)).flatten();
+        if watching != self.start_watches_control() && !self.away {
+            fx.push(Effect::WatchControl((!watching).then_some(ControlPage::Main)));
+        }
         self.start.query = text;
         self.start.menu = None;
         self.start.turn += 1;
@@ -432,6 +439,16 @@ impl App {
         self.load_icons(shown, fx);
     }
 
+    pub(crate) fn start_watches_control(&self) -> bool {
+        self.start.command.as_ref().is_some_and(search::Command::watches_control)
+    }
+
+    pub(crate) fn refresh_command(&mut self, fx: &mut Vec<Effect>) {
+        if self.start.command.is_some() {
+            self.start_refind(fx);
+        }
+    }
+
     fn start_find(&mut self) {
         if self.config.start.web_target(&self.start.query).1 != self.start.query {
             self.start.found = vec![Found::Web(self.start.query.clone())];
@@ -453,6 +470,9 @@ impl App {
             self.start.windows_build,
         );
         if !found.is_empty() {
+            if let Some(command) = &self.start.command {
+                command.insert(self, &mut found);
+            }
             search::add_files(&mut found, self.start.files.clone());
         }
         if self.config.chat.enabled && !self.start.query.trim().is_empty() {
@@ -584,6 +604,7 @@ impl App {
                 self.state.pill.show_said(now, crate::tf!("Đã chép {value}", "Copied {value}"), FEEDBACK_MS);
                 fx.push(Effect::Copy(value));
             }
+            Found::Control { set, .. } => self.on_action(now, mon, Action::Set(set), fx),
             Found::Timer(n) => self.on_action(now, mon, Action::StartTimer(TimerKind::Timer, n), fx),
             Found::Focus(n) => self.on_action(now, mon, Action::StartTimer(TimerKind::Focus, n), fx),
             Found::Port(n) => fx.push(Effect::OpenUrl(format!("http://localhost:{n}"))),
@@ -855,7 +876,11 @@ impl App {
         if self.start.confirm.is_some() {
             self.drop_confirm();
         }
+        if self.start_watches_control() && self.control_page().is_none() {
+            fx.push(Effect::WatchControl(None));
+        }
         let s = &mut self.start;
+        s.command = None;
         (s.view, s.picked, s.menu, s.letter) = (View::Home, None, None, None);
         s.leave_folder();
         s.query.clear();
@@ -908,7 +933,126 @@ mod tests {
     use super::*;
     use crate::config::Config;
     use crate::data::{Bitmap, FileKind, MonitorInfo, Rect, Saved};
-    use crate::msg::{Hot, Msg};
+    use crate::msg::{Hot, Msg, Set};
+
+    fn controls() -> App {
+        use crate::data::{Display, Displays, Volume};
+        let mut a = app(1080);
+        a.on(0, Msg::Event(Event::Volume(Volume { level: 35, muted: false })));
+        a.control.radios.wifi = Some(true);
+        a.control.radios.bluetooth = Some(false);
+        a.control.power.quiet = Some(false);
+        a.control.power.night = Some(true);
+        a.control.displays = Some(Displays {
+            list: vec![Display { monitor: 1, w: 1920, h: 1080, hz: 60, rates: vec![], brightness: Some(70) }],
+            dark: true,
+            ..Displays::default()
+        });
+        a.on(1, Msg::Do(1, Action::StartButton));
+        a
+    }
+
+    #[test]
+    fn control_commands_only_apply_once_on_enter() {
+        for (queries, expected) in [
+            ("vol 40|volume 40|am luong 40|âm lượng 40", Set::Volume(40)),
+            ("vol 0", Set::Volume(0)),
+            ("brightness 60|do sang 60|độ sáng 60", Set::Brightness(1, 60)),
+            ("brightness 100", Set::Brightness(1, 100)),
+            ("mute|tat tieng|tắt tiếng", Set::Mute(true)),
+            ("unmute|bat tieng|bật tiếng", Set::Mute(false)),
+            ("wifi off|tat wifi|tắt Wi-Fi|off wi‑fi|wifi tắt|ưifi off", Set::Wifi(false)),
+            ("bat bluetooth|Bluetooth on|on bluetooth", Set::Bluetooth(true)),
+            ("dark mode on|bật chế độ tối|light mode off", Set::Dark(true)),
+            ("night light off|tắt ánh đêm", Set::Night(false)),
+            ("quiet mode on|bật yên lặng|im lang bat", Set::Quiet(true)),
+            ("airplane mode on|bật chế độ máy bay|may bay bat", Set::Airplane(true)),
+            ("off airplane mode", Set::Airplane(false)),
+        ] {
+            for q in queries.split('|') {
+                let mut a = controls();
+                let changes = |e: &&Effect| matches!(e, Effect::Set(_) | Effect::SetVolume(_));
+                let fx = a.on(2, Msg::Do(1, Action::StartType(q.into())));
+                assert_eq!(fx.iter().filter(changes).count(), 0, "{q}");
+                assert!(matches!(a.start.found.first(), Some(Found::Control { set, .. }) if set == &expected), "{q}: {:?}", a.start.found);
+                let fx = a.on(3, Msg::Do(1, Action::StartNav(ENTER)));
+                let effect = match expected {
+                    Set::Volume(n) => Effect::SetVolume(n),
+                    _ => Effect::Set(expected.clone()),
+                };
+                assert_eq!(fx.iter().filter(changes).collect::<Vec<_>>(), [&effect], "{q}");
+            }
+        }
+    }
+
+    #[test]
+    fn plain_switches_follow_normal_results_and_click_the_displayed_target() {
+        for (q, expected) in [
+            ("wifi", Set::Wifi(false)), ("bluetooth", Set::Bluetooth(true)),
+            ("che do toi", Set::Dark(false)), ("light mode", Set::Dark(false)),
+            ("anh dem", Set::Night(false)), ("quiet mode", Set::Quiet(true)),
+            ("máy bay", Set::Airplane(true)),
+        ] {
+            let mut a = controls();
+            a.start.apps.push(installed(q));
+            act(&mut a, 2, Action::StartType(q.into()));
+            assert!(matches!(a.start.found[0], Found::App(_)), "{q}");
+            let i = a.start.found.len() - 2;
+            assert!(matches!(&a.start.found[i], Found::Control { set, .. } if set == &expected), "{q}");
+            assert!(act(&mut a, 3, Action::StartRun(i)).contains(&Effect::Set(expected)));
+        }
+    }
+
+    #[test]
+    fn control_commands_require_known_values_and_a_valid_query() {
+        let mut a = app(1080);
+        act(&mut a, 0, Action::StartButton);
+        for q in ["vol 40", "mute", "unmute", "brightness 60", "wifi off", "bluetooth", "dark mode", "night light", "quiet mode", "airplane mode"] {
+            act(&mut a, 1, Action::StartType(q.into()));
+            assert!(!a.start.found.iter().any(|f| matches!(f, Found::Control { .. })), "{q}");
+        }
+        let mut a = controls();
+        for q in ["vol -1", "volume 101", "brightness 256", "do sang -1", "vol 1.2", "vol +3", "wifi off on", "!g wifi off", "sound"] {
+            act(&mut a, 2, Action::StartType(q.into()));
+            assert!(a.start.command.is_none(), "{q}");
+        }
+        a.control.displays.as_mut().unwrap().list[0].monitor = 0;
+        act(&mut a, 3, Action::StartType("brightness 60".into()));
+        assert!(!a.start.found.iter().any(|f| matches!(f, Found::Control { .. })));
+    }
+
+    #[test]
+    fn a_command_tracks_control_readings_only_while_needed() {
+        let mut a = app(1080);
+        act(&mut a, 0, Action::StartButton);
+        let fx = act(&mut a, 1, Action::StartType("wifi off".into()));
+        assert!(fx.contains(&Effect::WatchControl(Some(ControlPage::Main))));
+        let radios = crate::data::Radios { wifi: Some(true), ..Default::default() };
+        a.on(2, Msg::Event(Event::Radios(radios)));
+        assert!(matches!(a.start.found[0], Found::Control { set: Set::Wifi(false), .. }));
+        a.on(3, Msg::Event(Event::Radios(Default::default())));
+        assert!(!a.start.found.iter().any(|f| matches!(f, Found::Control { .. })));
+        assert!(act(&mut a, 4, Action::StartType("sound".into())).contains(&Effect::WatchControl(None)));
+        assert_eq!(a.start.found[0], Found::Setting(Setting::Sound));
+        act(&mut a, 5, Action::StartType("wifi".into()));
+        a.on(6, Msg::Event(Event::Radios(radios)));
+        assert_eq!(a.start.found[0], Found::Setting(Setting::Wifi));
+        assert!(a.on(7, Msg::Event(Event::Away(true))).contains(&Effect::WatchControl(None)));
+        assert!(a.on(8, Msg::Event(Event::Away(false))).contains(&Effect::WatchControl(Some(ControlPage::Main))));
+        assert!(act(&mut a, 9, Action::StartButton).contains(&Effect::WatchControl(None)));
+    }
+
+    #[test]
+    fn commands_respect_missing_brightness_and_connected_wifi_without_a_radio() {
+        let mut a = controls();
+        a.control.displays.as_mut().unwrap().list[0].brightness = None;
+        a.net = crate::data::Net::Wifi(3);
+        a.control.radios = Default::default();
+        for q in ["brightness 60", "wifi off", "airplane mode on"] {
+            act(&mut a, 2, Action::StartType(q.into()));
+            assert!(!a.start.found.iter().any(|f| matches!(f, Found::Control { .. })), "{q}");
+        }
+    }
 
     fn pic() -> Pic {
         Pic(std::sync::Arc::new(Bitmap { w: 1, h: 1, px: vec![0; 4] }))

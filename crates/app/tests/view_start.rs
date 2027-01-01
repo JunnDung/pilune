@@ -360,6 +360,17 @@ fn both_menus_have_named_items_that_fit() {
 }
 
 #[test]
+fn start_control_row_shows_target_and_current_state() {
+    let ink = Ink::new().unwrap();
+    let mut a = app(&ink);
+    a.control.radios.wifi = Some(true);
+    act(&mut a, Action::StartType("wifi off".into()));
+    let (node, laid) = view(&ink, &a);
+    let w = words(&node, &laid);
+    assert!(w.contains("Tắt Wi-Fi") && w.contains("Đang bật") && w.contains("Áp dụng"), "{w}");
+}
+
+#[test]
 fn start_event_and_todo_rows_render_cleanly() {
     let ink = Ink::new().unwrap();
     let save = |name: &str, app: &App, node: &Node<Action>, laid: &Laid| {

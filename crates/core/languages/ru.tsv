@@ -586,6 +586,15 @@ Run commands	Запуск команд
 Working folder	Рабочая папка
 MCP server profile	Профиль сервера MCP
 Brightness	Яркость
+Volume [audio]	Громкость
+Set {name} to {n}%	Установить {name} на {n}%
+Currently {old}%	Сейчас {old}%
+Unmute [audio]	Включить звук
+Turn on {name}	Включить {name}
+Turn off {name}	Выключить {name}
+Dark mode	Тёмный режим
+Light mode	Светлый режим
+Quiet mode	Тихий режим
 Calendar system	Система календаря
 Include Pilune settings in screenshots	Показывать настройки Pilune на снимках
 Lyrics script	Письмо текста песен
