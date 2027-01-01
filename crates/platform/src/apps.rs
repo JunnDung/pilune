@@ -3634,7 +3634,7 @@ pub(crate) mod tests {
     use pilune_core::data::MonitorInfo;
     use windows::Win32::UI::WindowsAndMessaging::{
         DispatchMessageW, MSG, PM_REMOVE, PeekMessageW, SW_SHOWNOACTIVATE, SetWindowTextW,
-        TranslateMessage, WS_OVERLAPPEDWINDOW,
+        TranslateMessage, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
     };
 
     fn mon_rect() -> Rect {
