@@ -138,6 +138,8 @@ fn hover_effect_attaches_follows_and_leaves_no_trace() {
         content: crate::node::text("Sample", 14., 600), enter: None, leave: None,
     };
     win.set(vec![frame.clone()]);
+    win.inner.tilt_to(&mut win.inner.state.borrow_mut(), Some((190., 90.)));
+    assert!(win.inner.state.borrow().tilt.is_none(), "a window stays still until it asks for an effect");
     for kind in [Hover::Lift, Hover::Tilt, Hover::Off] {
         win.hover_effect(kind);
         let mut st = win.inner.state.borrow_mut();

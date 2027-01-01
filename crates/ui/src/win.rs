@@ -3911,7 +3911,7 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
             framed,
             resizable,
             host_backdrop: Cell::new(false),
-            hover: Cell::default(),
+            hover: Cell::new(pilune_core::desktop::Hover::Off),
             file_drop_registered: Cell::new(false),
             dragging_out: Arc::clone(&ui.dragging_out),
             host_root,
