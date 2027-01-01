@@ -20,7 +20,7 @@ fn shadow_apron(shadow: Shadow) -> [f32; 4] {
     match shadow {
         Shadow::None => [0.; 4],
         Shadow::Small | Shadow::Bar(_) => [8., BAR_APRON, 8., BAR_APRON],
-        Shadow::Large | Shadow::Tile => shadow.margin(),
+        Shadow::Large | Shadow::Tile(_) => shadow.margin(),
     }
 }
 
@@ -91,7 +91,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     add(travel(r), apron, 0.);
                 } else {
                     let radius = match frame.shadow {
-                        Shadow::Large | Shadow::Tile => 0.,
+                        Shadow::Large | Shadow::Tile(_) => 0.,
                         _ => frame.radius.into_iter().fold(f32::INFINITY, f32::min) + apron[1],
                     };
                     for icon in icons { add(icon, [0.; 4], 0.); }

@@ -703,14 +703,10 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
         one.corners = 14;
         let on = b == style.backing;
         let (plate_w, plate_h) = (card_w - 20., 46.);
-        let (fill, dark, bare) = super::desktop::surface(cx, "clock", &one, [0.1, 0.1, 0.2, 0.2]);
+        let (fill, dark, bare) = super::desktop::surface(cx, "clock", &one, [50. / 300., 42. / 170., plate_w / 300., plate_h / 170.], [plate_w, plate_h]);
         let mut kids = vec![];
         if let Some(thumb) = &cx.theme().thumb {
             kids.push(space().size(card_w, 70.).radius(12.).fill(Fill::Mica(thumb.clone(), [-40., -30., 300., 170.])));
-            if let Some((Some(lens), _)) = fill.glass() {
-                let under = pilune_ui::paint::material_sample(thumb, lens.kind, cx.theme().surface.light);
-                kids.push(row([space().size(plate_w, plate_h).radius(14.).fill(Fill::Mica(under, [-50., -42., 300., 170.]))]).pad(10., 12., 0., 0.));
-            }
         }
         let mut words = text("14:05", 19., 600).color(if dark { pilune_core::color::LIGHT_INK } else { WHITE });
         words.outline = bare && !dark;
@@ -722,7 +718,6 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
     });
     let mut rows = vec![row(cards).gap(8.).pad(12., 8., 12., 10.)];
     let glass = style.backing.glass().is_some();
-    if glass { rows.extend(app.glass_block.map(glass_help)); }
     let tinted = glass || style.backing == Backing::Solid;
     if tinted {
         let swatch = |c: Option<u32>| {

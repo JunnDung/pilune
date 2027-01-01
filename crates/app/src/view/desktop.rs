@@ -91,9 +91,10 @@ fn scene(cx: &Cx, id: WidgetId) -> Option<(Color, Color)> {
 }
 
 /// Background, whether the text is dark, and whether the text stands right on the wallpaper.
-pub(crate) fn surface(cx: &Cx, id: WidgetId, style: &Style, at: [f32; 4]) -> (Fill, bool, bool) {
+/// `at` is in fractions of the screen and `plate` in the units of the widget.
+pub(crate) fn surface(cx: &Cx, id: WidgetId, style: &Style, at: [f32; 4], plate: [f32; 2]) -> (Fill, bool, bool) {
     let t = cx.theme();
-    let backing = if style.backing.glass().is_some() && cx.app.glass_block.is_some() { Backing::Theme } else { style.backing };
+    let backing = style.backing;
     let under = ground(cx, at).unwrap_or([t.deep; 3]);
     let scene = style.scene.then(|| scene(cx, id)).flatten();
     let forced = match style.ink { Ink::Auto => None, Ink::Light => Some(false), Ink::Dark => Some(true) };
@@ -127,8 +128,18 @@ pub(crate) fn surface(cx: &Cx, id: WidgetId, style: &Style, at: [f32; 4]) -> (Fi
     while a < 0.95 && contrast_ratio(ink, blend_over(low.alpha(a), hard)) < 4. {
         a += 0.03;
     }
-    let lens = Lens { kind, blur: 2 + (f32::from(style.blur) * 0.46) as u8 };
-    (Fill::Lens(lens, Box::new(Fill::Fade(vec![(0., top.alpha(a)), (1., low.alpha(a))]))), dark, false)
+    let tint = |under: Option<Color>| {
+        let over = |c: Color| under.map_or(c.alpha(a), |u| blend_over(c.alpha(a), u));
+        Fill::Fade(vec![(0., over(top)), (1., over(low))])
+    };
+    let Some(thumb) = &t.thumb else { return (tint(Some(t.deep)), dark, false) };
+    let screen = [0, 1].map(|i| plate[i] / at[i + 2].max(0.001));
+    let lens = Lens {
+        pic: pilune_ui::paint::desktop_glass(thumb, kind, dark, style.blur),
+        bounds: [-at[0] * screen[0], -at[1] * screen[1], screen[0], screen[1]],
+        rim: kind == pilune_core::look::Material::LiquidGlass,
+    };
+    (Fill::Lens(lens, Box::new(tint(None))), dark, false)
 }
 
 /// Whether the song cover takes the whole widget, with its own shade under white words.
@@ -141,9 +152,9 @@ fn full_cover(cx: &Cx, id: WidgetId, size: Size) -> bool {
 /// The face with its text color and rim, for the window on the desktop and for previews.
 pub(crate) fn dressed(cx: &Cx, id: WidgetId, size: Size, at: [f32; 4]) -> (N, Fill, Style) {
     let style = cx.app.desktop_style(id);
-    let (fill, dark, bare) = surface(cx, id, &style, at);
-    let (dark, bare) = if full_cover(cx, id, size) { (false, false) } else { (dark, bare) };
     let [w, h] = size.dimensions().map(|v| v as f32);
+    let (fill, dark, bare) = surface(cx, id, &style, at, [w, h]);
+    let (dark, bare) = if full_cover(cx, id, size) { (false, false) } else { (dark, bare) };
     let mut node = face(cx, id, size, f32::from(style.corners));
     if style.border && !bare && style.backing != Backing::Liquid {
         let rim = shape(Shape::Edge { width: 1., value: 1., color: WHITE.alpha(if dark { 0.34 } else { 0.16 }) }, Len::Px(w), Len::Px(h));
@@ -163,16 +174,8 @@ pub(super) fn preview(cx: &Cx, id: WidgetId, size: Size, at: [f32; 2], screen: [
     let [w, h] = size.dimensions().map(|v| v as f32);
     let (mut node, fill, style) = dressed(cx, id, size, [at[0] / screen[0], at[1] / screen[1], w / screen[0], h / screen[1]]);
     still(&mut node);
-    let radius = f32::from(style.corners);
-    let plate = || Node::new(Kind::Space).size(w, h).radius(radius);
-    let mut kids = vec![];
-    if let (Some((Some(lens), _)), Some(thumb)) = (fill.glass(), &cx.theme().thumb) {
-        let under = pilune_ui::paint::material_sample(thumb, lens.kind, cx.theme().surface.light);
-        kids.push(plate().fill(Fill::Mica(under, [-at[0], -at[1], screen[0], screen[1]])));
-    }
-    kids.push(plate().fill(fill));
-    kids.push(node);
-    stack(kids).size(w, h).inert()
+    let plate = Node::new(Kind::Space).size(w, h).radius(f32::from(style.corners)).fill(fill);
+    stack([plate, node]).size(w, h).inert()
 }
 
 /// Previews repeat the keys of the real widget, which must stay unique in a window.

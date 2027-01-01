@@ -134,7 +134,7 @@ fn hover_effect_attaches_follows_and_leaves_no_trace() {
     win.origin(-26000, -26000, 1.);
     let frame = Frame {
         id: Key::of("tilt"), rect: RectF { x: 0., y: 0., w: 200., h: 100. }, radius: [20.; 4],
-        fill: Fill::Color(pilune_core::color::BLACK), shadow: Shadow::Tile, background_opacity: 1., opacity: 1., from: None, into: None,
+        fill: Fill::Color(pilune_core::color::BLACK), shadow: Shadow::Tile(0), background_opacity: 1., opacity: 1., from: None, into: None,
         content: crate::node::text("Sample", 14., 600), enter: None, leave: None,
     };
     win.set(vec![frame.clone()]);
@@ -155,4 +155,31 @@ fn hover_effect_attaches_follows_and_leaves_no_trace() {
     ui.reduced_motion(true);
     win.set(vec![frame]);
     assert!(win.inner.state.borrow().tilt.is_none());
+}
+
+#[test]
+fn desktop_glass_is_a_picture_with_room_to_lean() {
+    let ui = Ui::new().unwrap();
+    let win = Win::<()>::desktop(&ui, |_| {}).unwrap();
+    win.origin(-26000, -26000, 1.5);
+    let pic = Pic(Arc::new(Bitmap { w: 2, h: 1, px: vec![255; 8] }));
+    let glass = |x: f32, rim| Frame {
+        id: Key::of("glass"), rect: RectF { x: 0., y: 0., w: 200., h: 100. }, radius: [20.; 4],
+        fill: Fill::Lens(Lens { pic: pic.clone(), bounds: [-x, 0., 1920., 1080.], rim }, Box::new(Fill::Color(WHITE.alpha(0.2)))),
+        shadow: Shadow::Tile(0), background_opacity: 1., opacity: 1., from: None, into: None,
+        content: crate::node::text("Sample", 14., 600), enter: None, leave: None,
+    };
+    let shown = || {
+        let st = win.inner.state.borrow();
+        (st.frames[0].glass_visual.clone().unwrap(), st.hwnd_rect, st.frames[0].bg_visual.Children().unwrap().Count().unwrap())
+    };
+    win.set(vec![glass(0., false)]);
+    let (first, area, _) = shown();
+    assert!(area.left <= -26000 - 27 && area.top <= -26000 - 21, "its left and top edges must not be cut off: {area:?}");
+    assert!(!win.inner.host_backdrop.get(), "nothing behind the window is read");
+    // Dragging moves the picture without building the glass again.
+    win.set(vec![glass(300., false)]);
+    assert!(shown().0 == first && shown().2 == 0);
+    win.set(vec![glass(300., true)]);
+    assert!(shown().2 == 1, "liquid glass has a rim");
 }

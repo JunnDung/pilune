@@ -148,7 +148,12 @@ impl Hasher {
                 self.u64(Arc::as_ptr(&pic.0) as usize as u64);
                 for &v in bounds { self.f32_q(v); }
             }
-            Fill::Glass(inner) | Fill::Lens(_, inner) => {
+            Fill::Lens(lens, inner) => {
+                self.fill(&Fill::Mica(lens.pic.clone(), lens.bounds));
+                self.byte(u8::from(lens.rim));
+                self.fill(inner);
+            }
+            Fill::Glass(inner) => {
                 self.byte(5);
                 self.fill(inner);
             }

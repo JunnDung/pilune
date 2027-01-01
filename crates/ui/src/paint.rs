@@ -229,7 +229,7 @@ fn draw_node<A>(
     };
     let needs_rounded_clip = rad > 0.0
         && (has_kids
-            || matches!(n.fill, Some(Fill::Pic(_) | Fill::Mica(..)))
+            || matches!(n.fill, Some(Fill::Pic(_) | Fill::Mica(..) | Fill::Lens(..)))
             || matches!(n.kind, Kind::Pic(_) | Kind::Surface(_) | Kind::Shape(Shape::Line { .. }))
             || n.scroll);
     let needs_opacity = opacity < 0.999;
@@ -361,7 +361,11 @@ fn draw_fill(rt: &ID2D1RenderTarget, r: RectF, rad: f32, fill: &Fill, scale: f32
             }
         }
         Fill::Pic(pic) => draw_pic_cover(rt, pic, r, scale),
-        Fill::Glass(inner) | Fill::Lens(_, inner) => draw_fill(rt, r, rad, inner, scale),
+        Fill::Glass(inner) => draw_fill(rt, r, rad, inner, scale),
+        Fill::Lens(lens, inner) => {
+            draw_fill(rt, r, rad, &Fill::Mica(lens.pic.clone(), lens.bounds), scale);
+            draw_fill(rt, r, rad, inner, scale);
+        }
     }
 }
 
@@ -1299,18 +1303,37 @@ fn box_blur_rgb(buf: &mut [[f32; 3]], tmp: &mut [[f32; 3]], w: usize, h: usize, 
 /// Reuse the wallpaper thumbnail. Only the sample picker needs a simulated live backdrop.
 pub fn material_sample(src: &Pic, material: pilune_core::look::Material, light: bool) -> Pic {
     use pilune_core::look::Material;
+    sample(src, material, light, 64, match material {
+        Material::Mica | Material::MicaDark => 6,
+        Material::LiquidGlass => 1,
+        _ => 2,
+    })
+}
+
+/// The wallpaper behind a glass widget on the desktop, with a blur from 0 to 100.
+pub fn desktop_glass(src: &Pic, material: pilune_core::look::Material, light: bool, blur: u8) -> Pic {
+    let liquid = material == pilune_core::look::Material::LiquidGlass;
+    // Standard deviation on a screen 1920 pixels wide. A strong blur needs few pixels.
+    let sigma = (4. + f32::from(blur.min(100)) * 0.8) * if liquid { 0.3 } else { 1. };
+    let side = if sigma < 20. { 320 } else if sigma < 50. { 128 } else { 64 };
+    let s = sigma * side as f32 / 1920.;
+    sample(src, material, light, side, (((4. * s * s + 1.).sqrt() - 1.) / 2.).round() as usize)
+}
+
+fn sample(src: &Pic, material: pilune_core::look::Material, light: bool, side: u32, radius: usize) -> Pic {
+    use pilune_core::look::Material;
     use std::sync::Weak;
-    type Entry = (Weak<Bitmap>, Material, bool, Weak<Bitmap>);
+    type Entry = (Weak<Bitmap>, Material, bool, (u32, usize), Weak<Bitmap>);
     thread_local! { static CACHE: RefCell<Vec<Entry>> = const { RefCell::new(Vec::new()) }; }
     CACHE.with_borrow_mut(|cache| {
-        cache.retain(|(source, _, _, result)| source.strong_count() != 0 && result.strong_count() != 0);
-        if let Some(entry) = cache.iter().find(|(source, m, l, _)| {
-            source.as_ptr() == Arc::as_ptr(&src.0) && *m == material && *l == light
-        }) && let Some(pic) = entry.3.upgrade() {
+        cache.retain(|(source, .., result)| source.strong_count() != 0 && result.strong_count() != 0);
+        if let Some(entry) = cache.iter().find(|(source, m, l, how, _)| {
+            source.as_ptr() == Arc::as_ptr(&src.0) && *m == material && *l == light && *how == (side, radius)
+        }) && let Some(pic) = entry.4.upgrade() {
             return Pic(pic);
         }
-        let small = src.0.shrunk(64);
-        if small.0.w == 0 || small.0.h == 0 || small.0.w > 64 || small.0.h > 64
+        let small = src.0.shrunk(side);
+        if small.0.w == 0 || small.0.h == 0 || small.0.w > side || small.0.h > side
             || small.0.px.len() != (small.0.w * small.0.h * 4) as usize {
             let v = if light { 240 } else { 32 };
             return Pic(Arc::new(Bitmap { w: 1, h: 1, px: vec![v, v, v, 255] }));
@@ -1319,13 +1342,14 @@ pub fn material_sample(src: &Pic, material: pilune_core::look::Material, light: 
         let mut buf: Vec<_> = small.0.px.as_chunks::<4>().0.iter()
             .map(|&[b, g, r, _]| [b as f32, g as f32, r as f32]).collect();
         let mut tmp = vec![[0.; 3]; buf.len()];
-        let (radius, base, amount) = match material {
-            Material::Mica => (6, if light { 246. } else { 32. }, 0.14),
-            Material::MicaDark => (6, if light { 226. } else { 15. }, 0.11),
-            Material::LiquidGlass => (1, 0., 1.),
-            _ => (2, 0., 1.),
+        let (base, amount) = match material {
+            Material::Mica => (if light { 246. } else { 32. }, 0.14),
+            Material::MicaDark => (if light { 226. } else { 15. }, 0.11),
+            _ => (0., 1.),
         };
-        for _ in 0..3 { box_blur_rgb(&mut buf, &mut tmp, w, h, radius); }
+        if radius > 0 {
+            for _ in 0..3 { box_blur_rgb(&mut buf, &mut tmp, w, h, radius); }
+        }
         let mut px = Vec::with_capacity(w * h * 4);
         for mut pixel in buf {
             if material == Material::Acrylic {
@@ -1348,7 +1372,7 @@ pub fn material_sample(src: &Pic, material: pilune_core::look::Material, light: 
             px.extend([b, g, r, 255]);
         }
         let result = Pic(Arc::new(Bitmap { w: w as u32, h: h as u32, px }));
-        cache.push((Arc::downgrade(&src.0), material, light, Arc::downgrade(&result.0)));
+        cache.push((Arc::downgrade(&src.0), material, light, (side, radius), Arc::downgrade(&result.0)));
         result
     })
 }

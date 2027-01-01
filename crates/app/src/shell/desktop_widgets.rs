@@ -5,6 +5,7 @@ use pilune_core::{
     msg::Sorted,
     widget::WidgetId,
 };
+use pilune_ui::node::{Fill, Lens};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_MENU};
 use windows::Win32::UI::WindowsAndMessaging::{GW_HWNDPREV, GetWindow, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE};
 
@@ -34,6 +35,13 @@ fn room(screen: &Screen, zoom: f32) -> [i32; 2] {
 fn logical(screen: &Screen, zoom: f32, at: [i32; 2]) -> [i32; 2] {
     let r = usable_rect(screen);
     [at[0] - r.x, at[1] - r.y].map(|v| (v as f32 / (screen.info.scale * zoom)).round() as i32)
+}
+
+/// From a place in the work area to one counted from the corner of the screen.
+fn on_screen(screen: &Screen, zoom: f32, at: [i32; 2]) -> [f32; 2] {
+    let (work, full) = (usable_rect(screen), screen.info.rect);
+    let unit = screen.info.scale * zoom;
+    [at[0] as f32 + (work.x - full.x) as f32 / unit, at[1] as f32 + (work.y - full.y) as f32 / unit]
 }
 
 impl Window {
@@ -103,8 +111,9 @@ impl Shell {
                 if let Some(i) = index
                     && !self.desktop[i].moving
                 {
+                    // A hidden window never hears that the mouse has left.
+                    if self.desktop[i].front.take().is_some() { self.desktop[i].win.held(false); }
                     self.desktop[i].win.visible(false);
-                    self.desktop[i].front = None;
                 }
                 continue;
             }
@@ -124,10 +133,7 @@ impl Shell {
                 continue;
             }
             let at = widget.position(room(&m.screen, zoom));
-            let (work, full) = (usable_rect(&m.screen), m.screen.info.rect);
-            let unit = m.screen.info.scale * zoom;
-            let on_screen = [at[0] as f32 + (work.x - full.x) as f32 / unit, at[1] as f32 + (work.y - full.y) as f32 / unit];
-            let frame = frames::desktop(&self.cx(mon), id, widget.size, on_screen);
+            let frame = frames::desktop(&self.cx(mon), id, widget.size, on_screen(&m.screen, zoom, at));
             let v = &mut self.desktop[i];
             v.spot.locked.set(locked);
             v.place(&m.screen, zoom, mon, at);
@@ -139,8 +145,6 @@ impl Shell {
             v.win.visible(true);
             v.level(self.app.desktop_front);
         }
-        let lenses: Vec<_> = self.desktop.iter().filter_map(|v| v.frame.as_ref()?.fill.glass()?.0).collect();
-        self.ui.keep_lenses(&lenses);
         if removed || self.desktop.len() != old {
             self.src.apps.own(&self.own_hwnds());
         }
@@ -175,6 +179,14 @@ impl Shell {
         let at = self.app.desktop_position(mon, id, room(screen, zoom), logical(screen, zoom, drag.at), snap);
         if !drag.done {
             v.place(screen, zoom, mon, at);
+            // The piece of the wallpaper behind it follows.
+            let at = on_screen(screen, zoom, at);
+            if let Some(f) = &mut v.frame
+                && let Fill::Lens(Lens { bounds, .. }, _) | Fill::Mica(_, bounds) = &mut f.fill
+            {
+                [bounds[0], bounds[1]] = at.map(|v| -v);
+                v.win.set(vec![f.clone()]);
+            }
             return;
         }
         let action = if m.pill.is_visible() && (inside(m.pill_rect) || m.pill_frames.iter().any(|f| inside(f.rect))) {

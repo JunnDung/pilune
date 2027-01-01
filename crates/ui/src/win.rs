@@ -590,7 +590,6 @@ pub struct Ui {
     reduced_motion: Cell<bool>,
     ui_scale: Cell<f32>,
     glass: RefCell<Option<GlassBrush>>,
-    lenses: RefCell<Vec<(Lens, GlassBrush)>>,
     light: Cell<bool>,
     liquid: Cell<bool>,
     acrylic: Cell<bool>,
@@ -692,7 +691,6 @@ impl Ui {
             reduced_motion: Cell::new(false),
             ui_scale: Cell::new(1.0),
             glass: RefCell::new(None),
-            lenses: RefCell::new(Vec::new()),
             light: Cell::new(false),
             liquid: Cell::new(false),
             acrylic: Cell::new(false),
@@ -798,31 +796,6 @@ impl Ui {
         }
     }
 
-    /// The brush of one desktop widget style. Widgets with the same glass share it.
-    fn lens_brush(&self, lens: Lens) -> Option<CompositionBrush> {
-        use pilune_core::look::Material;
-        if !glass_supported(self.build, self.glass_failed.get()) { return None; }
-        let mut made = self.lenses.borrow_mut();
-        if let Some((_, g)) = made.iter().find(|(l, _)| *l == lens) { return Some(g.brush.clone()); }
-        let blur = f32::from(lens.blur);
-        let plain = || GlassBrush::create(&self.compositor, blur, false);
-        let g = match lens.kind {
-            Material::Acrylic => GlassBrush::acrylic(self, blur),
-            Material::LiquidGlass => GlassBrush::create(&self.compositor, blur, true),
-            _ => plain(),
-        }.or_else(|_| plain()).ok()?;
-        let brush = g.brush.clone();
-        made.push((lens, g));
-        Some(brush)
-    }
-
-    /// Close the brushes of the styles that no frame uses any more.
-    pub fn keep_lenses(&self, used: &[Lens]) {
-        let (keep, gone): (Vec<_>, Vec<_>) = self.lenses.take().into_iter().partition(|(l, _)| used.contains(l));
-        self.lenses.replace(keep);
-        for (_, g) in gone { g.close(); }
-    }
-
     /// Giải phóng cọ kính mờ khi người dùng tắt hoặc Windows không còn hỗ trợ.
     pub fn release_glass(&self) {
         if let Some(g) = self.glass.borrow_mut().take() {
@@ -848,7 +821,6 @@ impl Ui {
 impl Drop for Ui {
     fn drop(&mut self) {
         self.release_glass();
-        self.keep_lenses(&[]);
         // SAFETY: Hủy cửa sổ hẹn Trim khi `Ui` kết thúc.
         unsafe {
             if IsWindow(Some(self.trim_hwnd)).as_bool() {
@@ -910,8 +882,8 @@ pub enum Shadow {
     Small,
     Bar(u8),
     Large,
-    /// Under a desktop widget, with room around it to rise and lean.
-    Tile,
+    /// Under a desktop widget, with room around it to rise and lean. Zero keeps the room without a shadow.
+    Tile(u8),
 }
 
 impl Shadow {
@@ -921,7 +893,7 @@ impl Shadow {
             Self::None => [0.0; 4],
             Self::Small | Self::Bar(_) => [20.0, 14.0, 20.0, 22.0],
             Self::Large => [64.0, 38.0, 64.0, 90.0],
-            Self::Tile => [18.0, 14.0, 18.0, 24.0],
+            Self::Tile(_) => [18.0, 14.0, 18.0, 24.0],
         }
     }
 
@@ -931,7 +903,8 @@ impl Shadow {
             Self::Bar(p) => Some((2., 10., (f32::from(p) * 2.55).round() as u8)),
             Self::Small => Some((2.0, 10.0, 46)),  // 0 2 10 đen 18%
             Self::Large => Some((22.0, 60.0, 107)), // 0 22 60 đen 42%
-            Self::Tile => Some((6.0, 20.0, 82)),
+            Self::Tile(0) => None,
+            Self::Tile(alpha) => Some((6.0, 20.0, alpha)),
         }
     }
 }
@@ -1149,12 +1122,13 @@ fn opaque_fill(fill: &Fill) -> Fill {
 
 fn attach_glass_visual(
     ui: &Ui,
-    lens: Option<Lens>,
+    lens: Option<&Lens>,
+    scale: f32,
     outer: &ContainerVisual,
     shell: &ContainerVisual,
     size: Vector2,
 ) -> Option<SpriteVisual> {
-    try_attach_glass_visual(ui, lens, outer, shell, size).unwrap_or_else(|_| {
+    try_attach_glass_visual(ui, lens, scale, outer, shell, size).unwrap_or_else(|_| {
         ui.glass_failed.set(true);
         None
     })
@@ -1162,13 +1136,15 @@ fn attach_glass_visual(
 
 fn try_attach_glass_visual(
     ui: &Ui,
-    lens: Option<Lens>,
+    lens: Option<&Lens>,
+    scale: f32,
     shell_outer: &ContainerVisual,
     shell: &ContainerVisual,
     size: Vector2,
 ) -> windows::core::Result<Option<SpriteVisual>> {
-    let Some(brush) = lens.map_or_else(|| ui.glass_brush(), |l| ui.lens_brush(l)) else {
-        return Ok(None);
+    let brush = match lens {
+        Some(lens) => lens_brush(ui, lens, scale)?,
+        None => match ui.glass_brush() { Some(brush) => brush, None => return Ok(None) },
     };
     let comp = ui.compositor();
     let vis = comp.CreateSpriteVisual()?;
@@ -1181,14 +1157,18 @@ fn try_attach_glass_visual(
     Ok(Some(vis))
 }
 
+fn lens_brush(ui: &Ui, lens: &Lens, scale: f32) -> windows::core::Result<CompositionBrush> {
+    Ok(build_fill_brush(ui, &Fill::Mica(lens.pic.clone(), lens.bounds), scale)?.0)
+}
+
 /// Whether this glass bends the light at its rim.
-fn is_liquid(ui: &Ui, lens: Option<Lens>) -> bool {
-    lens.map_or(ui.liquid.get(), |l| l.kind == pilune_core::look::Material::LiquidGlass)
+fn is_liquid(ui: &Ui, lens: Option<&Lens>) -> bool {
+    lens.map_or(ui.liquid.get(), |l| l.rim)
 }
 
 /// Share the animated clip so the inner half of each stroke tracks the rim,
 /// including the two square corners of a notch. No extra drawing surfaces.
-fn liquid_edge(ui: &Ui, lens: Option<Lens>, parent: &SpriteVisual, geometry: &CompositionRoundedRectangleGeometry) -> windows::core::Result<()> {
+fn liquid_edge(ui: &Ui, lens: Option<&Lens>, parent: &SpriteVisual, geometry: &CompositionRoundedRectangleGeometry) -> windows::core::Result<()> {
     let comp = ui.compositor();
     let edge = comp.CreateShapeVisual()?;
     edge.SetRelativeSizeAdjustment(Vector2 { x: 1., y: 1. })?;
@@ -1198,11 +1178,7 @@ fn liquid_edge(ui: &Ui, lens: Option<Lens>, parent: &SpriteVisual, geometry: &Co
         shape.SetStrokeBrush(brush)?;
         edge.Shapes()?.Append(&shape)
     };
-    let rim = match lens {
-        None => ui.glass.borrow().as_ref().and_then(|g| g.rim.clone()),
-        Some(l) => ui.lenses.borrow().iter().find(|(x, _)| *x == l).and_then(|(_, g)| g.rim.clone()),
-    };
-    if let Some(rim) = rim {
+    if lens.is_none() && let Some(rim) = ui.glass.borrow().as_ref().and_then(|g| g.rim.clone()) {
         let _ = stroke(6., &rim);
     }
     let gradient = |colors: [Color; 3]| -> windows::core::Result<CompositionBrush> {
@@ -1251,7 +1227,7 @@ fn retint(comp: &Compositor, brush: &CompositionBrush, old: &Fill, next: &Fill) 
     };
     match (old, next) {
         (Fill::Glass(a), Fill::Glass(b)) => return retint(comp, brush, a, b),
-        (Fill::Lens(x, a), Fill::Lens(y, b)) if x == y => return retint(comp, brush, a, b),
+        (Fill::Lens(_, a), Fill::Lens(_, b)) => return retint(comp, brush, a, b),
         (Fill::Color(_), Fill::Color(c)) => {
             brush.cast::<CompositionColorBrush>()?.StartAnimation(h!("Color"), &fade(*c)?)?;
         }
@@ -1545,7 +1521,7 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
         let lens = frame.fill.glass().and_then(|(lens, _)| lens);
         let want_glass = frame.fill.glass().is_some();
         let glass_visual = if want_glass {
-            attach_glass_visual(ui, lens, &shell_outer, &shell, Vector2 { x: sw, y: sh })
+            attach_glass_visual(ui, lens, scale, &shell_outer, &shell, Vector2 { x: sw, y: sh })
         } else {
             None
         };
@@ -1745,7 +1721,12 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
         let old_lens = old_fill.glass().and_then(|(lens, _)| lens);
         let lens = next.fill.glass().and_then(|(lens, _)| lens);
         let want_glass = next.fill.glass().is_some();
-        let glass_blur_changed = want_glass && (lens != old_lens || lens.is_none() && self.glass_gen != ui.glass_gen());
+        // Another piece of the picture, as while dragging, needs only another brush.
+        let same_kind = matches!((lens, old_lens), (Some(a), Some(b)) if a.rim == b.rim);
+        if same_kind && (lens != old_lens || scale_changed) && let (Some(gv), Some(lens)) = (&self.glass_visual, lens) {
+            gv.SetBrush(&lens_brush(ui, lens, scale)?)?;
+        }
+        let glass_blur_changed = want_glass && !same_kind && (lens != old_lens || lens.is_none() && self.glass_gen != ui.glass_gen());
         if next.fill != old_fill || scale_changed || glass_blur_changed {
             let rebuild_edge = glass_blur_changed || want_glass != self.glass_visual.is_some();
             if want_glass && (self.glass_visual.is_none() || glass_blur_changed) {
@@ -1753,7 +1734,7 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
                     remove_glass_visual(&self.shell, old_gv);
                 }
                 self.glass_visual =
-                    attach_glass_visual(ui, lens, &self.shell_outer, &self.shell, Vector2 { x: tw, y: th });
+                    attach_glass_visual(ui, lens, scale, &self.shell_outer, &self.shell, Vector2 { x: tw, y: th });
                 self.glass_gen = ui.glass_gen();
             } else if !want_glass
                 && let Some(gv) = self.glass_visual.take()
@@ -4535,7 +4516,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         #[cfg(feature = "measure")]
         let _span = crate::measure::span("Win");
         if self.ui.build >= 22_000 {
-            self.sync_host_backdrop(frames.iter().any(|f| f.fill.glass().is_some()));
+            self.sync_host_backdrop(frames.iter().any(|f| matches!(f.fill, Fill::Glass(_))));
         }
         for f in &mut frames {
             layer::lift(&mut f.content, f.id);
@@ -4944,7 +4925,10 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         #[cfg(feature = "measure")]
         let _span = crate::measure::span("region");
         st.area = area;
-        let (left, top) = if !st.compact {
+        let (left, top) = if self.desktop {
+            // A widget rises and leans past its corner, over its own shadow.
+            (area.left, area.top)
+        } else if !st.compact {
             st.origin
         } else if st.drag_room > 0.0 {
             let room = (st.drag_room * st.scale).round() as i32;

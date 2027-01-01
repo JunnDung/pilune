@@ -1033,7 +1033,7 @@ pub fn desktop(cx: &Cx, id: pilune_core::widget::WidgetId, size: pilune_core::de
     let rect = RectF { x: 0., y: 0., w, h };
     let mut f = Frame {
         radius: [f32::from(style.corners); 4],
-        shadow: if style.shadow && !is_clear(&fill) { Shadow::Tile } else { Shadow::None },
+        shadow: Shadow::Tile(if style.shadow && !is_clear(&fill) { 82 } else { 0 }),
         // It grows out of its middle the first time.
         from: Some(RectF { x: w * 0.08, y: h * 0.08, w: w * 0.84, h: h * 0.84 }),
         fill,
