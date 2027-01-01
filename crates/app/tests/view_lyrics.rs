@@ -327,7 +327,10 @@ fn one_minute_of_lyrics_on_each_page() {
             )).count();
             old = new;
             let [lyrics, other] = app.wake_deadlines(now);
-            if page == 0 { assert_eq!(lyrics, None); }
+            if page == 0 {
+                // The compact line wakes on each lyric boundary without building the full page.
+                assert_eq!(lyrics, Some((now / 3000 + 1) * 3000));
+            }
             let Some(next) = [lyrics, other].into_iter().flatten().min() else { break };
             now = next.max(now + 1);
             app.on(now, Msg::Event(Event::Wake));
