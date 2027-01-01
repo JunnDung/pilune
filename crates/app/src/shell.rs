@@ -1437,6 +1437,10 @@ impl Shell {
             let titles = matches!(items.as_slice(), [Item::Msg(Msg::Event(Event::Apps(_)))])
                 .then(|| TitleBatch::begin(&self.app)).flatten();
             let only_term = items.iter().all(|item| matches!(item, Item::Term(_)));
+            // Each report may come with a new place of the desktop in the window order.
+            if items.iter().any(|i| matches!(i, Item::Msg(Msg::Event(Event::DesktopFront(_))))) {
+                for w in &mut self.desktop { w.front = None; }
+            }
             let desktop_update = !self.desktop.is_empty() && items.iter().any(|item| match item {
                 Item::Msg(Msg::Event(Event::Sample(_))) => self.app.desktop_visible("machine"),
                 Item::Msg(Msg::Event(Event::Agents(_))) => self.app.desktop_visible("agent"),

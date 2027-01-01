@@ -6,7 +6,7 @@ use pilune_core::{
     widget::WidgetId,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_MENU};
-use windows::Win32::UI::WindowsAndMessaging::{HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE};
+use windows::Win32::UI::WindowsAndMessaging::{GW_HWNDPREV, GetWindow, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE};
 
 pub(super) struct Window {
     pub id: WidgetId,
@@ -65,8 +65,14 @@ impl Window {
         if self.front == Some(front) {
             return;
         }
-        // HWND_TOP keeps an ordinary window in the non-topmost band.
-        let after = if front { HWND_TOP } else { HWND_BOTTOM };
+        // "Show desktop" lifts the desktop above the app windows. Stand right above it, wherever it is:
+        // after a plain click on the desktop that is still below every app.
+        // SAFETY: Only reads the window order.
+        let after = if front {
+            unsafe { GetWindow(GetForegroundWindow(), GW_HWNDPREV) }.unwrap_or(HWND_TOP)
+        } else {
+            HWND_BOTTOM
+        };
         // SAFETY: The HWND is owned by this thread. Never activate it or move it here.
         if unsafe { SetWindowPos(self.win.hwnd(), Some(after), 0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE) }
             .is_ok()
