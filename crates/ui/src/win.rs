@@ -1558,30 +1558,31 @@ impl<A: Clone + PartialEq> FrameVisual<A> {
 
         // Nếu có `from` (chảy ra từ cụm), chạy lò xo Mở từ `from` tới `rect` + `.v` vào.
         if !reduced && frame.from.is_some() {
+            let opening = if frame.content.motion == Motion::QuickOpen { Spring::Slide } else { Spring::Open };
             let t_pos = Vector2 { x: tx, y: ty };
             let t_size = Vector2 { x: tw, y: th };
-            pos_track.retarget(Spring::Open, t_pos, now);
-            size_track.retarget(Spring::Open, t_size, now);
-            rad_track.retarget(Spring::Open, tgt_crad, now);
-            clip_off_track.retarget(Spring::Open, tgt_coff, now);
-            clip_size_track.retarget(Spring::Open, tgt_csize, now);
+            pos_track.retarget(opening, t_pos, now);
+            size_track.retarget(opening, t_size, now);
+            rad_track.retarget(opening, tgt_crad, now);
+            clip_off_track.retarget(opening, tgt_coff, now);
+            clip_size_track.retarget(opening, tgt_csize, now);
 
             shell_outer.StartAnimation(
                 h!("Offset"),
-                &Spring::Open.vector3(comp, Vector3 { x: tx, y: ty, z: 0.0 }, None)?,
+                &opening.vector3(comp, Vector3 { x: tx, y: ty, z: 0.0 }, None)?,
             )?;
-            shell_outer.StartAnimation(h!("Size"), &Spring::Open.vector2(comp, t_size, None)?)?;
+            shell_outer.StartAnimation(h!("Size"), &opening.vector2(comp, t_size, None)?)?;
             shadow_visual.StartAnimation(
                 h!("Offset"),
-                &Spring::Open.vector3(comp, Vector3 { x: tx, y: ty, z: 0.0 }, None)?,
+                &opening.vector3(comp, Vector3 { x: tx, y: ty, z: 0.0 }, None)?,
             )?;
-            shadow_visual.StartAnimation(h!("Size"), &Spring::Open.vector2(comp, t_size, None)?)?;
+            shadow_visual.StartAnimation(h!("Size"), &opening.vector2(comp, t_size, None)?)?;
 
-            clip_geom.StartAnimation(h!("Offset"), &Spring::Open.vector2(comp, tgt_coff, None)?)?;
-            clip_geom.StartAnimation(h!("Size"), &Spring::Open.vector2(comp, tgt_csize, None)?)?;
+            clip_geom.StartAnimation(h!("Offset"), &opening.vector2(comp, tgt_coff, None)?)?;
+            clip_geom.StartAnimation(h!("Size"), &opening.vector2(comp, tgt_csize, None)?)?;
             clip_geom.StartAnimation(
                 h!("CornerRadius"),
-                &Spring::Open.vector2(comp, tgt_crad, None)?,
+                &opening.vector2(comp, tgt_crad, None)?,
             )?;
 
             // Nội dung vào: scale 0.86 -> 1 quanh đỉnh giữa + mờ 0 -> 1 trong 190ms (không blur).

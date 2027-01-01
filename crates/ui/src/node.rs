@@ -75,6 +75,8 @@ pub enum Motion {
     /// Đổi chỗ bằng lò xo Trượt. Đổi nội dung thì thay ngay tại chỗ.
     #[default]
     Slide,
+    /// Use the shorter slide spring for the initial frame entrance.
+    QuickOpen,
     /// Short selection glide. Repeated keystrokes snap to the latest target.
     Selection,
     /// Nền chọn: mép đi trước dùng lò xo Trượt, mép đi sau dùng lò xo Đuổi, nên nền giãn rồi co. Màu đổi dần.
