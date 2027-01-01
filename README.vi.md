@@ -103,6 +103,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 - Kéo để cuộn lời, theo lại bài hát, chép một dòng hoặc cả bài.
 - Hiện chữ gốc, phiên âm hoặc cả hai. Lời tiếng Trung và tiếng Hàn chưa có phiên âm được phiên âm ngay trên máy, bằng thư viện có sẵn của Windows.
 - Có thể bật bìa động của Apple Music, ba mức chất lượng, lưu sẵn trên máy.
+- Có thể bật hình trực tiếp của cửa sổ đang phát video ngay trong ô nhạc. Không ghi lại và không gửi đi đâu.
 - Nhạc đang phát vẫn giữ chỗ trên pill khi có video chạy ở nơi khác.
 
 #### Thông báo
@@ -136,6 +137,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
   - câu hỏi cho AI
 - Ngủ, khởi động lại và tắt máy, bấm lần hai để xác nhận. Có thêm nút Ngủ đông khi Windows đã bật tính năng này.
 - Bấm phải vào tên bạn hoặc vào Cài đặt → Start để dùng ảnh tài khoản Windows, chọn ảnh trên máy hoặc hiện chữ cái đầu.
+- Chọn ảnh của bạn làm nền cho Start, và hiện thẻ Liên kết Điện thoại với tiêu đề các thông báo điện thoại mới nhất. Cả hai mặc định tắt.
 
 #### Alt+Tab và bố cục cửa sổ
 

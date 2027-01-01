@@ -13,6 +13,8 @@
 - Pilune waits for the Windows taskbar to hide before it shows its own bar at sign-in, so the two no longer overlap. Thanks to tbsagdic (#133).
 - Apps opened from the bar get the same variables as from the Windows taskbar, no matter which program started Pilune. Thanks to tbsagdic (#141).
 - City search for weather answers in your language, and the Turkish texts are clearer. Thanks to tbsagdic (#136, #137).
+- Choose a picture as the background of Start, and show a Phone Link card with the titles of the latest phone notifications. Both are off by default. Thanks to tbsagdic (#142).
+- The music tile can show the live window of a playing video. Off by default, in Settings under Music. Thanks to tbsagdic (#143).
 
 ## 0.2.2 (2027-01-01)
 

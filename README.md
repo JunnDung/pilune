@@ -103,6 +103,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - Drag to scroll the lyrics, follow again, copy a line or the whole song.
 - Show the original script, a romanization or both. Chinese and Korean lyrics without a romanization get one on your PC, using a library that ships with Windows.
 - Optional animated covers from Apple Music, with three quality levels and a local cache.
+- Optional live picture of the browser or player window while a video plays, in the music tile. Nothing is recorded or sent.
 - Playing music keeps the pill when a video starts elsewhere.
 
 #### Notifications
@@ -136,6 +137,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
   - a question for the AI
 - Sleep, restart and shut down, with a second press to confirm. Hibernate is there too when Windows has it turned on.
 - Right-click your name or open Settings → Start to use your Windows picture, choose a local image or show initials.
+- Use your own picture as the background of Start, and show a Phone Link card with the titles of your latest phone notifications. Both are off by default.
 
 #### Alt+Tab and window layouts
 
