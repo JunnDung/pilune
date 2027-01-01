@@ -125,15 +125,21 @@ fn retry_delay(attempt: u8) -> u32 {
     (500_u32 << attempt.min(6)).min(30_000)
 }
 
+/// Tries during which Explorer keeps the edge. After them (about 8 seconds) the bar shows anyway,
+/// so Pilune is never missing when Explorer is not running or its taskbar cannot be hidden.
+const QUIET_TRIES: u8 = 4;
+
 fn bar_ready(taskbar_attempt: u8, wait_for_display: bool) -> bool {
-    taskbar_attempt == 0 && !wait_for_display
+    !(1..=QUIET_TRIES).contains(&taskbar_attempt) && !wait_for_display
 }
 
 #[test]
 fn delay_first_frame_until_both_explorer_and_display_are_ready() {
-    for attempt in [1, 2, u8::MAX] {
+    for attempt in 1..=QUIET_TRIES {
         assert!(!bar_ready(attempt, false));
     }
+    assert!(bar_ready(QUIET_TRIES + 1, false));
+    assert!(bar_ready(u8::MAX, false));
     assert!(!bar_ready(0, true));
     assert!(bar_ready(0, false));
 }
@@ -1547,7 +1553,8 @@ impl Shell {
                                 self.taskbar_changed();
                             }
                             Err(reason) => {
-                                if self.taskbar_attempt == 0 {
+                                // Tell the user once the bar is back to show it.
+                                if self.taskbar_attempt == QUIET_TRIES {
                                     (self.emit)(Event::TaskbarBusy(reason));
                                 }
                                 self.retry_taskbar();
