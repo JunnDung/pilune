@@ -67,8 +67,8 @@ impl Window {
         }
         // "Show desktop" lifts the desktop above the app windows. Stand right above it, wherever it is:
         // after a plain click on the desktop that is still below every app.
-        // SAFETY: Only reads the window order.
         let after = if front {
+            // SAFETY: Only reads the window order.
             unsafe { GetWindow(GetForegroundWindow(), GW_HWNDPREV) }.unwrap_or(HWND_TOP)
         } else {
             HWND_BOTTOM
