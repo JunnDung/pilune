@@ -638,7 +638,7 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
     own.sort_by_key(|i| i.group == pilune_core::widget::Group::Code);
     let ids = own.iter().map(|i| i.id).chain(app.widgets.plugins.iter().map(|p| p.id)).filter_map(|id| app.desktop_id(id));
     let (placed, rest): (Vec<_>, Vec<_>) = ids.partition(|id| app.saved.desktop.contains_key(*id));
-    let wall = |id, size| preview(cx, id, size, [40., 40.], [1280., 720.]);
+    let wall = |id, size| preview(cx, "desktop-add", id, size, [40., 40.], [1280., 720.]);
 
     // The stage: a part of the wallpaper with the widgets being dressed.
     let stage_h = 228.;
@@ -661,7 +661,7 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
         let fit = ((stage_h - 36.) / h).min(1.);
         let y = (stage_h - h * fit) / 2.;
         let at = [x + w * (1. - fit) / 2., y + (screen[1] - stage_h).max(0.) / 2.];
-        let node = preview(cx, id, size, at.map(|v| v / fit), screen.map(|v| v / fit)).shrink(fit);
+        let node = preview(cx, "desktop-stage", id, size, at.map(|v| v / fit), screen.map(|v| v / fit)).shrink(fit);
         kids.push(row([node]).pad(at[0], y, 0., 0.));
         x += w + 20.;
     }

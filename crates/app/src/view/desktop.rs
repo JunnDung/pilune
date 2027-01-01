@@ -170,20 +170,12 @@ pub(crate) fn dressed(cx: &Cx, id: WidgetId, size: Size, at: [f32; 4]) -> (N, Fi
 }
 
 /// A still picture of a widget on a part of the wallpaper: `at` and `screen` are in the units of the widget.
-pub(super) fn preview(cx: &Cx, id: WidgetId, size: Size, at: [f32; 2], screen: [f32; 2]) -> N {
+/// A layer of its own, named after the `place` it is in: a clock that ticks must not repaint the whole page.
+pub(super) fn preview(cx: &Cx, place: &str, id: WidgetId, size: Size, at: [f32; 2], screen: [f32; 2]) -> N {
     let [w, h] = size.dimensions().map(|v| v as f32);
-    let (mut node, fill, style) = dressed(cx, id, size, [at[0] / screen[0], at[1] / screen[1], w / screen[0], h / screen[1]]);
-    still(&mut node);
+    let (node, fill, style) = dressed(cx, id, size, [at[0] / screen[0], at[1] / screen[1], w / screen[0], h / screen[1]]);
     let plate = Node::new(Kind::Space).size(w, h).radius(f32::from(style.corners)).fill(fill);
-    stack([plate, node]).size(w, h).inert()
-}
-
-/// Previews repeat the keys of the real widget, which must stay unique in a window.
-fn still(n: &mut N) {
-    n.key = None;
-    if let Kind::Row(kids) | Kind::Col(kids) | Kind::Stack(kids) = &mut n.kind {
-        kids.iter_mut().for_each(still);
-    }
+    stack([plate, node]).size(w, h).inert().key(Key::at(place, id), Motion::Slide)
 }
 
 fn wrapped(s: &str, size: f32, lines: u32) -> N {
@@ -335,7 +327,7 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
             }
         }
         "music" => match &app.media {
-            None => empty(),
+            None => summary(caption(t!("Chưa phát nhạc", "No music playing"))),
             Some(m) => {
                 let side = if small {
                     w

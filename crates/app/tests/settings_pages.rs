@@ -129,3 +129,31 @@ fn page_reset_and_undo_are_reachable_from_rendered_buttons() {
         assert_eq!(app.config.pill.notice_seconds, 9);
     }
 }
+
+/// The page about desktop widgets holds dozens of pictures of them. A clock that ticks repaints only itself.
+#[test]
+fn a_tick_repaints_one_picture_of_the_desktop_page() {
+    use pilune_core::{msg::{Action, Event, Msg}, settings::Do};
+    use pilune_ui::{layer::{LayerOp, diff, extract}, layout, node::Key};
+    let ink = Ink::new().unwrap();
+    let mut app = pilune_core::sample::app(&|name| sample_pic(&ink, name));
+    app.config.clock.seconds = true;
+    app.themes[0].thumb = Some(sample_pic(&ink, "cole-small"));
+    app.on(app.now, Msg::Do(0, Action::Settings(Do::Open(Tab::Desktop))));
+    // The window keeps the last frame, and with it the pictures of glass.
+    let tree = |app: &pilune_core::app::App| {
+        let f = pilune::frames::settings(&Cx::new(app, 0, &ink), app.settings.as_ref().unwrap());
+        (extract(Key::of("page"), &f.content, &layout(&ink, &f.content, f.rect.w, f.rect.h)), f)
+    };
+    let (old, _shown) = tree(&app);
+    let digits = app.bar_time();
+    app.on(app.now + 1000, Msg::Event(Event::Wake));
+    assert_ne!(app.bar_time(), digits);
+    let (new, _) = tree(&app);
+    let painted: f32 = diff(&old, &new).iter().filter_map(|op| match op {
+        LayerOp::Repaint { key, .. } | LayerOp::FadeIn { key, .. } => new.layers.iter().find(|l| l.key == *key),
+        _ => None,
+    }).map(|l| l.rect.w * l.rect.h).sum();
+    // The clock is on the stage and among those to add.
+    assert!(painted > 0. && painted < 4. * 164. * 164., "{painted} square pixels");
+}
