@@ -903,7 +903,7 @@ fn start_background_keeps_light_ink_and_scrim_in_both_themes() {
     for light in [true, false] {
         app.themes[0].surface.light = light;
         for value in [0, 255] {
-            let photo = Pic(Arc::new(Bitmap { w: 2, h: 1, px: vec![value, value, value, 255].repeat(2) }));
+            let photo = Pic(Arc::new(Bitmap { w: 2, h: 1, px: [value, value, value, 255].repeat(2) }));
             app.start_background = Some(photo.clone());
             let frames = pilune::frames::pill(&Cx::new(&app, 0, &ink), 1920.);
             let frame = frames.iter().find(|f| f.fill == Fill::Pic(photo.clone())).unwrap();
