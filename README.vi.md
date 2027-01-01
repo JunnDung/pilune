@@ -53,7 +53,8 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 - Nổi cách mép, hoặc dính vào mép với tai thỏ như MacBook. Pill nằm trên thanh, tách riêng hoặc dời sang mép đối diện.
 - App ghim và app đang mở với icon thật. Phóng to khi rê chuột, hiện tên, mỗi cửa sổ một icon, đánh dấu app không phản hồi, đổi icon tuỳ ý.
 - Xem trước cửa sổ khi rê chuột, kể cả cửa sổ đang thu nhỏ. Kéo để đổi chỗ, hoặc thả app vào nhóm có tên rồi mở cả nhóm.
-- Menu của app: mở cửa sổ mới, chạy quyền quản trị, mở vị trí file, ghim, ẩn, gỡ cài đặt, đóng hết cửa sổ, buộc thoát.
+- Ghim thư mục cạnh app: thả vào chỗ trống trên thanh, rồi bấm để xem file mới nhất, mở hoặc kéo ra ngoài.
+- Menu của app: mở cửa sổ mới, chạy quyền quản trị, mở vị trí file, ghim, ẩn, giữ cửa sổ luôn ở trên cùng, gỡ cài đặt, đóng hết cửa sổ, buộc thoát.
 - Khay hệ thống riêng. Icon có thể ẩn, luôn hiện hoặc chọn bằng phím mũi tên.
 - Cho biết app nào đang dùng micro hoặc camera.
 - Biểu tượng Wi-Fi, âm thanh, pin và bàn phím. Bộ gõ như UniKey, EVKey, OpenKey nằm sẵn trên thanh với icon gốc của nó.
@@ -73,7 +74,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 <img src="docs/media/pages.webp" width="100%" alt="Mở hẹn giờ, kệ file, bố cục, việc cần làm và thời gian code từ bảng">
 
-- Phần ở giữa thanh. Pill hiện giờ, nhạc, hẹn giờ, tải xuống, agent đang chờ bạn, thay đổi âm lượng hoặc độ sáng và thông báo mới.
+- Phần ở giữa thanh. Pill hiện giờ, nhạc, hẹn giờ, tải xuống, agent đang chờ bạn, thay đổi âm lượng hoặc độ sáng, Caps Lock, Num Lock và thông báo mới.
 - Bấm chuột phải vào pill để tạm ẩn. Rê chuột đến mép màn hình để hiện lại.
 - Rê chuột hoặc bấm để mở bảng. Lăn chuột, kéo, dùng phím mũi tên hoặc dấu chấm để sang trang.
 - Tự sắp trang: thêm, đổi tên, xoá trang, kéo ô giữa các trang, chọn trong mọi tiện ích và plugin.
@@ -117,6 +118,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
   - phép tính
   - hẹn giờ hoặc phiên tập trung, bằng số phút
   - cổng trên máy, để mở trong trình duyệt
+  - âm lượng, độ sáng, Wi-Fi, Bluetooth, chế độ tối, ánh đêm, chế độ yên lặng và chế độ máy bay
   - sự kiện lịch hoặc việc cần làm
   - `!g`, `!b`, `!ddg`, `!cc`, `!q`, `!k` hoặc tiền tố của bạn để tìm trên web
   - câu hỏi cho AI

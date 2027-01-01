@@ -53,7 +53,8 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - Floats away from the edge, or attaches to it with a notch like a MacBook. The pill can sit on the bar, stand apart, or move to the opposite edge.
 - Pinned and open apps with their real icons. Magnify on hover, labels, one icon per window, a “not responding” mark, custom icons.
 - Window previews on hover, also for minimized windows. Drag to reorder, or drop apps into named groups that open together.
-- App menu: new window, run as administrator, open file location, pin, hide, uninstall, close all windows, force quit.
+- Pin folders next to your apps: drop one on free space, then click it to see its newest files, open them or drag them out.
+- App menu: new window, run as administrator, open file location, pin, hide, keep a window always on top, uninstall, close all windows, force quit.
 - Its own system tray, with icons you can hide, keep visible or walk through with the arrow keys.
 - Shows which app is using the microphone or camera.
 - Status icons for Wi-Fi, sound, battery and keyboard. Vietnamese typing apps such as UniKey, EVKey and OpenKey stay on the bar with their own icon.
@@ -73,7 +74,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 <img src="docs/media/pages.webp" width="100%" alt="Opening the timer, file shelf, layouts, to-do and coding time from the panel">
 
-- The center of the bar. It shows the clock, music, timers, downloads, agents waiting for you, changes in volume or brightness, and new notifications.
+- The center of the bar. It shows the clock, music, timers, downloads, agents waiting for you, changes in volume or brightness, Caps Lock and Num Lock, and new notifications.
 - Right-click the pill to hide it temporarily. Move to the screen edge to bring it back.
 - Hover or click to open the panel. Scroll, drag, use the arrow keys or the dots to change pages.
 - Build your own pages: add, rename and delete pages, drag tiles between them, choose from every widget and plugin.
@@ -117,6 +118,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
   - calculations
   - a timer or a focus session, by typing minutes
   - a local port, to open it in the browser
+  - volume, brightness, Wi-Fi, Bluetooth, dark mode, night light, quiet mode and airplane mode
   - a calendar event or a task
   - `!g`, `!b`, `!ddg`, `!cc`, `!q`, `!k` or your own prefix to search the web
   - a question for the AI
