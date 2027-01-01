@@ -283,9 +283,7 @@ fn decorate(cx: &Cx, f: Frame<Action>, allow_border: bool) -> Frame<Action> {
 
 // Only these frames use monitor-relative coordinates. Standalone windows keep their own backgrounds.
 fn decorate_overlay(cx: &Cx, mut f: Frame<Action>, allow_border: bool) -> Frame<Action> {
-    if !(matches!(open_place(cx), Some(Place::Start)) && matches!(f.fill, Fill::Pic(_))) {
-        apply_mica(cx, &mut f);
-    }
+    apply_mica(cx, &mut f);
     decorate(cx, f, allow_border)
 }
 

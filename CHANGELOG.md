@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Keep Hijri or Jalali dates in the calendar while the bar and the pill show only Gregorian ones. Thanks to tbsagdic (#144).
+- Choose the background of Start from the wallpaper gallery or take the one of a display, and read its labels in light themes too. Thanks to tbsagdic (#142).
+
 ## 0.2.3 (2027-01-02)
 
 - Widgets on the desktop: put any widget right on your wallpaper in three sizes, and drag it where you like. It stays behind your windows. Right-click a widget in the panel, or open Settings, Bar, Desktop. There is a new Clock widget too (#140).
