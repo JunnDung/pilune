@@ -31,7 +31,16 @@ const SCREEN_MARGIN_H: f32 = 56.0;
 /// Dựng bảng chính rộng 438 px cho trang `page`.
 pub fn panel(cx: &Cx, page: Page) -> Node<Action> {
     let max_h = max_panel_h(cx);
-    let content = match page {
+    let content = page_content(cx, page, max_h);
+    let mut panel = wrap_panel(cx, page, content, max_h);
+    if matches!(page, Page::Home | Page::Notices | Page::Reply(_) | Page::Shelf | Page::Sort) {
+        super::button_feedback(&mut panel, (page == Page::Home).then_some("tile-button"));
+    }
+    panel
+}
+
+pub(super) fn page_content(cx: &Cx, page: Page, max_h: f32) -> Node<Action> {
+    match page {
         Page::Image => {
             use pilune_core::snap::Preset::*;
             let rows=[(Send,t!("Nhẹ để gửi · JPEG 1280","Share · JPEG 1280")),(Large,t!("Rộng 1920","Width 1920")),(Small,t!("Rộng 1280","Width 1280")),(Jpeg,t!("Đổi sang JPEG","Convert to JPEG")),(Png,t!("Đổi sang PNG","Convert to PNG"))]
@@ -57,12 +66,7 @@ pub fn panel(cx: &Cx, page: Page) -> Node<Action> {
         Page::Shelf => page_shelf(cx, max_h),
         Page::Layouts => page_layouts(cx, max_h),
         Page::Sort => super::sort::page_sort(cx, max_h),
-    };
-    let mut panel = wrap_panel(cx, page, content, max_h);
-    if matches!(page, Page::Home | Page::Notices | Page::Reply(_) | Page::Shelf | Page::Sort) {
-        super::button_feedback(&mut panel, (page == Page::Home).then_some("tile-button"));
     }
-    panel
 }
 
 fn max_panel_h(cx: &Cx) -> f32 {
@@ -1069,7 +1073,7 @@ fn tile(cx: &Cx, id: WidgetId, full: bool) -> Node<Action> {
     let carried = cx.app.tile_sorting.as_ref().is_some_and(|s| s.id == id);
     body.opacity(if carried { 0.3 } else { 1.0 })
         .sort_in(TILES, settings::code(id), Some(|id, step| Action::Settings(settings::Do::TileSort { id, step })))
-        .on(Gesture::Right, Action::Settings(settings::Do::Tiles(Some(id))))
+        .on(Gesture::Right, Action::Open(Place::Menu(Menu::Tile(id))))
         .key(Key::at("tile", id), Motion::Slide)
 }
 
@@ -1847,7 +1851,7 @@ pub(crate) fn pinned_todo(cx: &Cx, pin: TodoPin, width: f32, max_h: f32) -> Opti
     Some(stack(layers).w(Len::Px(width)).max_h(max_h))
 }
 
-fn todo_row(cx: &Cx, todo: &Todo, manage: bool) -> Node<Action> {
+pub(super) fn todo_row(cx: &Cx, todo: &Todo, manage: bool) -> Node<Action> {
     let check = if todo.done {
         row([icon("f-checkmark", 13.0).color(BLACK)])
             .size(20.0, 20.0)

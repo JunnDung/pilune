@@ -8,6 +8,7 @@ mod coding;
 pub mod control;
 mod library;
 pub mod drawer;
+pub(crate) mod desktop;
 mod lyrics;
 mod notice_pick;
 pub use lyrics::lyrics;

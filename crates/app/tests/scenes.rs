@@ -257,6 +257,29 @@ fn plugin(id: &str) -> Plugin {
 }
 
 #[test]
+fn desktop_widget_menu_round_trip() {
+    use pilune_core::desktop::Size;
+    lang::set_english(true);
+    let ink = Ink::new().unwrap();
+    let mut app = sample::app(&|s| sample_pic(&ink, s));
+    let scene = Scene { ink: &ink, art: Default::default(), dir: std::env::var_os("PILUNE_SCENES").map(PathBuf::from) };
+    let menu = |app: &mut App, menu| {
+        app.on(app.now, Msg::Do(0, Action::Open(Place::Menu(menu))));
+    };
+    menu(&mut app, Menu::Cluster("machine"));
+    scene.click(&mut app, 1, "Put on desktop");
+    assert_eq!(app.saved.desktop["machine"].size, Size::Medium);
+    menu(&mut app, Menu::Desktop("machine"));
+    scene.click(&mut app, 2, "Large");
+    let size = app.saved.desktop["machine"].size;
+    assert_eq!(size, Size::Large);
+    scene.save("desktop-machine", vec![frames::desktop(&Cx::new(&app, 0, &ink), "machine", size)]);
+    menu(&mut app, Menu::Desktop("machine"));
+    scene.click(&mut app, 3, "Move to pill");
+    assert!(app.saved.desktop.is_empty() && app.tile_page("machine").is_some());
+}
+
+#[test]
 fn every_scene_is_reached_by_real_clicks() {
     let ink = Ink::new().unwrap();
     let pic = |s: &str| sample_pic(&ink, s);

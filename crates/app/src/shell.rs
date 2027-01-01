@@ -199,6 +199,7 @@ struct PinnedTodos {
 mod term;
 mod diagnostics;
 mod float;
+mod desktop_widgets;
 
 fn admin_update() -> &'static str {
     pilune_core::t!("Bấm để cập nhật trợ thủ quản trị", "Click to update the administrator helper")
@@ -227,6 +228,7 @@ enum Item {
     SnapReopen(pilune_core::data::Bitmap),
     Pin(PinEvent),
     PinnedTodoMoved([i32; 2]),
+    DesktopDrag(desktop_widgets::Drag),
     FocusLost(Role),
     Activated(Role),
     WantKeys(Role),
@@ -457,6 +459,7 @@ struct Shell {
     check: Option<Check>,
     voice_float: Option<float::VoiceFloat>,
     pinned_todos: Option<PinnedTodos>,
+    desktop: Vec<desktop_widgets::Window>,
     /// Where the item was let go when it was pulled off the bar.
     voice_from: Option<[i32; 2]>,
     drawer: pilune_platform::drawer::Drawer,
@@ -852,6 +855,7 @@ fn start(opt: Options) -> windows::core::Result<()> {
         check: opt.check.then(Check::new),
         voice_float: None,
         pinned_todos: None,
+        desktop: vec![],
         voice_from: None,
         drawer,
         drawer_move: None,
@@ -863,6 +867,7 @@ fn start(opt: Options) -> windows::core::Result<()> {
     let mut effects = Vec::new();
     shell.set_screens(screens, &mut effects)?;
     shell.sync_machine_need();
+    shell.src.apps.desktop_widgets(!shell.app.saved.desktop.is_empty());
     #[cfg(feature = "measure")]
     pilune_ui::measure::startup("cửa sổ thanh");
     shell.render();
@@ -1391,6 +1396,7 @@ impl Shell {
             let layers = self.monitors.iter().flat_map(|m| [&m.bar, &m.pill])
                 .chain([&self.pop, &self.switch]).chain(&self.settings).chain(&self.taskmgr)
                 .chain(self.voice_float.as_ref().map(|v| &v.win))
+                .chain(self.desktop.iter().map(|v| &v.win))
                 .chain(self.pinned_todos.as_ref().map(|v| &v.win))
                 .map(Win::layer_bytes).sum();
             let text = pilune_ui::text::cache_bytes();
@@ -1408,6 +1414,13 @@ impl Shell {
             if items.is_empty() {
                 break;
             }
+            // Move the existing surface without rebuilding the bar or the widget on every mouse move.
+            if items.iter().all(|item| matches!(item, Item::DesktopDrag(d) if !d.done)) {
+                if let Some(Item::DesktopDrag(drag)) = items.pop() {
+                    self.drag_desktop(drag, &mut vec![]);
+                }
+                continue;
+            }
             let _cost = crate::ram::cost(kind(&items[0]));
             let only_table_hover = coalesce_table_hover(&mut items);
             let alert = self.app.terminal_alert;
@@ -1424,6 +1437,12 @@ impl Shell {
             let titles = matches!(items.as_slice(), [Item::Msg(Msg::Event(Event::Apps(_)))])
                 .then(|| TitleBatch::begin(&self.app)).flatten();
             let only_term = items.iter().all(|item| matches!(item, Item::Term(_)));
+            let desktop_update = !self.desktop.is_empty() && items.iter().any(|item| match item {
+                Item::Msg(Msg::Event(Event::Sample(_))) => self.app.desktop_visible("machine"),
+                Item::Msg(Msg::Event(Event::Agents(_))) => self.app.desktop_visible("agent"),
+                Item::Msg(Msg::Event(_)) => true,
+                _ => false,
+            });
             let mut effects = Vec::new();
             for item in items {
                 if matches!(&item, Item::GlassCheck
@@ -1506,6 +1525,7 @@ impl Shell {
                     Item::Pin(PinEvent::Copy(bmp)) => {
                         self.on_snap_out(SnapOut::Copy(bmp));
                     }
+                    Item::DesktopDrag(drag) => self.drag_desktop(drag, &mut effects),
                     Item::PinnedTodoMoved(at) => {
                         if let Some(pinned) = &mut self.pinned_todos {
                             pinned.at = Some(at);
@@ -1688,6 +1708,7 @@ impl Shell {
                     self.render();
                 }
             }
+            if desktop_update && (!redraw || quiet_changes.is_some()) { self.render_desktop(); }
             for effect in effects {
                 self.perform(effect);
             }
@@ -1876,7 +1897,15 @@ impl Shell {
         let power_keys = self.app.control.power_keys;
         let start_was_open = matches!(self.app.open, Some(Open { place: Place::Start, .. }));
         let brightness = matches!(&msg, Msg::Event(Event::Brightness(Some(_))));
+        let had_widgets = !self.app.saved.desktop.is_empty();
+        let msg = match self.desktop_drop(&msg) {
+            Some((mon, action)) => Msg::Do(mon, Action::Settings(settings::Do::Desktop(action))),
+            None => msg,
+        };
         effects.extend(self.app.on(now(), msg));
+        if had_widgets == self.app.saved.desktop.is_empty() {
+            self.src.apps.desktop_widgets(!had_widgets);
+        }
         if brightness && self.opt.take_over && !self.opt.check
             && matches!(self.app.pill, Pill::Brightness(_)) && !apps::known_exclusive()
         {
@@ -1931,7 +1960,7 @@ impl Shell {
         let visible = matches!(
             self.app.open.as_ref().map(|o| &o.place),
             Some(Place::Panel(pilune_core::msg::Page::Agents))
-        ) || self.app.side_of("agent").is_some();
+        ) || self.app.side_of("agent").is_some() || self.app.desktop_visible("agent");
         self.src.sessions.look(if visible {
             self.app.agents.as_deref().unwrap_or_default()
         } else {
@@ -2293,6 +2322,7 @@ impl Shell {
         let mut own: Vec<isize> = [self.pop.hwnd(), self.switch.hwnd(), self.host].map(|h| h.0 as isize).into();
         own.extend(self.monitors.iter().flat_map(|m| [m.bar.hwnd().0 as isize, m.pill.hwnd().0 as isize]));
         own.extend(self.voice_float.as_ref().map(|v| v.win.hwnd().0 as isize));
+        own.extend(self.desktop.iter().map(|v| v.win.hwnd().0 as isize));
         own.extend(self.pinned_todos.as_ref().map(|v| v.win.hwnd().0 as isize));
         self.src.apps.own(&own);
         self.src.wallpaper.screens(&screens);
@@ -2631,6 +2661,7 @@ impl Shell {
         if !to_pop { self.render_pop(); }
         self.render_voice_float();
         self.render_pinned_todos();
+        self.render_desktop();
         self.render_switch();
         self.render_settings();
         self.render_taskmgr();
@@ -2876,6 +2907,10 @@ impl Shell {
             Place::Menu(Menu::Windows) => frames::BAR_SPACE.iter()
                 .find_map(|id| m.bar.pointer_on(Key::of(id)))
                 .or_else(|| key(Key::of("app-start"))),
+            Place::Menu(Menu::Desktop(_) | Menu::Tile(_)) => float::pointer().map(|[x, y]| {
+                let info = &m.screen.info;
+                RectF { x: (x - info.rect.x) as f32 / info.scale, y: (y - info.rect.y) as f32 / info.scale, w: 1., h: 1. }
+            }),
             Place::Menu(Menu::Cluster(id)) => cluster(Cluster::of(id)),
             Place::Menu(Menu::StatusIcon(_)) => cluster(Cluster::Status),
             Place::Menu(Menu::Tray(id)) => {
@@ -3357,6 +3392,7 @@ impl Shell {
         if let Some(v) = &self.voice_float {
             out.push(v.win.hwnd().0 as isize);
         }
+        out.extend(self.desktop.iter().map(|v| v.win.hwnd().0 as isize));
         if let Some(v) = &self.pinned_todos {
             out.push(v.win.hwnd().0 as isize);
         }
@@ -4780,6 +4816,7 @@ impl Shell {
     }
 
     fn taskbar_changed(&mut self) {
+        for w in &mut self.desktop { w.front = None; }
         self.app.taskbar_shown = self.src.hidden.is_none();
         if self.app.taskbar_shown {
             self.app.workspaces = None;
@@ -5778,8 +5815,8 @@ fn machine_need(app: &App) -> pilune_platform::machine::SampleNeed {
     let ui = !app.away && (app.settings.is_some() || app.sorting.is_some());
     let bar_gpu = on_bar && app.config.machine.show.iter().any(|s| s == "gpu");
     pilune_platform::machine::SampleNeed {
-        active: app.config.ram.auto || on_bar || card || home || ui,
-        gpu: bar_gpu || card || ui,
+        active: app.config.ram.auto || on_bar || card || home || ui || app.desktop_visible("machine"),
+        gpu: bar_gpu || card || ui || app.desktop_visible("machine"),
     }
 }
 

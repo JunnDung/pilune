@@ -1697,9 +1697,25 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
             ],
             None,
         ),
+        Menu::Desktop(id) => {
+            let kids = super::desktop::actions(id).into_iter().map(|(title, d)| {
+                let selected = cx.app.saved.desktop.get(*id).is_some_and(|w| d == pilune_core::desktop::Do::Resize(id, w.size));
+                item(title, selected.then_some("f-checkmark"), Action::Settings(settings::Do::Desktop(d)))
+            }).collect();
+            (kids, None)
+        }
+        Menu::Tile(id) => (vec![
+            item(t!("Đặt trên màn hình nền", "Put on desktop"), Some("f-desktop"),
+                Action::Settings(settings::Do::Desktop(pilune_core::desktop::Do::Add(id)))),
+            item(t!("Sắp xếp ô trong bảng", "Arrange panel tiles"), Some("f-grid"), Action::Settings(settings::Do::Tiles(Some(id)))),
+        ], None),
         Menu::Cluster(id) => {
             let set = |what| Action::Settings(what);
             let mut kids = vec![];
+            if cx.app.desktop_id(id).is_some() {
+                kids.push(item(t!("Đặt trên màn hình nền", "Put on desktop"), Some("f-desktop"),
+                    set(settings::Do::Desktop(pilune_core::desktop::Do::Add(id)))));
+            }
             let parts = cx.app.bar_parts(id);
             if !parts.is_empty() {
                 kids.push(row([text(t!("Hiện trên thanh", "Show on bar"), 12.5, 600).color(MUTED)]).h(Len::Px(26.0)).pad(10.0, 0.0, 10.0, 0.0));

@@ -51,7 +51,7 @@ pub(super) fn page_w() -> f32 {
 
 /// Width of the content on the right.
 fn picked(cx: &Cx, s: &Settings) -> Option<WidgetId> {
-    s.picked.filter(|&id| cx.app.zone_of(id).is_some())
+    s.picked.filter(|&id| cx.app.zone_of(id).is_some() || cx.app.saved.desktop.contains_key(id))
 }
 
 fn full_w() -> f32 {
@@ -570,6 +570,7 @@ fn body(cx: &Cx, s: &Settings) -> Vec<N> {
             Some(id) => std::iter::once(on_the_bar(cx, id)).chain(widget_options(cx, s, id)).collect(),
             None => bar(cx, s),
         },
+        Tab::Desktop => desktop_gallery(cx),
         Tab::Tiles => vec![],
         Tab::Bar => bar_style(cx, s),
         Tab::Look => look(cx, s),
@@ -622,6 +623,37 @@ fn body(cx: &Cx, s: &Settings) -> Vec<N> {
 // ---- Mảnh dùng chung ----
 
 /// Một nhóm dòng trong cùng một ô bo góc, có tên ở trên.
+fn desktop_gallery(cx: &Cx) -> Vec<N> {
+    use pilune_core::desktop::{Do as D, Size};
+    let app = cx.app;
+    let drag = t!("Kéo tiện ích ra màn hình nền", "Drag widgets to the desktop");
+    let add = t!("Đặt trên màn hình nền", "Put on desktop");
+    let action = |d| act(Do::Desktop(d));
+    let mut out = vec![group("", vec![setting(drag, "", onoff(cx, drag, app.saved.drag_to_desktop, action(D::ToggleDrag)))])];
+    let mut ids: Vec<_> = pilune_core::widget::ALL.iter().chain(pilune_core::widget::PILL_ONLY.iter())
+        .map(|i| i.id).chain(app.widgets.plugins.iter().map(|p| p.id)).filter_map(|id| app.desktop_id(id)).collect();
+    ids.sort_by_key(|id| !app.saved.desktop.contains_key(*id));
+    for id in ids {
+        let preview = super::desktop::face(cx, id, Size::Small).inert().bg(cx.theme().deep);
+        let mut controls = vec![ellipsis(app.cluster_name(id), 16., 600)];
+        if let Some(widget) = app.saved.desktop.get(id) {
+            let actions = super::desktop::actions(id);
+            controls.push(row(actions[..3].iter().map(|&(title, d)| {
+                let chosen = d == D::Resize(id, widget.size);
+                let b = button(title, action(d));
+                if chosen { b.bg(cx.theme().accent).color(BLACK) } else { b }
+            }).collect::<Vec<_>>()).gap(6.));
+            for pair in actions[3..].chunks(2) {
+                controls.push(row(pair.iter().map(|&(title, d)| button(title, action(d))).collect::<Vec<_>>()).gap(6.));
+            }
+        } else {
+            controls.push(button(add, action(D::Add(id))));
+        }
+        out.push(group("", vec![line(vec![preview, col(controls).gap(8.).grow()])]));
+    }
+    out
+}
+
 fn group(name: &str, rows: Vec<N>) -> N {
     let boxed = col(rows).pad(0.0, 5.0, 0.0, 5.0).bg(TILE).radius(15.0).w(Len::Px(full_w()));
     let mut kids = vec![];
@@ -1188,6 +1220,7 @@ fn on_the_bar(cx: &Cx, id: WidgetId) -> N {
 fn widget_options(cx: &Cx, s: &Settings, id: WidgetId) -> Vec<N> {
     let c = &cx.app.config;
     match id {
+        "clock" => vec![clock_options(cx)],
         settings::STATUS_ID => std::iter::once(clock_options(cx)).chain(status(cx, s)).collect(),
         "apps" => apps(cx, s),
         "workspaces" => vec![note(t!("Chỉ đọc từ GlazeWM trên máy này. Khi mất kết nối, danh sách tạm ẩn.", "Reads from GlazeWM on this PC. The list is hidden while disconnected."))],
@@ -6210,7 +6243,7 @@ fn navigation_and_search_targets_exist() {
     let ink = pilune_ui::Ink::new().unwrap();
     let app = pilune_core::sample::app(&|s| pilune_ui::sample_pic(&ink, s));
     let cx = Cx::new(&app, 0, &ink);
-    assert_eq!(ROWS.len(), 219);
+    assert_eq!(ROWS.len(), 221);
     const QUERIES: &[(&str, usize)] = &[
         ("doi ngon ngu", 175),
         ("phong thoai discord", 214),
@@ -6254,6 +6287,7 @@ fn navigation_and_search_targets_exist() {
         ("bar width", 198),
         ("app alignment", 199),
         ("pill alignment", 219),
+        ("drag widgets to the desktop", 220),
         ("bar position per display", 200),
         ("mcp", 206),
         ("giao dien sang", 207),

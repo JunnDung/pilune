@@ -12,6 +12,42 @@ use pilune_ui::{Ink, RectF, sample_pic};
 
 const W: f32 = 1920.0;
 
+#[test]
+fn desktop_faces_keep_text_inside_the_grid() {
+    use pilune_core::desktop::Size;
+    use pilune_ui::{Laid, layout, node::{Node, Kind}};
+    fn check(n: &Node<Action>, l: &Laid, bounds: RectF, words: &mut Vec<RectF>) {
+        if let Kind::Text(s, _) = &n.kind {
+            let r = l.rect;
+            assert!(r.x >= 0. && r.x + r.w <= bounds.w + 0.5 && r.y >= 0. && r.y + r.h <= bounds.h + 0.5,
+                "{s}: {r:?} outside {bounds:?}");
+            for other in words.iter() {
+                assert!(r.x + r.w <= other.x + 0.5 || other.x + other.w <= r.x + 0.5 ||
+                    r.y + r.h <= other.y + 0.5 || other.y + other.h <= r.y + 0.5, "{s}: {r:?} overlaps {other:?}");
+            }
+            words.push(r);
+        }
+        if let Kind::Row(kids) | Kind::Col(kids) | Kind::Stack(kids) = &n.kind {
+            for (kid, child) in kids.iter().zip(&l.kids) {
+                check(kid, child, bounds, words);
+            }
+        }
+    }
+    let ink = Ink::new().unwrap();
+    let app = app(&ink);
+    let cx = Cx::new(&app, 0, &ink);
+    for id in ["clock", "music", "todos"] {
+        for size in [Size::Small, Size::Medium, Size::Large] {
+            let f = frames::desktop(&cx, id, size);
+            let [w, h] = size.dimensions().map(|v| v as f32);
+            let laid = layout(&ink, &f.content, w, h);
+            assert_eq!(laid.rect, f.rect);
+            assert_eq!((f.rect.w, f.rect.h), (w, h));
+            check(&f.content, &laid, f.rect, &mut vec![]);
+        }
+    }
+}
+
 fn app(ink: &Ink) -> App {
     sample::app(&|name| sample_pic(ink, name))
 }

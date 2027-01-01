@@ -1009,6 +1009,19 @@ pub fn voice_float(cx: &Cx) -> Frame<Action> {
     decorate(cx, Frame { fill, radius: [radius; 4], shadow: Shadow::Small, ..frame(Key::of("voice-float"), rect, content) }, true)
 }
 
+pub fn desktop(cx: &Cx, id: pilune_core::widget::WidgetId, size: pilune_core::desktop::Size) -> Frame<Action> {
+    let cx = &cx.for_pill();
+    let [w, h] = size.dimensions().map(|v| v as f32);
+    let content = view::desktop::face(cx, id, size);
+    let rect = RectF { x: 0., y: 0., w, h };
+    decorate_overlay(cx, Frame {
+        fill: glass_fill(cx, Fill::Color(cx.theme().deep)),
+        radius: [22.; 4],
+        shadow: Shadow::Small,
+        ..frame(Key::at("desktop", id), rect, content)
+    }, false)
+}
+
 pub fn pinned_todo(cx: &Cx, pin: TodoPin, width: f32, max_h: f32) -> Option<Frame<Action>> {
     let cx = &cx.for_pill();
     let content = view::panel::pinned_todo(cx, pin, width, max_h)?;
@@ -1026,7 +1039,8 @@ pub fn pinned_todo(cx: &Cx, pin: TodoPin, width: f32, max_h: f32) -> Option<Fram
 pub fn pop(cx: &Cx, place: &Place, screen_w: f32, anchor: RectF) -> Option<Frame<Action>> {
     // Pill và thanh ở hai mép khác nhau thì thẻ đi theo thứ nó chảy ra.
     let low = anchor.y + anchor.h * 0.5 > cx.screen_h() * 0.5;
-    let floats = matches!(place, Place::Card(Card::Widget("discord"))) && cx.app.voice_floating();
+    let floats = matches!(place, Place::Menu(Menu::Desktop(_) | Menu::Tile(_)))
+        || matches!(place, Place::Card(Card::Widget("discord"))) && cx.app.voice_floating();
     let side = !floats && cx.edge.vertical() && !matches!(place, Place::Menu(Menu::Pill | Menu::StartApp(_)));
     let cx = &Cx { edge: if floats { Edge::Top } else if side || !cx.apart() { cx.edge } else if low { Edge::Bottom } else { Edge::Top }, ..*cx };
     let (id, mut content, grows) = match place {
@@ -1057,7 +1071,7 @@ pub fn pop(cx: &Cx, place: &Place, screen_w: f32, anchor: RectF) -> Option<Frame
                 Menu::Group(i) => Key::at("menu-group", *i),
                 Menu::Pill => Key::at("menu", ""),
                 Menu::Windows => Key::at("menu", "windows"),
-                Menu::Cluster(id) | Menu::StatusIcon(id) => Key::at("menu", id),
+                Menu::Cluster(id) | Menu::Tile(id) | Menu::Desktop(id) | Menu::StatusIcon(id) => Key::at("menu", id),
                 Menu::Tray(_) => Key::at("menu", "tray"),
             };
             ("menu", view::menu(cx, m).key(key, Motion::Slide), false)
@@ -1099,6 +1113,7 @@ pub fn pop(cx: &Cx, place: &Place, screen_w: f32, anchor: RectF) -> Option<Frame
         }
         _ => cx.app.bar_height() + 8. + cx.bar_gap(),
     };
+    let x = if floats { x.clamp(EDGE, (screen_w - size.w - EDGE).max(EDGE)) } else { x };
     let rect = RectF { x, y, w: size.w, h: size.h };
     let in_start = matches!(place, Place::Menu(Menu::StartApp(_)));
     let mut popup = decorate_overlay(

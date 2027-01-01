@@ -4,13 +4,13 @@ use pilune_core::{t, tf};
 use pilune_core::color::{BAD, BLACK, Color, MUTED, OK, TILE2, WARN, WHITE};
 use pilune_core::widget::chat;
 use pilune_core::fmt;
-use pilune_core::msg::{Action, Place};
+use pilune_core::msg::Action;
 use pilune_core::widget::downloads::{
     Do as DlDo, Item as DlItem, ItemStatus as DlStatus, Origin as DlOrigin, format_eta, format_speed,
 };
 use pilune_core::widget::{
     Bit, Block, Button, Cell, Chart, Choice, Day, Do as WidgetDo, End, Face, Field, Glyph, Hero, Line, Mark, Month,
-    PluginState, Tile, Tone, Track, WidgetId, find, find_tile,
+    PluginState, Tile, Tone, Track, WidgetId, find_tile,
 };
 use pilune_ui::layout;
 use pilune_ui::node::{
@@ -65,7 +65,7 @@ pub(super) fn cluster(cx: &Cx, id: WidgetId) -> Option<Node<Action>> {
     {
         kids.push(mark);
     } else if !matches!(face.chip.first(), Some(Bit::Glyph(_) | Bit::New(..))) {
-        match (find(id), plugin.and_then(|p| p.icon.as_ref())) {
+        match (find_tile(id), plugin.and_then(|p| p.icon.as_ref())) {
             (Some(i), _) => kids.push(glyph(cx, &Glyph::Icon(i.icon), 17.0)),
             (_, Some(g)) => kids.push(glyph(cx, g, 17.0)),
             _ => kids.push(glyph(cx, &Glyph::Icon("k-puzzle-piece"), 17.0)),
@@ -82,7 +82,7 @@ pub(super) fn cluster(cx: &Cx, id: WidgetId) -> Option<Node<Action>> {
         }
     }
     kids.extend(face.chip.iter().enumerate().map(|(i, b)| bit(cx, id, i, b)));
-    let place = find(id).and_then(|i| i.page).map_or(Place::Card(pilune_core::msg::Card::Widget(id)), Place::Panel);
+    let place = pilune_core::widget::place(id);
     let click = if plugin.is_some_and(|p| p.state == PluginState::NeedsSetup) {
         Action::Settings(pilune_core::settings::Do::Plugin(Some(id)))
     } else {
@@ -734,7 +734,7 @@ fn month(cx: &Cx, at: &str, m: &Month) -> Node<Action> {
     col([head, names, grid]).w(Len::Px(W))
 }
 
-fn clock(cx: &Cx, h: u8, m: u8) -> Node<Action> {
+pub(super) fn clock(cx: &Cx, h: u8, m: u8) -> Node<Action> {
     const SIZE: f32 = 150.0;
     let mid = SIZE * 0.5;
     let at = |turn: f32, r: f32| {
@@ -836,7 +836,7 @@ pub(super) fn has(cx: &Cx, id: WidgetId) -> bool {
     if id == "file_sort" {
         return cx.app.sort.pending_total() > 0;
     }
-    find(id).is_some() || cx.app.widgets.plugins.iter().any(|p| p.id == id)
+    find_tile(id).is_some() || cx.app.widgets.plugins.iter().any(|p| p.id == id)
 }
 
 // ---- Thẻ Tải xuống ----

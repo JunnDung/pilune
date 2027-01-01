@@ -42,10 +42,11 @@ fn between(from: [i32; 2], to: [i32; 2], part: f32) -> [i32; 2] {
 
 /// What the window procedure needs, apart from the shell: it may run while the shell is borrowed.
 #[derive(Default)]
-struct Spot {
-    monitor: Cell<MonitorId>,
+pub(super) struct Spot {
+    pub locked: Cell<bool>,
+    pub monitor: Cell<MonitorId>,
     /// Corner of the item. The window itself is larger by the shadow.
-    at: Cell<[i32; 2]>,
+    pub at: Cell<[i32; 2]>,
     drag: Cell<Option<Drag>>,
 }
 
@@ -62,6 +63,65 @@ pub fn pointer() -> Option<[i32; 2]> {
     unsafe { GetCursorPos(&mut p) }.ok().map(|()| [p.x, p.y])
 }
 
+pub(super) fn drag(win: &Win<Action>, s: Rc<Spot>, swallow_right: bool, send: impl Fn([i32; 2], bool, bool) + 'static) {
+    let hwnd = win.hwnd();
+    win.raw_input(move |msg, w, l| {
+        match msg {
+            WM_RBUTTONDOWN | WM_RBUTTONUP => swallow_right,
+            WM_LBUTTONDOWN if !s.locked.get() => {
+                s.drag.set(pointer().map(|pointer| Drag { pointer, at: s.at.get(), moving: false }));
+                false
+            }
+            WM_MOUSEMOVE => {
+                let (Some(mut drag), Some(now)) = (s.drag.get(), pointer()) else { return false };
+                if w & 1 == 0 {
+                    s.drag.set(None);
+                    return false;
+                }
+                let by = [now[0] - drag.pointer[0], now[1] - drag.pointer[1]];
+                if !drag.moving {
+                    // SAFETY: Only reads two system settings.
+                    let far = unsafe { [GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG)] };
+                    if by[0].abs() < far[0] && by[1].abs() < far[1] {
+                        return false;
+                    }
+                    // Without the capture the window drops its press, so letting go is not a click.
+                    // Both calls come back here as WM_CAPTURECHANGED, before `moving` is set.
+                    // SAFETY: The window belongs to this thread and is alive while it handles a message.
+                    unsafe {
+                        let _ = ReleaseCapture();
+                        SetCapture(hwnd);
+                    }
+                    drag.moving = true;
+                    s.drag.set(Some(drag));
+                    // Held first, so that closing its card does not give the focus back and end the drag.
+                    send(drag.at, false, false);
+                }
+                send([drag.at[0] + by[0], drag.at[1] + by[1]], false, false);
+                true
+            }
+            WM_LBUTTONUP => {
+                let Some(drag) = s.drag.take().filter(|d| d.moving) else { return false };
+                // SAFETY: Gives back the capture taken when the drag began.
+                let _ = unsafe { ReleaseCapture() };
+                let now = pointer().unwrap_or(drag.pointer);
+                let at = [drag.at[0] + now[0] - drag.pointer[0], drag.at[1] + now[1] - drag.pointer[1]];
+                send(at, true, false);
+                true
+            }
+            WM_CAPTURECHANGED if l != hwnd.0 as isize => {
+                // Something else took the mouse: back to where the drag began.
+                if let Some(drag) = s.drag.get().filter(|d| d.moving) {
+                    s.drag.set(None);
+                    send(drag.at, true, true);
+                }
+                false
+            }
+            _ => false,
+        }
+    });
+}
+
 impl VoiceFloat {
     /// `at`: where it starts, the pointer when it was just pulled off the bar.
     pub fn open(ui: &Rc<Ui>, queue: &Arc<Queue>, at: [i32; 2]) -> windows::core::Result<Self> {
@@ -70,63 +130,10 @@ impl VoiceFloat {
             let (queue, spot) = (queue.clone(), spot.clone());
             Win::new(ui, false, move |input| queue.push(item(input, Role::VoiceFloat, spot.monitor.get())))?
         };
-        let (hwnd, queue, s) = (win.hwnd(), queue.clone(), spot.clone());
-        win.raw_input(move |msg, w, l| {
-            let send = |action| queue.push(Item::Msg(Msg::Do(s.monitor.get(), action)));
-            match msg {
-                WM_RBUTTONDOWN | WM_RBUTTONUP => true,
-                WM_LBUTTONDOWN => {
-                    s.drag.set(pointer().map(|pointer| Drag { pointer, at: s.at.get(), moving: false }));
-                    false
-                }
-                WM_MOUSEMOVE => {
-                    let (Some(mut drag), Some(now)) = (s.drag.get(), pointer()) else { return false };
-                    if w & 1 == 0 {
-                        s.drag.set(None);
-                        return false;
-                    }
-                    let by = [now[0] - drag.pointer[0], now[1] - drag.pointer[1]];
-                    if !drag.moving {
-                        // SAFETY: Only reads two system settings.
-                        let far = unsafe { [GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG)] };
-                        if by[0].abs() < far[0] && by[1].abs() < far[1] {
-                            return false;
-                        }
-                        // Without the capture the window drops its press, so letting go is not a click.
-                        // Both calls come back here as WM_CAPTURECHANGED, before `moving` is set.
-                        // SAFETY: The window belongs to this thread and is alive while it handles a message.
-                        unsafe {
-                            let _ = ReleaseCapture();
-                            SetCapture(hwnd);
-                        }
-                        drag.moving = true;
-                        s.drag.set(Some(drag));
-                        // Held first, so that closing its card does not give the focus back and end the drag.
-                        send(Action::VoiceMoved { at: drag.at, done: false });
-                        send(Action::Dismiss);
-                    }
-                    send(Action::VoiceMoved { at: [drag.at[0] + by[0], drag.at[1] + by[1]], done: false });
-                    true
-                }
-                WM_LBUTTONUP => {
-                    let Some(drag) = s.drag.take().filter(|d| d.moving) else { return false };
-                    // SAFETY: Gives back the capture taken when the drag began.
-                    let _ = unsafe { ReleaseCapture() };
-                    let now = pointer().unwrap_or(drag.pointer);
-                    let at = [drag.at[0] + now[0] - drag.pointer[0], drag.at[1] + now[1] - drag.pointer[1]];
-                    send(Action::VoiceMoved { at, done: true });
-                    true
-                }
-                WM_CAPTURECHANGED if l != hwnd.0 as isize => {
-                    // Something else took the mouse: back to where the drag began.
-                    if let Some(drag) = s.drag.get().filter(|d| d.moving) {
-                        s.drag.set(None);
-                        send(Action::VoiceMoved { at: drag.at, done: true });
-                    }
-                    false
-                }
-                _ => false,
-            }
+        let (queue, s) = (queue.clone(), spot.clone());
+        drag(&win, spot.clone(), true, move |at, done, _| {
+            queue.push(Item::Msg(Msg::Do(s.monitor.get(), Action::VoiceMoved { at, done })));
+            if !done && at == s.at.get() { queue.push(Item::Msg(Msg::Do(s.monitor.get(), Action::Dismiss))); }
         });
         Ok(Self { win, spot, frames: Vec::new(), fly: None, scale: 1.0 })
     }
