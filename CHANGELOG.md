@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.4 (2027-01-02)
 
 - Keep Hijri or Jalali dates in the calendar while the bar and the pill show only Gregorian ones. Thanks to tbsagdic (#144).
 - Choose the background of Start from the wallpaper gallery or take the one of a display, and read its labels in light themes too. Thanks to tbsagdic (#142).
