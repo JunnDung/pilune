@@ -8,6 +8,7 @@
 - Battery level of SteelSeries Arctis Nova 5 and 7 headsets on their USB receiver. Thanks to tbsagdic (#139).
 - Control Center opens faster, and so does the panel of a pill standing apart at the top of the screen. Thanks to tbsagdic (#134, #138).
 - Pilune waits for the Windows taskbar to hide before it shows its own bar at sign-in, so the two no longer overlap. Thanks to tbsagdic (#133).
+- Apps opened from the bar get the same variables as from the Windows taskbar, no matter which program started Pilune. Thanks to tbsagdic (#141).
 - City search for weather answers in your language, and the Turkish texts are clearer. Thanks to tbsagdic (#136, #137).
 
 ## 0.2.2 (2027-01-01)
