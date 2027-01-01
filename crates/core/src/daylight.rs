@@ -35,7 +35,6 @@ impl App {
         let want = wanted(&self.config.appearance, &self.config.weather, &self.clock);
         if std::mem::replace(&mut self.night, want) != want
             && let Some(dark) = want
-            && self.windows_light == dark
         {
             self.control_set(Set::Dark(dark), fx);
         }
@@ -74,12 +73,15 @@ mod tests {
         let clock = |app: &mut App, h, m| dark(&app.on(1, Msg::Event(Event::Clock(at(h, m)))));
         assert_eq!(clock(&mut app, 20, 0), None, "off by default");
         app.config.appearance.auto_dark = AutoDark::Hours;
-        assert_eq!(clock(&mut app, 18, 59), None, "already light");
+        assert_eq!(clock(&mut app, 18, 59), Some(false));
         assert_eq!(clock(&mut app, 19, 0), Some(true));
         app.set_windows_light(true);
         assert_eq!(clock(&mut app, 19, 1), None, "turned back by hand");
         app.set_windows_light(false);
         assert_eq!(clock(&mut app, 7, 0), Some(false));
+        // The dark taskbar of Windows says nothing about the apps, which are light here.
+        app.set_windows_light(false);
+        assert_eq!(clock(&mut app, 19, 0), Some(true));
         app.config.appearance.auto_dark = AutoDark::Sun;
         assert_eq!(clock(&mut app, 23, 0), None, "no city yet");
     }
