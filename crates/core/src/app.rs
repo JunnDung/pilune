@@ -3136,6 +3136,10 @@ impl App {
                         self.set_open(None, fx);
                         self.toggle_window(w, fx);
                     }
+                    windows if self.config.dock.click_minimizes => {
+                        self.set_open(None, fx);
+                        self.toggle_windows(windows, fx);
+                    }
                     _ => {
                         let place = Place::Card(Card::Windows(entry.id));
                         // Đang xem trước thì bấm là giữ lại.
@@ -4279,6 +4283,24 @@ impl App {
         };
         self.state.toggled = Some((w.id, !front, self.now));
         fx.push(if front { Effect::Minimize(w.id) } else { Effect::Activate(w.id) });
+    }
+
+    /// The same for all windows of an app. Behind another app, only the windows that are not minimized come forward.
+    fn toggle_windows(&mut self, windows: &[AppWindow], fx: &mut Vec<Effect>) {
+        const SETTLE_MS: Ms = 1_000;
+        let Some(key) = windows.iter().map(|w| w.id).min() else { return };
+        let recent = self.state.toggled.filter(|(id, _, at)| *id == key && self.now < at + SETTLE_MS);
+        let front = recent.map_or(windows.iter().any(|w| w.active && !w.minimized), |(_, front, _)| front);
+        self.state.toggled = Some((key, !front, self.now));
+        if front {
+            fx.extend(windows.iter().filter(|w| recent.is_some() || !w.minimized).map(|w| Effect::Minimize(w.id)));
+            return;
+        }
+        let all = recent.is_some() || windows.iter().all(|w| w.minimized);
+        let mut list: Vec<_> = windows.iter().filter(|w| all || !w.minimized).collect();
+        // The window used last is asked for last, so it ends up in front.
+        list.sort_by_key(|w| w.used);
+        fx.extend(list.into_iter().map(|w| Effect::Activate(w.id)));
     }
 
     fn on_apps(&mut self, list: Vec<AppEntry>, fx: &mut Vec<Effect>) {
@@ -7891,6 +7913,30 @@ mod tests {
         assert_eq!(app.open, Some(Open { monitor: 0, place: Place::Card(Card::Windows("multi".into())), held: true }));
         app.on(50, Msg::Do(0, Action::AppClick("multi".into())));
         assert_eq!(app.open, None);
+    }
+
+    #[test]
+    fn a_click_can_minimize_and_restore_every_window_of_an_app() {
+        let mut app = mk_app();
+        app.config.dock.click_minimizes = true;
+        let list = |state: [(bool, bool); 3]| {
+            let mut all = vec![];
+            for (i, (active, minimized)) in state.into_iter().enumerate() {
+                let mut w = mk_win(10 + i as WindowId, active);
+                (w.minimized, w.used) = (minimized, [5, 9, 7][i]);
+                all.push(w);
+            }
+            Msg::Event(Event::Apps(vec![mk_entry("multi", all)]))
+        };
+        let click = |app: &mut App, at| app.on(at, Msg::Do(0, Action::AppClick("multi".into())));
+        app.on(0, list([(false, false), (true, false), (false, true)]));
+        assert_eq!(click(&mut app, 100), [Effect::Minimize(10), Effect::Minimize(11)]);
+        assert_eq!(app.open, None);
+        app.on(300, list([(false, true); 3]));
+        assert_eq!(click(&mut app, 2_000), [Effect::Activate(10), Effect::Activate(12), Effect::Activate(11)], "the last used ends up in front");
+        assert_eq!(click(&mut app, 2_100), [Effect::Minimize(10), Effect::Minimize(11), Effect::Minimize(12)], "before Windows has told");
+        app.on(4_000, list([(false, false), (false, true), (false, false)]));
+        assert_eq!(click(&mut app, 5_000), [Effect::Activate(10), Effect::Activate(12)], "behind another app");
     }
 
     /// Bấm dồn dập: danh sách cửa sổ chưa kịp cập nhật thì mỗi cú bấm vẫn phải đảo chiều, không bị nuốt.

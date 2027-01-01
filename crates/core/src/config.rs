@@ -547,6 +547,8 @@ pub struct ColorConfig {
 pub struct DockConfig {
     pub magnify: Magnify,
     pub middle_click_closes: bool,
+    /// A click on an app with several windows minimizes or restores them instead of listing them.
+    pub click_minimizes: bool,
     pub labels: bool,
     pub split_windows: bool,
     pub browser_profiles: bool,
@@ -717,7 +719,7 @@ pub enum WorkspaceKeys {
 
 impl Default for DockConfig {
     fn default() -> Self {
-        Self { magnify: Magnify::Large, previews: true, middle_click_closes: false, labels: false, split_windows: false, workspaces: false, workspace_source: WorkspaceSource::Auto, workspace_keys: WorkspaceKeys::Off, workspace_primary_only: false, workspace_other_screens: true, workspace_toggle: false, stage: false, stage_right: false, stage_desktop: true, workspace_names: vec![], workspace_keep: vec![], workspace_displays: vec![], browser_profiles: true }
+        Self { magnify: Magnify::Large, previews: true, middle_click_closes: false, click_minimizes: false, labels: false, split_windows: false, workspaces: false, workspace_source: WorkspaceSource::Auto, workspace_keys: WorkspaceKeys::Off, workspace_primary_only: false, workspace_other_screens: true, workspace_toggle: false, stage: false, stage_right: false, stage_desktop: true, workspace_names: vec![], workspace_keep: vec![], workspace_displays: vec![], browser_profiles: true }
     }
 }
 
@@ -1992,6 +1994,8 @@ accent = \"\"
 [dock]
 # Middle-click closes the last used window instead of opening a new one.
 middle_click_closes = false
+# Click an app with several windows to minimize or restore them all instead of listing them.
+click_minimizes = false
 # Show the name next to the icon of a running app when there is room.
 labels = false
 # One slot on the bar for every window.

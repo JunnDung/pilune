@@ -3792,3 +3792,5 @@ Anywhere in the free space of the bar	바의 빈 공간 어디에나
 Hold notifications in fullscreen apps	전체 화면 앱 사용 중 알림 보류
 After you exit, the pill shows the unread count and app names	전체 화면을 종료하면 필에 읽지 않은 알림 수와 앱 이름이 표시됩니다
 Power timer missed and cancelled	예약 시간이 지나 전원 작업을 취소했습니다
+Click an app with several windows	창이 여러 개인 앱 클릭
+An app with one window always minimizes or restores	창이 하나인 앱은 항상 최소화되거나 복원됩니다

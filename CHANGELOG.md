@@ -11,6 +11,9 @@
 - Automatic dark mode, off by default: Windows turns dark at sunset or at an hour you choose, and light again in the morning.
 - The app menu can move a window to another display.
 - Hold notifications in fullscreen apps, off by default: the pill sums them up two seconds after you leave. Calls, alarms, reminders and codes are not held back on your other screens.
+- A click on an app with several windows can minimize and restore them all. Off by default, in Settings under Apps on the bar (#131).
+- Picking an item from the clipboard history works while a large picture is on the clipboard, and pictures from it paste into Chrome and Electron apps. Thanks to hairbui76 (#132).
+- Tiled windows that were open before Pilune started no longer cover each other. Thanks to hairbui76 (#132).
 - Corrected wrong words in German, Spanish, French, Italian, Portuguese, Russian, Polish and Indonesian, such as the battery charge and the voice channel controls.
 
 ## 0.2.1 (2027-01-01)

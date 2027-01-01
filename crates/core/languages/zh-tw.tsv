@@ -3792,3 +3792,5 @@ Anywhere in the free space of the bar	可放在工具列上任何空白處
 Hold notifications in fullscreen apps	使用全螢幕應用程式時暫緩顯示通知
 After you exit, the pill shows the unread count and app names	離開全螢幕後，膠囊會顯示未讀通知數量和應用程式名稱
 Power timer missed and cancelled	已錯過預定時間，電源操作已取消
+Click an app with several windows	點選有多個視窗的應用程式
+An app with one window always minimizes or restores	只有一個視窗的應用程式一律最小化或還原

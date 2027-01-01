@@ -2828,6 +2828,18 @@ fn apps(cx: &Cx, s: &Settings) -> Vec<N> {
                 "previews",
             ),
             setting(
+                t!("Bấm app có nhiều cửa sổ", "Click an app with several windows"),
+                t!("App có một cửa sổ luôn thu nhỏ hoặc mở lại khi bấm", "An app with one window always minimizes or restores"),
+                segments(
+                    cx,
+                    t!("Bấm app có nhiều cửa sổ", "Click an app with several windows"),
+                    &[
+                        (t!("Xem trước", "Previews"), !c.dock.click_minimizes, put("dock", "click_minimizes", Value::Bool(false))),
+                        (t!("Thu nhỏ", "Minimize"), c.dock.click_minimizes, put("dock", "click_minimizes", Value::Bool(true))),
+                    ],
+                ),
+            ),
+            setting(
                 (spec(20).title)(),
                 t!("Đóng cửa sổ dùng gần nhất nếu có nhiều", "Close the last active window"),
                 segments(
@@ -6161,12 +6173,14 @@ fn navigation_and_search_targets_exist() {
     let ink = pilune_ui::Ink::new().unwrap();
     let app = pilune_core::sample::app(&|s| pilune_ui::sample_pic(&ink, s));
     let cx = Cx::new(&app, 0, &ink);
-    assert_eq!(ROWS.len(), 217);
+    assert_eq!(ROWS.len(), 218);
     const QUERIES: &[(&str, usize)] = &[
         ("doi ngon ngu", 175),
         ("phong thoai discord", 214),
         ("giu thong bao khi toan man hinh", 217),
         ("hold notifications", 217),
+        ("bam app co nhieu cua so", 218),
+        ("click an app with several", 218),
         ("tu doi sang toi", 215),
         ("caps lock", 216),
         ("tu an thanh", 4),
