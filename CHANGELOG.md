@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.3 (2027-01-02)
 
 - Widgets on the desktop: put any widget right on your wallpaper in three sizes, and drag it where you like. It stays behind your windows. Right-click a widget in the panel, or open Settings, Bar, Desktop. There is a new Clock widget too (#140).
 - Desktop widgets come in frosted glass, liquid glass, acrylic, a solid color, the theme, or right on the wallpaper with no background. Choose the color, blur, opacity, text color, corners, border and shadow for all of them or for one, and see it on your own wallpaper in Settings. Text keeps its contrast with the picture behind it. Glass is made from your wallpaper, so it also works with Windows transparency off and on battery saver.
