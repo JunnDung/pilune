@@ -131,7 +131,7 @@ Dec	Des
 Good morning	Selamat pagi
 Good afternoon	Selamat siang
 Good evening	Selamat malam
-{}d	{} hr
+{}d	{} hari
 {m} min	{m} mnt
 {h} hr	{h} jam
 {h} hr {m} min	{h} jam {m} mnt
@@ -965,7 +965,7 @@ full · plugged in	penuh · tersambung
 Output	Keluaran
 Output [sound]	Keluaran
 Power	Daya
-Current	Saat ini
+Current	Sisa energi
 Wear	Keausan
 Cycles	Siklus
 asleep	tidur
@@ -1005,7 +1005,7 @@ charging · full in {}	mengisi daya · penuh dalam {}
 {cycles} cycles	{cycles} siklus
 {}, build {}	{}, build {}
 Windows, build {}	Windows, build {}
-{days}d {hours}h	{days} h {hours} j
+{days}d {hours}h	{days} hari {hours} jam
 {days}d	{days} hari
 {hours}h {rem_mins}m	{hours} j {rem_mins} m
 {hours}h	{hours} jam
@@ -1030,7 +1030,7 @@ server is already authenticated, STARTTLS is not available	server sudah diautent
 unexpected data before TLS encryption	data tak terduga sebelum enkripsi TLS
 the server does not support STARTTLS	server tidak mendukung STARTTLS
 mail server busy	server email sibuk
-login rejected	gagal masuk
+login rejected	akses masuk ditolak
 could not count unread mail	email belum dibaca tidak bisa dihitung
 could not read mail headers	header email tidak bisa dibaca
 (Unknown sender)	(Pengirim tidak dikenal)
@@ -1210,9 +1210,9 @@ Light snow	Salju ringan
 Snow	Salju
 Heavy snow	Salju lebat
 Snow grains	Butiran salju
-Light showers	Hujan deras ringan
-Showers	Hujan deras
-Heavy showers	Hujan sangat deras
+Light showers	Hujan lokal ringan
+Showers	Hujan lokal
+Heavy showers	Hujan lokal lebat
 Snow showers	Hujan salju
 Heavy snow showers	Hujan salju lebat
 Thunder	Badai petir

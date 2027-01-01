@@ -384,7 +384,7 @@ Check for updates, copy bug report details and view open source credits	Recherch
 Bar position	Position de la barre
 Bar height	Hauteur de la barre
 Bar background opacity	Opacité du fond de la barre
-Auto-hide bar	Masquer la barre
+Auto-hide bar	Masquage auto de la barre
 When an app is fullscreen	En plein écran
 Scroll for volume	Régler le volume à la molette
 Double-click empty space	Double-clic sur un espace vide
@@ -912,7 +912,7 @@ month {m}	mois {m}
 Day {}	Jour {}
 {day_prefix}, {month_name}, year {} · day {}	{day_prefix}, {month_name}, année {} · jour {}
 Empty	Vide
-Full	Plein
+Full	Pleine charge
 Mid	Moyen
 No open projects	Aucun projet ouvert
 Reading network info…	Lecture des informations réseau…
@@ -965,7 +965,7 @@ full · plugged in	charge complète · sur secteur
 Output	Sortie
 Output [sound]	Sortie
 Power	Puissance
-Current	Intensité
+Current	Charge actuelle
 Wear	Usure
 Cycles	Cycles
 asleep	en veille
@@ -2206,7 +2206,7 @@ No app holds this file	Aucune application n’utilise ce fichier
 {hours}h {rem_m}m	{hours} h {rem_m} min
 {days}d {rem_h}h	{days} j {rem_h} h
 {} ({group_count} processes)	{} ({group_count} processus)
-Avatars on the bar. Point at them for voice controls	Survolez les avatars de la barre pour afficher les commandes vocales
+Avatars on the bar. Point at them for voice controls	Survolez les avatars de la barre pour afficher les commandes du salon vocal
 Only the app owner and invited testers can sign in. Discord may deny RPC access.	Seuls le propriétaire de l’application et les testeurs invités peuvent se connecter. Discord peut refuser l’accès RPC.
 View only	Lecture seule
 Sign-in needed	Connexion requise
@@ -2226,7 +2226,7 @@ Open OAuth2 page	Ouvrir la page OAuth2
 Turn on Public Client	Activer Public Client
 On the OAuth2 page of the app	Sur la page OAuth2 de l’application
 Add this address under Redirects, then save	Ajoutez cette adresse sous Redirects, puis enregistrez
-Allow voice controls	Autoriser les commandes vocales
+Allow voice controls	Autoriser le contrôle du salon vocal
 Choose Authorize in the Discord window	Choisissez Autoriser dans la fenêtre Discord
 Discord must be open on this PC	Discord doit être ouvert sur ce PC
 Connect and agree in Discord	Se connecter et accepter dans Discord
@@ -2274,7 +2274,7 @@ Check and save	Vérifier et enregistrer
 Check and add	Vérifier et ajouter
 Always	Toujours
 Maximized	Agrandie
-Overlap	Contact
+Overlap	Chevauchement
 Floating	Flottante
 Theme	Thème
 Small	Petit

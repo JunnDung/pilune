@@ -384,7 +384,7 @@ Check for updates, copy bug report details and view open source credits	Busca ac
 Bar position	Posición de la barra
 Bar height	Altura de la barra
 Bar background opacity	Opacidad del fondo de la barra
-Auto-hide bar	Ocultar la barra
+Auto-hide bar	Ocultar barra automáticamente
 When an app is fullscreen	Con una aplicación a pantalla completa
 Scroll for volume	Ajustar el volumen con la rueda
 Double-click empty space	Doble clic en un espacio vacío
@@ -912,7 +912,7 @@ month {m}	mes {m}
 Day {}	Día {}
 {day_prefix}, {month_name}, year {} · day {}	{day_prefix}, {month_name}, año {} · día {}
 Empty	Vacío
-Full	Lleno
+Full	Carga completa
 Mid	Medio
 No open projects	No hay proyectos abiertos
 Reading network info…	Leyendo información de red…
@@ -965,7 +965,7 @@ full · plugged in	carga completa · conectado
 Output	Salida
 Output [sound]	Salida
 Power	Potencia
-Current	Corriente
+Current	Carga actual
 Wear	Desgaste
 Cycles	Ciclos
 asleep	en reposo
@@ -2206,7 +2206,7 @@ No app holds this file	Ninguna aplicación usa este archivo
 {hours}h {rem_m}m	{hours} h {rem_m} min
 {days}d {rem_h}h	{days} d {rem_h} h
 {} ({group_count} processes)	{} (procesos: {group_count})
-Avatars on the bar. Point at them for voice controls	Avatares en la barra. Pasa el puntero para ver los controles de voz
+Avatars on the bar. Point at them for voice controls	Pasa el puntero sobre los avatares de la barra para ver los controles del canal de voz
 Only the app owner and invited testers can sign in. Discord may deny RPC access.	Solo el propietario de la aplicación y los evaluadores invitados pueden iniciar sesión. Discord puede denegar el acceso RPC.
 View only	Solo lectura
 Sign-in needed	Debes iniciar sesión
@@ -2226,7 +2226,7 @@ Open OAuth2 page	Abrir página de OAuth2
 Turn on Public Client	Activar Public Client
 On the OAuth2 page of the app	En la página OAuth2 de la aplicación
 Add this address under Redirects, then save	Añade esta dirección en Redirects y guarda los cambios
-Allow voice controls	Permitir controles de voz
+Allow voice controls	Permitir controlar el canal de voz
 Choose Authorize in the Discord window	Selecciona Autorizar en la ventana de Discord
 Discord must be open on this PC	Discord debe estar abierto en este equipo
 Connect and agree in Discord	Conectar y aceptar en Discord

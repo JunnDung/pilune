@@ -912,7 +912,7 @@ month {m}	месяц {m}
 Day {}	День {}
 {day_prefix}, {month_name}, year {} · day {}	{day_prefix}, {month_name}, год {} · день {}
 Empty	Пусто
-Full	Полный
+Full	Полный заряд
 Mid	Средний
 No open projects	Открытых проектов нет
 Reading network info…	Чтение сведений о сети…
@@ -965,7 +965,7 @@ full · plugged in	заряжена · от сети
 Output	Выход
 Output [sound]	Вывод
 Power	Мощность
-Current	Сейчас
+Current	Текущий заряд
 Wear	Износ
 Cycles	Циклы
 asleep	спит
@@ -2206,7 +2206,7 @@ No app holds this file	Файл никем не занят
 {hours}h {rem_m}m	{hours} ч {rem_m} мин
 {days}d {rem_h}h	{days} д {rem_h} ч
 {} ({group_count} processes)	{} (процессов: {group_count})
-Avatars on the bar. Point at them for voice controls	Аватары на панели. Наведите на них, чтобы управлять голосом
+Avatars on the bar. Point at them for voice controls	Наведите указатель на аватары на панели, чтобы управлять звуком в голосовом канале
 Only the app owner and invited testers can sign in. Discord may deny RPC access.	Войти могут только владелец приложения и приглашённые тестировщики. Discord может отказать в доступе к RPC.
 View only	Только просмотр
 Sign-in needed	Нужен вход
@@ -2226,7 +2226,7 @@ Open OAuth2 page	Открыть страницу OAuth2
 Turn on Public Client	Включите Public Client
 On the OAuth2 page of the app	На странице OAuth2 приложения
 Add this address under Redirects, then save	Добавьте этот адрес в Redirects и сохраните
-Allow voice controls	Разрешите управлять голосом
+Allow voice controls	Разрешить управление звуком в канале
 Choose Authorize in the Discord window	Нажмите Authorize в окне Discord
 Discord must be open on this PC	Discord должен быть открыт на этом ПК
 Connect and agree in Discord	Подключить и согласиться в Discord
@@ -2574,7 +2574,7 @@ Click the icon for the list. Calls always show	Список открываетс
 Back to the icon after a few seconds, never over fullscreen apps	Через несколько секунд снова значок, поверх полноэкранных приложений не показывается
 3 to 15 seconds	От 3 до 15 секунд
 Show browser download progress and completion	Ход и завершение загрузок из браузера
-Mute app	Отключить приложение
+Mute app	Отключить уведомления
 App name, e.g. Zalo	Название приложения, например Zalo
 Default: Windows Downloads	По умолчанию: «Загрузки» Windows
 Use hyperdownload when running. Otherwise use Pilune	hyperdownload, если запущен, иначе сам Pilune
@@ -2657,7 +2657,7 @@ Local OCR. Names may contain private text.	Текст распознаётся �
 Set default	Сделать основной
 ex Example https://example.org/?q={}	ex Example https://example.org/?q={}
 Type !g and a query for Google. Add a unique prefix, name and HTTPS URL with {}.	Введите !g и запрос для Google. Добавьте свой префикс, название и адрес HTTPS с {}.
-Add engine	Добавить систему
+Add engine	Добавить поисковик
 Custom search engines	Свои поисковые системы
 Tool default	Как в инструменте
 Model name	Имя модели

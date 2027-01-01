@@ -91,7 +91,7 @@ Settings exported. Skipped: {}. Secrets stay in Credential Manager.	Wyeksportowa
 [{name}] must be a table	[{name}] musi być tabelą
 Could not read the hotspot password	Nie udało się odczytać hasła hotspotu
 Could not update the saved Discord login.	Nie udało się zaktualizować zapisanego logowania do Discorda.
-Voice subscription failed. Reconnecting.	Błąd subskrypcji głosu. Ponowne łączenie.
+Voice subscription failed. Reconnecting.	Nie udało się pobrać stanu kanału głosowego. Ponowne łączenie.
 Could not leave the channel. Resyncing.	Nie udało się opuścić kanału. Ponowna synchronizacja.
 Discord is not running. Open Discord and try again.	Discord nie działa. Otwórz go i spróbuj ponownie.
 Invalid Client ID or Discord rejected it. Check step 2.	Client ID jest nieprawidłowy lub Discord go odrzucił. Sprawdź krok 2.
@@ -965,7 +965,7 @@ full · plugged in	pełna · podłączona
 Output	Pobór
 Output [sound]	Wyjście
 Power	Moc
-Current	Obecnie
+Current	Bieżący poziom
 Wear	Zużycie
 Cycles	Cykle
 asleep	uśpione
@@ -1194,8 +1194,8 @@ Offline · as of {at}	Offline · stan na {at}
 As of {at}	Stan na {at}
 Clear	Bezchmurnie
 Mostly clear	Niewielkie chmury
-Cloudy	Pochmurno
-Overcast	Całkowite zachmurzenie
+Cloudy	Dużo chmur
+Overcast	Pochmurno
 Fog	Mgła
 Rime fog	Marznąca mgła
 Light drizzle	Lekka mżawka
@@ -1523,7 +1523,7 @@ Microphone unavailable	Mikrofon niedostępny
 Split into shorter scripts	Podziel na krótsze teksty
 Capture protection unavailable	Ochrona przed przechwytywaniem niedostępna
 Edit	Edytuj
-Restart	Restart
+Restart	Uruchom ponownie
 Restart [start over]	Od nowa
 Pause	Pauza
 Play	Odtwórz
@@ -2274,7 +2274,7 @@ Check and save	Sprawdź i zapisz
 Check and add	Sprawdź i dodaj
 Always	Zawsze
 Maximized	Pełne okno
-Overlap	Pod oknem
+Overlap	Nachodzenie
 Floating	Pływająca
 Theme	Motyw
 Small	Mały
@@ -2777,7 +2777,7 @@ Delete all task history on this PC	Usuń całą historię zadań na tym komputer
 Clear history	Wyczyść historię
 Local data	Dane lokalne
 Store up to 200 MB locally. Remember missing artwork for 7 days	Przechowuje lokalnie do 200 MB. Brakujące okładki pamięta 7 dni
-Clear cache	Wyczyść pamięć
+Clear cache	Wyczyść pamięć podręczną
 Notifications, sign-in codes, clipboard, mail subjects and Tools input stay in RAM. Windows Credential Manager stores API keys, calendar URLs and mail app passwords.	Powiadomienia, kody logowania, schowek, tematy poczty i dane w Narzędziach pozostają w RAM. Klucze API, adresy kalendarzy i hasła poczty przechowuje Menedżer poświadczeń Windows.
 Save a .pilune file without email addresses, private paths or secrets	Zapisz plik .pilune bez adresów e-mail, prywatnych ścieżek i tajnych danych
 Validate, back up to config.before-import.toml and apply immediately	Sprawdź, zapisz kopię w config.before-import.toml i zastosuj od razu

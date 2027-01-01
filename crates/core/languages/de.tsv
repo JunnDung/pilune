@@ -384,7 +384,7 @@ Check for updates, copy bug report details and view open source credits	Suche na
 Bar position	Leistenposition
 Bar height	Leistenhöhe
 Bar background opacity	Deckkraft des Leistenhintergrunds
-Auto-hide bar	Leiste ausblenden
+Auto-hide bar	Leiste automatisch ausblenden
 When an app is fullscreen	Bei Vollbild-Apps
 Scroll for volume	Lautstärke per Mausrad
 Double-click empty space	Doppelklick auf freie Fläche
@@ -912,7 +912,7 @@ month {m}	Monat {m}
 Day {}	Tag {}
 {day_prefix}, {month_name}, year {} · day {}	{day_prefix}, {month_name}, Jahr {} · Tag {}
 Empty	Leer
-Full	Voll
+Full	Volle Ladung
 Mid	Mittel
 No open projects	Keine offenen Projekte
 Reading network info…	Netzwerkdaten werden gelesen…
@@ -965,7 +965,7 @@ full · plugged in	voll · Netzbetrieb
 Output	Ausgabe
 Output [sound]	Ausgabe
 Power	Leistung
-Current	Stromstärke
+Current	Aktuelle Ladung
 Wear	Verschleiß
 Cycles	Ladezyklen
 asleep	im Ruhezustand
@@ -1870,7 +1870,7 @@ View status	Status anzeigen
 No devices	Keine Geräte
 Disconnected	Getrennt
 Ethernet	Ethernet
-Airplane	Flugzeug
+Airplane	Flugmodus
 Stay awake	Wach bleiben
 Choose how to stay awake	Wähle, wie der PC wach bleibt
 Quiet	Ruhe
@@ -2026,7 +2026,7 @@ Offline with no saved images	Offline, keine gespeicherten Bilder
 No images in folder	Keine Bilder im Ordner
 No images	Keine Bilder
 Shuffle	Zufällig
-Restore	Altes Bild zurück
+Restore	Wiederherstellen
 Browse	Durchsuchen
 CC0 art from Cleveland Museum of Art	CC0-Kunst aus dem Cleveland Museum of Art
 From wallhaven.cc	Von wallhaven.cc
@@ -2206,7 +2206,7 @@ No app holds this file	Keine App verwendet diese Datei
 {hours}h {rem_m}m	{hours} Std. {rem_m} Min.
 {days}d {rem_h}h	{days} T. {rem_h} Std.
 {} ({group_count} processes)	{} ({group_count} Prozesse)
-Avatars on the bar. Point at them for voice controls	Avatare auf der Leiste. Zeige darauf für die Sprachsteuerung
+Avatars on the bar. Point at them for voice controls	Zeige auf die Avatare in der Leiste, um den Sprachkanal zu steuern
 Only the app owner and invited testers can sign in. Discord may deny RPC access.	Nur der App-Eigentümer und eingeladene Tester können sich anmelden. Discord kann den RPC-Zugriff verweigern.
 View only	Nur ansehen
 Sign-in needed	Anmeldung erforderlich
@@ -2226,7 +2226,7 @@ Open OAuth2 page	OAuth2-Seite öffnen
 Turn on Public Client	„Public Client“ einschalten
 On the OAuth2 page of the app	Auf der OAuth2-Seite der App
 Add this address under Redirects, then save	Füge diese Adresse unter „Redirects“ hinzu und speichere
-Allow voice controls	Sprachsteuerung erlauben
+Allow voice controls	Steuerung des Sprachkanals erlauben
 Choose Authorize in the Discord window	Wähle „Autorisieren“ im Discord-Fenster
 Discord must be open on this PC	Discord muss auf diesem PC geöffnet sein
 Connect and agree in Discord	Verbinden und in Discord zustimmen
@@ -3094,7 +3094,7 @@ Administrator tab	Administrator-Tab
 Pin terminal	Terminal anheften
 Put on the bar	Auf die Leiste legen
 Leave	Verlassen
-Unmute	Stummschaltung aufheben
+Unmute	Mikrofon an
 Microphone volume	Mikrofonlautstärke
 Undeafen	Ton einschalten
 Deafen	Ton ausschalten
