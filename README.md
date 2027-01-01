@@ -274,7 +274,7 @@ Launch Pilune again to open Settings or return to the page you were using.
 
 <img src="docs/media/chat.webp" width="100%" alt="Asking a question and reading the answer">
 
-- Alt+C opens a chat that uses Claude Code, Codex, Cursor, Command Code or an API key of your own. Each tool remembers its own model.
+- Alt+C opens a chat that uses Claude Code, Codex, Antigravity, Cursor, Command Code or an API key of your own. Each tool remembers its own model.
 - Claude Code can read files, use the web, edit files, run commands or call your MCP servers. Codex can search the web and link to its sources. All of this stays off until you turn it on.
 - Shows Markdown, code and math. Chats stay in memory and disappear when Pilune exits.
 

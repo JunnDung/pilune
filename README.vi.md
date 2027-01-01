@@ -274,7 +274,7 @@ Mở Pilune lần nữa để vào Cài đặt hoặc quay lại trang đang xem
 
 <img src="docs/media/chat.webp" width="100%" alt="Đặt câu hỏi và đọc câu trả lời">
 
-- Alt+C mở khung trò chuyện dùng Claude Code, Codex, Cursor, Command Code hoặc khoá API của bạn. Mỗi công cụ nhớ một model riêng.
+- Alt+C mở khung trò chuyện dùng Claude Code, Codex, Antigravity, Cursor, Command Code hoặc khoá API của bạn. Mỗi công cụ nhớ một model riêng.
 - Claude Code có thể đọc tệp, dùng web, sửa tệp, chạy lệnh hoặc gọi máy chủ MCP của bạn. Codex có thể tìm trên web và dẫn nguồn. Tất cả đều tắt cho tới khi bạn bật.
 - Hiện được Markdown, mã và công thức toán. Nội dung chỉ nằm trong bộ nhớ và mất khi thoát Pilune.
 
