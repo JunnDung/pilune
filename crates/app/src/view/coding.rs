@@ -269,7 +269,7 @@ pub(super) fn clips(cx: &Cx, max_h: f32) -> Node<Action> {
     let list = &cx.app.coding.clips;
     let ui = &cx.app.coding.clip_ui;
     let recent = &cx.app.coding.recent_downloads;
-    let has_unpinned = ui.filter != Filter::Pinned && (!recent.is_empty() || list.iter().any(|c| !c.pinned));
+    let has_unpinned = ui.filter == Filter::All && ui.query.is_empty() && (!recent.is_empty() || list.iter().any(|c| !c.pinned));
     let clear = has_unpinned.then(|| {
         row([text(t!("Xoá hết", "Clear all"), 13.5, 500).color(MUTED)])
             .h(Len::Px(28.0))
@@ -306,7 +306,7 @@ pub(super) fn clips(cx: &Cx, max_h: f32) -> Node<Action> {
         }
     }
     if shown.is_empty() && items.is_empty() {
-        let msg = if ui.filter == Filter::Pinned {
+        let msg = if ui.filter == Filter::Pinned && !list.iter().any(|c| c.pinned) {
             t!("Chưa ghim mục nào", "No pinned items")
         } else {
             t!("Không có mục phù hợp", "No matches")

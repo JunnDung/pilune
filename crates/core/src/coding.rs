@@ -418,6 +418,7 @@ impl App {
             }
             Action::ClipDrop(id) => self.clip_drop(now, id, fx),
             Action::ClipClear => {
+                if c.clip_ui.filter != Filter::All || !c.clip_ui.query.is_empty() { return; }
                 c.recent_downloads.clear();
                 c.clips.retain(|x| x.pinned);
                 c.clip_ui.undo = None;
@@ -630,7 +631,10 @@ impl App {
             shown.get(pos + 1).or_else(|| pos.checked_sub(1).and_then(|p| shown.get(p))).copied()
         });
         self.coding.clips.retain(|x| x.id != id);
-        self.coding.clip_ui.selected = next_sel;
+        if self.coding.clip_ui.selected == Some(id) {
+            self.coding.clip_ui.selected = next_sel;
+            self.coding.clip_ui.scroll_turn = self.coding.clip_ui.scroll_turn.wrapping_add(1);
+        }
         if self.coding.clip_ui.preview.as_ref().is_some_and(|p| p.id == id) {
             self.coding.clip_ui.preview = None;
         }
@@ -912,6 +916,24 @@ mod tests {
             Clip { id: 12, kind: ClipKind::Image(800, 600), line: "Ảnh 800 × 600".into(), thumb: None, at: 80, pinned: false },
             Clip { id: 13, kind: ClipKind::Text, line: "Cảm ơn bạn".into(), thumb: None, at: 70, pinned: false },
         ]
+    }
+
+    #[test]
+    fn clip_filtered_clear_and_unrelated_delete_preserve_selection() {
+        let mut app = app();
+        app.on(0, Msg::Event(Event::Clips(sample_clips())));
+        app.on(1, Msg::Do(0, Action::Open(Place::Panel(Page::Clips))));
+        app.on(2, Msg::Do(0, Action::ClipDrop(13)));
+        assert_eq!(app.coding.clip_ui.selected, Some(11));
+        for action in [ClipDo::Filter(Filter::Pinned), ClipDo::Filter(Filter::All), ClipDo::Query("xyz".into())] {
+            let all = matches!(action, ClipDo::Filter(Filter::All));
+            app.on(3, Msg::Do(0, Action::Clip(action)));
+            if !all {
+                let fx = app.on(4, Msg::Do(0, Action::ClipClear));
+                assert!(!fx.contains(&Effect::ClipClear));
+                assert_eq!(app.coding.clips.len(), 3);
+            }
+        }
     }
 
     #[test]

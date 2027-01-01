@@ -4,6 +4,9 @@
 
 - Keep Hijri or Jalali dates in the calendar while the bar and the pill show only Gregorian ones. Thanks to tbsagdic (#144).
 - Choose the background of Start from the wallpaper gallery or take the one of a display, and read its labels in light themes too. Thanks to tbsagdic (#142).
+- Clipboard shows Clear all only in the full list to protect hidden items.
+- Deleting another clipboard row keeps the keyboard selection in place.
+- Searching pinned clips distinguishes no matches from an empty pinned list.
 - Ask AI can stream answers from your signed-in Antigravity CLI (#145).
 - Click through desktop widget shadows and rounded corners, even when a card tilts or lifts.
 - Ask AI explains missing tools, sign-in, model list and service errors.
