@@ -50,22 +50,63 @@ fn editor_links(n: &mut N, open: &Place) {
 }
 
 /// Darkest, usual and lightest shade of the wallpaper in a part of the screen, given in fractions of it.
-fn ground(cx: &Cx, [x, y, w, h]: [f32; 4]) -> Option<[Color; 3]> {
+fn ground(cx: &Cx, at: [f32; 4]) -> Option<[Color; 3]> {
+    use std::{cell::RefCell, sync::{Arc, Weak}};
+    use pilune_core::data::Bitmap;
+    // Gallery cards share the same crop. Keep only its colors, never the wallpaper.
+    type Sample = (Weak<Bitmap>, [f32; 4], [Color; 3]);
+    thread_local! { static LAST: RefCell<Option<Sample>> = const { RefCell::new(None) }; }
     let pic = &cx.theme().thumb.as_ref()?.0;
+    LAST.with_borrow_mut(|last| {
+        if let Some((source, crop, colors)) = last
+            && source.as_ptr() == Arc::as_ptr(pic) && *crop == at
+        {
+            return Some(*colors);
+        }
+        let colors = sample_ground(pic, at)?;
+        *last = Some((Arc::downgrade(pic), at, colors));
+        Some(colors)
+    })
+}
+
+fn sample_ground(pic: &pilune_core::data::Bitmap, [x, y, w, h]: [f32; 4]) -> Option<[Color; 3]> {
     let (pw, ph) = (pic.w as usize, pic.h as usize);
     if pw == 0 || ph == 0 || pic.px.len() < pw * ph * 4 {
         return None;
     }
     let at = |v: f32, n: usize| ((v.clamp(0., 1.) * n as f32) as usize).min(n - 1);
-    let mut seen = Vec::with_capacity(48);
-    for i in 0..48 {
+    let mut seen = [(0., BLACK); 48];
+    for (i, sample) in seen.iter_mut().enumerate() {
         let (px, py) = (at(x + w * ((i % 8) as f32 + 0.5) / 8., pw), at(y + h * ((i / 8) as f32 + 0.5) / 6., ph));
         let p = &pic.px[(py * pw + px) * 4..];
-        seen.push(Color::rgb(u32::from(p[2]) << 16 | u32::from(p[1]) << 8 | u32::from(p[0])));
+        let color = Color::rgb(u32::from(p[2]) << 16 | u32::from(p[1]) << 8 | u32::from(p[0]));
+        *sample = (luminance(color), color);
     }
-    seen.sort_by(|a, b| luminance(*a).total_cmp(&luminance(*b)));
+    seen.sort_by(|a, b| a.0.total_cmp(&b.0));
     // The blur evens out small spots, so the very ends do not count.
-    Some([seen[4], seen[24], seen[43]])
+    Some([seen[4].1, seen[24].1, seen[43].1])
+}
+
+#[test]
+fn wallpaper_samples_keep_the_same_luminance_order() {
+    use pilune_core::data::{Bitmap, Pic};
+    let mut app = pilune_core::sample::app(&|_| Pic(std::sync::Arc::new(Bitmap { w: 1, h: 1, px: vec![0; 4] })));
+    let pic = Pic(std::sync::Arc::new(Bitmap {
+        w: 8, h: 6, px: (0..48).flat_map(|i| [i * 3, 255 - i * 5, i * 2, 255]).collect(),
+    }));
+    let mut colors: Vec<_> = pic.0.px.chunks_exact(4)
+        .map(|p| Color::rgb(u32::from_be_bytes([0, p[2], p[1], p[0]]))).collect();
+    colors.sort_by(|a, b| luminance(*a).total_cmp(&luminance(*b)));
+    app.themes[0].thumb = Some(pic);
+    let ink = pilune_ui::paint::Ink::new().unwrap();
+    let full = [0., 0., 1., 1.];
+    let cx = Cx::new(&app, 0, &ink);
+    for _ in 0..2 {
+        assert_eq!(ground(&cx, full), Some([colors[4], colors[24], colors[43]]));
+    }
+    assert_eq!(ground(&cx, [0.; 4]), Some([Color::rgb(0x00ff00); 3]));
+    app.themes[0].thumb = Some(Pic(std::sync::Arc::new(Bitmap { w: 1, h: 1, px: vec![0; 4] })));
+    assert_eq!(ground(&Cx::new(&app, 0, &ink), [0.; 4]), Some([BLACK; 3]));
 }
 
 /// The colors behind a widget that come from what it shows: top and bottom, for white text.
