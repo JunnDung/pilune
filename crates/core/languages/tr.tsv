@@ -19,7 +19,7 @@ Wi-Fi, sound, battery and the clock, instead of the control center	Denetim merke
 Antigravity app usage	Antigravity uygulama kullanımı
 Without agy, Pilune asks the Antigravity app on this PC	agy yoksa Pilune bu bilgisayardaki Antigravity uygulamasına sorar
 Could not open the tray menu. Open the app directly.	Tepsi menüsü açılamadı. Uygulamayı doğrudan açın.
-Both	Her ikisi
+Both	İkisi de
 Lyrics script	Şarkı sözü yazısı
 Romanized	Latin harfleriyle
 Ctrl/Shift to select and drag multiple files. Press Space to preview.	Birden çok dosyayı seçip birlikte sürüklemek için Ctrl/Shift kullanın. Önizlemek için boşluk tuşuna basın.
@@ -109,7 +109,7 @@ Active time	Etkin süre
 Adapter	Bağdaştırıcı
 Add	Ekle
 Add RSS or Atom feeds in Settings.	Ayarlar'dan RSS veya Atom akışları ekle.
-Add a 1 px border to bars, pills, panels, cards and menus	Çubuk, Pill, panel, kart ve menülere 1 px kenarlık ekle
+Add a 1 px border to bars, pills, panels, cards and menus	Çubuk, kapsül, panel, kart ve menülere 1 px kenarlık ekle
 Add a mailbox in Settings.	Ayarlar'dan bir posta kutusu ekle.
 Add a subscription to get renewal reminders.	Yenileme hatırlatıcıları almak için bir abonelik ekle.
 Add account	Hesap ekle
@@ -126,7 +126,7 @@ Open in File Explorer	Dosya Gezgini’nde aç
 Add folder	Klasör ekle
 Add mailbox	Posta kutusu ekle
 Add or forget Wi-Fi networks	Wi-Fi ağları ekle veya unut
-Add pill tile	Pill karosu ekle
+Add pill tile	Kapsül kutucuğu ekle
 Add plugin	Eklenti ekle
 Add program	Program ekle
 Add server	Sunucu ekle
@@ -134,14 +134,14 @@ Add task	Görev ekle
 Add the sign-in page	Giriş sayfasını ekle
 Add widget	Bileşen ekle
 Add {name} to bar	Çubuğa ekle: {name}
-Add {name} to pill	Pill'e ekle: {name}
+Add {name} to pill	{name} öğesini kapsüle ekle
 Add {}	{} ekle
 Add, remove and arrange widget clusters on the bar	Çubuktaki bileşen gruplarını ekle, kaldır ve düzenle
 Add: dentist at 15:00, or a task	Ekle: 15:00 dişçi veya bir görev
 Added to calendar	Takvime eklendi
 Adding to Start	Başlat'a ekleniyor
 Adjust app icon size, hover zoom, window grouping and previews	Uygulama simge boyutunu, büyüteci, pencere gruplamayı ve önizlemeleri ayarla
-Adjust corners. Circles and pills stay rounded	Köşeleri ayarla. Daireler ve Pill yuvarlak kalır
+Adjust corners. Circles and pills stay rounded	Köşeleri ayarla. Daireler ve kapsüller yuvarlak kalır
 Adjust glass	Camı ayarla
 Adjust text and UI size, font weight and animation feel	Metin ve arayüz boyutunu, yazı kalınlığını ve animasyon hissini ayarla
 Admin	Yönetici
@@ -266,7 +266,7 @@ Bar apps	Çubuk uygulamaları
 Bar apps (Win+1…9)	Çubuk uygulamaları (Win+1…9)
 Bar background opacity	Çubuk arka plan opaklığı
 Bar clock	Çubuk saati
-Bar full. Remove some items or move {who} closer to the pill.	Çubuk dolu. Bazı öğeleri kaldır veya şunu Pill'e yaklaştır: {who}.
+Bar full. Remove some items or move {who} closer to the pill.	Çubuk dolu. Bazı öğeleri kaldır veya {who} öğesini kapsüle yaklaştır.
 Bar height	Çubuk yüksekliği
 Bar helper	Çubuk yardımcısı
 Bar helper unresponsive	Çubuk yardımcısı yanıt vermiyor
@@ -516,7 +516,7 @@ Choose areas	Alanları seç
 Choose capture tool, Print Screen behavior, shortcut and save folder	Yakalama aracını, Print Screen davranışını, kısayolu ve kayıt klasörünü seç
 Choose corner status icons and restore hidden tray icons	Köşedeki durum simgelerini seç ve gizlenen tepsi simgelerini geri getir
 Choose file	Dosya seç
-Choose floating Pill or Notch, position, how the panel opens and clipboard	Yüzen Pill veya Notch görünümünü, konumu, panel açılışını ve panoyu seç
+Choose floating Pill or Notch, position, how the panel opens and clipboard	Yüzen kapsül veya çentik görünümünü, konumu, panel açılışını ve panoyu seç
 Choose frosted glass material, adjust blur, corner roundness and outline	Buzlu cam malzemesini seç, bulanıklığı, köşe yuvarlaklığını ve kenarlığı ayarla
 Choose how to stay awake	Uyanık tutma yöntemini seç
 Choose target folder	Hedef klasör seç
@@ -564,7 +564,7 @@ Clipboard	Pano
 Clipboard [button]	Pano
 Clipboard (Win+V)	Pano (Win+V)
 Clipboard history	Pano geçmişi
-Clipboard off. Enable under Pill	Pano kapalı. Pill sekmesinden aç
+Clipboard off. Enable under Pill	Pano kapalı. Kapsül sekmesinden aç
 Clock	Saat
 Clock and world time	Saat ve dünya saati
 Close	Kapat
@@ -635,7 +635,7 @@ Content-Length and Content-Range differ	Content-Length ve Content-Range uyuşmuy
 Continue in your browser…	Tarayıcıda devam et…
 Contrast	Kontrast
 Control Panel	Denetim Masası
-Control how alerts appear on the Pill, duration and muted apps	Uyarıların Pill üzerinde nasıl görüneceğini, süresini ve sessize alınan uygulamaları yönet
+Control how alerts appear on the Pill, duration and muted apps	Uyarıların kapsül üzerinde nasıl görüneceğini, süresini ve sessize alınan uygulamaları yönet
 Controller	Oyun kumandası
 Convert bases 2, 8, 10 and 16. Supports 0b, 0o, 0x.	2, 8, 10 ve 16 tabanlarını dönüştür. 0b, 0o, 0x destekler.
 Convert currencies including VND	VND dahil para birimlerini dönüştür
@@ -769,7 +769,7 @@ Custom date	Özel tarih
 Custom minutes	Özel dakika
 Custom search URL	Özel arama adresi
 Custom search engines	Özel arama motorları
-Customize pill	Pill'i özelleştir
+Customize pill	Kapsülü özelleştir
 Customize style, size and display scope of the Alt+Tab window switcher	Alt+Tab pencere değiştiricisinin görünümünü, boyutunu ve ekran kapsamını özelleştir
 Cycles	Döngü
 Czechia	Çekya
@@ -790,7 +790,7 @@ Days	Gün
 Days in advance	Kaç gün önce
 Days until a date	Bir tarihe kalan gün
 Days without Git changes	Git değişikliği olmayan gün sayısı
-Dec 26	26 Ara
+Dec 26	26 Aralık
 Decimal (10)	Onlu (10)
 Decode	Çöz
 Decode (hex)	Çöz (hex)
@@ -888,10 +888,10 @@ Downloaded from	İndirildiği yer
 Downloading version {version}, {percent}%	Sürüm {version} indiriliyor, %{percent}
 Downloads	İndirilenler
 Downloads in the background, installs next time Pilune opens	Arka planda indirilir, Pilune bir sonraki açılışta kurulur
-Downloads on pill	Pill'de indirmeler
+Downloads on pill	Kapsülde indirmeler
 Always on top	Her zaman üstte
 Windows did not allow this for that window	Windows bu pencere için buna izin vermedi
-Caps Lock on pill	Pill'de Caps Lock
+Caps Lock on pill	Kapsülde Caps Lock
 Show when Caps Lock or Num Lock turns on or off	Caps Lock veya Num Lock açıldığında ya da kapandığında gösterir
 Automatic dark mode	Otomatik koyu mod
 For Windows and apps	Windows ve uygulamalar için
@@ -917,8 +917,8 @@ Drives	Sürücüler
 Drizzle	Çiseleme
 Drop a file to see which app holds it	Hangi uygulamanın tuttuğunu görmek için bir dosya bırak
 Drop an item here	Buraya bir öğe bırak
-Drop files on the pill for later	Sonrası için dosyaları Pill'e bırak
-Drop files on the pill to keep them here	Burada tutmak için dosyaları Pill'e bırak
+Drop files on the pill for later	Sonrası için dosyaları kapsüle bırak
+Drop files on the pill to keep them here	Burada tutmak için dosyaları kapsüle bırak
 Drop on shelf	Rafa bırak
 Duplicate	Yinele
 Dynamic Lighting	Dinamik Aydınlatma
@@ -936,9 +936,9 @@ Edge of the Woods Near L'Hermitage	L'Hermitage Yakınında Orman Kıyısı
 Edit	Düzenle
 Edit Start and shortcuts	Başlat ve kısayolları düzenle
 Edit apps on the bar	Çubuktaki uygulamaları düzenle
-Edit pill and notch	Pill ve çentiği düzenle
+Edit pill and notch	Kapsül ve çentiği düzenle
 Edit the clock and calendar	Saat ve takvimi düzenle
-Edit the pill and notch	Pill ve çentiği düzenle
+Edit the pill and notch	Kapsül ve çentiği düzenle
 Edit widgets on the bar	Çubuktaki bileşenleri düzenle
 Edited {} · {size}	Düzenlendi: {} · {size}
 Egypt	Mısır
@@ -1218,7 +1218,7 @@ Hide it	Gizle
 Hide labels if space is tight	Yer darsa etiketleri gizle
 Hide only when music stops	Yalnızca müzik durduğunda gizle
 Hide password	Parolayı gizle
-Hide pill temporarily	Pill'i geçici olarak gizle
+Hide pill temporarily	Kapsülü geçici olarak gizle
 Hide projects and recent files on Start home	Başlat ana sayfasında proje ve son dosyaları gizle
 Hides the Windows corner banner and keeps the sound	Windows köşe bildirimini gizler, sesi korur
 High	Yüksek
@@ -1238,7 +1238,7 @@ Hourly	Saatlik
 Hover	Üzerine gelme
 Hover over a running app	Çalışan uygulamanın üzerine gel
 Hovering did not open panel	Üzerine gelmek paneli açmadı
-Hovering over the pill took focus	Pill üzerine gelmek odağı aldı
+Hovering over the pill took focus	Kapsül üzerine gelmek odağı aldı
 How much of the day, month and year has passed	Günün, ayın ve yılın ne kadarı geçti
 Humidity	Nem
 Hung Kings’ Day	Hung Kralları Günü
@@ -1264,7 +1264,7 @@ Image {w} × {h}	Görsel {w} × {h}
 Images	Görseller
 Import settings	Ayarları içe aktar
 In Pilune	Pilune içinde
-In pill	Pill'de
+In pill	Kapsülde
 In use	Kullanımda
 In use: {} ({})	Kullanımda: {} ({})
 In {left} days	{left} gün içinde
@@ -1495,8 +1495,8 @@ Low-priority standby list	Düşük öncelikli bekleme listesi
 Lowercase	Küçük harf
 Lunar New Year	Ay Yeni Yılı
 Lunar New Year’s Eve	Ay Yılbaşı Arifesi
-Lunar date	Ay takvimi
-Lunar dates and events from Google or Outlook	Ay takvimi ve Google veya Outlook etkinlikleri
+Lunar date	Vietnam ay takvimi
+Lunar dates and events from Google or Outlook	Vietnam ay takvimi ve Google veya Outlook etkinlikleri
 Lyrics	Şarkı sözleri
 Lyrics are off	Şarkı sözleri kapalı
 MCP fallback must use the same host	MCP yedek adresi aynı sunucuyu kullanmalı
@@ -1566,7 +1566,7 @@ Minidumps	Mini dökümler
 Minify	Küçült
 Minify JSON	JSON küçült
 Minify or indent, keeping key order and numbers.	Anahtar sırasını ve sayıları koruyarak küçült veya girintile.
-Minimal	Minimal
+Minimal	Sade
 Minimize	Küçült
 Minimized	Simge durumunda
 Minute	Dakika
@@ -1812,7 +1812,7 @@ Nothing to undo	Geri alınacak bir şey yok
 Notifications	Bildirimler
 Notifications (Win+N)	Bildirimler (Win+N)
 Notifications and focus	Bildirimler ve odak
-Notifications on the pill only	Bildirimleri yalnızca Pill'de göster
+Notifications on the pill only	Bildirimleri yalnızca kapsülde göster
 Notifications, sign-in codes, clipboard, mail subjects and Tools input stay in RAM. Windows Credential Manager stores API keys, calendar URLs and mail app passwords.	Bildirimler, giriş kodları, pano, posta konuları ve Araçlar girdileri RAM'de kalır. Windows Kimlik Bilgisi Yöneticisi API anahtarlarını, takvim URL'lerini ve posta uygulama parolalarını saklar.
 Now	Şimdi
 Now playing	Şimdi çalıyor
@@ -1909,7 +1909,7 @@ Output	Çıkış
 Output [sound]	Çıkış
 Output is not JSON	çıktı JSON değil
 Output over 1 MB	çıktı 1 MB'ı aşıyor
-Outside pill	Pill dışında
+Outside pill	Kapsül dışında
 Over 10 redirects	10'dan fazla yönlendirme
 Over 60 days ago	60 günden daha eski
 Overcast	Kapalı
@@ -1931,7 +1931,7 @@ Pairing failed. Check the code and try again.	Eşleştirme başarısız. Kodu ko
 Pairing…	Eşleştiriliyor…
 Panel	Panel
 Panel pages	Panel sayfaları
-Panel stayed open after leaving pill	Pill'den ayrıldıktan sonra panel açık kaldı
+Panel stayed open after leaving pill	Kapsülden ayrıldıktan sonra panel açık kaldı
 Panel tiles	Panel karoları
 Parallel downloads, pause and resume with hyperdownload	hyperdownload ile paralel indirme, duraklatma ve sürdürme
 Parent	Üst işlem
@@ -1994,11 +1994,11 @@ Pick screen accent	Ekrandan vurgu rengi seç
 Pick screen color	Ekrandan renk seç
 Pick {name} on screen	Ekrandan {name} seç
 Pictures	Resimler
-Pill / Notch shape	Pill / Notch şekli
-Pill alert duration	Pill uyarı süresi
-Pill and panel	Pill ve panel
-Pill on opposite edge	Karşı kenardaki Pill
-Pill position	Pill konumu
+Pill / Notch shape	Kapsül veya çentik biçimi
+Pill alert duration	Kapsül uyarı süresi
+Pill and panel	Kapsül ve panel
+Pill on opposite edge	Karşı kenardaki kapsül
+Pill position	Kapsül konumu
 Pilune backs up the config and adds one line. Turn off to remove it	Pilune yapılandırmayı yedekler ve bir satır ekler. Kaldırmak için kapat
 Pilune checks access before connecting.	Pilune bağlanmadan önce erişimi kontrol eder.
 Pilune codes must start with pilune-1:	Pilune kodları pilune-1: ile başlamalıdır
@@ -2006,7 +2006,7 @@ Pilune collects no usage statistics and sends nothing to its developers. These a
 Pilune counts unread mail and fetches the sender, subject and date of up to 8 unread messages per account without marking them read.	Pilune okunmamış postaları sayar ve okundu işaretlemeden hesap başına en fazla 8 okunmamış iletinin gönderen, konu ve tarihini alır.
 Pilune download folder	Pilune indirme klasörü
 Pilune is keeping this PC awake	Pilune bu bilgisayarı uyanık tutuyor
-Pilune is opening. Hover the pill on the bar to see more.	Pilune açılıyor. Daha fazlasını görmek için çubuktaki Pill'in üzerine gel.
+Pilune is opening. Hover the pill on the bar to see more.	Pilune açılıyor. Daha fazlasını görmek için çubuktaki kapsülün üzerine gel.
 Pilune samples every minute and combines samples into 10-minute intervals after 24 hours. The chart appears after a minute.	Pilune her dakika ölçüm alır ve 24 saat sonra örnekleri 10 dakikalık aralıklara birleştirir. Grafik bir dakika sonra görünür.
 Pilune settings	Pilune ayarları
 Pilune setup	Pilune kurulumu
@@ -2187,7 +2187,7 @@ Remove broken entries ({n})?	Bozuk kayıtlar ({n}) kaldırılsın mı?
 Remove condition	Koşulu kaldır
 Remove duplicates	Yinelenenleri kaldır
 Remove from bar	Çubuktan kaldır
-Remove from pill	Pill'den kaldır
+Remove from pill	Kapsülden kaldır
 Remove from startup	Başlangıçtan kaldır
 Remove layout	Düzeni kaldır
 Remove merged worktrees	Birleştirilen worktree'leri kaldır
@@ -2366,7 +2366,7 @@ Sent	Gönderilen
 Sent since boot	Açılıştan beri gönderilen
 Separate for more lyric space	Şarkı sözü için daha geniş ayrı alan
 Separate icon for each window	Her pencere için ayrı simge
-Separate pill	Ayrı Pill
+Separate pill	Ayrı kapsül
 Server busy. Try again in a few minutes.	Sunucu meşgul. Birkaç dakika içinde tekrar dene.
 Server file keeps changing	Sunucu dosyası sürekli değişiyor
 Server not responding. Check your connection and retry.	Sunucu yanıt vermiyor. Bağlantını kontrol edip tekrar dene.
@@ -2426,7 +2426,7 @@ Show child processes	Alt işlemleri göster
 Show delay	Gösterme gecikmesi
 Show desktop	Masaüstünü göster
 Show fewer	Daha az göster
-Show in pill	Pill'de göster
+Show in pill	Kapsülde göster
 Show instructions	Talimatları göster
 Show lunar dates, meeting reminders, external calendars and renewals	Ay takvimini, toplantı hatırlatıcılarını, harici takvimleri ve abonelikleri göster
 Show new alerts for	Yeni uyarı gösterim süresi
@@ -2434,8 +2434,8 @@ Show notifications on display	Bildirimlerin görüneceği ekran
 Show on bar	Çubukta göster
 Show on other displays	Diğer ekranlarda göster
 Show password	Parolayı göster
-Show pill	Pill'i göster
-Show synced lyrics on the pill using Better Lyrics and LRCLIB.	Better Lyrics ve LRCLIB ile eşzamanlı şarkı sözlerini Pill'de göster.
+Show pill	Kapsülü göster
+Show synced lyrics on the pill using Better Lyrics and LRCLIB.	Better Lyrics ve LRCLIB ile eşzamanlı şarkı sözlerini kapsülde göster.
 Showers	Sağanak
 Showing current time. Enter Unix time or a date and time.	Şu anki saat gösteriliyor. Unix zamanı veya tarih-saat gir.
 Showing the first 200 KB. Too long to transform.	İlk 200 KB gösteriliyor. Dönüştürmek için çok uzun.
@@ -2581,7 +2581,7 @@ Swap {from} ↔ {to}	Değiştir: {from} ↔ {to}
 Sweden	İsveç
 Switch keyboard	Klavye değiştir
 Switzerland	İsviçre
-Synced lyrics on the pill	Pill üzerinde eşzamanlı şarkı sözleri
+Synced lyrics on the pill	Kapsül üzerinde eşzamanlı şarkı sözleri
 System	Sistem
 System (Idle)	Sistem (Boşta)
 System Configuration	Sistem Yapılandırması
@@ -2645,7 +2645,7 @@ Theme color intensity on glass	Cam üzerindeki tema rengi yoğunluğu
 Theme gallery	Tema galerisi
 Theme name	Tema adı
 Themes	Temalar
-Then hide the pill	Ardından Pill'i gizle
+Then hide the pill	Ardından kapsülü gizle
 Thick	Kalın
 Thin	İnce
 This build has no embedded Pilune binaries	Bu derlemede gömülü Pilune dosyaları yok
@@ -2887,7 +2887,7 @@ Visible	Görünür
 Visual effects	Görsel efektler
 Vivid wallpaper	Canlı duvar kağıdı
 Volume	Ses düzeyi
-Volume keys on pill	Pill'de ses tuşları
+Volume keys on pill	Kapsülde ses tuşları
 Volume mixer	Ses düzeyi karıştırıcısı
 Vu Lan Festival	Vu Lan Festivali
 WLAN AutoConfig is not running.	WLAN AutoConfig çalışmıyor.
@@ -2945,7 +2945,7 @@ Windows Pictures	Windows Resimler
 Windows Security	Windows Güvenliği
 Windows Update	Windows Update
 Windows also clears this	Windows da bunu temizler
-Windows are only minimized during focus. Allow 5 minutes from the pill.	Odak sırasında pencereler yalnızca küçültülür. Pill'den 5 dk izin verebilirsin.
+Windows are only minimized during focus. Allow 5 minutes from the pill.	Odak sırasında pencereler yalnızca küçültülür. Kapsülden 5 dk izin verebilirsin.
 Windows asks for each tab	Windows her sekme için sorar
 Windows backup	Windows yedekleme
 Windows blocked profile changes	Windows profil değişikliklerini engelledi
@@ -3098,7 +3098,7 @@ gusts {}	rüzgar hamlesi {}
 hd.state missing downloads	hd.state içinde indirmeler eksik
 hidden because the bar is full	çubuk dolu olduğu için gizli
 high	yüksek
-in pill	Pill'de
+in pill	Kapsülde
 in {mins} min	{mins} dk içinde
 invalid Google scope	geçersiz Google kapsamı
 invalid HTTP header character	geçersiz HTTP üstbilgi karakteri
@@ -3179,7 +3179,7 @@ offline, {date_tag}	çevrimdışı, {date_tag}
 older than	daha eski
 older than {d}d	{d} günden eski
 on battery	pilde
-on pill and bar	Pill ve çubukta
+on pill and bar	Kapsül ve çubukta
 only HTTPS or http://localhost allowed	yalnızca HTTPS veya http://localhost desteklenir
 only send Google tokens to Search Console or Analytics	Google jetonlarını yalnızca Search Console veya Analytics'e gönder
 only send login tokens to a fixed HTTPS URL	oturum jetonlarını yalnızca sabit bir HTTPS URL'ye gönder
@@ -3282,7 +3282,7 @@ yields to the active timer	etkin zamanlayıcıya yer verir
 {extra} more	+{extra} daha
 {fname} · {moved} files moved	{fname} · {moved} dosya taşındı
 {from_text} · base 16 px	{from_text} · taban 16 px
-{held} widgets already in the pill are hidden here.	Pill'de zaten bulunan {held} bileşen burada gizlendi.
+{held} widgets already in the pill are hidden here.	Kapsülde zaten bulunan {held} bileşen burada gizlendi.
 {hh:02}:{mm:02} today	bugün {hh:02}:{mm:02}
 {hh:02}:{mm:02} yesterday	dün {hh:02}:{mm:02}
 {hidden} hidden windows	{hidden} gizli pencere
@@ -3311,7 +3311,7 @@ yields to the active timer	etkin zamanlayıcıya yer verir
 {name} and {} more	{name} ve {} tane daha
 {name} folder ([{section}].folder)	{name} klasörü ([{section}].folder)
 {name} holds the taskbar space	Görev çubuğu alanını {name} tutuyor
-{name} in pill	{name} Pill'de
+{name} in pill	{name} kapsülde
 {name} is blocked	{name} engellendi
 {name} shape	{name} şekli
 {name} theme	{name} teması
@@ -3541,11 +3541,11 @@ Network name	Ağ adı
 Show	Göster
 Open hotspot settings	Etkin nokta ayarlarını aç
 Return to desktop	Masaüstüne döndür
-Docked in pill	Pill'de tutuluyor
+Docked in pill	Kapsülde tutuluyor
 Has open windows	Açık pencereleri var
 Not running	Çalışmıyor
 Maximize or restore	Büyüt veya geri yükle
-Open an app to add it to the pill.	Pill'e eklemek için bir uygulama açın.
+Open an app to add it to the pill.	Kapsüle eklemek için bir uygulama açın.
 Open apps	Açık uygulamalar
 Tiles	Kutucuklar
 + App	+ Uygulama
@@ -3553,7 +3553,7 @@ Enter to group  ·  Ctrl+Enter to move	Gruplamak için Enter  ·  Taşımak içi
 Enter to move	Taşımak için Enter
 Folder name	Klasör adı
 Folder {}, {} apps	{} klasörü, {} uygulama
-This window cannot be kept in the pill	Bu pencere pill'de tutulamaz
+This window cannot be kept in the pill	Bu pencere kapsülde tutulamaz
 The window has closed	Pencere kapandı
 Another tool is being installed or signed in.	Başka bir araç yükleniyor veya oturum açılıyor.
 Command Code CLI is not on this PC	Bu bilgisayarda Command Code CLI yok
@@ -3741,19 +3741,19 @@ Windows also uses three-finger taps. Set them to Nothing there.	Windows da üç 
 Windows also uses four-finger taps. Set them to Nothing there.	Windows da dört parmakla dokunmayı kullanıyor. Orada Hiçbir şey’i seçin.
 Terminal	Terminal
 Notification bell	Bildirim zili
-When off, notifications show on the pill	Kapalıyken bildirimler Pill'de görünür
-Jan	Oca
-Feb	Şub
-Mar	Mar
-Apr	Nis
-May	May
-Jun	Haz
-Jul	Tem
-Aug	Ağu
-Sep	Eyl
-Oct	Eki
-Nov	Kas
-Dec	Ara
+When off, notifications show on the pill	Kapalıyken bildirimler kapsülde görünür
+Jan	Ocak
+Feb	Şubat
+Mar	Mart
+Apr	Nisan
+May	Mayıs
+Jun	Haziran
+Jul	Temmuz
+Aug	Ağustos
+Sep	Eylül
+Oct	Ekim
+Nov	Kasım
+Dec	Aralık
 {month} {d}	{d} {month}
 {month} {d}, {y}	{d} {month} {y}
 {month} {view_y}	{month} {view_y}
@@ -3779,8 +3779,8 @@ Recognizing text…	Metin tanınıyor…
 Copy failed	Kopyalama başarısız
 Could not open link	Bağlantı açılamadı
 AI settings	AI ayarları
-Hide bar and pill temporarily	Çubuğu ve Pill'i geçici olarak gizle
-Drop here to keep {app_name} in the pill	{app_name} uygulamasını Pill'de tutmak için buraya bırak
+Hide bar and pill temporarily	Çubuğu ve kapsülü geçici olarak gizle
+Drop here to keep {app_name} in the pill	{app_name} uygulamasını kapsülde tutmak için buraya bırak
 Gregorian	Miladi
 Jalali	Celali
 Scan QR	QR kodu tara
