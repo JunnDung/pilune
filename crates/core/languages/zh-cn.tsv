@@ -2431,7 +2431,7 @@ Show alerts for less time	缩短提示显示时间
 Show alerts for longer	延长提示显示时间
 Show all widgets	显示全部小组件
 Show bar	显示任务栏
-Show browser download progress and completion	显示浏览器下载进度和完成状态
+Show browser, Steam and Epic downloads on the pill and its home page	在胶囊和主页显示浏览器、Steam 和 Epic 的下载
 Show child processes	显示子进程
 Show delay	显示延迟
 Show desktop	显示桌面
@@ -3857,3 +3857,18 @@ No models found. Update the AI tool.	未找到模型。请更新 AI 工具。
 Install Antigravity CLI and sign in with agy. It may save chats.	请安装 Antigravity CLI 并通过 agy 登录。聊天可能会被保存。
 Run agy in Terminal and sign in.	请在终端运行 agy 并登录。
 Wrong Client ID or Client Secret	Client ID 或 Client Secret 错误
+Victory!	胜利！
+Defeat	失败
+Draw	平局
+New round	新回合
+Bomb planted	炸弹已安放
+Bomb defused	炸弹已拆除
+Bomb exploded	炸弹爆炸
+Respawn in	复活倒计时
+Kills	击杀
+Assists	助攻
+Restart the game	请重启游戏
+Check GSI setup	检查 GSI 设置
+Desktop notifications and unread count on the app icon	桌面通知和图标上的未读消息数
+Score and alerts. Creates a GSI file in the game folder. Restart the game.	显示比分和提醒。在游戏文件夹中创建 GSI 文件。请重启游戏。
+Score, K/D/A and a warning 3 s before respawning	比分、K/D/A 和复活前 3 秒提醒

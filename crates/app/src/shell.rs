@@ -2870,6 +2870,14 @@ impl Shell {
             } else {
                 m.pill.set(pill);
             }
+            if let Pill::Game(_, alert) = self.app.pill {
+                use pilune_core::games::Alert::*;
+                let effect = match alert {
+                    Win | Ace | Round => Kick::Hop { down: self.app.bar_edge(i) == Edge::Top },
+                    _ => Kick::Swell,
+                };
+                m.pill.kick(Key::of("match-icon"), effect);
+            }
         }
         self.monitors[i].last_pill_page = self.app.page_index();
         self.sync_drawer_move_ctx();

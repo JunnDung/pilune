@@ -490,6 +490,10 @@ fn english_text(s: &str, table: &std::collections::HashMap<&str, &str>) -> Strin
 
 // ---- Phân tích & kiểm tra an toàn ----
 
+pub fn event_source(command: &str) -> bool {
+    matches!(command, "pilune:steam" | "pilune:epic" | "pilune:league" | "pilune:cs2" | "pilune:rustcord")
+}
+
 impl Spec {
     pub fn parse(id: &str, toml: &str) -> Result<Self, String> {
         let src = toml.strip_prefix('\u{feff}').unwrap_or(toml);
@@ -504,9 +508,11 @@ impl Spec {
             return Err(crate::t!("thiếu tên plugin", "missing plugin name").into());
         }
         if raw.command.first().is_some_and(|c| c.starts_with("pilune:"))
-            && (raw.command != [format!("pilune:{id}")] || id != "caldav"
+            && (raw.command != [format!("pilune:{id}")] || !raw.request.is_empty()
                 || raw.google.is_some() || raw.login.is_some() || !raw.remember.is_empty()
-                || !raw.field.iter().map(|f| (f.key.as_str(), f.secret)).eq([("server", false), ("user", false), ("password", true)]))
+                || if id == "caldav" {
+                    !raw.field.iter().map(|f| (f.key.as_str(), f.secret)).eq([("server", false), ("user", false), ("password", true)])
+                } else { !event_source(&raw.command[0]) || !raw.field.is_empty() })
         {
             return Err(crate::t!("lệnh chạy không hợp lệ", "invalid command").into());
         }

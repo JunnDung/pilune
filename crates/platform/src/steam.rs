@@ -237,7 +237,7 @@ pub fn parse_vdf(input: &str) -> VdfVal {
     VdfVal::Map(current)
 }
 
-fn read_capped(path: &Path, limit: u64) -> Option<String> {
+pub(super) fn read_capped(path: &Path, limit: u64) -> Option<String> {
     let file = File::open(path).ok()?;
     let mut buf = Vec::new();
     file.take(limit).read_to_end(&mut buf).ok()?;

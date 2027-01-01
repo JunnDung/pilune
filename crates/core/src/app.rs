@@ -75,6 +75,7 @@ pub enum Pill {
     Volume(Volume),
     Brightness(u8),
     Said(String),
+    Game(crate::games::Game, crate::games::Alert),
     /// 6. Hẹn giờ hoặc phiên tập trung đang chạy.
     Timer(Timer),
     PowerTimer { plan: PowerPlan, total: u32, warning: bool },
@@ -393,6 +394,8 @@ pub struct App {
     pub shelf_ui: crate::shelf::ShelfUi,
     /// Các file đang được trình duyệt tải về.
     pub downloads: Vec<ActiveDownload>,
+    game_downloads: Vec<ActiveDownload>,
+    pub game_scores: [Option<String>; 2],
     /// 20 ảnh chụp màn hình gần nhất (chỉ đọc từ ổ đĩa khi mở thẻ Ảnh chụp).
     pub image: Option<Box<crate::snap::Source>>,
     pub undo_shot: Option<Box<(String,String)>>,
@@ -653,6 +656,8 @@ impl App {
             shelf_menu: None,
             shelf_ui: Default::default(),
             downloads: Vec::new(),
+            game_downloads: Vec::new(),
+            game_scores: [None, None],
             image: None,
             undo_shot: None,
             snap_history: Vec::new(),
@@ -992,14 +997,15 @@ impl App {
     }
 
     /// Gộp lượt đang tải từ trình duyệt (Việc 5) và tiện ích Tải xuống để dùng chung một pill.
-    fn all_active_downloads(&self) -> Vec<ActiveDownload> {
+    pub fn all_active_downloads(&self) -> Vec<ActiveDownload> {
         let mut out = self.downloads.clone();
+        out.extend_from_slice(&self.game_downloads);
         out.extend(self.widgets.downloads.active_for_pill());
         out
     }
 
     fn has_active_downloads(&self) -> bool {
-        !self.downloads.is_empty() || self.widgets.downloads.has_active()
+        !self.downloads.is_empty() || !self.game_downloads.is_empty() || self.widgets.downloads.has_active()
     }
 
     fn sync_pill(&mut self, now: Ms) {
@@ -1170,7 +1176,7 @@ impl App {
             return;
         }
         let wait = Ms::from(pill.hide_after.clamp(2, 60)) * 1_000;
-        let used = matches!(self.pill, Pill::Volume(_) | Pill::Brightness(_) | Pill::Said(_) | Pill::DropFile)
+        let used = matches!(self.pill, Pill::Volume(_) | Pill::Brightness(_) | Pill::Said(_) | Pill::Game(..) | Pill::DropFile)
             || self.pill.is_news()
             || self.state.pill_hovered.is_some()
             || matches!(
@@ -1992,6 +1998,7 @@ impl App {
         }
         if !self.config.pill.download_notices {
             self.state.pill.clear_downloads();
+            self.game_downloads.clear();
             self.downloads.clear();
             self.state.download_since = None;
         }
@@ -2280,7 +2287,8 @@ impl App {
                 if current.is_none_or(|p| matches!(p.state, crate::widget::PluginState::Off | crate::widget::PluginState::NeedsSetup)) || current.map(|p| &p.fields) != old.map(|p| &p.fields) {
                     self.widgets.time.caldav.clear();
                 }
-                self.widgets.plugins = list;
+                (self.widgets.integrations, self.widgets.plugins) = list.into_iter()
+                    .partition(|p| crate::plugin::event_source(&p.command));
             }
             Event::PluginChecked(id, turn, public, result) => {
                 if result.is_ok() {
@@ -2327,6 +2335,23 @@ impl App {
             Event::ArtworkStill(key, pic) => self.artwork.insert_still(key, pic),
             Event::Headset(h) => {
                 self.state.pill.push(now, News::Headset(h), self.is_focus());
+            }
+            Event::Game(game, label, alert) => {
+                if game.enabled(&self.config.pill) {
+                    self.game_scores[game as usize] = label;
+                    if let Some(alert) = alert && !self.is_focus() && !self.away
+                        && !(game == crate::games::Game::League && front(&self.state.raw_apps).is_some_and(|(a, _)| league_window(a)))
+                    {
+                        self.state.pill.show_game(now, game, alert);
+                    }
+                } else {
+                    self.game_scores[game as usize] = None;
+                }
+            }
+            Event::GameDownloads(list) => {
+                if self.config.pill.download_notices {
+                    self.game_downloads = list;
+                }
             }
             Event::Downloads(list) => {
                 if !self.config.pill.download_notices || list.is_empty() {
@@ -4404,6 +4429,9 @@ impl App {
         // Chat apps leave old toasts in Windows after the user has read the messages in the app.
         // Going there or leaving takes them off its icon, but never out of the notification history.
         let (left, now) = (front(&self.state.raw_apps).map(|f| f.0), front(&list).map(|f| f.0));
+        if now.is_some_and(league_window) {
+            self.state.pill.clear_league();
+        }
         if left.map(|a| &a.id) != now.map(|a| &a.id) {
             let seen: Vec<_> = self.notices.iter()
                 .filter(|n| !self.saved.dock_seen.contains(&(n.id, n.at)))
@@ -4541,7 +4569,7 @@ impl App {
     }
 
     pub fn fullscreen_feedback(&self) -> bool {
-        !self.away && self.state.pill.feedback() && matches!(self.pill, Pill::Volume(_) | Pill::Brightness(_) | Pill::Said(_))
+        !self.away && self.state.pill.feedback() && matches!(self.pill, Pill::Volume(_) | Pill::Brightness(_) | Pill::Said(_) | Pill::Game(..))
     }
 
     pub fn pill_visible_on(&self, monitor: MonitorId) -> bool {
@@ -5705,6 +5733,7 @@ impl App {
         if self.config.pill.hold_fullscreen && self.any_fullscreen() { return; }
         let known = self.state.known_apps.get(&id);
         let Some(chat) = chat::native_entry(known.map_or("", |k| &k.0), &id) else { return };
+        if chat == chat::ChatApp::RustCord && !self.rustcord_enabled() { return; }
         let at = self.clock.unix;
         if self.notices.iter().any(|n| n.at.abs_diff(at) < 10 && chat::classify(n) == Some(chat)) {
             return;
@@ -5913,6 +5942,12 @@ pub fn is_protected_app_id(id: &str) -> bool {
     lower.starts_with(r"c:\windows\")
         || lower.starts_with(r"%windir%\")
         || lower.starts_with(r"%systemroot%\")
+}
+
+fn league_window(entry: &AppEntry) -> bool {
+    use crate::games::Game;
+    Game::identify(entry) == Some(Game::League)
+        || entry.id.rsplit(['/', '\\']).next().is_some_and(|exe| exe.eq_ignore_ascii_case("LeagueClientUx.exe"))
 }
 
 fn front(apps: &[AppEntry]) -> Option<(&AppEntry, &AppWindow)> {
@@ -6477,6 +6512,33 @@ mod tests {
 
     fn mk_win(id: WindowId, active: bool) -> AppWindow {
         AppWindow { id, title: format!("Win {id}"), monitor: 0, minimized: false, active, attention: false, used: 0 }
+    }
+
+    #[test]
+    fn league_alerts_only_appear_in_background_and_never_replay() {
+        use crate::games::{Alert, Game};
+        let mut app = mk_app();
+        app.config.pill.league = true;
+        app.config.pill.cs2 = true;
+        let focus = |name| Msg::Event(Event::Apps(vec![mk_entry(name, vec![mk_win(7, true)])]));
+        let alert = |n| Msg::Event(Event::Game(Game::League, Some(format!("{n}s")), Some(Alert::Respawn(n))));
+        app.on(1, focus("editor.exe"));
+        app.on(2, alert(3));
+        assert_eq!(app.pill, Pill::Game(Game::League, Alert::Respawn(3)));
+        app.on(3, focus(r"C:\Games\League of Legends.exe"));
+        assert!(!matches!(app.pill, Pill::Game(..)));
+        app.on(4, alert(2));
+        assert_eq!(app.game_scores[Game::League as usize].as_deref(), Some("2s"));
+        assert!(!matches!(app.pill, Pill::Game(..)));
+        app.on(5, focus("editor.exe"));
+        assert!(!matches!(app.pill, Pill::Game(..)));
+        app.on(6, alert(1));
+        assert_eq!(app.pill, Pill::Game(Game::League, Alert::Respawn(1)));
+        app.on(7, focus("LeagueClientUx.exe"));
+        app.on(8, Msg::Event(Event::Game(Game::League, None, Some(Alert::Win))));
+        assert!(!matches!(app.pill, Pill::Game(..)));
+        app.on(9, Msg::Event(Event::Game(Game::Cs2, None, Some(Alert::Round))));
+        assert_eq!(app.pill, Pill::Game(Game::Cs2, Alert::Round));
     }
 
     #[test]

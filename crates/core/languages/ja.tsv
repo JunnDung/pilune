@@ -2595,7 +2595,7 @@ Hides the Windows corner banner and keeps the sound	Windows の画面隅のバ�
 Click the icon for the list. Calls always show	アイコンをクリックして一覧を表示します。着信は常に表示します
 Back to the icon after a few seconds, never over fullscreen apps	数秒後にアイコンに戻ります。全画面アプリには重なりません
 3 to 15 seconds	3～15 秒
-Show browser download progress and completion	ブラウザーのダウンロードの進捗と完了を表示
+Show browser, Steam and Epic downloads on the pill and its home page	ブラウザー、Steam、Epicのダウンロードをピルとホームに表示
 Mute app	アプリをミュート
 App name, e.g. Zalo	アプリ名（例：Zalo）
 Default: Windows Downloads	既定：Windows のダウンロード
@@ -3857,3 +3857,18 @@ No models found. Update the AI tool.	モデルがありません。AIツール�
 Install Antigravity CLI and sign in with agy. It may save chats.	Antigravity CLI をインストールし、agy でログインしてください。会話が保存される場合があります。
 Run agy in Terminal and sign in.	ターミナルで agy を実行してログインしてください。
 Wrong Client ID or Client Secret	Client ID または Client Secret が違います
+Victory!	勝利！
+Defeat	敗北
+Draw	引き分け
+New round	新しいラウンド
+Bomb planted	爆弾設置
+Bomb defused	爆弾解除
+Bomb exploded	爆弾爆発
+Respawn in	復活まで
+Kills	キル
+Assists	アシスト
+Restart the game	ゲームを再起動
+Check GSI setup	GSI 設定を確認
+Desktop notifications and unread count on the app icon	通知とアイコンの未読件数
+Score and alerts. Creates a GSI file in the game folder. Restart the game.	スコアと通知。ゲームフォルダーに GSI ファイルを作成します。ゲームを再起動してください。
+Score, K/D/A and a warning 3 s before respawning	スコア、K/D/A、復活の3秒前に通知

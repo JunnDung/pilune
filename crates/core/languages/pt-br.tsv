@@ -2595,7 +2595,7 @@ Hides the Windows corner banner and keeps the sound	Oculta a faixa de notificaç
 Click the icon for the list. Calls always show	Clique no ícone para ver a lista. Chamadas sempre aparecem
 Back to the icon after a few seconds, never over fullscreen apps	Volta ao ícone após alguns segundos e nunca aparece sobre apps em tela inteira
 3 to 15 seconds	De 3 a 15 segundos
-Show browser download progress and completion	Mostrar progresso e conclusão de downloads do navegador
+Show browser, Steam and Epic downloads on the pill and its home page	Mostrar downloads do navegador, Steam e Epic na pílula e na página inicial
 Mute app	Silenciar app
 App name, e.g. Zalo	Nome do app, ex.: Zalo
 Default: Windows Downloads	Padrão: Downloads do Windows
@@ -3857,3 +3857,18 @@ No models found. Update the AI tool.	Nenhum modelo encontrado. Atualize a ferram
 Install Antigravity CLI and sign in with agy. It may save chats.	Instale o Antigravity CLI e entre com agy. As conversas podem ser salvas.
 Run agy in Terminal and sign in.	Execute agy no Terminal e entre.
 Wrong Client ID or Client Secret	Client ID ou Client Secret incorreto
+Victory!	Vitória!
+Defeat	Derrota
+Draw	Empate
+New round	Nova rodada
+Bomb planted	Bomba armada
+Bomb defused	Bomba desarmada
+Bomb exploded	Bomba explodiu
+Respawn in	Retorno em
+Kills	Abates
+Assists	Assistências
+Restart the game	Reinicie o jogo
+Check GSI setup	Verifique o GSI
+Desktop notifications and unread count on the app icon	Notificações e mensagens não lidas no ícone
+Score and alerts. Creates a GSI file in the game folder. Restart the game.	Placar e alertas. Cria um arquivo GSI na pasta do jogo. Reinicie o jogo.
+Score, K/D/A and a warning 3 s before respawning	Placar, K/D/A e aviso 3 s antes de renascer

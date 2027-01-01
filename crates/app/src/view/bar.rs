@@ -650,7 +650,7 @@ pub fn lyric_room(cx: &Cx, screen_w: f32) -> f32 {
 fn measure_still(cx: &Cx, c: Cluster, screen_w: f32, bar_h: f32) -> f32 {
     if c.id() == settings::PILL_ID { return cx.inline_width.unwrap_or_default(); }
     // Unlabelled slots have fixed widths. Avoid building the entire dock just to measure it.
-    if c == Cluster::Apps && !cx.app.config.dock.labels && let Some(cap) = cx.apps_cap {
+    if c == Cluster::Apps && !cx.app.config.dock.labels && cx.app.game_scores.iter().all(Option::is_none) && let Some(cap) = cx.apps_cap {
         let total = cx.app.slots_on(cx.monitor).len();
         return apps_width(cx, apps_pad(cx), total, cap.min(total));
     }
@@ -670,7 +670,7 @@ pub fn dock_pointer(cx: &Cx, screen_w: f32, pill_w: f32) -> Option<(f32, f32)> {
     }
     let dock = cx.app.dock.filter(|d| d.monitor == cx.monitor)?;
     let x = dock.x? as f32;
-    if cx.app.config.dock.magnify == Magnify::Off || cx.app.config.dock.labels {
+    if cx.app.config.dock.magnify == Magnify::Off || cx.app.config.dock.labels || cx.app.game_scores.iter().any(Option::is_some) {
         return None;
     }
     let places = bar(&Cx { pointer: None, ..*cx }, screen_w, pill_w);
@@ -1083,19 +1083,30 @@ fn message_label(label: &str, new: usize) -> String {
 fn cluster_apps(cx: &Cx) -> Node<Action> {
     let marks = chat::Marks::new(cx.app);
     let new = |item: &BarItem<'_>| match item {
-        BarItem::App(a) | BarItem::Window(a, _) => marks.count([*a]),
+        BarItem::App(a) | BarItem::Window(a, _) => {
+            if cx.app.rustcord_enabled() && a.name.eq_ignore_ascii_case("RustCord") && !a.windows.iter().any(|w| w.active)
+                && let Some(n) = a.windows.iter().find_map(|w| w.title.strip_prefix('(')?.split_once(')')?.0.parse::<usize>().ok()) {
+                return n;
+            }
+            marks.count([*a])
+        }
         BarItem::Folder(..) => 0,
         BarItem::Group { apps, .. } => marks.count(apps.iter().copied()),
     };
     let h = bar_h(cx);
     let (visible, trimmed) = split_items(cx);
     let named = visible.iter().filter(|a| a.running() && !matches!(a, BarItem::Group { .. })).count();
-    let label = if !cx.edge.vertical() && cx.app.config.dock.labels && named > 0 && trimmed.is_empty() {
+    let game_count = visible.iter().filter(|item| match item {
+        BarItem::App(a) | BarItem::Window(a, _) => game_label(cx, a).is_some(),
+        _ => false,
+    }).count();
+    let names = if cx.app.config.dock.labels { named } else { game_count };
+    let label = if !cx.edge.vertical() && names > 0 && trimmed.is_empty() {
         let free = app_space(cx, cx.screen_w(), bar_pill_w(cx)).1;
         let room = cx.preview_width.map_or(free, |width| {
             (width - apps_width(cx, apps_pad(cx), visible.len(), visible.len())).max(0.)
         });
-        let extra = room / named as f32;
+        let extra = room / names as f32;
         if extra >= 52. { (extra - 8.).min(160.).floor() } else { 0. }
     } else { 0. };
     let most = zoom_most(cx);
@@ -1280,6 +1291,24 @@ fn shaded_icon(b: &Bitmap, pad: usize) -> Pic {
     Pic(Arc::new(Bitmap { w: side as u32, h: side as u32, px }))
 }
 
+fn game_label<'a>(cx: &Cx<'a>, entry: &AppEntry) -> Option<&'a str> {
+    if !cx.app.config.pill.cs2 && !cx.app.config.pill.league { return None; }
+    let game = pilune_core::games::Game::identify(entry)?;
+    if !game.enabled(&cx.app.config.pill) { return None; }
+    cx.app.game_scores[game as usize].as_deref()
+}
+
+fn score_text(cx: &Cx, score: &str, room: f32, size: f32) -> Node<Action> {
+    let full = text(score, size, 700);
+    if layout(cx.ink, &full, 600., 40.).rect.w <= room { return full; }
+    let short = match score.split_once(" s ·") {
+        Some((secs, _)) => format!("{secs}s"),
+        None => score.split_whitespace().find(|s| s.contains('–')).unwrap_or(score).to_string(),
+    };
+    let width = layout(cx.ink, &text::<Action>(&short, size, 700), 600., 40.).rect.w;
+    text(short, size * (room / width).min(1.), 700)
+}
+
 fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWindow>, h: f32, size: (f32, Option<f32>), label: f32, new: usize) -> Node<Action> {
     let slot_id = match window {
         Some(w) if entry.windows.first() != Some(w) => format!("{}:{}", entry.id, w.id),
@@ -1304,7 +1333,14 @@ fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWin
         Some(node) => node,
         None => Node::new(Kind::Space).size(icon_size, icon_size),
     };
-    let pic_node = if new > 0 { with_count(pic_node, icon_size, new) } else { pic_node };
+    let score = game_label(cx, entry);
+    let pic_node = if let Some(score) = score.filter(|_| label == 0.) {
+        let badge = score_text(cx, score, (slot_width(cx) - 4.).max(16.), 10.).color(WHITE);
+        let badge = row([badge]).pad(2., 0., 2., 0.).radius(4.).bg(BLACK.alpha(0.9))
+            .key(Key::at("match-mini", &slot_id), Motion::Roll);
+        stack([pic_node, row([badge]).size(slot_width(cx), icon_size + 6.).justify(Align::Center).align(Align::Start)])
+            .size(slot_width(cx), icon_size + 6.).center()
+    } else if new > 0 { with_count(pic_node, icon_size, new) } else { pic_node };
     let mut image = row([pic_node]).size(slot_width(cx), h).center();
     if carried {
         image = image.opacity(0.3);
@@ -1339,8 +1375,12 @@ fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWin
     }
 
     let slot = dock_slot(back, image, Key::at("app", &slot_id), under, h, size, cx);
-    let slot = if label > 0. && running {
-        let title = super::ellipsis(&entry.name, 13., 500).color(WHITE).max_w(label);
+    let slot = if label > 0. && running && (score.is_some() || cx.app.config.dock.labels) {
+        let title = match score {
+            Some(s) => score_text(cx, s, label, 12.).color(cx.theme().accent_light)
+                .key(Key::at("match-score", &slot_id), Motion::Roll),
+            None => super::ellipsis(&entry.name, 13., 500).color(WHITE).max_w(label),
+        };
         let title = row([title]).h(Len::Px(h)).pad(0., 0., 8., 0.).align(Align::Center);
         row([slot, title]).align(if cx.below() { Align::End } else { Align::Start })
     } else { slot };
@@ -1351,7 +1391,7 @@ fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWin
     };
     let mut slot = slot
         .wheel_for(entry.id.clone(), |id, steps| wheel(Some(id), steps))
-        .button(message_label(&entry.name, new), click)
+        .button(message_label(score.unwrap_or(&entry.name), new), click)
         .on(Gesture::Middle, middle)
         .on(Gesture::Right, Action::Open(Place::Menu(Menu::App(entry.id.clone()))))
         .on(Gesture::Enter, Action::AppEnter(entry.id.clone()))
@@ -1359,7 +1399,7 @@ fn app_slot(cx: &Cx, entry: &AppEntry, window: Option<&pilune_core::data::AppWin
         .sort_in(APP_SORT_GROUP, settings::code(&entry.id), Some(Action::AppSort))
         .sort_nest();
     // App đang mở thì hình xem trước đã có tên cửa sổ.
-    slot.tip = !running;
+    slot.tip = !running || score.is_some();
     slot
 }
 
@@ -1963,6 +2003,21 @@ fn number_shortcuts_follow_pins_that_displace_overflow_items() {
     assert_eq!(visible[1].slot_key(), order[2]);
     assert_eq!(number_slot(&cx, 1), 2);
     assert_eq!(number_slot(&cx, 2), 1);
+}
+
+#[test]
+fn league_score_reserves_space_even_with_labels_off() {
+    let ink = pilune_ui::Ink::new().unwrap();
+    let mut app = pilune_core::sample::app(&|name| pilune_ui::sample_pic(&ink, name));
+    app.config.dock.labels = false;
+    app.config.pill.league = true;
+    app.apps.iter_mut().find(|a| !a.windows.is_empty()).unwrap().windows[0].title = "League of Legends (TM) Client".into();
+    let score = "21–16  5/2/6";
+    app.game_scores[pilune_core::games::Game::League as usize] = Some(score.into());
+    let cx = Cx { apps_cap: Some(app.apps.len()), ..Cx::new(&app, 0, &ink) };
+    let dock = cluster(&cx, Cluster::Apps);
+    assert_eq!(measure_still(&cx, Cluster::Apps, cx.screen_w(), bar_h(&cx)), layout(&ink, &dock, cx.screen_w(), bar_h(&cx)).rect.w);
+    assert!(matches!(score_text(&cx, score, 32., 10.).kind, Kind::Text(s, _) if s == "21–16"));
 }
 
 #[test]

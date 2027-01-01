@@ -500,6 +500,8 @@ pub struct Widgets {
     pub time: time::State,
     pub tools: tools::State,
     pub plugins: Vec<Plugin>,
+    /// Event providers have settings, but no independent tile or bar slot.
+    pub integrations: Vec<Plugin>,
     /// Trang con đang chọn của từng thẻ.
     pub tab: HashMap<WidgetId, usize>,
     /// Đã báo cho `platform` là cần đọc gì, xem [`Effect::Widgets`].
@@ -609,6 +611,10 @@ pub struct Kept {
 // ---- Nối vào `App` ----
 
 impl App {
+    pub fn rustcord_enabled(&self) -> bool {
+        self.config.pill.rustcord && self.widgets.integrations.iter().any(|p| p.id == "rustcord")
+    }
+
     /// Mặt hiện tại của một tiện ích. `None` là không có tiện ích này.
     pub fn face(&self, id: &str) -> Option<Face> {
         if let Some(p) = self.widgets.plugins.iter().find(|p| p.id == id) {

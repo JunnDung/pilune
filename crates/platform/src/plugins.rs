@@ -90,10 +90,10 @@ pub const BUNDLED: &[(&str, &str)] = bundled![
     "youtube",
 ];
 
-pub const LOCAL: &[(&str, &str)] = bundled!["caldav"];
+pub const LOCAL: &[(&str, &str)] = bundled!["caldav", "steam", "epic", "cs2", "league", "rustcord"];
 
 fn install_local(folder: &Path) -> io::Result<()> {
-    let marker = folder.join(".pilune-caldav-v1");
+    let marker = folder.join(".pilune-local-v1");
     if marker.exists() { return Ok(()); }
     fs::create_dir_all(folder)?;
     for &(id, source) in LOCAL {
@@ -357,7 +357,7 @@ impl Plugins {
 
     pub fn config(&mut self, config: &Config) {
         let mut st = self.shared.0.lock().unwrap();
-        if st.config.plugin != config.plugin {
+        if st.config.plugin != config.plugin || st.config.pill != config.pill {
             st.config = config.clone();
             st.config_dirty = true;
             self.shared.1.notify_one();
@@ -487,6 +487,8 @@ fn run_loop(
         load_all(&folder, &history_dir, config, &read_secret, include_bundled, old, &*log)
     };
     let mut entries = load(&initial_config, Vec::new());
+    let mut sources = games::Sources::default();
+    sources.sync(&entries, &initial_config.pill, &emit);
     emit_all(&emit, &entries, &initial_config, &read_secret);
     drop(initial_config);
 
@@ -581,6 +583,9 @@ fn run_loop(
                     }
                     changed = true;
                 }
+                if changed || st.config_dirty {
+                    sources.sync(&entries, &st.config.pill, &emit);
+                }
                 if st.config_dirty {
                     st.config_dirty = false;
                     if refresh_inputs(&mut entries, &st.history_dir, &st.config, &read_secret) {
@@ -628,7 +633,7 @@ fn run_loop(
                 let mut earliest: Option<Instant> = None;
 
                 for (idx, e) in entries.iter_mut().enumerate() {
-                    if st.paused || e.busy.is_some() {
+                    if st.paused || e.busy.is_some() || e.spec.command.first().is_some_and(|c| plugin::event_source(c)) {
                         continue;
                     }
                     let is_open = st.open == Some(e.id);
@@ -1479,6 +1484,7 @@ fn execute_plugin_with(
 }
 
 mod caldav;
+mod games;
 
 fn collect_data(
     spec: &Spec,
@@ -1492,6 +1498,9 @@ fn collect_data(
     let now = local_now();
     if spec.native() == Some("caldav") {
         return caldav::read(cfg, secrets, now.unix, calendars);
+    }
+    if spec.native().is_some() {
+        return Ok(Map::new());
     }
     if dir.is_none() && local_session(spec, secrets) && spec.google.is_none() {
         return local_data(&spec.id, cfg, |args| session_output(&spec.id, args));
@@ -1885,7 +1894,14 @@ mod tests {
         assert_ne!(input_signature(dav, &cfg, &BTreeMap::new()), sig);
         fs::remove_file(dir.0.join("caldav/plugin.toml")).unwrap();
         install_local(&dir.0).unwrap();
-        assert!(load().is_empty());
+        assert!(!load().iter().any(|e| e.id == "caldav"));
+        fs::remove_file(dir.0.join("league/plugin.toml")).unwrap();
+        let steam = dir.0.join("steam/plugin.toml");
+        fs::write(&steam, fs::read_to_string(&steam).unwrap().replace("Steam", "Steam A")).unwrap();
+        install_local(&dir.0).unwrap();
+        let entries = load();
+        assert!(!entries.iter().any(|e| e.id == "league"));
+        assert!(entries.iter().any(|e| e.spec.name == "Steam A"));
     }
 
     #[test]

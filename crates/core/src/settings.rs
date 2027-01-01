@@ -2760,7 +2760,7 @@ impl App {
         if id == STATUS_ID {
             return crate::t!("Trạng thái", "Status");
         }
-        let plugin = || self.widgets.plugins.iter().find(|p| p.id == id).map(|p| p.name.as_str());
+        let plugin = || self.widgets.plugins.iter().chain(&self.widgets.integrations).find(|p| p.id == id).map(|p| p.name.as_str());
         find_tile(id).map(|i| i.name).or_else(plugin).unwrap_or(id)
     }
 

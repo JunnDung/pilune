@@ -388,6 +388,7 @@ impl Tab {
             about: || crate::t!("Gắn thêm dịch vụ web, bán hàng, tiền số và công cụ riêng lên thanh hoặc bảng", "Connect web, store, finance and custom plugins to the bar or panel"),
             parent: None, related: &[24, 44],
             @fields
+            pill { steam_downloads, epic_downloads, cs2, league, rustcord }
         },
         Language {
             category: Category::System, area: Area::Screen, icon: "k-settings",

@@ -144,19 +144,31 @@ pub fn get_allowed(
 }
 
 /// Một phiên cho một chuỗi yêu cầu đồng bộ. Đóng kết nối trước khi trả phiên.
+const LEAGUE_URL: &str = "https://127.0.0.1:2999/liveclientdata/allgamedata";
+
+pub(crate) fn league_data() -> io::Result<Reply> {
+    stream_checked(&mut Session::new(true)?, "GET", LEAGUE_URL, &[], None, 2 * 1024 * 1024,
+        Duration::from_millis(850), Redirects::Never, None, |_, _| Ok(()))
+}
+
 pub(crate) struct Session {
+    league: bool,
     connection: Option<(ParsedUrl, HInternet)>,
     session: HInternet,
 }
 
 impl Session {
     pub(crate) fn open() -> io::Result<Self> {
+        Self::new(false)
+    }
+
+    fn new(league: bool) -> io::Result<Self> {
         let ua = wide(USER_AGENT);
         // SAFETY: Chuỗi UTF-16 kết thúc NUL hợp lệ suốt lời gọi WinHttpOpen đồng bộ.
         let session = HInternet(unsafe {
             WinHttpOpen(
                 PCWSTR(ua.as_ptr()),
-                WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
+                if league { windows::Win32::Networking::WinHttp::WINHTTP_ACCESS_TYPE_NO_PROXY } else { WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY },
                 PCWSTR::null(),
                 PCWSTR::null(),
                 0,
@@ -165,7 +177,7 @@ impl Session {
         if session.0.is_null() {
             return Err(io::Error::last_os_error());
         }
-        Ok(Self { connection: None, session })
+        Ok(Self { connection: None, session, league })
     }
 
     fn connect(&mut self, cur: &ParsedUrl) -> io::Result<&HInternet> {
@@ -267,6 +279,15 @@ fn stream_checked(
         let _ = set_u32(req.0, WINHTTP_OPTION_DECOMPRESSION, WINHTTP_DECOMPRESSION_FLAG_GZIP);
         if redirects != Redirects::Follow {
             set_u32(req.0, WINHTTP_OPTION_REDIRECT_POLICY, WINHTTP_OPTION_REDIRECT_POLICY_NEVER)?;
+        }
+
+        // Riot uses a local certificate. This dedicated, proxy-free session never follows redirects.
+        if session.league {
+            use windows::Win32::Networking::WinHttp::{WINHTTP_OPTION_SECURITY_FLAGS, SECURITY_FLAG_IGNORE_UNKNOWN_CA, SECURITY_FLAG_IGNORE_CERT_CN_INVALID};
+            if url != LEAGUE_URL || redirects != Redirects::Never || !headers.is_empty() || method != "GET" {
+                return Err(io::ErrorKind::PermissionDenied.into());
+            }
+            set_u32(req.0, WINHTTP_OPTION_SECURITY_FLAGS, SECURITY_FLAG_IGNORE_UNKNOWN_CA | SECURITY_FLAG_IGNORE_CERT_CN_INVALID)?;
         }
 
         for (k, v) in headers {

@@ -6,7 +6,7 @@ Pilune stores keys in Windows Credential Manager. A connected browser session ta
 
 ## Local plugins in this build
 
-On first launch, Pilune installs the CalDAV folder in `%APPDATA%\Pilune\plugin`. Existing folders are preserved. **Settings → Plugins and services → Yours** opens their individual settings. Use **Open plugins folder** to inspect the files and **Reload** after edits. Removing a folder unloads its provider. Restore it from the matching version of [the plugin directory](../crates/platform/plugin) if needed.
+On first launch, Pilune installs six folders in `%APPDATA%\Pilune\plugin`. Existing folders are preserved. **Settings → Plugins and services → Yours** opens their individual settings. Use **Open plugins folder** to inspect the files and **Reload** after edits. Removing a folder unloads its provider. Restore it from the matching version of [the plugin directory](../crates/platform/plugin) if needed.
 
 Each folder has a `plugin.toml`. The reserved `command = ["pilune:<folder-name>"]` selects a native calendar provider in this build. The provider runs inside Pilune and requires the matching application build. Regular JSON command and HTTP plugins still use the standard loader.
 
@@ -17,6 +17,25 @@ Open **CalDAV**, enter the account's HTTPS DAV URL, username and app password, a
 The read-only sync uses a five-minute interval and the same date window as ICS. It feeds the existing calendar, today view, meeting links and reminders. The bar switch controls the optional seven-day preview. Sync continues with the preview hidden. Remove the stored password to disconnect. Changing the server URL or username requires the app password for that account.
 
 The CalDAV reader adapts GPL-3.0-only code from [fursonek/Smooth](https://github.com/fursonek/smooth).
+
+
+Each folder has a `plugin.toml`. The reserved `command = ["pilune:<folder-name>"]` selects a native event provider in this build. The provider runs inside Pilune and requires the matching application build. Regular JSON command and HTTP plugins still use the standard loader.
+
+## Download sources for the pill
+
+Under **Settings → Plugins and services**, enable **Downloads on pill** and choose Steam, Epic Games or both. These optional local plugins use the same pill as browser downloads. Expand it to see active downloads. Each launcher supplies its own progress data, so a percentage may be unavailable.
+
+## Match and chat integrations
+
+Open each plugin under **Yours** to change its settings. All three are off by default.
+
+- **Counter-Strike 2** uses Game State Integration on loopback port 47633. Enable it before launching the game or restart CS2. Pilune creates `game/csgo/cfg/gamestate_integration_pilune.cfg` under the Steam installation of CS2. Disable the switch to remove the unmodified file. Pilune leaves existing user edits and other integrations alone. The taskbar shows CT and T scores, your side, round and bomb status. The pill announces eliminations, an ace, a new round, bomb events and the confirmed final score.
+- **League of Legends** reads the local Riot Live Client endpoint during gameplay. Look beside the game icon for team kills, K/D/A and time until respawn. The pill announces kills, assists, a live 3 → 2 → 1 respawn countdown, and a result when the client reports GameEnd. When the game or its League client is in the foreground, the pill hides current League alerts and drops new ones. The taskbar score still updates. A disconnect alone never counts as a loss.
+- **RustCord** uses Windows desktop alerts and an unread count in the window title. Allow Windows notifications for RustCord and notification access for Pilune. Messages that produce neither a title count nor a desktop alert may be missing. Discord voice controls remain separate.
+
+Game alerts show the taskbar icon next to a colored event symbol and fall back to the game abbreviation when the icon is unavailable. They use the pill's existing fullscreen feedback and reduced-motion settings. Exclusive fullscreen can hide overlays.
+
+The match integrations and download monitors adapt GPL-3.0-only code from [fursonek/Smooth](https://github.com/fursonek/smooth).
 
 ## Bundled connections
 

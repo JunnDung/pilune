@@ -174,10 +174,36 @@ fn pill_content(cx: &Cx) -> Node<Action> {
             .align(Align::Center);
             ("focus-block", content, Some(max_w), None)
         }
+        Pill::Game(game, alert) => {
+            use pilune_core::games::Alert::*;
+            let (glyph, color) = match alert {
+                Win | Ace => ("f-star", Color::rgb(0xffd469)),
+                Loss => ("f-dismiss", Color::rgb(0xff887e)),
+                Exploded => ("f-flash", Color::rgb(0xff887e)),
+                Planted | Respawn(_) => ("f-timer", Color::rgb(0xffb55e)),
+                Kill(_) | Assist(_) => ("f-flash", Color::rgb(0x93d4ff)),
+                _ => ("f-checkmark", Color::rgb(0x65e5b3)),
+            };
+            use pilune_core::games::Game;
+            let size = (h - 8.).clamp(16., 24.);
+            let logo = cx.app.apps.iter().filter(|a| Game::identify(a) == Some(*game))
+                .find_map(|a| cx.app_pic(a, size))
+                .or_else(|| cx.named_pic(match game { Game::League => "League of Legends", Game::Cs2 => "Counter-Strike 2" }, size));
+            let mut items = vec![
+                logo.unwrap_or_else(|| text(game.name(), 12., 700).color(MUTED)),
+                icon(glyph, 15.).color(color).key(Key::of("match-icon"), Motion::Slide),
+                text(alert.text(), 14., 700).color(color),
+            ];
+            if matches!(alert, Win | Loss | Draw)
+                && let Some(score) = &cx.app.game_scores[*game as usize] {
+                items.push(ellipsis(score, 12., 600).color(WHITE).max_w(130.));
+            }
+            ("match", row(items).align(Align::Center).gap(8.).pad(14.,0.,14.,0.), None, None)
+        }
         Pill::Said(msg) => ("said", pill_said(msg, h), None, None),
         Pill::Notice(notice) => {
             let w = max_w.min((cx.screen_w() * 0.5).max(180.));
-            ("notice", pill_notice(notice, w, h), Some(w), None)
+            ("notice", pill_notice(cx, notice, w, h), Some(w), None)
         }
         Pill::Ci(pull) => ("ci", pill_ci(pull, h), None, None),
         Pill::Site(site) => ("site", pill_site(site, h), None, None),
@@ -248,6 +274,15 @@ fn pill_content(cx: &Cx) -> Node<Action> {
 
     let mut body = if layers.len() == 1 { layers.pop().unwrap() } else { stack(layers) };
     let (key, motion) = match pill {
+        Pill::Game(game, alert) => {
+            use pilune_core::games::Alert::*;
+            let motion = match alert {
+                Loss | Exploded => Motion::PageBack,
+                Respawn(_) | Round => Motion::Roll,
+                _ => Motion::PageForward,
+            };
+            (Key::at("game-alert", format!("{game:?}-{alert:?}")), motion)
+        }
         Pill::Notice(n) => (Key::at("pill-notice", n.id), Motion::PageForward),
         _ => (Key::at("pill", name), Motion::Slide),
     };
@@ -594,11 +629,8 @@ fn build_pill_battery_shell(color: Color) -> Pic {
     Pic(Arc::new(Bitmap { w: W, h: H, px }))
 }
 
-fn pill_notice(notice: &Notice, w: f32, h: f32) -> Node<Action> {
-    let mark = match &notice.icon {
-        Some(p) => pic(p, 32., 32.),
-        None => icon("f-alert", 24.).color(MUTED),
-    };
+fn pill_notice(cx: &Cx, notice: &Notice, w: f32, h: f32) -> Node<Action> {
+    let mark = cx.notice_pic(notice, 32.).unwrap_or_else(|| icon("f-alert", 24.).color(MUTED));
     let title = if notice.title.trim().is_empty() { &notice.app } else { &notice.title };
     let mut lines = vec![ellipsis(title, 15., 650).color(WHITE)];
     let body = if notice.body.trim().is_empty() { &notice.app } else { &notice.body };
@@ -890,13 +922,13 @@ fn fit_middle_name(cx: &Cx, name: &str, size: f32, weight: u32, max_w: f32, h: f
     best
 }
 
-fn pill_download(cx: &Cx, list: &[ActiveDownload], show_wait: bool, max_w: f32, h: f32) -> Node<Action> {
+pub(super) fn pill_download(cx: &Cx, list: &[ActiveDownload], show_wait: bool, max_w: f32, h: f32) -> Node<Action> {
     let right_pad = if show_wait { 24.0 } else { 14.0 };
     if list.len() >= 2 {
         let total_speed: u64 = list.iter().map(|d| d.speed).sum();
         let total_bytes: u64 = list.iter().map(|d| d.bytes).sum();
         let lead = tf!("{} file", "{} files" | "{} file" if list.len() == 1, list.len());
-        let stat = if total_speed > 0 { fmt_speed(total_speed) } else { fmt::bytes(total_bytes) };
+        let stat = if total_speed > 0 { fmt_speed(total_speed) } else if total_bytes > 0 { fmt::bytes(total_bytes) } else { String::new() };
         return row([
             icon("f-arrow-download", 16.0).color(cx.theme().accent_light),
             text(lead, 14.5, 600).color(WHITE),
@@ -912,6 +944,8 @@ fn pill_download(cx: &Cx, list: &[ActiveDownload], show_wait: bool, max_w: f32, 
     };
     let stat = if dl.speed > 0 {
         format!("{} · {}", fmt::bytes(dl.bytes), fmt_speed(dl.speed))
+    } else if dl.bytes == 0 {
+        String::new()
     } else {
         fmt::bytes(dl.bytes)
     };
@@ -919,8 +953,13 @@ fn pill_download(cx: &Cx, list: &[ActiveDownload], show_wait: bool, max_w: f32, 
     let name_room = (max_w - 14.0 - right_pad - 16.0 - 9.0 - 9.0 - stat_w).max(60.0);
     let shown = fit_middle_name(cx, &dl.name, 14.5, 600, name_room, h);
 
+    let logo = match dl.name.split_once(" · ") {
+        Some(("Steam", _)) => cx.named_pic("Steam", 16.),
+        Some(("Epic Games", _)) => cx.named_pic("Epic Games Launcher", 16.).or_else(|| cx.named_pic("Epic Games", 16.)),
+        _ => None,
+    };
     row([
-        icon("f-arrow-download", 16.0).color(cx.theme().accent_light),
+        logo.unwrap_or_else(|| icon("f-arrow-download", 16.0).color(cx.theme().accent_light)),
         text(shown, 14.5, 600).color(WHITE),
         text(stat, 14.0, 500).color(MUTED),
     ])

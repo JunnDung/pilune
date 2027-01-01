@@ -111,6 +111,7 @@ struct Queued {
 }
 
 enum OverlayKind {
+    Game(crate::games::Game, crate::games::Alert),
     Volume(Volume),
     Brightness(u8),
     Said(String),
@@ -289,7 +290,29 @@ impl PillBox {
     }
 
     pub(crate) fn feedback(&self) -> bool {
-        matches!(self.overlay, Some(Overlay { kind: OverlayKind::Volume(_) | OverlayKind::Brightness(_) | OverlayKind::Wheel(_), .. }))
+        matches!(self.overlay, Some(Overlay { kind: OverlayKind::Volume(_) | OverlayKind::Brightness(_) | OverlayKind::Wheel(_) | OverlayKind::Game(..), .. }))
+    }
+
+    pub(crate) fn clear_league(&mut self) {
+        if matches!(self.overlay, Some(Overlay { kind: OverlayKind::Game(crate::games::Game::League, _), .. })) {
+            self.overlay = None;
+        }
+    }
+
+    pub(crate) fn show_game(&mut self, now: Ms, game: crate::games::Game, alert: crate::games::Alert) {
+        use crate::games::Alert::*;
+        let duration = match alert {
+            Win | Loss | Draw => 4200,
+            Respawn(0) => {
+                if matches!(&self.overlay, Some(Overlay { kind: OverlayKind::Game(g, Respawn(_)), .. }) if *g == game) {
+                    self.overlay = None;
+                }
+                return;
+            }
+            Respawn(seconds) => seconds as Ms * 1000,
+            _ => 2100,
+        };
+        self.overlay = Some(Overlay { kind: OverlayKind::Game(game, alert), ends: now.saturating_add(duration) });
     }
 
     pub(crate) fn show_wheel(&mut self, now: Ms, text: String) {
@@ -351,6 +374,7 @@ impl PillBox {
             return match &ov.kind {
                 OverlayKind::Volume(v) => Pill::Volume(*v),
                 OverlayKind::Brightness(v) => Pill::Brightness(*v),
+                OverlayKind::Game(game, alert) => Pill::Game(*game, *alert),
                 OverlayKind::Said(s) | OverlayKind::Wheel(s) => Pill::Said(s.clone()),
             };
         }

@@ -2595,7 +2595,7 @@ Hides the Windows corner banner and keeps the sound	Menyembunyikan banner sudut 
 Click the icon for the list. Calls always show	Klik ikon untuk melihat daftar. Panggilan selalu tampil
 Back to the icon after a few seconds, never over fullscreen apps	Kembali ke ikon setelah beberapa detik, tidak pernah di atas aplikasi layar penuh
 3 to 15 seconds	3 sampai 15 detik
-Show browser download progress and completion	Tampilkan progres dan selesainya unduhan browser
+Show browser, Steam and Epic downloads on the pill and its home page	Tampilkan unduhan browser, Steam, dan Epic di pil dan halaman utamanya
 Mute app	Senyapkan aplikasi
 App name, e.g. Zalo	Nama aplikasi, mis. Zalo
 Default: Windows Downloads	Bawaan: Unduhan Windows
@@ -3857,3 +3857,18 @@ No models found. Update the AI tool.	Model tidak ditemukan. Perbarui alat AI.
 Install Antigravity CLI and sign in with agy. It may save chats.	Instal Antigravity CLI dan masuk dengan agy. Obrolan mungkin disimpan.
 Run agy in Terminal and sign in.	Jalankan agy di Terminal lalu masuk.
 Wrong Client ID or Client Secret	Client ID atau Client Secret salah
+Victory!	Menang!
+Defeat	Kalah
+Draw	Seri
+New round	Ronde baru
+Bomb planted	Bom dipasang
+Bomb defused	Bom dijinakkan
+Bomb exploded	Bom meledak
+Respawn in	Hidup lagi dalam
+Kills	Eliminasi
+Assists	Asis
+Restart the game	Mulai ulang game
+Check GSI setup	Periksa GSI
+Desktop notifications and unread count on the app icon	Notifikasi dan jumlah pesan belum dibaca di ikon
+Score and alerts. Creates a GSI file in the game folder. Restart the game.	Skor dan notifikasi. Membuat berkas GSI di folder game. Mulai ulang game.
+Score, K/D/A and a warning 3 s before respawning	Skor, K/D/A dan peringatan 3 dtk sebelum hidup lagi

@@ -4,6 +4,7 @@
 //! rồi trả về các [`msg::Effect`] để `platform` thực hiện. Giao diện chỉ đọc [`app::App`].
 
 pub mod agents;
+pub mod games;
 pub mod artwork;
 pub mod ask;
 pub mod mcp;

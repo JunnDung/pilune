@@ -450,7 +450,19 @@ fn page_home(cx: &Cx, max_h: f32) -> Node<Action> {
     let footer = if count > 1 || hover { 38.0 } else { 0.0 };
     let lyrics = cx.app.extra_page().is_some_and(|p| p.id == "lyrics");
     let mut kids = if lyrics { vec![super::lyrics(cx, PANEL_W, max_h - footer)] } else {
-        let mut body = home_grid(cx)
+        let mut grid = home_grid(cx);
+        if page == 0 && cx.app.config.pill.download_notices {
+            let downloads = cx.app.all_active_downloads();
+            if !downloads.is_empty() {
+                let rows = downloads.iter().map(|dl| {
+                    super::pill::pill_download(cx, std::slice::from_ref(dl), false, PANEL_W - 36., 34.)
+                        .tip(dl.name.clone())
+                }).collect::<Vec<_>>();
+                let list = col(rows).pad(0., 4., 0., 4.).radius(16.).bg(WHITE.alpha(0.08));
+                grid = col([list, grid]).gap(10.);
+            }
+        }
+        let mut body = grid
             .pad(18.0, 0.0, 18.0, if footer > 0.0 { 3.0 } else { 14.0 })
             .max_h((max_h - home_header_h(cx) - footer).max(0.0))
             .scroll()
@@ -1986,10 +1998,7 @@ pub(super) fn notice_row(cx: &Cx, n: &Notice, now: i64) -> Node<Action> {
         .as_ref()
         .is_some_and(|s| s.contains(&n.id));
     let unread = cx.app.is_unread(n);
-    let inner_pic = match &n.icon {
-        Some(p) => pic(p, 25.0, 25.0),
-        None => Node::new(Kind::Space).size(25.0, 25.0),
-    };
+    let inner_pic = cx.notice_pic(n, 25.).unwrap_or_else(|| Node::new(Kind::Space).size(25., 25.));
     let icon_box = row([inner_pic])
         .size(38.0, 38.0)
         .bg(WHITE.alpha(0.12))

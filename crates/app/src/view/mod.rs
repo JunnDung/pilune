@@ -135,6 +135,16 @@ impl<'a> Cx<'a> {
         self.app.icon_at(entry, size * scale).map(|p| pic(p, size, size))
     }
 
+    pub fn notice_pic(&self, n: &pilune_core::data::Notice, size: f32) -> Option<Node<Action>> {
+        n.icon.as_ref().or_else(|| self.app.app_icon(&n.app_id)).map(|p| pic(p, size, size))
+            .or_else(|| self.named_pic(&n.app, size))
+    }
+
+    pub fn named_pic(&self, name: &str, size: f32) -> Option<Node<Action>> {
+        self.app.apps.iter().filter(|a| !name.is_empty() && a.name.eq_ignore_ascii_case(name))
+            .find_map(|a| self.app_pic(a, size))
+    }
+
     pub fn screen_w(&self) -> f32 {
         self.app.monitors.get(self.monitor).map_or(1920.0, |m| m.rect.w as f32 / m.scale)
     }

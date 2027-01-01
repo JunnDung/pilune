@@ -2595,7 +2595,7 @@ Hides the Windows corner banner and keeps the sound	隱藏 Windows 角落的橫�
 Click the icon for the list. Calls always show	按一下圖示可查看清單。來電一律顯示
 Back to the icon after a few seconds, never over fullscreen apps	幾秒後收回圖示，不會蓋住全螢幕應用程式
 3 to 15 seconds	3 至 15 秒
-Show browser download progress and completion	顯示瀏覽器下載進度和完成通知
+Show browser, Steam and Epic downloads on the pill and its home page	在膠囊和首頁顯示瀏覽器、Steam 和 Epic 的下載
 Mute app	將應用程式設為靜音
 App name, e.g. Zalo	應用程式名稱，例如 Zalo
 Default: Windows Downloads	預設：Windows 下載資料夾
@@ -3857,3 +3857,18 @@ No models found. Update the AI tool.	找不到模型。請更新 AI 工具。
 Install Antigravity CLI and sign in with agy. It may save chats.	請安裝 Antigravity CLI 並透過 agy 登入。聊天可能會儲存。
 Run agy in Terminal and sign in.	請在終端機執行 agy 並登入。
 Wrong Client ID or Client Secret	Client ID 或 Client Secret 錯誤
+Victory!	勝利！
+Defeat	失敗
+Draw	平手
+New round	新回合
+Bomb planted	炸彈已安裝
+Bomb defused	炸彈已拆除
+Bomb exploded	炸彈爆炸
+Respawn in	復活倒數
+Kills	擊殺
+Assists	助攻
+Restart the game	請重新啟動遊戲
+Check GSI setup	檢查 GSI 設定
+Desktop notifications and unread count on the app icon	桌面通知和圖示上的未讀訊息數
+Score and alerts. Creates a GSI file in the game folder. Restart the game.	顯示比分和提醒。在遊戲資料夾建立 GSI 檔案。請重新啟動遊戲。
+Score, K/D/A and a warning 3 s before respawning	比分、K/D/A 和復活前 3 秒提醒

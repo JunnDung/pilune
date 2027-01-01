@@ -2595,7 +2595,7 @@ Hides the Windows corner banner and keeps the sound	Blendet das Windows-Banner i
 Click the icon for the list. Calls always show	Klicke auf das Symbol für die Liste. Anrufe werden immer angezeigt
 Back to the icon after a few seconds, never over fullscreen apps	Nach einigen Sekunden wieder nur das Symbol, nie über Vollbild-Apps
 3 to 15 seconds	3 bis 15 Sekunden
-Show browser download progress and completion	Fortschritt und Abschluss von Browserdownloads anzeigen
+Show browser, Steam and Epic downloads on the pill and its home page	Downloads von Browser, Steam und Epic in der Pille und auf ihrer Startseite anzeigen
 Mute app	App stummschalten
 App name, e.g. Zalo	App-Name, z. B. WhatsApp
 Default: Windows Downloads	Standard: Windows-Downloads
@@ -3857,3 +3857,18 @@ No models found. Update the AI tool.	Keine Modelle gefunden. Aktualisiere das KI
 Install Antigravity CLI and sign in with agy. It may save chats.	Installiere Antigravity CLI und melde dich mit agy an. Chats können gespeichert werden.
 Run agy in Terminal and sign in.	Führe agy im Terminal aus und melde dich an.
 Wrong Client ID or Client Secret	Client ID oder Client Secret ist falsch
+Victory!	Sieg!
+Defeat	Niederlage
+Draw	Unentschieden
+New round	Neue Runde
+Bomb planted	Bombe gelegt
+Bomb defused	Bombe entschärft
+Bomb exploded	Bombe explodiert
+Respawn in	Respawn in
+Kills	Kills
+Assists	Assists
+Restart the game	Spiel neu starten
+Check GSI setup	GSI prüfen
+Desktop notifications and unread count on the app icon	Benachrichtigungen und ungelesene Nachrichten am Symbol
+Score and alerts. Creates a GSI file in the game folder. Restart the game.	Punkte und Hinweise. Erstellt eine GSI-Datei im Spielordner. Spiel neu starten.
+Score, K/D/A and a warning 3 s before respawning	Punkte, K/D/A und Hinweis 3 s vor dem Respawn

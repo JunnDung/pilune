@@ -191,6 +191,8 @@ pub enum Event {
     Headset(Headset),
     /// Các file đang được trình duyệt tải về. Trống khi không còn file nào đang lớn dần.
     Downloads(Vec<ActiveDownload>),
+    GameDownloads(Vec<ActiveDownload>),
+    Game(crate::games::Game, Option<String>, Option<crate::games::Alert>),
     /// Một file vừa tải xong trong thư mục Tải về.
     DownloadDone(DownloadDone),
     /// Tin từ công cụ chụp màn hình.
