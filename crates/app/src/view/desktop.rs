@@ -94,7 +94,7 @@ fn wallpaper_samples_keep_the_same_luminance_order() {
     let pic = Pic(std::sync::Arc::new(Bitmap {
         w: 8, h: 6, px: (0..48).flat_map(|i| [i * 3, 255 - i * 5, i * 2, 255]).collect(),
     }));
-    let mut colors: Vec<_> = pic.0.px.chunks_exact(4)
+    let mut colors: Vec<_> = pic.0.px.as_chunks::<4>().0.iter()
         .map(|p| Color::rgb(u32::from_be_bytes([0, p[2], p[1], p[0]]))).collect();
     colors.sort_by(|a, b| luminance(*a).total_cmp(&luminance(*b)));
     app.themes[0].thumb = Some(pic);
