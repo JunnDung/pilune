@@ -3152,9 +3152,7 @@ Check your sign-in and AI settings	Periksa status masuk dan pengaturan AI
 Reply too long. Stopped	Balasan terlalu panjang. Dihentikan
 Enter a full HTTPS URL and model in Settings	Masukkan URL HTTPS lengkap dan model di Pengaturan
 Selected AI tool not found. Install it in Settings > Ask AI.	Alat AI terpilih tidak ditemukan. Pasang di Pengaturan > Tanya AI.
-Selected AI tool not found	Alat AI terpilih tidak ditemukan
 No model list.	Tidak ada daftar model.
-Could not load models.	Tidak bisa memuat model.
 Use the native Claude Code executable for tools.	Gunakan program native Claude Code untuk alat.
 Another tool is being installed or signed in.	Alat lain sedang dipasang atau dimasuki.
 Could not check this tool.	Tidak bisa memeriksa alat ini.
@@ -3361,7 +3359,6 @@ Signed in. You can close this page	Sudah masuk. Halaman ini boleh ditutup
 Invalid sign-in response	Respons masuk tidak valid
 Session expired. Sign in again	Sesi berakhir. Masuk lagi
 Sign-in cancelled	Proses masuk dibatalkan
-Could not reach sign-in server	Tidak bisa menghubungi server masuk
 Random number failed	Gagal membuat angka acak
 Sign-in denied	Proses masuk ditolak
 Sign-in timed out after 5 min	Waktu masuk habis setelah 5 mnt
@@ -3846,3 +3843,10 @@ Show recent phone notification titles in Start	Tampilkan judul notifikasi ponsel
 Video preview	Pratinjau video
 Show the entire playing window in the music tile	Tampilkan seluruh jendela pemutar di ubin musik
 Show the secondary date on the bar and pill	Tampilkan tanggal kedua di bilah dan kapsul
+Open the selected AI tool and sign in again	Buka alat AI pilihan dan masuk lagi
+Access denied. Check key permissions	Akses ditolak. Periksa izin kunci
+Check the API URL and model name	Periksa URL API dan nama model
+Message too long. Start a new chat	Pesan terlalu panjang. Mulai obrolan baru
+AI tool missing. Install Claude Code or Codex and sign in	Alat AI tidak ditemukan. Instal Claude Code atau Codex dan masuk
+No models loaded. Check sign-in in the AI tool.	Model gagal dimuat. Periksa status masuk di alat AI.
+No models found. Update the AI tool.	Model tidak ditemukan. Perbarui alat AI.

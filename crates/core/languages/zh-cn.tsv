@@ -713,7 +713,6 @@ Could not open login port	无法打开登录端口
 Could not open shortcut	无法打开快捷方式
 Could not open terminal	无法打开终端
 Could not put this PC to sleep	无法使此电脑进入睡眠
-Could not reach sign-in server	无法连接登录服务器
 Could not read an icon from that file	无法从该文件读取图标
 Could not read data	无法读取数据
 Could not read import file: {e}	无法读取导入文件：{e}
@@ -2361,7 +2360,6 @@ Select none	取消全选
 Select or enter a destination	选择或输入目标位置
 Select tab	选择标签页
 Select {}	选择 {}
-Selected AI tool not found	未找到所选 AI 工具
 Selected: {title}	已选择：{title}
 Selected: {}	已选择：{}
 Send	发送
@@ -3713,7 +3711,6 @@ Hear {} again	恢复收听 {}
 Stop hearing {}	停止收听 {}
 Selected AI tool not found. Install it in Settings > Ask AI.	未找到所选的 AI 工具。请在“设置”→“询问 AI”中安装。
 No model list.	没有模型列表。
-Could not load models.	无法加载模型。
 Another tool is being installed or signed in.	正在安装或登录另一个工具。
 Could not check this tool.	无法检查此工具。
 Install failed. Check your connection and try again.	安装失败，请检查网络连接后重试。
@@ -3846,3 +3843,10 @@ Show recent phone notification titles in Start	在开始菜单中显示最近的
 Video preview	视频预览
 Show the entire playing window in the music tile	在音乐磁贴中显示整个播放窗口
 Show the secondary date on the bar and pill	在任务栏和胶囊中显示第二个日期
+Open the selected AI tool and sign in again	打开所选 AI 工具并重新登录
+Access denied. Check key permissions	访问被拒绝。请检查密钥权限
+Check the API URL and model name	请检查 API 地址和模型名称
+Message too long. Start a new chat	消息过长。请新建对话
+AI tool missing. Install Claude Code or Codex and sign in	未找到 AI 工具。请安装 Claude Code 或 Codex 并登录
+No models loaded. Check sign-in in the AI tool.	未加载模型。请检查 AI 工具的登录状态。
+No models found. Update the AI tool.	未找到模型。请更新 AI 工具。

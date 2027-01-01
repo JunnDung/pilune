@@ -3152,9 +3152,7 @@ Check your sign-in and AI settings	サインイン状況と AI 設定を確認�
 Reply too long. Stopped	回答が長すぎるため停止しました
 Enter a full HTTPS URL and model in Settings	設定で完全な HTTPS URL とモデルを入力してください
 Selected AI tool not found. Install it in Settings > Ask AI.	選択した AI ツールが見つかりません。「設定」→「AI に質問」でインストールしてください。
-Selected AI tool not found	選択した AI ツールが見つかりません
 No model list.	モデル一覧がありません。
-Could not load models.	モデルを読み込めませんでした。
 Use the native Claude Code executable for tools.	ツールを使うにはネイティブ版 Claude Code の実行ファイルを使ってください。
 Another tool is being installed or signed in.	別のツールをインストール中またはサインイン中です。
 Could not check this tool.	このツールを確認できませんでした。
@@ -3361,7 +3359,6 @@ Signed in. You can close this page	サインインしました。このページ
 Invalid sign-in response	サインインの応答が無効です
 Session expired. Sign in again	セッションの有効期限が切れました。もう一度サインインしてください
 Sign-in cancelled	サインインをキャンセルしました
-Could not reach sign-in server	サインイン サーバーに接続できませんでした
 Random number failed	乱数の生成に失敗しました
 Sign-in denied	サインインが拒否されました
 Sign-in timed out after 5 min	サインインが 5 分でタイムアウトしました
@@ -3846,3 +3843,10 @@ Show recent phone notification titles in Start	最近のスマートフォン通
 Video preview	動画のプレビュー
 Show the entire playing window in the music tile	音楽タイルに再生中のウィンドウ全体を表示
 Show the secondary date on the bar and pill	バーとピルに第2の日付を表示
+Open the selected AI tool and sign in again	選択したAIツールを開いて再度ログインしてください
+Access denied. Check key permissions	アクセス拒否。キーの権限を確認してください
+Check the API URL and model name	APIのURLとモデル名を確認してください
+Message too long. Start a new chat	メッセージが長すぎます。新しいチャットを開始してください
+AI tool missing. Install Claude Code or Codex and sign in	AIツールがありません。Claude CodeまたはCodexをインストールしてログインしてください
+No models loaded. Check sign-in in the AI tool.	モデルを読み込めません。AIツールのログイン状態を確認してください。
+No models found. Update the AI tool.	モデルがありません。AIツールを更新してください。

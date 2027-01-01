@@ -718,7 +718,6 @@ Could not open login port	Giriş portu açılamadı
 Could not open shortcut	Kısayol açılamadı
 Could not open terminal	Terminal açılamadı
 Could not put this PC to sleep	Bu bilgisayar uyku moduna alınamadı
-Could not reach sign-in server	Oturum açma sunucusuna ulaşılamadı
 Could not read an icon from that file	Bu dosyadan simge okunamadı
 Could not read data	veri okunamadı
 Could not read import file: {e}	İçe aktarma dosyası okunamadı: {e}
@@ -2367,7 +2366,6 @@ Select none	Seçimi kaldır
 Select or enter a destination	Bir hedef seç veya gir
 Select tab	Sekme seç
 Select {}	{} seç
-Selected AI tool not found	Seçili AI aracı bulunamadı
 Selected: {title}	Seçili: {title}
 Selected: {}	Seçili: {}
 Send	Gönder
@@ -3586,7 +3584,6 @@ Selected AI tool not found. Install it in Settings > Ask AI.	Seçili AI aracı b
 Sign-in did not finish.	Oturum açma tamamlanmadı.
 Uses winget, Windows asks for administrator rights	winget kullanır, Windows yönetici izni ister
 Waiting for you to sign in…	Oturum açmanız bekleniyor…
-Could not load models.	Model listesi yüklenemedi.
 Cursor keeps its own copy of the chat on this PC.	Cursor sohbetin bir kopyasını bu bilgisayarda kendi tutar.
 Filter by name…	Ada göre filtrele…
 Model name	Model adı
@@ -3846,3 +3843,10 @@ Under the pointer	İmlecin altında
 Use the shared look	Ortak görünümü kullan
 Add Clock, Weather and Music	Saat, hava durumu ve müzik ekle
 Show the secondary date on the bar and pill	İkinci tarihi çubukta ve kapsülde göster
+Open the selected AI tool and sign in again	Seçilen yapay zekâ aracını açıp tekrar oturum açın
+Access denied. Check key permissions	Erişim reddedildi. Anahtar izinlerini kontrol edin
+Check the API URL and model name	API adresini ve model adını kontrol edin
+Message too long. Start a new chat	Mesaj çok uzun. Yeni sohbet başlatın
+AI tool missing. Install Claude Code or Codex and sign in	Yapay zekâ aracı yok. Claude Code veya Codex yükleyip oturum açın
+No models loaded. Check sign-in in the AI tool.	Modeller yüklenemedi. Araçta oturumunuzu kontrol edin.
+No models found. Update the AI tool.	Model bulunamadı. Aracı güncelleyin.

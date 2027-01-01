@@ -3152,9 +3152,7 @@ Check your sign-in and AI settings	Revisa el inicio de sesión y la configuraci�
 Reply too long. Stopped	Se detuvo la respuesta por ser demasiado larga
 Enter a full HTTPS URL and model in Settings	Indica una URL HTTPS completa y un modelo en Configuración
 Selected AI tool not found. Install it in Settings > Ask AI.	No se encontró la herramienta de IA seleccionada. Instálala en Configuración > Preguntar a la IA.
-Selected AI tool not found	No se encontró la herramienta de IA seleccionada
 No model list.	No hay lista de modelos.
-Could not load models.	No se pudieron cargar los modelos.
 Use the native Claude Code executable for tools.	Usa el ejecutable nativo de Claude Code para las herramientas.
 Another tool is being installed or signed in.	Ya hay otra herramienta en proceso de instalación o de inicio de sesión.
 Could not check this tool.	No se pudo comprobar esta herramienta.
@@ -3361,7 +3359,6 @@ Signed in. You can close this page	Sesión iniciada. Ya puedes cerrar esta pági
 Invalid sign-in response	Respuesta de inicio de sesión no válida
 Session expired. Sign in again	Sesión caducada. Vuelve a iniciar sesión
 Sign-in cancelled	Inicio de sesión cancelado
-Could not reach sign-in server	No se pudo acceder al servidor de inicio de sesión
 Random number failed	Error al generar un número aleatorio
 Sign-in denied	Inicio de sesión denegado
 Sign-in timed out after 5 min	Se agotó el plazo de 5 min para iniciar sesión
@@ -3846,3 +3843,10 @@ Show recent phone notification titles in Start	Mostrar en Inicio los títulos de
 Video preview	Vista previa del vídeo
 Show the entire playing window in the music tile	Mostrar toda la ventana de reproducción en la tarjeta de música
 Show the secondary date on the bar and pill	Mostrar la segunda fecha en la barra y la cápsula
+Open the selected AI tool and sign in again	Abre la herramienta de IA elegida y vuelve a iniciar sesión
+Access denied. Check key permissions	Acceso denegado. Revisa los permisos de la clave
+Check the API URL and model name	Revisa la URL de la API y el nombre del modelo
+Message too long. Start a new chat	Mensaje demasiado largo. Inicia otro chat
+AI tool missing. Install Claude Code or Codex and sign in	Falta la herramienta de IA. Instala Claude Code o Codex e inicia sesión
+No models loaded. Check sign-in in the AI tool.	No se cargaron modelos. Revisa la sesión en la herramienta de IA.
+No models found. Update the AI tool.	Sin modelos. Actualiza la herramienta de IA.

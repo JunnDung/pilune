@@ -3152,9 +3152,7 @@ Check your sign-in and AI settings	로그인 상태와 AI 설정을 확인하세
 Reply too long. Stopped	답변이 너무 길어 중단했어요
 Enter a full HTTPS URL and model in Settings	설정에 전체 HTTPS URL과 모델을 입력하세요
 Selected AI tool not found. Install it in Settings > Ask AI.	선택한 AI 도구를 찾지 못했어요. 설정 > AI에게 질문에서 설치하세요.
-Selected AI tool not found	선택한 AI 도구를 찾지 못했어요
 No model list.	모델 목록이 없어요.
-Could not load models.	모델을 불러오지 못했어요.
 Use the native Claude Code executable for tools.	도구를 사용하려면 Claude Code 네이티브 실행 파일을 사용하세요.
 Another tool is being installed or signed in.	다른 도구를 설치하거나 로그인하는 중이에요.
 Could not check this tool.	이 도구를 확인하지 못했어요.
@@ -3361,7 +3359,6 @@ Signed in. You can close this page	로그인했어요. 이 페이지를 닫아�
 Invalid sign-in response	잘못된 로그인 응답
 Session expired. Sign in again	세션이 만료됐어요. 다시 로그인하세요
 Sign-in cancelled	로그인 취소됨
-Could not reach sign-in server	로그인 서버에 연결하지 못했어요
 Random number failed	난수 생성 실패
 Sign-in denied	로그인 거부됨
 Sign-in timed out after 5 min	5분이 지나 로그인 시간이 초과됐어요
@@ -3846,3 +3843,10 @@ Show recent phone notification titles in Start	시작 메뉴에 최근 휴대폰
 Video preview	동영상 미리 보기
 Show the entire playing window in the music tile	음악 타일에 재생 중인 창 전체 표시
 Show the secondary date on the bar and pill	바와 캡슐에 두 번째 날짜 표시
+Open the selected AI tool and sign in again	선택한 AI 도구를 열고 다시 로그인하세요
+Access denied. Check key permissions	접근 거부됨. 키 권한을 확인하세요
+Check the API URL and model name	API URL과 모델 이름을 확인하세요
+Message too long. Start a new chat	메시지가 너무 깁니다. 새 채팅을 시작하세요
+AI tool missing. Install Claude Code or Codex and sign in	AI 도구가 없습니다. Claude Code 또는 Codex를 설치하고 로그인하세요
+No models loaded. Check sign-in in the AI tool.	모델을 불러오지 못했습니다. AI 도구의 로그인 상태를 확인하세요.
+No models found. Update the AI tool.	모델이 없습니다. AI 도구를 업데이트하세요.

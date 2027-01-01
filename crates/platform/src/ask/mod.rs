@@ -34,18 +34,20 @@ fn login() -> &'static str { t!("Hãy đăng nhập lại hoặc kiểm tra kho�
 fn quota_error() -> &'static str { t!("Đã hết hạn mức, bạn thử lại sau nhé.", "Usage limit reached. Try later") }
 fn failed() -> &'static str { t!("Không thể trả lời, hãy kiểm tra đăng nhập và cấu hình AI.", "Check your sign-in and AI settings") }
 fn long() -> &'static str { t!("Câu trả lời quá dài nên đã dừng.", "Reply too long. Stopped") }
-fn reason(raw: &str) -> &'static str {
+fn reason(source: Provider, raw: &str) -> &'static str {
     let s = raw.to_ascii_lowercase();
     if ["quota", "rate_limit", "rate limit", "usage limit", "429"]
         .iter()
         .any(|t| s.contains(t))
     {
         quota_error()
-    } else if ["auth", "login", "log in", "logged out", "not logged", "sign in", "401", "403"]
+    } else if ["auth", "login", "log in", "logged out", "not logged", "not signed in", "signed out", "sign in", "401", "403"]
         .iter()
         .any(|t| s.contains(t))
     {
-        login()
+        if source == Provider::ApiKey { login() } else {
+            t!("Mở công cụ AI đã chọn và đăng nhập lại.", "Open the selected AI tool and sign in again")
+        }
     } else if ["network", "connect", "timeout"]
         .iter()
         .any(|t| s.contains(t))
@@ -82,7 +84,7 @@ impl Decoder {
                     || v["is_error"] == true
                     || !v["error"].is_null()
                 {
-                    return Err(reason(data));
+                    return Err(reason(self.source, data));
                 }
                 if self.source == Provider::Codex && kind == "item.completed" {
                     let item = &v["item"];
@@ -298,9 +300,18 @@ fn api(c: &ChatConfig, req: &Request, feed: &mut impl FnMut(&[u8]) -> Result<()>
         },
     )
     .map_err(|_| err.unwrap_or(network()))?;
-    match reply.status {
+    api_status(reply.status)
+}
+
+fn api_status(status: u16) -> Result<()> {
+    match status {
         200 => Ok(()),
-        401 | 403 => Err(login()),
+        401 => Err(login()),
+        402 => Err(t!("Kiểm tra gói dịch vụ và số dư.", "Check your plan and balance")),
+        403 => Err(t!("Bị từ chối truy cập. Kiểm tra quyền của khoá.", "Access denied. Check key permissions")),
+        404 => Err(t!("Kiểm tra địa chỉ API và tên mô hình.", "Check the API URL and model name")),
+        413 => Err(t!("Nội dung quá dài. Hãy bắt đầu cuộc trò chuyện mới.", "Message too long. Start a new chat")),
+        500..=599 => Err(t!("Máy chủ đang bận. Thử lại sau vài phút.", "Server busy. Try again in a few minutes.")),
         429 => Err(quota_error()),
         _ => Err(failed()),
     }
@@ -376,8 +387,8 @@ fn cli_tool_not_found(provider: Provider) -> &'static str {
             "Selected AI tool not found. Install it in Settings > Ask AI."
         ),
         _ => t!(
-            "Không tìm thấy chương trình AI đã chọn trên máy.",
-            "Selected AI tool not found"
+            "Thiếu công cụ AI. Cài Claude Code hoặc Codex rồi đăng nhập.",
+            "AI tool missing. Install Claude Code or Codex and sign in"
         ),
     }
 }
@@ -410,11 +421,11 @@ fn run_list(
     let search = setup::child_path();
     let out = crate::repos::run_hidden_output(&path, args, None, &[("PATH", &search)], LIST_TIMEOUT, None)
         .filter(|o| o.code == Some(0))
-        .ok_or_else(|| t!("Không tải được danh sách model.", "Could not load models.").to_string())?;
+        .ok_or_else(|| t!("Chưa tải được danh sách. Kiểm tra đăng nhập trong công cụ AI.", "No models loaded. Check sign-in in the AI tool.").to_string())?;
     let text = String::from_utf8_lossy(&out.stdout);
     let models: Vec<_> = parse(&text).into_iter().filter(|id| ask::valid_cli_model_name(id).is_ok()).collect();
     if models.is_empty() {
-        return Err(t!("Không tải được danh sách model.", "Could not load models.").into());
+        return Err(t!("Danh sách trống. Hãy cập nhật công cụ AI.", "No models found. Update the AI tool.").into());
     }
     Ok(models)
 }
@@ -591,7 +602,7 @@ fn cli(
     worker::aside(move || {
         let mut bytes = Vec::new();
         let _ = stderr.take(16_384).read_to_end(&mut bytes);
-        let _ = errors.send(reason(&String::from_utf8_lossy(&bytes)));
+        let _ = errors.send(reason(source, &String::from_utf8_lossy(&bytes)));
     });
     let mut stdin = child.stdin.take().ok_or(failed())?;
     let mut stdout = child.stdout.take().ok_or(failed())?;
@@ -693,7 +704,12 @@ fn ask_ai_job_closes_both_fake_processes() {
 
 #[test]
 fn ask_ai_errors_are_bounded_and_private() {
-    let mut d = Decoder::default();
+    for status in [402, 403, 404, 413, 429, 503] {
+        assert_ne!(api_status(status).unwrap_err(), failed());
+    }
+    assert_eq!(reason(Provider::Codex, "not signed in: fake-secret"), reason(Provider::ClaudeCode, "logged out"));
+    assert_ne!(reason(Provider::Codex, "not signed in"), login());
+    let mut d = Decoder { source: Provider::ApiKey, ..Decoder::default() };
     let data = b"{\"type\":\"error\",\"message\":\"not logged in: fake-secret\"}\n";
     assert_eq!(d.feed(data, &mut |_| panic!()), Err(login()));
     assert_eq!(Decoder::default().feed(&vec![0; LIMIT + 1], &mut |_| panic!()), Err(long()));

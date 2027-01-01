@@ -3152,9 +3152,7 @@ Check your sign-in and AI settings	Проверьте вход и настрой
 Reply too long. Stopped	Ответ слишком длинный. Остановлено
 Enter a full HTTPS URL and model in Settings	Укажите в настройках полный адрес HTTPS и модель
 Selected AI tool not found. Install it in Settings > Ask AI.	Выбранный инструмент ИИ не найден. Установите его в «Настройки > Спросить ИИ».
-Selected AI tool not found	Выбранный инструмент ИИ не найден
 No model list.	Списка моделей нет.
-Could not load models.	Не удалось загрузить модели.
 Use the native Claude Code executable for tools.	Для инструментов нужен собственный исполняемый файл Claude Code.
 Another tool is being installed or signed in.	Сейчас устанавливается другой инструмент или выполняется вход в него.
 Could not check this tool.	Не удалось проверить этот инструмент.
@@ -3361,7 +3359,6 @@ Signed in. You can close this page	Вход выполнен. Страницу �
 Invalid sign-in response	Неверный ответ входа
 Session expired. Sign in again	Сеанс истёк. Войдите снова
 Sign-in cancelled	Вход отменён
-Could not reach sign-in server	Нет связи с сервером входа
 Random number failed	Не удалось получить случайное число
 Sign-in denied	Во входе отказано
 Sign-in timed out after 5 min	Время входа истекло через 5 мин
@@ -3846,3 +3843,10 @@ Show recent phone notification titles in Start	Показывать заголо
 Video preview	Предпросмотр видео
 Show the entire playing window in the music tile	Показывать всё окно проигрывателя на плитке музыки
 Show the secondary date on the bar and pill	Показывать вторую дату на панели и в капсуле
+Open the selected AI tool and sign in again	Откройте выбранный инструмент ИИ и войдите снова
+Access denied. Check key permissions	Доступ запрещён. Проверьте права ключа
+Check the API URL and model name	Проверьте URL API и имя модели
+Message too long. Start a new chat	Сообщение слишком длинное. Начните новый чат
+AI tool missing. Install Claude Code or Codex and sign in	Нет инструмента ИИ. Установите Claude Code или Codex и войдите
+No models loaded. Check sign-in in the AI tool.	Модели не загружены. Проверьте вход в инструменте ИИ.
+No models found. Update the AI tool.	Моделей нет. Обновите инструмент ИИ.

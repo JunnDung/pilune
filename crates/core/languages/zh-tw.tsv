@@ -3152,9 +3152,7 @@ Check your sign-in and AI settings	請檢查登入狀態和 AI 設定
 Reply too long. Stopped	回覆過長，已停止
 Enter a full HTTPS URL and model in Settings	請在設定中輸入完整的 HTTPS 網址和模型
 Selected AI tool not found. Install it in Settings > Ask AI.	找不到所選的 AI 工具。請前往 [設定] > [詢問 AI] 安裝。
-Selected AI tool not found	找不到所選的 AI 工具
 No model list.	沒有模型清單。
-Could not load models.	無法載入模型。
 Use the native Claude Code executable for tools.	若要使用工具，請使用 Claude Code 原生執行檔。
 Another tool is being installed or signed in.	正在安裝或登入另一個工具。
 Could not check this tool.	無法檢查此工具。
@@ -3361,7 +3359,6 @@ Signed in. You can close this page	已登入，可以關閉此頁面
 Invalid sign-in response	登入回應無效
 Session expired. Sign in again	工作階段已過期。請重新登入
 Sign-in cancelled	已取消登入
-Could not reach sign-in server	無法連線至登入伺服器
 Random number failed	無法產生亂數
 Sign-in denied	登入遭拒
 Sign-in timed out after 5 min	登入超過 5 分鐘，已逾時
@@ -3846,3 +3843,10 @@ Show recent phone notification titles in Start	在開始功能表中顯示最近
 Video preview	影片預覽
 Show the entire playing window in the music tile	在音樂動態磚中顯示整個播放視窗
 Show the secondary date on the bar and pill	在工作列和膠囊中顯示第二個日期
+Open the selected AI tool and sign in again	開啟所選 AI 工具並重新登入
+Access denied. Check key permissions	存取遭拒。請檢查金鑰權限
+Check the API URL and model name	請檢查 API 網址和模型名稱
+Message too long. Start a new chat	訊息過長。請開始新對話
+AI tool missing. Install Claude Code or Codex and sign in	找不到 AI 工具。請安裝 Claude Code 或 Codex 並登入
+No models loaded. Check sign-in in the AI tool.	未載入模型。請檢查 AI 工具的登入狀態。
+No models found. Update the AI tool.	找不到模型。請更新 AI 工具。

@@ -3152,9 +3152,7 @@ Check your sign-in and AI settings	Prüfe deine Anmeldung und die KI-Einstellung
 Reply too long. Stopped	Antwort zu lang. Abgebrochen
 Enter a full HTTPS URL and model in Settings	Gib in den Einstellungen eine vollständige HTTPS-URL und ein Modell ein
 Selected AI tool not found. Install it in Settings > Ask AI.	Ausgewähltes KI-Tool nicht gefunden. Installiere es unter Einstellungen > KI fragen.
-Selected AI tool not found	Ausgewähltes KI-Tool nicht gefunden
 No model list.	Keine Modellliste.
-Could not load models.	Modelle konnten nicht geladen werden.
 Use the native Claude Code executable for tools.	Verwende für Tools die native Claude Code-Programmdatei.
 Another tool is being installed or signed in.	Ein anderes Tool wird gerade installiert oder angemeldet.
 Could not check this tool.	Dieses Tool konnte nicht geprüft werden.
@@ -3361,7 +3359,6 @@ Signed in. You can close this page	Angemeldet. Du kannst diese Seite schließen
 Invalid sign-in response	Ungültige Anmeldeantwort
 Session expired. Sign in again	Sitzung abgelaufen. Melde dich erneut an
 Sign-in cancelled	Anmeldung abgebrochen
-Could not reach sign-in server	Anmeldeserver nicht erreichbar
 Random number failed	Zufallszahl konnte nicht erzeugt werden
 Sign-in denied	Anmeldung verweigert
 Sign-in timed out after 5 min	Zeitüberschreitung der Anmeldung nach 5 Min.
@@ -3846,3 +3843,10 @@ Show recent phone notification titles in Start	Letzte Benachrichtigungstitel vom
 Video preview	Videovorschau
 Show the entire playing window in the music tile	Das gesamte Wiedergabefenster in der Musikkachel anzeigen
 Show the secondary date on the bar and pill	Zweites Datum auf der Leiste und in der Kapsel anzeigen
+Open the selected AI tool and sign in again	Öffne das gewählte KI-Tool und melde dich erneut an
+Access denied. Check key permissions	Zugriff verweigert. Prüfe die Schlüsselrechte
+Check the API URL and model name	Prüfe API-URL und Modellnamen
+Message too long. Start a new chat	Nachricht zu lang. Starte einen neuen Chat
+AI tool missing. Install Claude Code or Codex and sign in	KI-Tool fehlt. Installiere Claude Code oder Codex und melde dich an
+No models loaded. Check sign-in in the AI tool.	Keine Modelle geladen. Prüfe die Anmeldung im KI-Tool.
+No models found. Update the AI tool.	Keine Modelle gefunden. Aktualisiere das KI-Tool.

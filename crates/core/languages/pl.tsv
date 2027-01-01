@@ -3152,9 +3152,7 @@ Check your sign-in and AI settings	Sprawdź logowanie i ustawienia AI
 Reply too long. Stopped	Odpowiedź za długa. Zatrzymano
 Enter a full HTTPS URL and model in Settings	Podaj pełny adres HTTPS i model w Ustawieniach
 Selected AI tool not found. Install it in Settings > Ask AI.	Nie znaleziono wybranego narzędzia AI. Zainstaluj w Ustawienia > Zapytaj AI.
-Selected AI tool not found	Nie znaleziono wybranego narzędzia AI
 No model list.	Brak listy modeli.
-Could not load models.	Nie można wczytać modeli.
 Use the native Claude Code executable for tools.	Do narzędzi użyj natywnego pliku Claude Code.
 Another tool is being installed or signed in.	Trwa instalacja lub logowanie innego narzędzia.
 Could not check this tool.	Nie można sprawdzić tego narzędzia.
@@ -3361,7 +3359,6 @@ Signed in. You can close this page	Zalogowano. Możesz zamknąć tę stronę
 Invalid sign-in response	Nieprawidłowa odpowiedź logowania
 Session expired. Sign in again	Sesja wygasła. Zaloguj się ponownie
 Sign-in cancelled	Anulowano logowanie
-Could not reach sign-in server	Brak połączenia z serwerem logowania
 Random number failed	Błąd losowania liczby
 Sign-in denied	Odmówiono logowania
 Sign-in timed out after 5 min	Logowanie wygasło po 5 min
@@ -3846,3 +3843,10 @@ Show recent phone notification titles in Start	Pokaż w menu Start tytuły ostat
 Video preview	Podgląd wideo
 Show the entire playing window in the music tile	Pokaż całe okno odtwarzacza na kafelku muzyki
 Show the secondary date on the bar and pill	Pokaż drugą datę na pasku i w kapsułce
+Open the selected AI tool and sign in again	Otwórz wybrane narzędzie AI i zaloguj się ponownie
+Access denied. Check key permissions	Brak dostępu. Sprawdź uprawnienia klucza
+Check the API URL and model name	Sprawdź adres URL API i nazwę modelu
+Message too long. Start a new chat	Za długa wiadomość. Rozpocznij nowy czat
+AI tool missing. Install Claude Code or Codex and sign in	Brak narzędzia AI. Zainstaluj Claude Code lub Codex i zaloguj się
+No models loaded. Check sign-in in the AI tool.	Nie wczytano modeli. Sprawdź logowanie w narzędziu AI.
+No models found. Update the AI tool.	Brak modeli. Zaktualizuj narzędzie AI.

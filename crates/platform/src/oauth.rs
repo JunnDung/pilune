@@ -22,7 +22,7 @@ use windows::Win32::Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BC
 type Result<T> = std::result::Result<T, &'static str>;
 fn bad() -> &'static str { t!("Máy chủ đăng nhập trả lời không hợp lệ", "Invalid sign-in response") }
 pub(crate) fn needs_login(msg: &str) -> bool {
-    matches!(msg, "Phiên đã hết hạn, bạn hãy đăng nhập lại" | "Session expired. Sign in again")
+    msg == again() || matches!(msg, "Phiên đã hết hạn, hãy đăng nhập lại" | "Session expired. Sign in again")
 }
 
 fn again() -> &'static str { t!("Phiên đã hết hạn, bạn hãy đăng nhập lại", "Session expired. Sign in again") }
@@ -40,12 +40,23 @@ pub fn request(url: &str, body: Option<(&str, &str)>) -> Result<Value> {
         Duration::from_secs(15),
         Redirects::Never,
     )
-    .map_err(|_| t!("Không kết nối được máy chủ đăng nhập", "Could not reach sign-in server"))?;
-    if (200..300).contains(&r.status) && r.body.is_empty() {
+    .map_err(|_| t!("Máy chủ không phản hồi. Kiểm tra mạng rồi thử lại.", "Server not responding. Check your connection and retry."))?;
+    response(r.status, &r.body)
+}
+
+fn response(status: u16, body: &[u8]) -> Result<Value> {
+    match status {
+        401 => return Err(again()),
+        403 => return Err(t!("Thiếu quyền đọc. Hãy kiểm tra quyền đã chọn.", "Read access denied. Check the permissions")),
+        429 => return Err(t!("Đã gửi quá nhiều yêu cầu. Thử lại sau.", "Too many requests. Try again later")),
+        500..=599 => return Err(t!("Máy chủ đang bận. Thử lại sau vài phút.", "Server busy. Try again in a few minutes.")),
+        _ => {}
+    }
+    if (200..300).contains(&status) && body.is_empty() {
         return Ok(Value::Null);
     }
-    let v: Value = serde_json::from_slice(&r.body).map_err(|_| bad())?;
-    match r.status {
+    let v: Value = serde_json::from_slice(body).map_err(|_| bad())?;
+    match status {
         200..=299 => Ok(v),
         400 if v["error"] == "invalid_grant" => Ok(json!({"error":"invalid_grant"})),
         _ => Err(bad()),
@@ -627,6 +638,17 @@ pub fn revoke_fixed(raw: &str, endpoint: &str) -> Result<()> {
 mod tests {
     use super::*;
     use std::sync::atomic::AtomicUsize;
+    #[test]
+    fn sign_in_errors_ignore_private_bodies() {
+        for status in [401, 403, 429, 503] {
+            let err = response(status, b"private").unwrap_err();
+            assert_ne!(err, bad());
+            assert!(!err.contains("private"));
+            assert_eq!(needs_login(err), status == 401);
+        }
+        assert!(response(400, br#"{"error":"invalid_grant"}"#).is_ok());
+    }
+
     #[test]
     fn callback_checks_origin_state_and_denial() {
         let parse = |host: &str, q: &str| {

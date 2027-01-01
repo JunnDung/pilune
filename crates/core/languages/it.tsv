@@ -3152,9 +3152,7 @@ Check your sign-in and AI settings	Controlla l'accesso e le impostazioni IA
 Reply too long. Stopped	Risposta troppo lunga. Interrotta
 Enter a full HTTPS URL and model in Settings	Inserisci un URL HTTPS completo e un modello in Impostazioni
 Selected AI tool not found. Install it in Settings > Ask AI.	Strumento IA selezionato non trovato. Installalo in Impostazioni > Chiedi all'IA.
-Selected AI tool not found	Strumento IA selezionato non trovato
 No model list.	Nessun elenco di modelli.
-Could not load models.	Impossibile caricare i modelli.
 Use the native Claude Code executable for tools.	Per gli strumenti usa l'eseguibile nativo di Claude Code.
 Another tool is being installed or signed in.	È in corso l'installazione o l'accesso di un altro strumento.
 Could not check this tool.	Impossibile controllare questo strumento.
@@ -3361,7 +3359,6 @@ Signed in. You can close this page	Accesso effettuato. Puoi chiudere questa pagi
 Invalid sign-in response	Risposta di accesso non valida
 Session expired. Sign in again	Sessione scaduta. Accedi di nuovo
 Sign-in cancelled	Accesso annullato
-Could not reach sign-in server	Impossibile raggiungere il server di accesso
 Random number failed	Generazione del numero casuale non riuscita
 Sign-in denied	Accesso negato
 Sign-in timed out after 5 min	Accesso scaduto dopo 5 min
@@ -3846,3 +3843,10 @@ Show recent phone notification titles in Start	Mostra in Start i titoli delle no
 Video preview	Anteprima video
 Show the entire playing window in the music tile	Mostra tutta la finestra di riproduzione nel riquadro musicale
 Show the secondary date on the bar and pill	Mostra la seconda data nella barra e nella capsula
+Open the selected AI tool and sign in again	Apri lo strumento IA scelto e accedi di nuovo
+Access denied. Check key permissions	Accesso negato. Verifica i permessi della chiave
+Check the API URL and model name	Verifica URL API e nome del modello
+Message too long. Start a new chat	Messaggio troppo lungo. Avvia una nuova chat
+AI tool missing. Install Claude Code or Codex and sign in	Strumento IA assente. Installa Claude Code o Codex e accedi
+No models loaded. Check sign-in in the AI tool.	Nessun modello caricato. Verifica l’accesso nello strumento IA.
+No models found. Update the AI tool.	Nessun modello trovato. Aggiorna lo strumento IA.
