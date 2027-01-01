@@ -1605,7 +1605,7 @@ impl App {
     }
 
     pub fn full_date(&self) -> String {
-        if self.config.calendar.mode.both() { return self.bar_date(); }
+        if self.config.calendar.bar_mode().both() { return self.bar_date(); }
         self.era_date(false).map_or_else(|| crate::fmt::date(&self.clock), |date| date.label())
     }
 
@@ -1615,9 +1615,17 @@ impl App {
     }
 
     pub fn bar_date(&self) -> String {
+        self.format_date(self.config.calendar.bar_mode().both())
+    }
+
+    pub fn calendar_date(&self) -> String {
+        self.format_date(self.config.calendar.mode.both())
+    }
+
+    fn format_date(&self, secondary: bool) -> String {
         use crate::config::DateStyle;
         let c = self.clock;
-        if let Some(other) = self.era_date(true) {
+        if secondary && let Some(other) = self.era_date(true) {
             let day = crate::config::WeekStart::Monday.names()[usize::from(c.weekday % 7)];
             return format!("{} / {}", crate::fmt::with_weekday(day, &crate::fmt::month_day(c.month, c.day)), other.short());
         }

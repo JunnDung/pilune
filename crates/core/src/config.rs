@@ -923,6 +923,7 @@ pub enum CalendarMode { #[default] Gregorian, Jalali, Hijri, /** Gregorian and J
 pub struct CalendarConfig {
     /// Calendar system shared by the card, home tile and bar date.
     pub mode: CalendarMode,
+    pub secondary_on_bar: bool,
     pub early_reminder: u8,
     pub final_reminder: u8,
     pub chime: bool,
@@ -936,9 +937,15 @@ pub struct CalendarConfig {
     pub sources: Vec<String>,
 }
 
+impl CalendarConfig {
+    pub fn bar_mode(&self) -> CalendarMode {
+        if self.mode.both() && !self.secondary_on_bar { CalendarMode::Gregorian } else { self.mode }
+    }
+}
+
 impl Default for CalendarConfig {
     fn default() -> Self {
-        Self { mode: CalendarMode::Gregorian, early_reminder:5, final_reminder:1, chime:true, lunar: true, jalali: false, week_start: WeekStart::Monday, sources: vec![] }
+        Self { mode: CalendarMode::Gregorian, secondary_on_bar: true, early_reminder:5, final_reminder:1, chime:true, lunar: true, jalali: false, week_start: WeekStart::Monday, sources: vec![] }
     }
 }
 
@@ -947,6 +954,7 @@ impl Default for CalendarConfig {
 #[serde(default, deny_unknown_fields)]
 struct CalendarConfigInput {
     mode: Option<CalendarMode>,
+    secondary_on_bar: bool,
     early_reminder: u8,
     final_reminder: u8,
     chime: bool,
@@ -959,7 +967,7 @@ struct CalendarConfigInput {
 impl Default for CalendarConfigInput {
     fn default() -> Self {
         let c = CalendarConfig::default();
-        Self { mode: None, early_reminder: c.early_reminder, final_reminder: c.final_reminder,
+        Self { mode: None, secondary_on_bar: c.secondary_on_bar, early_reminder: c.early_reminder, final_reminder: c.final_reminder,
             chime: c.chime, lunar: c.lunar, jalali: c.jalali, week_start: c.week_start, sources: c.sources }
     }
 }
@@ -967,6 +975,7 @@ impl Default for CalendarConfigInput {
 impl From<CalendarConfigInput> for CalendarConfig {
     fn from(c: CalendarConfigInput) -> Self {
         Self { mode: c.mode.unwrap_or(if c.jalali { CalendarMode::Jalali } else { CalendarMode::Gregorian }),
+            secondary_on_bar: c.secondary_on_bar,
             early_reminder: c.early_reminder, final_reminder: c.final_reminder, chime: c.chime,
             lunar: c.lunar, jalali: c.jalali, week_start: c.week_start, sources: c.sources }
     }
@@ -2123,6 +2132,8 @@ pattern = \"\"
 [calendar]
 # \"gregorian\" (default), \"jalali\" or \"hijri\". With Gregorian dates kept: \"both\" (Jalali) or \"hijri_both\". Applies to the calendar, tile and date pill.
 mode = \"gregorian\"
+# In dual calendar modes, also show the second date on the bar and date pill.
+secondary_on_bar = true
 # Vietnamese lunar dates in the Gregorian Calendar card.
 lunar = true
 # \"monday\", \"sunday\" or \"saturday\".
@@ -3434,6 +3445,11 @@ client_id = "123456789012345678"
             assert_eq!(parse(&format!("[calendar]\nmode = \"{name}\"\n")).unwrap().calendar.mode, mode);
         }
         assert!(parse("[calendar]\nmode = \"unknown\"").is_err());
+        let cfg = parse("[calendar]\nmode = \"hijri_both\"").unwrap();
+        assert!(cfg.calendar.secondary_on_bar);
+        let cfg = parse("[calendar]\nmode = \"hijri_both\"\nsecondary_on_bar = false").unwrap();
+        assert_eq!(cfg.calendar.mode, CalendarMode::HijriBoth);
+        assert_eq!(cfg.calendar.bar_mode(), CalendarMode::Gregorian);
         assert_eq!(parse("[calendar]\njalali = true").unwrap().calendar.mode, CalendarMode::Jalali);
         assert_eq!(parse("[calendar]\njalali = false").unwrap().calendar.mode, CalendarMode::Gregorian);
         assert_eq!(parse("[calendar]\njalali = true\nmode = \"gregorian\"").unwrap().calendar.mode, CalendarMode::Gregorian);

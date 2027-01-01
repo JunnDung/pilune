@@ -1549,7 +1549,7 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
     let needed = cfg.two_lines || !cfg.pattern.is_empty() || !bar.shows("time");
     let show_date = bar.shows("date") && (needed || cx.edge.vertical() || !cx.tight);
     let color = if notch { WHITE.alpha(0.82) } else { MUTED };
-    let date = |size| super::ellipsis(cx.app.bar_date(), size, 500).color(color).max_w(if cx.app.config.calendar.mode.both() { 240. } else { 160. });
+    let date = |size| super::ellipsis(cx.app.bar_date(), size, 500).color(color).max_w(if cx.app.config.calendar.bar_mode().both() { 240. } else { 160. });
     let time = |size| {
         let label = cx.app.bar_time();
         if let Some((value, period)) = label.split_once(' ') {
@@ -1576,7 +1576,7 @@ fn cluster_status(cx: &Cx) -> Node<Action> {
         if bar.shows("date") {
             let c = cx.app.clock;
             let gregorian = format!("{:02}/{:02}", c.day, c.month);
-            let mode = cx.app.config.calendar.mode;
+            let mode = cx.app.config.calendar.bar_mode();
             let other = mode.era().and_then(|e| e.civil(c.year, c.month, c.day)).map(|t| format!("{:02}/{:02}", t.day, t.month));
             let labels = match other {
                 Some(o) if mode.both() => vec![gregorian, o],
