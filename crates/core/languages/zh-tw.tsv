@@ -3852,3 +3852,4 @@ No models loaded. Check sign-in in the AI tool.	未載入模型。請檢查 AI �
 No models found. Update the AI tool.	找不到模型。請更新 AI 工具。
 Install Antigravity CLI and sign in with agy. It may save chats.	請安裝 Antigravity CLI 並透過 agy 登入。聊天可能會儲存。
 Run agy in Terminal and sign in.	請在終端機執行 agy 並登入。
+Wrong Client ID or Client Secret	Client ID 或 Client Secret 錯誤

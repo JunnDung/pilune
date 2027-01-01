@@ -3852,3 +3852,4 @@ No models loaded. Check sign-in in the AI tool.	모델을 불러오지 못했습
 No models found. Update the AI tool.	모델이 없습니다. AI 도구를 업데이트하세요.
 Install Antigravity CLI and sign in with agy. It may save chats.	Antigravity CLI를 설치하고 agy로 로그인하세요. 채팅이 저장될 수 있습니다.
 Run agy in Terminal and sign in.	터미널에서 agy를 실행하고 로그인하세요.
+Wrong Client ID or Client Secret	Client ID 또는 Client Secret이 잘못되었습니다

@@ -46,6 +46,10 @@ pub fn request(url: &str, body: Option<(&str, &str)>) -> Result<Value> {
 
 fn response(status: u16, body: &[u8]) -> Result<Value> {
     match status {
+        // The app's own credentials are wrong: signing in again would fail the same way.
+        401 if serde_json::from_slice::<Value>(body).is_ok_and(|v| v["error"] == "invalid_client") => {
+            return Err(t!("Sai Client ID hoặc Client Secret", "Wrong Client ID or Client Secret"));
+        }
         401 => return Err(again()),
         403 => return Err(t!("Thiếu quyền đọc. Hãy kiểm tra quyền đã chọn.", "Read access denied. Check the permissions")),
         429 => return Err(t!("Đã gửi quá nhiều yêu cầu. Thử lại sau.", "Too many requests. Try again later")),
@@ -647,6 +651,8 @@ mod tests {
             assert_eq!(needs_login(err), status == 401);
         }
         assert!(response(400, br#"{"error":"invalid_grant"}"#).is_ok());
+        let wrong = response(401, br#"{"error":"invalid_client"}"#).unwrap_err();
+        assert!(!needs_login(wrong) && wrong != bad());
     }
 
     #[test]
