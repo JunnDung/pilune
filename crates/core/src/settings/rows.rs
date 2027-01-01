@@ -221,6 +221,8 @@ pub static ROWS: &[Row] = &[
     Row { tab: Tab::Alerts, title: || crate::t!("Gom vào một icon trên thanh", "Collect behind a bar icon"), terms: &["Gom vào một icon trên thanh", "Collect behind a bar icon", "chuông", "bell"], advanced: false }, // 212
     Row { tab: Tab::Alerts, title: || crate::t!("Tự hiện thông báo mới", "Show new ones briefly"), terms: &["Tự hiện thông báo mới", "Show new ones briefly"], advanced: false }, // 213
     Row { tab: Tab::Pill, title: || crate::t!("Người trong phòng thoại Discord", "Discord voice channel"), terms: &["Người trong phòng thoại Discord", "Discord voice channel", "Discord voice", "phong thoai discord"], advanced: false }, // 214
+    Row { tab: Tab::Look, title: || crate::t!("Tự đổi sáng tối", "Automatic dark mode"), terms: &["Tự đổi sáng tối", "Automatic dark mode", "lịch nền tối", "dark mode schedule", "sunset"], advanced: false }, // 215
+    Row { tab: Tab::Alerts, title: || crate::t!("Báo Caps Lock trên pill", "Caps Lock on pill"), terms: &["Báo Caps Lock trên pill", "Caps Lock on pill", "Num Lock"], advanced: false }, // 216
 ];
 pub fn row(id: usize) -> &'static Row { &ROWS[id-1] }
 

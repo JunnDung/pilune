@@ -146,7 +146,7 @@ impl App {
     }
 
     /// Đổi ngay trong trạng thái để nút và thanh không trễ, rồi mới nhờ Windows. Windows báo lại thì theo Windows.
-    fn control_set(&mut self, set: Set, fx: &mut Vec<Effect>) {
+    pub(crate) fn control_set(&mut self, set: Set, fx: &mut Vec<Effect>) {
         let c = &mut self.control;
         match &set {
             Set::HotspotKey(request) => {

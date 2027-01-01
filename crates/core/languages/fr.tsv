@@ -457,6 +457,19 @@ Always on top	Toujours au premier plan
 Windows did not allow this for that window	Windows ne l’a pas autorisé pour cette fenêtre
 Caps Lock on pill	Verr. Maj sur la capsule
 Show when Caps Lock or Num Lock turns on or off	Indique quand Caps Lock ou Num Lock est activé ou désactivé
+Automatic dark mode	Mode sombre automatique
+For Windows and apps	Pour Windows et les applications
+Pilune keeps its own look. Choose Follow Windows above to change it too.	Pilune garde son apparence. Choisissez « Suivre Windows » ci-dessus pour qu’il change aussi.
+By the sun	Selon le soleil
+By the clock	Selon l’heure
+Earlier	Plus tôt
+Later	Plus tard
+Place for sunrise and sunset	Lieu pour le lever et le coucher du soleil
+Nothing changes until you choose one	Rien ne change tant qu’aucun lieu n’est choisi
+Dark from	Sombre à partir de
+Light from	Clair à partir de
+Move to other display	Déplacer vers l’autre écran
+Move to display {}	Déplacer vers l’écran {}
 Muted apps	Applis en sourdine
 Websites blocked during focus	Sites bloqués pendant la concentration
 Apps blocked during focus	Applis bloquées pendant la concentration

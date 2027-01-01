@@ -2022,6 +2022,49 @@ fn glass(cx: &Cx, s: &Settings) -> Vec<N> {
     ];
     vec![material_group(cx, s), group("", rows)]
 }
+fn auto_dark_rows(cx: &Cx) -> Vec<N> {
+    use pilune_core::config::AutoDark;
+    let look = &cx.app.config.appearance;
+    let title = (spec(215).title)();
+    let pick = |label, mode, key| (label, look.auto_dark == mode, choose("appearance", "auto_dark", key));
+    let mut rows = vec![setting(
+        title,
+        t!("Cho Windows và các ứng dụng", "For Windows and apps"),
+        segments(cx, title, &[
+            pick(t!("Tắt", "Off"), AutoDark::Off, "off"),
+            pick(t!("Theo mặt trời", "By the sun"), AutoDark::Sun, "sun"),
+            pick(t!("Theo giờ", "By the clock"), AutoDark::Hours, "hours"),
+        ]),
+    )];
+    let place = &cx.app.config.weather.place;
+    let hour = |title: &str, key: &str, now: u8| {
+        let step = |label: &str, name: &str, next: u8| {
+            row([text(label, 15.0, 600)]).size(30.0, 30.0).center().bg(WHITE.alpha(0.12)).radius(8.0).hover(WHITE.alpha(0.18))
+                .button(format!("{title}: {name}"), put("appearance", key, Value::Int(next.into())))
+        };
+        setting(title, "", row([
+            step("−", t!("Sớm hơn", "Earlier"), (now + 23) % 24),
+            row([text(format!("{now:02}:00"), 13.5, 600)]).w(Len::Px(56.0)).center(),
+            step("+", t!("Muộn hơn", "Later"), (now + 1) % 24),
+        ]).gap(4.0))
+    };
+    match look.auto_dark {
+        AutoDark::Off => {}
+        AutoDark::Sun => rows.push(setting(
+            t!("Nơi tính giờ mặt trời", "Place for sunrise and sunset"),
+            if place.is_empty() { t!("Chưa chọn thì Windows giữ nguyên", "Nothing changes until you choose one") } else { place },
+            button(if place.is_empty() { t!("Chọn", "Choose") } else { t!("Chọn lại", "Change") }, act(Do::Open(Tab::Weather))),
+        )),
+        AutoDark::Hours => {
+            rows.push(hour(t!("Bật nền tối lúc", "Dark from"), "dark_from", look.dark_from));
+            rows.push(hour(t!("Tắt nền tối lúc", "Light from"), "dark_to", look.dark_to));
+        }
+    }
+    if look.auto_dark != AutoDark::Off && look.brightness != pilune_core::look::Brightness::System {
+        rows.push(note(t!("Pilune giữ màu riêng. Chọn Theo Windows ở trên để đổi cùng.", "Pilune keeps its own look. Choose Follow Windows above to change it too.")).pad(15.0, 2.0, 15.0, 10.0));
+    }
+    rows
+}
 fn look(cx: &Cx, s: &Settings) -> Vec<N> {
     use pilune_core::look::Brightness::{Dark, Light, System};
     let brightness = (spec(207).title)();
@@ -2037,6 +2080,7 @@ fn look(cx: &Cx, s: &Settings) -> Vec<N> {
         ]).h(Len::Px(52.0));
     let mut out = vec![
         group("", vec![brightness_row]),
+        group("", auto_dark_rows(cx)),
         theme_presets_group(cx),
         group(
             "",
@@ -6109,7 +6153,7 @@ fn navigation_and_search_targets_exist() {
     let ink = pilune_ui::Ink::new().unwrap();
     let app = pilune_core::sample::app(&|s| pilune_ui::sample_pic(&ink, s));
     let cx = Cx::new(&app, 0, &ink);
-    assert_eq!(ROWS.len(), 214);
+    assert_eq!(ROWS.len(), 216);
     const QUERIES: &[(&str, usize)] = &[
         ("doi ngon ngu", 175),
         ("phong thoai discord", 214),

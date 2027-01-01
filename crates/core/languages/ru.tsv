@@ -457,6 +457,19 @@ Always on top	Поверх всех окон
 Windows did not allow this for that window	Windows не разрешила это для данного окна
 Caps Lock on pill	Caps Lock на капсуле
 Show when Caps Lock or Num Lock turns on or off	Показывает, когда Caps Lock или Num Lock включается или выключается
+Automatic dark mode	Автоматический тёмный режим
+For Windows and apps	Для Windows и приложений
+Pilune keeps its own look. Choose Follow Windows above to change it too.	Pilune сохраняет свой вид. Выберите выше «Как в Windows», чтобы он тоже менялся.
+By the sun	По солнцу
+By the clock	По часам
+Earlier	Раньше
+Later	Позже
+Place for sunrise and sunset	Место для восхода и заката
+Nothing changes until you choose one	Пока место не выбрано, ничего не меняется
+Dark from	Тёмный с
+Light from	Светлый с
+Move to other display	Переместить на другой экран
+Move to display {}	Переместить на экран {}
 Muted apps	Без уведомлений
 Websites blocked during focus	Сайты, закрытые во время фокуса
 Apps blocked during focus	Приложения, закрытые во время фокуса

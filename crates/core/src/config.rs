@@ -333,6 +333,11 @@ pub enum FullscreenBar {
 #[serde(default, deny_unknown_fields)]
 pub struct LookConfig {
     pub brightness: crate::look::Brightness,
+    /// Turn the dark mode of Windows on and off by itself.
+    pub auto_dark: AutoDark,
+    /// The hours for `auto_dark = "hours"`, 0 to 23.
+    pub dark_from: u8,
+    pub dark_to: u8,
     pub language: Language,
     pub size: UiSize,
     pub font_weight: FontWeight,
@@ -369,6 +374,9 @@ impl Default for LookConfig {
             glass: false,
             theme: WALLPAPER_ID.into(),
             brightness: crate::look::Brightness::Dark,
+            auto_dark: AutoDark::Off,
+            dark_from: 19,
+            dark_to: 7,
             material: Material::Wallpaper,
             background_top: String::new(),
             background_bottom: String::new(),
@@ -379,6 +387,15 @@ impl Default for LookConfig {
             glass_saturation: 50,
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AutoDark {
+    #[default]
+    Off,
+    Sun,
+    Hours,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
@@ -1922,6 +1939,11 @@ language = \"auto\"
 # \"wallpaper\", \"pure_black\", a built-in theme, \"store:<id>\" or \"custom:<id>\".
 theme = \"wallpaper\"
 brightness = \"dark\" # dark, light, system
+# Turn the dark mode of Windows on by itself: \"off\", \"sun\" (from sunset to sunrise at the weather city)
+# or \"hours\" (from dark_from to dark_to, 0 to 23).
+auto_dark = \"off\"
+dark_from = 19
+dark_to = 7
 # \"wallpaper\", \"wallpaper_vivid\", \"frosted_glass\", \"liquid_glass\" or \"solid\".
 material = \"wallpaper\"
 # Top and bottom background colors (#RRGGBB). Empty follows the theme.
@@ -2360,6 +2382,8 @@ pub fn parse(text: &str) -> Result<Config, String> {
     cfg.bar.width = cfg.bar.width.clamp(40, 64);
     cfg.bar.height = cfg.bar.height.clamp(30, 50);
     cfg.bar.background_opacity = cfg.bar.background_opacity.min(100);
+    cfg.appearance.dark_from = cfg.appearance.dark_from.min(23);
+    cfg.appearance.dark_to = cfg.appearance.dark_to.min(23);
     cfg.bar.icon_spacing = cfg.bar.icon_spacing.clamp(MIN_ICON_SPACING, MAX_ICON_SPACING);
     cfg.bar.icon_size = cfg.bar.icon_size.clamp(16, 32);
     cfg.bar.reveal_delay = cfg.bar.reveal_delay.min(5000);

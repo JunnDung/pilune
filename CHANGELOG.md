@@ -6,6 +6,8 @@
 - Start accepts commands for volume, brightness, Wi-Fi, Bluetooth, dark mode, night light, quiet mode and airplane mode. It shows what will change first, and Enter or a click applies it.
 - "Always on top" in the app menu keeps a window above the others.
 - The pill says when Caps Lock or Num Lock turns on or off. This can be turned off in Settings.
+- Automatic dark mode, off by default: Windows turns dark at sunset or at an hour you choose, and light again in the morning.
+- The app menu can move a window to another display.
 
 ## 0.2.1 (2027-01-01)
 

@@ -457,6 +457,19 @@ Always on top	視窗置頂
 Windows did not allow this for that window	Windows 不允許對該視窗執行此操作
 Caps Lock on pill	在動態膠囊顯示 Caps Lock
 Show when Caps Lock or Num Lock turns on or off	Caps Lock 或 Num Lock 開啟或關閉時顯示
+Automatic dark mode	自動深色模式
+For Windows and apps	用於 Windows 和應用程式
+Pilune keeps its own look. Choose Follow Windows above to change it too.	Pilune 保持自己的外觀。在上方選擇「跟隨 Windows」即可一起變化。
+By the sun	依日出日落
+By the clock	依時間
+Earlier	提早
+Later	延後
+Place for sunrise and sunset	日出日落的地點
+Nothing changes until you choose one	選擇地點前不會有變化
+Dark from	深色開始於
+Light from	淺色開始於
+Move to other display	移到另一台顯示器
+Move to display {}	移到顯示器 {}
 Muted apps	已靜音的應用程式
 Websites blocked during focus	專注時封鎖的網站
 Apps blocked during focus	專注時封鎖的應用程式

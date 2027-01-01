@@ -893,6 +893,19 @@ Always on top	Her zaman üstte
 Windows did not allow this for that window	Windows bu pencere için buna izin vermedi
 Caps Lock on pill	Pill'de Caps Lock
 Show when Caps Lock or Num Lock turns on or off	Caps Lock veya Num Lock açıldığında ya da kapandığında gösterir
+Automatic dark mode	Otomatik koyu mod
+For Windows and apps	Windows ve uygulamalar için
+Pilune keeps its own look. Choose Follow Windows above to change it too.	Pilune kendi görünümünü korur. Birlikte değişmesi için yukarıdan Windows’u izle seçeneğini seçin.
+By the sun	Güneşe göre
+By the clock	Saate göre
+Earlier	Daha erken
+Later	Daha geç
+Place for sunrise and sunset	Gün doğumu ve batımı için yer
+Nothing changes until you choose one	Bir yer seçene kadar hiçbir şey değişmez
+Dark from	Koyu başlangıcı
+Light from	Açık başlangıcı
+Move to other display	Diğer ekrana taşı
+Move to display {}	{}. ekrana taşı
 Draft question	Taslak soru
 Drag icons here to hide	Gizlemek için simgeleri buraya sürükle
 Drag to a page number to move a tile, or outside to remove it.	Taşımak için bir sayfa numarasına, kaldırmak için dışarı sürükle.

@@ -54,7 +54,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 - Pinned and open apps with their real icons. Magnify on hover, labels, one icon per window, a “not responding” mark, custom icons.
 - Window previews on hover, also for minimized windows. Drag to reorder, or drop apps into named groups that open together.
 - Pin folders next to your apps: drop one on free space, then click it to see its newest files, open them or drag them out.
-- App menu: new window, run as administrator, open file location, pin, hide, keep a window always on top, uninstall, close all windows, force quit.
+- App menu: new window, run as administrator, open file location, pin, hide, keep a window always on top, move it to another display, uninstall, close all windows, force quit.
 - Its own system tray, with icons you can hide, keep visible or walk through with the arrow keys.
 - Shows which app is using the microphone or camera.
 - Status icons for Wi-Fi, sound, battery and keyboard. Vietnamese typing apps such as UniKey, EVKey and OpenKey stay on the bar with their own icon.
@@ -229,7 +229,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 
 - Colors from your wallpaper, 17 built-in themes, or 1,276 more in the gallery, including Catppuccin, Nord, Dracula and Tokyo Night.
 - When Wallpaper Engine is your desktop, Pilune takes colors and the wallpaper preview from its active wallpaper on each screen.
-- Choose dark, light or follow Windows. Pair it with wallpaper, vivid wallpaper, Mica, Mica dark, Acrylic, frosted glass, liquid glass or a solid background. Your own accent and background colors, with contrast fixed for you.
+- Choose dark, light or follow Windows, which can turn dark by itself at sunset or at an hour you set. Pair it with wallpaper, vivid wallpaper, Mica, Mica dark, Acrylic, frosted glass, liquid glass or a solid background. Your own accent and background colors, with contrast fixed for you.
 - Adjust corners, outline, shadow, edge gap, bar height, icon size, text size and weight, and animation style and speed.
 - Search Settings for **Icon spacing** to adjust the gap between apps from 6 to 18 px (default 9 px). The bar updates as you drag. With 16 px icons, the minimum gap is 12 px to keep each button at least 28 px wide.
 - Save themes, or share one as a short `pilune-1:` code.

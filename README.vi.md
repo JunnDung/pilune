@@ -54,7 +54,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 - App ghim và app đang mở với icon thật. Phóng to khi rê chuột, hiện tên, mỗi cửa sổ một icon, đánh dấu app không phản hồi, đổi icon tuỳ ý.
 - Xem trước cửa sổ khi rê chuột, kể cả cửa sổ đang thu nhỏ. Kéo để đổi chỗ, hoặc thả app vào nhóm có tên rồi mở cả nhóm.
 - Ghim thư mục cạnh app: thả vào chỗ trống trên thanh, rồi bấm để xem file mới nhất, mở hoặc kéo ra ngoài.
-- Menu của app: mở cửa sổ mới, chạy quyền quản trị, mở vị trí file, ghim, ẩn, giữ cửa sổ luôn ở trên cùng, gỡ cài đặt, đóng hết cửa sổ, buộc thoát.
+- Menu của app: mở cửa sổ mới, chạy quyền quản trị, mở vị trí file, ghim, ẩn, giữ cửa sổ luôn ở trên cùng, chuyển sang màn hình khác, gỡ cài đặt, đóng hết cửa sổ, buộc thoát.
 - Khay hệ thống riêng. Icon có thể ẩn, luôn hiện hoặc chọn bằng phím mũi tên.
 - Cho biết app nào đang dùng micro hoặc camera.
 - Biểu tượng Wi-Fi, âm thanh, pin và bàn phím. Bộ gõ như UniKey, EVKey, OpenKey nằm sẵn trên thanh với icon gốc của nó.
@@ -229,7 +229,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 - Màu theo hình nền, 17 chủ đề có sẵn, hoặc 1.276 chủ đề trong kho, có Catppuccin, Nord, Dracula và Tokyo Night.
 - Khi Wallpaper Engine là màn hình nền, Pilune lấy màu và ảnh xem trước hình nền theo wallpaper đang chạy trên từng màn hình.
-- Chọn giao diện tối, sáng hoặc theo Windows. Nền theo hình nền, đậm màu, Mica, Mica tối, Acrylic, kính mờ, kính lỏng hoặc màu đơn. Tự chọn màu nhấn và màu nền, Pilune giữ độ tương phản cho dễ đọc.
+- Chọn giao diện tối, sáng hoặc theo Windows, và Windows có thể tự chuyển tối khi mặt trời lặn hoặc theo giờ bạn đặt. Nền theo hình nền, đậm màu, Mica, Mica tối, Acrylic, kính mờ, kính lỏng hoặc màu đơn. Tự chọn màu nhấn và màu nền, Pilune giữ độ tương phản cho dễ đọc.
 - Chỉnh độ bo góc, viền, bóng, khoảng cách mép, chiều cao thanh, cỡ icon, cỡ và độ đậm của chữ, kiểu và tốc độ chuyển động.
 - Tìm **Khoảng cách biểu tượng** trong Cài đặt để chỉnh khoảng cách giữa các ứng dụng từ 6 đến 18 px (mặc định 9 px). Thanh cập nhật ngay khi kéo. Với icon 16 px, khoảng cách tối thiểu là 12 px để mỗi nút rộng ít nhất 28 px.
 - Lưu chủ đề, hoặc chia sẻ bằng một mã `pilune-1:` ngắn.

@@ -278,6 +278,8 @@ pub struct App {
     pub now: Ms,
     pub release_hint: bool,
     pub clock: Clock,
+    /// Day or night at the last look, for `auto_dark`.
+    pub(crate) night: Option<bool>,
     /// `now` lúc nhận `clock`, để tính ra giây hiện tại.
     pub clock_at: Ms,
     pub config: Config,
@@ -296,7 +298,7 @@ pub struct App {
     /// Đang bật chế độ tiết kiệm pin của Windows.
     pub power_saver: bool,
     /// Windows shows its own bar in light colors.
-    windows_light: bool,
+    pub(crate) windows_light: bool,
     /// Windows has hibernation turned on.
     pub can_hibernate: bool,
     /// Thứ đang ngăn Windows hiện kính mờ.
@@ -547,6 +549,7 @@ impl App {
             now: 0,
             release_hint: false,
             clock: Clock::default(),
+            night: None,
             clock_at: 0,
             config,
             saved,
@@ -1765,6 +1768,7 @@ impl App {
         self.clock = c;
         self.clock_at = now;
         self.state.has_clock = true;
+        self.follow_daylight(fx);
         if !self.away {crate::widget::days::reminder(self,now,fx);}
         crate::widget::billing::clock(self, fx);
         self.coding_clock(fx);
@@ -1874,6 +1878,9 @@ impl App {
         }
         self.folder.pinned_icons.retain(|path, _| cfg.apps.folders.contains(path));
         self.config = cfg;
+        if self.state.has_clock {
+            self.follow_daylight(fx);
+        }
         self.drawer_config_pages(&old_pages, fx);
         self.pill_page = self.page_index();
         self.config.apps.sanitize_groups();
@@ -3112,6 +3119,10 @@ impl App {
                     self.menu_top.push(id);
                 }
                 fx.push(Effect::KeepOnTop(id, on));
+            }
+            Action::WindowTo(id, monitor) => {
+                self.set_open(None, fx);
+                fx.push(Effect::Layout(crate::layout::Ask::Display(id, monitor)));
             }
             Action::AppClose(id) => {
                 self.state.app_cycle = None;

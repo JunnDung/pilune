@@ -581,6 +581,8 @@ pub enum Action {
     AppClose(String),
     /// Keep a window above the others, or stop that.
     WindowTop(WindowId, bool),
+    /// Move the window to the same place on another display.
+    WindowTo(WindowId, MonitorId),
     /// Kéo từng icon app đổi chỗ trong hàng app.
     AppSort(u64, Sorted),
     OverflowDrop(OverflowDrop),

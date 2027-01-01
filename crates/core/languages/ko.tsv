@@ -457,6 +457,19 @@ Always on top	항상 위에 표시
 Windows did not allow this for that window	Windows에서 이 창에는 허용하지 않았습니다
 Caps Lock on pill	필에 Caps Lock 표시
 Show when Caps Lock or Num Lock turns on or off	Caps Lock 또는 Num Lock이 켜지거나 꺼질 때 표시합니다
+Automatic dark mode	자동 다크 모드
+For Windows and apps	Windows 및 앱용
+Pilune keeps its own look. Choose Follow Windows above to change it too.	Pilune은 자체 모양을 유지합니다. 함께 바꾸려면 위에서 ‘Windows 설정 따르기’를 선택하세요.
+By the sun	해에 맞춤
+By the clock	시간에 맞춤
+Earlier	더 일찍
+Later	더 늦게
+Place for sunrise and sunset	일출과 일몰 기준 위치
+Nothing changes until you choose one	위치를 고르기 전에는 바뀌지 않습니다
+Dark from	다크 시작
+Light from	라이트 시작
+Move to other display	다른 디스플레이로 이동
+Move to display {}	디스플레이 {}(으)로 이동
 Muted apps	알림을 끈 앱
 Websites blocked during focus	집중 중 차단할 웹사이트
 Apps blocked during focus	집중 중 차단할 앱

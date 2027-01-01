@@ -1556,6 +1556,11 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
                 let on = cx.app.menu_top.contains(&w.id);
                 let image = if on { "f-checkmark" } else { "f-layer" };
                 kids.push(item(t!("Luôn ở trên cùng", "Always on top"), Some(image), Action::WindowTop(w.id, !on)));
+                let displays = cx.app.monitors.len();
+                for to in (0..displays).filter(|m| *m != w.monitor && !w.minimized) {
+                    let label = if displays == 2 { t!("Sang màn hình kia", "Move to other display").to_string() } else { tf!("Sang màn {}", "Move to display {}", to + 1) };
+                    kids.push(item(&label, Some("f-desktop-arrow-right"), Action::WindowTo(w.id, to)));
+                }
             }
             kids.push(item(t!("Đổi icon", "Change icon"), Some("f-image"), Action::AppPickIcon(id.clone())));
             if has_custom {

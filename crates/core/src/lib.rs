@@ -20,6 +20,7 @@ pub mod config;
 pub mod control;
 pub mod binds;
 pub mod data;
+mod daylight;
 pub mod desks;
 pub mod glaze;
 pub mod tiling;

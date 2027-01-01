@@ -4451,6 +4451,7 @@ impl Shell {
                     layout::Ask::Grid(grid, monitor, ids) => arrange.grid(grid, monitor, &ids, &screens),
                     layout::Ask::Put(list, fresh) => arrange.put(&list, fresh, &screens),
                     layout::Ask::Undo => arrange.undo(),
+                    layout::Ask::Display(id, monitor) => pilune_platform::arrange::to_displays(&[(id, monitor)], &screens),
                 });
             }
             Effect::Chat(req) => {
