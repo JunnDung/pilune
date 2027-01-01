@@ -62,6 +62,7 @@ pub enum ClipDo {
     Pin(u32),
     Undo,
     Preview(u32),
+    Drag(u32),
     ClosePreview,
     Zoom(i8),
     Fix(Fix),
@@ -345,6 +346,10 @@ impl App {
                 c.sites = sites;
             }
             Event::Clips(clips) => {
+                self.state.pill.retain_shots(|shot| match shot {
+                    crate::snap::CopiedShot::Clip(id, _) => clips.iter().any(|c| c.id == *id),
+                    _ => true,
+                });
                 c.clips = clips;
                 if c.clip_ui.preview.as_ref().is_some_and(|p| !c.clips.iter().any(|x| x.id == p.id)) {
                     c.clip_ui.preview = None;
@@ -468,6 +473,11 @@ impl App {
                 }
             }
             ClipDo::Preview(id) => self.clip_preview(id, fx),
+            ClipDo::Drag(id) => {
+                if self.coding.clips.iter().any(|c| c.id == id && matches!(c.kind, ClipKind::Image(..))) {
+                    fx.push(Effect::ClipDrag(id));
+                }
+            }
             ClipDo::ClosePreview => {
                 self.coding.clip_ui.preview = None;
             }

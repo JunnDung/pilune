@@ -171,6 +171,7 @@ Trong **Cài đặt → Start và tìm kiếm**, chọn **Mở Start từ nút t
 <img src="docs/media/clipboard.webp" width="100%" alt="Tìm, lọc, xem trước và định dạng thứ vừa chép">
 
 - Win+V mở 30 thứ vừa chép: chữ, mã, lệnh, liên kết, màu, ảnh và file.
+- Kéo ảnh từ danh sách hoặc phần xem trước sang ứng dụng khác hay thư mục dưới dạng PNG đúng kích thước gốc. Ảnh chụp vừa chép bay về pill, bạn có thể kéo ngay từ đó hoặc từ lịch sử ảnh chụp của Pilune.
 - Tìm, lọc theo loại, xem trước bằng phím cách, dán bằng phím 1–9. Tối đa 50 mục chữ đã ghim được lưu có mã hoá.
 - Sửa chữ trước khi dán: định dạng hoặc thu gọn JSON, Base64, mã hoá URL, bỏ khoảng trắng thừa, đổi hoa thường, sắp dòng, bỏ dòng trùng.
 

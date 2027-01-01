@@ -929,6 +929,7 @@ pub enum Effect {
     ClipCommitDrop,
     /// Đọc nội dung đầy đủ của một mục để xem trước, trả lời bằng [`Event::ClipBody`].
     ClipRead(u32),
+    ClipDrag(u32),
     ClipClear,
     /// Đặt hình nền cho một màn hình.
     /// `None` là mọi màn hình.

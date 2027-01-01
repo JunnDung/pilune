@@ -361,13 +361,17 @@ fn renders_selection_toolbar_and_all_seven_annotations_on_synthetic_scene() {
             thumb: Some(thumb_pic),
         },
     ];
-    app.pill = Pill::SnapCopied(r"C:\tmp\1.png".into());
+    app.pill = Pill::SnapCopied(pilune_core::snap::CopiedShot::History(
+        app.snap_history[0].path.clone(), app.snap_history[0].thumb.clone().unwrap(),
+    ));
     let cx = Cx::new(&app, 0, &ink);
     let card_node = view::card(&cx, &Card::Widget(intern("screenshot")));
     let card_laid = layout(&ink, &card_node, 1200.0, 3000.0);
     assert_eq!(card_laid.rect.w, 380.0);
     maybe_save("screenshot-card-history", &paint(&ink, &card_node, &card_laid, 1.0));
 
+    let pill_frame = &pilune::frames::pill(&cx, 1920.)[0];
+    assert_eq!(pill_frame.content.drag_file.as_ref().unwrap().path, app.snap_history[0].path);
     let pill_node: pilune_ui::node::Node<Action> = view::pill(&cx);
     let pill_laid = layout(&ink, &pill_node, 800.0, 100.0);
     maybe_save("screenshot-pill-copied", &paint(&ink, &pill_node, &pill_laid, 1.0));

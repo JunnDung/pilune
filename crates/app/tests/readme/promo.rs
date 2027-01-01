@@ -320,7 +320,7 @@ fn faces(s: &Scene, mut a: App, pic: &dyn Fn(&str) -> Pic) {
         ("headset", Pill::Headset(Headset { name: "Headphones".into(), kind: DeviceKind::Headphones, battery: Some(80) })),
         ("download", Pill::Download(vec![ActiveDownload { name: "holiday-photos.zip".into(), bytes: 620 * MB, speed: 48_800_000 }])),
         ("code", Pill::Code { app: "Messages".into(), code: "482913".into(), ends: a.now + 60_000 }),
-        ("snap", Pill::SnapCopied(String::new())),
+        ("snap", Pill::SnapCopied(pilune_core::snap::CopiedShot::History(String::new(), pic("bierstadt-small")))),
         ("drop", Pill::DropFile),
         ("brightness", Pill::Brightness(72)),
         ("date", Pill::Date),

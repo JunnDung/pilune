@@ -20,7 +20,7 @@ use pilune_platform::apps::{self, Apps};
 use pilune_platform::arrange::Arrange;
 use pilune_platform::artwork::{ArtPlayer, ArtworkSource};
 use pilune_platform::catalog::{self, Catalog};
-use pilune_platform::clips::Clips;
+use pilune_platform::clips::{Clips, DragImage};
 use pilune_platform::control::{self, ControlCenter};
 use pilune_platform::dev::Dev;
 use pilune_platform::discord::{self, Discord, SignIn};
@@ -68,7 +68,7 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::SystemInformation::GetTickCount64;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, GetKeyState, ReleaseCapture, SetCapture, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END,
-    VK_ESCAPE, VK_F, VK_HOME, VK_LEFT, VK_NEXT, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_UP,
+    VK_ESCAPE, VK_F, VK_HOME, VK_LBUTTON, VK_LEFT, VK_NEXT, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_SHIFT, VK_UP,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AllowSetForegroundWindow, CreateWindowExW, DefWindowProcW, GetCursorPos, GetForegroundWindow,
@@ -115,6 +115,8 @@ const TIMER_BAR_NEAR: usize = 13;
 const TIMER_TASKBAR: usize = 14;
 const TIMER_VOICE_FLY: usize = 18;
 const TIMER_GLASS: usize = 19;
+const TIMER_SHOT_FLY: usize = 20;
+const TIMER_DRAG_CLEAN: usize = 21;
 const TIMER_DRAWER_MOVE: usize = 15;
 const TIMER_DRAWER_HOVER: usize = 16;
 const TIMER_DRAWER_BODY: usize = 17;
@@ -226,6 +228,7 @@ enum Item {
     Pick(Pick),
     Prompt(prompt::Cmd),
     Snap(SnapOut),
+    DragImage(DragImage),
     SnapReopen(pilune_core::data::Bitmap),
     Pin(PinEvent),
     PinnedTodoMoved([i32; 2]),
@@ -464,6 +467,9 @@ struct Shell {
     opt: Options,
     check: Option<Check>,
     voice_float: Option<float::VoiceFloat>,
+    dragged_images: Vec<(Instant, DragImage)>,
+    pending_shot: Option<(Instant, pilune_core::data::Pic)>,
+    shot_flight: Option<Win<Action>>,
     pinned_todos: Option<PinnedTodos>,
     desktop: Vec<desktop_widgets::Window>,
     /// Where the item was let go when it was pulled off the bar.
@@ -869,6 +875,9 @@ fn start(opt: Options) -> windows::core::Result<()> {
         opt,
         check: opt.check.then(Check::new),
         voice_float: None,
+        dragged_images: Vec::new(),
+        pending_shot: None,
+        shot_flight: None,
         pinned_todos: None,
         desktop: vec![],
         voice_from: None,
@@ -1405,7 +1414,8 @@ fn kind(item: &Item) -> &'static str {
 }
 
 impl Shell {
-    fn pump(&mut self) {
+    fn pump(&mut self) -> Option<DragImage> {
+        let mut drag = None;
         if crate::ram::due(now(), &mut self.next_ram) {
             let pics = crate::ram::images(&self.app);
             let raw = self.src.clips.as_ref().map(Clips::image_bytes);
@@ -1537,6 +1547,7 @@ impl Shell {
                             self.prompt = None;
                         }
                     }
+                    Item::DragImage(image) => drag = Some(image),
                     Item::Snap(out) => {
                         self.snapping = None;
                         self.on_snap_out(out);
@@ -1746,6 +1757,7 @@ impl Shell {
                 self.perform(effect);
             }
         }
+        drag
     }
 
     fn sync_admin(&mut self) {
@@ -1765,6 +1777,9 @@ impl Shell {
     }
 
     fn feed(&mut self, msg: Msg, effects: &mut Vec<Effect>) {
+        if let Msg::Event(Event::Snap(core_snap::SnapEvent::Copied(shot))) = &msg {
+            self.pending_shot = Some((Instant::now(), shot.thumb().clone()));
+        }
         if let Some(stage) = &mut self.stage && matches!(&msg, Msg::Event(Event::Apps(_) | Event::Config(_) |
             Event::Fullscreen(..) | Event::CustomIcons(_) | Event::LargeIcons(_) | Event::ReducedMotion(_))) {
             stage.dirty = true;
@@ -2733,6 +2748,7 @@ impl Shell {
             }
         }
         if !to_pop { self.render_pop(); }
+        self.fly_screenshot();
         self.render_voice_float();
         self.render_pinned_todos();
         self.render_desktop();
@@ -2999,6 +3015,30 @@ impl Shell {
             Place::Menu(Menu::Pill) | Place::Panel(_) | Place::Chat | Place::Start => None,
         };
         found.unwrap_or(m.pill_rect)
+    }
+
+    fn fly_screenshot(&mut self) {
+        let Some((start, pic)) = &self.pending_shot else { return };
+        if self.app.reduced_motion || start.elapsed() > Duration::from_secs(2) {
+            self.pending_shot = None;
+            return;
+        }
+        if !matches!(&self.app.pill, Pill::SnapCopied(shot) if shot.thumb() == pic) { return; }
+        let Some((_, pic)) = self.pending_shot.take() else { return };
+        let Some(m) = self.monitors.get(self.under_cursor()) else { return };
+        if !m.pill.is_visible() { return; }
+        let Some(to) = m.pill.rect_of(Key::of("shot-thumb")) else { return };
+        let Some(at) = float::pointer() else { return };
+        let info = &m.screen.info;
+        let Ok(win) = Win::new(&self.ui, false, |_| {}) else { return };
+        let mut style = None;
+        passive_pill(&win, &mut style, true);
+        if style.is_none() { return; }
+        win.origin(info.rect.x, info.rect.y, info.scale);
+        win.set(vec![frames::shot_flight(pic, at, info, to)]);
+        win.visible(true);
+        self.shot_flight = Some(win);
+        self.timer(TIMER_SHOT_FLY, Some(pilune_ui::spring::Spring::Open.max_settle_ms() as u32));
     }
 
     fn render_voice_float(&mut self) {
@@ -3552,7 +3592,8 @@ impl Shell {
                                     if let core_snap::SnapEvent::Renamed(Some((new,_)))=&event{current=new.clone();}
                                     emit(Event::Snap(event));
                                 }
-                                emit(Event::Snap(core_snap::SnapEvent::Copied(current)));
+                                let shot = core_snap::CopiedShot::History(current, bmp.shrunk(320));
+                                emit(Event::Snap(core_snap::SnapEvent::Copied(shot)));
                             },
                             Err(e) => {
                                 log("screenshot-history", &e.to_string());
@@ -4329,6 +4370,12 @@ impl Shell {
                     clips.commit_drop();
                 }
             }
+            Effect::ClipDrag(id) => {
+                if let Some(clips) = &self.src.clips {
+                    let queue = self.queue.clone();
+                    clips.drag(id, move |image| queue.push(Item::DragImage(image)));
+                }
+            }
             Effect::ClipRead(id) => {
                 if let Some(clips) = &self.src.clips {
                     clips.read(id);
@@ -5024,6 +5071,14 @@ impl Shell {
                 self.timer(TIMER_DISPLAY, None);
                 self.queue.push(Item::DisplaySettled);
             }
+            TIMER_SHOT_FLY => {
+                self.shot_flight = None;
+                self.timer(TIMER_SHOT_FLY, None);
+            }
+            TIMER_DRAG_CLEAN => {
+                self.dragged_images.retain(|(at, _)| at.elapsed() < Duration::from_secs(60));
+                if self.dragged_images.is_empty() { self.timer(TIMER_DRAG_CLEAN, None); }
+            }
             TIMER_VOICE_FLY if !self.voice_float.as_mut().is_some_and(float::VoiceFloat::step) => {
                 self.timer(TIMER_VOICE_FLY, None);
             }
@@ -5657,6 +5712,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
             LRESULT(0)
         }
         WM_QUEUE | WM_TIMER | WM_UI_PING | WM_SETTINGCHANGE | WM_POWERBROADCAST => {
+            let mut drag = None;
             SHELL.with(|shell| {
                 // Một lời gọi Windows bên trong có thể chạy vòng tin riêng. Tin còn trong hàng đợi, lượt đang chạy lấy tiếp.
                 if let Ok(mut shell) = shell.try_borrow_mut()
@@ -5678,10 +5734,24 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
                         if msg == WM_SETTINGCHANGE && wp.0 == SPI_SETWORKAREA.0 as usize { shell.queue.push(Item::WorkArea); }
                         shell.queue.push(Item::GlassCheck);
                     } else if msg == WM_QUEUE {
-                        shell.pump();
+                        drag = shell.pump().map(|image| (shell.ui.clone(), image));
                     }
                 }
             });
+            // OLE runs a nested message loop. Release the shell borrow so the bar can still switch apps.
+            if let Some((ui, image)) = drag
+                // SAFETY: The mouse may have been released while WIC encoded a bitmap.
+                && unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) } < 0
+                && ui.drag_copy(image.path().to_string_lossy().into_owned())
+            {
+                SHELL.with_borrow_mut(|slot| {
+                    if let Some(shell) = slot {
+                        // Browsers and chat apps often read the file after the OLE drop returns.
+                        if shell.dragged_images.is_empty() { shell.timer(TIMER_DRAG_CLEAN, Some(30_000)); }
+                        shell.dragged_images.push((Instant::now(), image));
+                    }
+                });
+            }
             LRESULT(0)
         }
         // SAFETY: Tin khác giao lại cho Windows.

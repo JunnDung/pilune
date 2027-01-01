@@ -620,6 +620,36 @@ struct TrimState {
 }
 
 impl Ui {
+    /// Temporary files can only be copied, never moved or linked.
+    pub fn drag_copy(&self, path: String) -> bool {
+        self.drag_file_out(&[path], false, DROPEFFECT_COPY)
+    }
+
+    fn drag_file_out(&self, paths: &[String], paths_only: bool, effects: DROPEFFECT) -> bool {
+        let Some(path) = paths.first() else { return false };
+        // File ở máy khác mà máy đó đang tắt thì hỏi có còn hay không cũng treo hàng chục giây.
+        let direct = paths_only || path.starts_with(r"\\");
+        if (!direct && !std::path::Path::new(path).exists()) || ensure_ole().is_err() {
+            return false;
+        }
+        struct DragGuard<'a>(&'a AtomicBool);
+        impl Drop for DragGuard<'_> {
+            fn drop(&mut self) {
+                self.0.store(false, Ordering::Release);
+            }
+        }
+        self.dragging_out.store(true, Ordering::Release);
+        let _guard = DragGuard(&self.dragging_out);
+        let data_obj = if direct || paths.len() > 1 { hdrop_data_object(paths) } else { file_data_object(path) };
+        let source: IDropSource = FileDropSource.into();
+        let mut effect = DROPEFFECT_NONE;
+        // SAFETY: Luồng STA đã `OleInitialize`; chỉ cho phép chép và tạo liên kết, không cho chuyển đi.
+        unsafe {
+            let _ = DoDragDrop(&data_obj, &source, effects, &mut effect);
+        }
+        effect != DROPEFFECT_NONE
+    }
+
     pub fn set_liquid(&self, liquid: bool) -> bool {
         self.set_glass_kind(liquid, false)
     }
@@ -3577,6 +3607,7 @@ struct ActivePress<A> {
     /// Vùng nút và hành động lúc bắt đầu nhấn: hàng đổi chỗ giữa lúc nhấn và lúc thả vẫn mở đúng nút đã nhấn.
     down_rect: RectF,
     click: Option<A>,
+    drag_out: Option<A>,
     hold: Option<A>,
     hold_at: (f32, f32),
     hold_fired: bool,
@@ -5753,7 +5784,8 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     )?;
                     node.drag_file.clone()
                 });
-                if let Some(paths) = drag_file {
+                let drag_out = st.active_press.as_mut().and_then(|p| p.drag_out.take());
+                if drag_file.is_some() || drag_out.is_some() {
                     self.cancel_tip(&mut st);
                     self.release_active_press(&mut st);
                     drop(st);
@@ -5761,7 +5793,11 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     unsafe {
                         let _ = ReleaseCapture();
                     }
-                    self.drag_file_out(&paths.paths(), paths.paths_only);
+                    if let Some(action) = drag_out {
+                        out.push(Input::Do(action));
+                    } else if let Some(paths) = drag_file {
+                        self.ui.drag_file_out(&paths.paths(), paths.paths_only, DRAG_OUT_EFFECTS);
+                    }
                     return out;
                 }
                 // Bắt đầu kéo thả thật sự: tạo bóng đi theo chuột.
@@ -5901,30 +5937,6 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
         }
 
         out
-    }
-
-    fn drag_file_out(&self, paths: &[String], paths_only: bool) {
-        let Some(path) = paths.first() else { return };
-        // File ở máy khác mà máy đó đang tắt thì hỏi có còn hay không cũng treo hàng chục giây.
-        let direct = paths_only || path.starts_with(r"\\");
-        if (!direct && !std::path::Path::new(path).exists()) || ensure_ole().is_err() {
-            return;
-        }
-        struct DragGuard<'a>(&'a AtomicBool);
-        impl Drop for DragGuard<'_> {
-            fn drop(&mut self) {
-                self.0.store(false, Ordering::Release);
-            }
-        }
-        self.dragging_out.store(true, Ordering::Release);
-        let _guard = DragGuard(&self.dragging_out);
-        let data_obj = if direct || paths.len() > 1 { hdrop_data_object(paths) } else { file_data_object(path) };
-        let source: IDropSource = FileDropSource.into();
-        let mut effect = DROPEFFECT_NONE;
-        // SAFETY: Luồng STA đã `OleInitialize`; chỉ cho phép chép và tạo liên kết, không cho chuyển đi.
-        unsafe {
-            let _ = DoDragDrop(&data_obj, &source, DRAG_OUT_EFFECTS, &mut effect);
-        }
     }
 
     fn handle_mouse_leave(&self) -> Vec<Input<A>> {
@@ -6131,6 +6143,7 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
                     layer_key: target.key,
                     down_rect: target.rect,
                     click: target.gesture(Gesture::Click).cloned(),
+                    drag_out: target.gesture(Gesture::DragOut).cloned(),
                     hold,
                     hold_at: (lx, ly),
                     hold_fired: false,
@@ -9544,6 +9557,22 @@ mod tests {
             switched.push(events.contains(&Input::Do(1)));
         }
         assert_eq!(switched, [false, false]);
+    }
+
+    #[test]
+    fn drag_out_passes_the_pressed_item_once_and_preserves_a_short_click() {
+        let ui = Ui::new().unwrap();
+        let win = Win::new(&ui, false, |_| {}).unwrap();
+        let node = row([]).size(400., 100.).button("Copy", 1).carry(42).on(Gesture::DragOut, 2);
+        win.set(vec![at_origin(node, 400., 100.)]);
+        let w = &win.inner;
+        w.handle_lbutton_down(100, 40);
+        assert!(w.handle_mouse_move(102, 40).is_empty());
+        assert_eq!(w.handle_lbutton_up(102, 40), [Input::Do(1)]);
+        w.handle_lbutton_down(100, 40);
+        assert_eq!(w.handle_mouse_move(120, 40), [Input::Do(2)]);
+        assert!(w.handle_mouse_move(150, 40).is_empty());
+        assert!(w.handle_lbutton_up(150, 40).is_empty());
     }
 
     #[test]

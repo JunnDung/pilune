@@ -10,6 +10,7 @@ use pilune_core::data::{
     Notice, Pic, Pull, Site, Timer, TimerKind,
 };
 use pilune_core::fmt;
+use pilune_core::snap::CopiedShot;
 use pilune_core::msg::{Action, Menu, Page, Place};
 use pilune_ui::node::{
     Align, Fill, Gesture, Key, Kind, Len, Motion, Node, Shape, TextStyle, col, icon, pic, row, shape,
@@ -205,7 +206,7 @@ fn pill_content(cx: &Cx) -> Node<Action> {
         Pill::Download(list) => ("download", pill_download(cx, list, show_wait, max_w, h), None, None),
         Pill::DownloadDone(done) => ("download-done", pill_download_done(cx, done, show_wait, max_w, h), None, None),
         Pill::Converted(label) => ("converted",row([text(label.clone(),14.,600),icon("f-folder-open",16.),text(t!("Mở thư mục","Open folder"),13.,500)]).gap(8.).h(Len::Px(h)).pad(14.,0.,20.,0.),None,None),
-        Pill::SnapCopied(_) => ("snap-copied", pill_snap_copied(show_wait, h), None, None),
+        Pill::SnapCopied(shot) => ("snap-copied", pill_snap_copied(shot.thumb(), show_wait, h), None, None),
         Pill::DropFile => ("drop-file", pill_drop(cx, h), Some(DROP_PILL_W), None),
     };
 
@@ -259,7 +260,12 @@ fn pill_content(cx: &Cx) -> Node<Action> {
         let (top, bottom, end) = album_colors(cx).map_or((theme.top, theme.surface.bottom, 210.), |(a, b)| (a, b, h));
         body = body.fill(Fill::Down(vec![(0.0, top), (end, bottom)])).radius(round(cx, h));
     }
-    body.button("Pill", Action::PillClick).on(Gesture::Right, Action::Open(Place::Menu(Menu::Pill)))
+    let body = body.button("Pill", Action::PillClick).on(Gesture::Right, Action::Open(Place::Menu(Menu::Pill)));
+    match pill {
+        Pill::SnapCopied(CopiedShot::History(path, _)) => body.drag_file(path).tip(t!("Bấm để vẽ lại", "Click to redraw")),
+        Pill::SnapCopied(CopiedShot::Clip(id, _)) => super::coding::drag_image(body, *id).tip(t!("Kho tạm", "Clipboard")),
+        _ => body,
+    }
 }
 
 /// Hai vai cong nối pill với mép màn hình ở dáng Notch.
@@ -945,15 +951,17 @@ fn pill_download_done(cx: &Cx, done: &DownloadDone, show_wait: bool, max_w: f32,
     .gap(9.0)
 }
 
-fn pill_snap_copied(show_wait: bool, h: f32) -> Node<Action> {
+fn pill_snap_copied(thumb: &Pic, show_wait: bool, h: f32) -> Node<Action> {
     let right_pad = if show_wait { 24.0 } else { 14.0 };
+    let side = (h - 8.).min(34.);
+    let w = side * (thumb.0.w as f32 / thumb.0.h.max(1) as f32).clamp(0.8, 2.);
     row([
-        icon("f-checkmark-circle", 16.0).color(OK),
+        row([]).size(w, side).fill(Fill::Pic(thumb.clone())).radius(7.).key(Key::of("shot-thumb"), Motion::Slide),
         text(t!("Đã chép ảnh", "Image copied"), 14.5, 600).color(WHITE),
-        text(t!("Bấm để vẽ lại", "Click to redraw"), 13.5, 500).color(MUTED),
+        text(t!("Kéo ảnh PNG", "Drag PNG"), 13.5, 500).color(MUTED),
     ])
     .h(Len::Px(h))
-    .pad(14.0, 0.0, right_pad, 0.0)
+    .pad(8.0, 0.0, right_pad, 0.0)
     .gap(9.0)
 }
 

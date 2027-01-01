@@ -87,6 +87,7 @@ pub enum Gesture {
     Right,
     Double,
     DragEnd,
+    DragOut,
     Enter,
     Leave,
 }

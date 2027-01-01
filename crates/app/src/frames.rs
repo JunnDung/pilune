@@ -32,6 +32,40 @@ fn against_edge(cx: &Cx, r: f32) -> [f32; 4] {
     if cx.below() { [r, r, 0.0, 0.0] } else { [0.0, 0.0, r, r] }
 }
 
+pub(crate) fn shot_flight(pic: pilune_core::data::Pic, at: [i32; 2], screen: &pilune_core::data::MonitorInfo, to: RectF) -> Frame<Action> {
+    let r = screen.rect;
+    let scale = screen.scale;
+    let (width, height) = (r.w as f32 / scale, r.h as f32 / scale);
+    let aspect = (pic.0.w as f32 / pic.0.h.max(1) as f32).clamp(0.35, 3.);
+    let w = 192_f32.min(width / 3.).min(aspect * (height / 3.).min(144.));
+    let h = w / aspect;
+    let x = ((at[0] - r.x) as f32 / scale - w * 0.5).clamp(0., width - w);
+    let y = ((at[1] - r.y) as f32 / scale - h * 0.5).clamp(0., height - h);
+    Frame {
+        from: Some(RectF { x, y, w, h }),
+        fill: Fill::Pic(pic),
+        shadow: Shadow::Small,
+        radius: [7.; 4],
+        ..frame(Key::of("shot-flight"), to, row([]))
+    }
+}
+
+#[test]
+fn shot_flight_stays_on_the_scaled_monitor_and_lands_on_the_thumbnail() {
+    use pilune_core::data::{Bitmap, MonitorInfo, Rect};
+    let monitor = MonitorInfo { rect: Rect { x: -1800, y: -300, w: 1800, h: 1200 }, scale: 1.5, hz: 60 };
+    let to = RectF { x: 550., y: 4., w: 48., h: 26. };
+    let pic = Bitmap { w: 3, h: 2, px: vec![255; 24] }.shrunk(3);
+    for at in [[-1800, -300], [-900, 300], [-1, 899]] {
+        let frame = shot_flight(pic.clone(), at, &monitor, to);
+        let from = frame.from.unwrap();
+        assert!(from.x >= 0. && from.y >= 0. && from.x + from.w <= 1200. && from.y + from.h <= 800.);
+        assert!(from.w > to.w && from.h > to.h);
+        assert_eq!(frame.rect, to);
+        if at == [-900, 300] { assert_eq!((from.x + from.w / 2., from.y + from.h / 2.), (600., 400.)); }
+    }
+}
+
 fn frame(id: Key, rect: RectF, content: Node<Action>) -> Frame<Action> {
     Frame {
         id,

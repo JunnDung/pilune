@@ -77,7 +77,7 @@ pub(super) fn film(s: &Scene, pic: &dyn Fn(&str) -> Pic) {
     let (song, _) = real_song(&rich(pic), 1657869393); // Kill Bill, SZA
     let new = || stage(pic, &song);
     bar(s, new());
-    pill(s, new());
+    pill(s, new(), pic);
     start(s, new());
     notice(s, new(), pic);
     control(s, new());
@@ -141,7 +141,7 @@ fn bar(s: &Scene, mut a: App) {
     s.shot("f-group-open", &a);
 }
 
-fn pill(s: &Scene, mut a: App) {
+fn pill(s: &Scene, mut a: App, pic: &dyn Fn(&str) -> Pic) {
     for (name, page) in [
         ("home", Page::Home),
         ("agents", Page::Agents),
@@ -198,7 +198,7 @@ fn pill(s: &Scene, mut a: App) {
                 path: String::new(),
             }),
         ),
-        ("snap", Pill::SnapCopied(String::new())),
+        ("snap", Pill::SnapCopied(pilune_core::snap::CopiedShot::History(String::new(), pic("bierstadt-small")))),
         ("drop", Pill::DropFile),
         ("date", Pill::Date),
     ] {
