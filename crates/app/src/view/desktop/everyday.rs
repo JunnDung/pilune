@@ -26,7 +26,7 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
     };
     let pair = |a: N, b: N| {
         if size == Size::Medium {
-            center(row([a, b.grow()]).gap(20.).align(Align::Center))
+            col([row([a, b.grow()]).gap(20.).align(Align::Center)]).size(w, h).pad(18., 10., 18., 10.).center()
         } else {
             center(col([a, b]).gap(if large { 20. } else { 6. }).align(Align::Center))
         }
@@ -366,7 +366,7 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                 return col([title, agenda]).size(w, h).pad(18., 18., 18., 18.).gap(16.);
             }
             if variant == 0 {
-                pair(day, agenda.align(Align::Center))
+                pair(day.align(Align::Start), agenda.align(Align::Center))
             } else {
                 center(col([caption(name), agenda]).gap(10.).w(Len::Px(w - 36.)))
             }
