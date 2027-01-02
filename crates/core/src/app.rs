@@ -2277,7 +2277,7 @@ impl App {
                 let dav = |p: &&crate::widget::Plugin| p.command == "pilune:caldav";
                 let old = self.widgets.plugins.iter().find(dav);
                 let current = list.iter().find(dav);
-                if current.is_none() || current.map(|p| &p.fields) != old.map(|p| &p.fields) {
+                if current.is_none_or(|p| matches!(p.state, crate::widget::PluginState::Off | crate::widget::PluginState::NeedsSetup)) || current.map(|p| &p.fields) != old.map(|p| &p.fields) {
                     self.widgets.time.caldav.clear();
                 }
                 self.widgets.plugins = list;

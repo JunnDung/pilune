@@ -448,4 +448,4 @@ Việc đang mở nằm trong [issues](https://github.com/JunnDung/pilune/issues
 
 ## Giấy phép và ghi công
 
-Pilune phát hành theo giấy phép [GPL-3.0](LICENSE). Mã riêng của Pilune là GPL-3.0-or-later, còn bốn file dựa trên [GlazeWM](https://github.com/glzr-io/glazewm) là GPL-3.0-only. Xem [giấy phép bên thứ ba](THIRD-PARTY-NOTICES.md) và [nguồn hình](docs/mockup/assets/LICENSES.md). Tranh nền là *View of Schroon Mountain* của Thomas Cole (1838), Bảo tàng Nghệ thuật Cleveland, CC0. Tên và logo sản phẩm thuộc về chủ sở hữu, chỉ dùng để nhận biết, không hàm ý hợp tác hay chứng thực.
+Pilune phát hành theo giấy phép [GPL-3.0](LICENSE). Mã riêng của Pilune là GPL-3.0-or-later, còn các tệp dựa trên [GlazeWM](https://github.com/glzr-io/glazewm) và [Smooth](https://github.com/fursonek/Smooth) là GPL-3.0-only. Xem [giấy phép bên thứ ba](THIRD-PARTY-NOTICES.md) và [nguồn hình](docs/mockup/assets/LICENSES.md). Tranh nền là *View of Schroon Mountain* của Thomas Cole (1838), Bảo tàng Nghệ thuật Cleveland, CC0. Tên và logo sản phẩm thuộc về chủ sở hữu, chỉ dùng để nhận biết, không hàm ý hợp tác hay chứng thực.

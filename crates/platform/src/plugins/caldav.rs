@@ -29,7 +29,7 @@ pub(super) fn owner(cfg: &Fields) -> Option<String> {
 }
 
 fn validate_url(url: &str) -> Result<String, String> {
-    if url.starts_with("https://")
+    if url.len() <= 8192 && url.starts_with("https://")
         && !url.contains(['#', '\\'])
         && !url.contains(char::is_whitespace)
         && !url.contains(char::is_control)
@@ -41,7 +41,7 @@ fn validate_url(url: &str) -> Result<String, String> {
 }
 
 fn within(origin: &str, href: &str) -> Option<String> {
-    let href = href.trim();
+    if href.is_empty() || href.trim() != href { return None; }
     let url = if href.starts_with('/') && !href.starts_with("//") {
         format!("{origin}{href}")
     } else {
@@ -169,6 +169,7 @@ fn discover(url: &str, origin: &str, mut fetch: impl FnMut(&str, &str) -> Result
             && let Some(link) = within(origin, href)
             && !calendars.iter().any(|(url, _)| url == &link)
         {
+            if calendars.len() >= 128 { return Err(mcp_error().into()); }
             calendars.push(collection(link, Some(r)));
         }
     }
@@ -243,7 +244,8 @@ pub(super) fn read(cfg: &Fields, secrets: &Fields, now: i64, snapshot: &mut Opti
     }
     let auth = format!("Basic {}", STANDARD.encode(format!("{user}:{password}")));
     let started = std::time::Instant::now();
-    let send = |method: &str, target: &str, depth: &str, body: &str| {
+    let mut budget = HTTP_LIMIT;
+    let mut send = |method: &str, target: &str, depth: &str, body: &str| {
         let headers = [
             ("Authorization", auth.as_str()),
             ("Depth", depth),
@@ -255,11 +257,12 @@ pub(super) fn read(cfg: &Fields, secrets: &Fields, now: i64, snapshot: &mut Opti
             target,
             &headers,
             Some(body.as_bytes()),
-            HTTP_LIMIT,
+            budget,
             remaining,
             http::Redirects::Never,
         )
         .map_err(connection_error)?;
+        budget = budget.checked_sub(reply.body.len()).ok_or_else(mcp_error)?;
         if method == "PROPFIND" && matches!(reply.status, 405 | 501) {
             return Ok(String::new());
         }
@@ -364,6 +367,7 @@ mod tests {
         for bad in [
             "http://cloud.example.org:443/",
             "//other.invalid/",
+            "/calendar/\r\n",
             "https://user@cloud.example.org:443/",
             "/a\\b",
             "https://cloud.example.org:123/",

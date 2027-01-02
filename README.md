@@ -448,4 +448,4 @@ Open work is in the [issues](https://github.com/JunnDung/pilune/issues). What ha
 
 ## License and credits
 
-Pilune is released under [GPL-3.0](LICENSE). Its own code is GPL-3.0-or-later, and four files based on [GlazeWM](https://github.com/glzr-io/glazewm) are GPL-3.0-only. See [third-party notices](THIRD-PARTY-NOTICES.md) and [artwork credits](docs/mockup/assets/LICENSES.md). The painting is Thomas Cole's *View of Schroon Mountain* (1838), Cleveland Museum of Art, CC0. Product names and logos belong to their owners. They identify integrations and imply no affiliation or endorsement.
+Pilune is released under [GPL-3.0](LICENSE). Its own code is GPL-3.0-or-later, and files based on [GlazeWM](https://github.com/glzr-io/glazewm) and [Smooth](https://github.com/fursonek/Smooth) are GPL-3.0-only. See [third-party notices](THIRD-PARTY-NOTICES.md) and [artwork credits](docs/mockup/assets/LICENSES.md). The painting is Thomas Cole's *View of Schroon Mountain* (1838), Cleveland Museum of Art, CC0. Product names and logos belong to their owners. They identify integrations and imply no affiliation or endorsement.
