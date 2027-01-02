@@ -327,15 +327,14 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
             if c.month == 0 {
                 return empty(name);
             }
-            let day = col([text(c.day.to_string(), if large { 92. } else { 58. }, 600).color(accent), caption(&app.bar_date())])
-                .align(Align::Center);
+            let day = col([text(c.day.to_string(), 58., 600).color(accent), caption(&app.bar_date())]).align(Align::Center);
             if small && variant == 0 {
                 return center(day);
             }
             let events = days::merged_events(app);
             let dn = time::day_number(c.year, c.month, c.day);
             let mut next = vec![];
-            let limit = if large { if variant == 0 { 3 } else { 6 } } else { 2 };
+            let limit = if large { if variant == 0 { 4 } else { 6 } } else { 2 };
             for offset in 0..if variant == 0 { 1 } else { 7 } {
                 for e in days::events_on_day(&events, dn + offset) {
                     if offset == 0 && !e.all_day && e.start_hm < (c.hour, c.minute) {
@@ -406,10 +405,12 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                         let note = col([wrapped(&hero.note, 14., 2)]).center().grow();
                         let labels = row([end(rise), note, end(set)]).gap(6.).w(Len::Px(308.));
                         let arc = super::super::widget::sun_arc(cx, *v, 128., if large { 128. } else { 48. });
-                        return col([city, col([arc, labels]).gap(6.).align(Align::Center)])
-                            .size(w, h)
-                            .pad(18., 14., 18., 14.)
-                            .justify(Align::Between);
+                        let mut rows = vec![city];
+                        if large && let Some(length) = times.get(2) {
+                            rows.push(col([caption(&length.label), ellipsis(&length.value, 32., 600)]).gap(2.));
+                        }
+                        rows.push(col([arc, labels]).gap(6.).align(Align::Center));
+                        return col(rows).size(w, h).pad(18., 14., 18., 14.).justify(Align::Between);
                     }
                     let times = row(times
                         .iter()

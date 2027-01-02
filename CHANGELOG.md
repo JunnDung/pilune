@@ -4,14 +4,11 @@
 
 - Headphones and other Bluetooth devices leave the battery list and the Control Center as soon as they disconnect. Windows could keep calling them connected, with their last battery level.
 - Drag widgets between the bar, pill and desktop or from the Desktop gallery. Turn this off in Settings → Bar → Desktop. Thanks to dinhcongtuananh250-blip (#157).
+- See hourly temperatures, daily ranges, daylight and battery estimates at a glance.
 - Put a local photo or a rotating folder of pictures on the desktop or in the pill.
-
 - Pick a size, face, look or accent from the desktop widget menu.
-
 - Preview six desktop looks on your wallpaper and choose accents and fonts for all widgets or one.
-
 - Start and stop timers, change months, scrub music and open the desktop menu from the widget.
-
 - Choose desktop faces for weather, calendar, world clocks, batteries, timers, time progress and countdowns (#157).
 
 ## 0.2.4 (2027-01-02)

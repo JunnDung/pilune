@@ -237,6 +237,10 @@ fn personalize(n: &mut N, style: &Style, old: [Color; 2], accent: Color) {
     if let Some(Fill::Color(c)) = &mut n.fill { replace(c); }
     match &mut n.kind {
         Kind::Text(_, t) if t.size >= 18. && t.font == pilune_ui::node::Font::Normal => t.font = font(style.typeface),
+        Kind::Shape(Shape::Line {color,area,..}) => {
+            replace(color);
+            if let Some(fill) = area && old.contains(&fill.alpha(1.)) { *fill = accent.alpha(fill.a); }
+        }
         Kind::Shape(Shape::Dots {color,track,..} | Shape::Ring {color,track,..} | Shape::Bar {color,track,..}) => { replace(color); replace(track); }
         Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) => {
             for child in k { personalize(child, style, old, accent); }

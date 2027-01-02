@@ -121,6 +121,16 @@ fn everyday_faces_are_distinct_at_every_size() {
                     widget.size = size;
                     let f = frames::desktop(&Cx::new(&app, 0, &ink), id, size, [0.; 2]);
                     let (w, h) = (f.rect.w, f.rect.h);
+                    if size == Size::Large && id == "calendar" && face == 1 {
+                        fn today(n: &Node<Action>) -> bool {
+                            match &n.kind {
+                                Kind::Row(k) if n.radius == 19. && n.fill.is_some() && !k.is_empty() => n.w == n.h,
+                                Kind::Col(k) | Kind::Stack(k) | Kind::Row(k) => k.iter().any(today),
+                                _ => false,
+                            }
+                        }
+                        assert!(today(&f.content));
+                    }
                     let plate = Node::new(Kind::Space).size(w, h).radius(f.radius[0]).fill(f.fill);
                     if id == "weather" && size == Size::Large && face == 1 {
                         fn curve(n: &Node<Action>) -> bool {
