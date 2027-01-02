@@ -152,7 +152,7 @@ impl Preset {
             Self::Night => crate::t!("Đêm", "Night"),
             Self::Ink => crate::t!("Mực", "Ink"),
             Self::Clay => crate::t!("Đất nung", "Clay"),
-            Self::Mono => crate::t!("Đơn cách", "Mono"),
+            Self::Mono => crate::t!("Kỹ thuật", "Technical"),
         }
     }
 
