@@ -7214,7 +7214,11 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             if matches!(msg, WM_IME_STARTCOMPOSITION | WM_IME_COMPOSITION | WM_IME_ENDCOMPOSITION) {
                 return None;
             }
-            if raw(msg, wparam.0, lparam.0) {
+            // A desktop slider owns the drag until release. Let the raw window mover
+            // see the release to clear its pending press, but never start a move.
+            let sliding = self.desktop && msg == WM_MOUSEMOVE && self.state.try_borrow()
+                .is_ok_and(|st| st.active_press.as_ref().is_some_and(|p| p.drag.is_some()));
+            if !sliding && raw(msg, wparam.0, lparam.0) {
                 return Some(LRESULT(0));
             }
         }

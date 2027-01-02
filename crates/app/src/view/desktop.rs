@@ -375,7 +375,7 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
                 let side = if small {
                     w
                 } else if large {
-                    208.
+                    188.
                 } else {
                     124.
                 };
@@ -384,8 +384,15 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
                     |p| pic(p, side, side).radius(if small { radius } else { (radius * 0.66).min(20.) }),
                 );
                 let full = full_cover(cx, id, size);
+                let seek = || {
+                    let position = pilune_core::lyrics::media_position(m, app.now);
+                    panel::seek_bar(cx, m, position as f32 / m.length.max(1) as f32, None)
+                };
                 if small {
-                    cover
+                    if m.length > 0 {
+                        let rail = row([seek()]).size(w - 24., 28.).pad(8., 0., 8., 0.).radius(14.).bg(BLACK.alpha(0.60));
+                        stack([cover, row([rail]).pad(12., h - 40., 0., 0.)]).size(w,h)
+                    } else { cover }
                 } else {
                     let controls = row([
                         panel::media_ctl_btn("f-rewind", t!("Bài trước", "Previous"), MediaKey::Prev, m.can_prev),
@@ -398,7 +405,10 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
                         panel::media_ctl_btn("f-fast-forward", t!("Bài sau", "Next"), MediaKey::Next, m.can_next),
                     ])
                     .gap(8.);
-                    let info = col([ellipsis(&m.title, 17., 600), caption(&m.artist), controls]).gap(5.);
+                    let mut lines = vec![ellipsis(&m.title, 17., 600), caption(&m.artist)];
+                    if m.length > 0 { lines.push(row([seek()]).w(Len::Fill(1.))); }
+                    lines.push(controls);
+                    let info = col(lines).gap(2.);
                     if let Some(p) = app.current_cover().filter(|_| full) {
                         // The cover fills the widget. A shade keeps the words readable on any picture.
                         let shade = Node::new(Kind::Space).size(w, h).radius(radius)

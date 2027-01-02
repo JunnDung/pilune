@@ -19,11 +19,7 @@ use pilune_ui::{
 fn save(ink: &Ink, n: Node<Action>, name: &str, w: f32, h: f32) {
     if let Some(dir) = std::env::var_os("PILUNE_OUT") {
         let laid = layout(ink, &n, w, h);
-        save_png(
-            &paint(ink, &n, &laid, 1.),
-            &std::path::PathBuf::from(dir).join(format!("{name}.png")),
-        )
-        .unwrap();
+        save_png(&paint(ink, &n, &laid, 1.), &std::path::PathBuf::from(dir).join(format!("{name}.png"))).unwrap();
     }
 }
 
@@ -33,10 +29,14 @@ fn everyday_faces_are_distinct_at_every_size() {
     let mut app = sample::control(&|s| sample_pic(&ink, s), pilune_core::msg::ControlPage::Batteries);
     app.open = None;
     let c = app.clock;
-    for (i,title) in ["Cà phê", "Bơi"].iter().enumerate() {
+    for (i, title) in ["Cà phê", "Bơi"].iter().enumerate() {
         app.saved.widgets.time.events.push(pilune_core::widget::time::SavedEvent {
-            id:i as u32,title:title.to_string(),day:pilune_core::widget::time::day_number(c.year,c.month,c.day) as i32+i as i32,
-            minute:1200,minutes:60,all_day:false,
+            id: i as u32,
+            title: title.to_string(),
+            day: pilune_core::widget::time::day_number(c.year, c.month, c.day) as i32 + i as i32,
+            minute: 1200,
+            minutes: 60,
+            all_day: false,
         });
     }
     app.config.weather.place = "Đà Nẵng".into();
@@ -101,19 +101,13 @@ fn everyday_faces_are_distinct_at_every_size() {
             let mut previous = vec![];
             for face in 0..count {
                 let mut cells = vec![];
-                for (i, size) in [Size::Small, Size::Medium, Size::Large]
-                    .into_iter()
-                    .enumerate()
-                {
+                for (i, size) in [Size::Small, Size::Medium, Size::Large].into_iter().enumerate() {
                     let widget = app.saved.desktop.entry(id.into()).or_default();
                     widget.face = face as u8;
                     widget.size = size;
                     let f = frames::desktop(&Cx::new(&app, 0, &ink), id, size, [0.; 2]);
                     let (w, h) = (f.rect.w, f.rect.h);
-                    let plate = Node::new(Kind::Space)
-                        .size(w, h)
-                        .radius(f.radius[0])
-                        .fill(f.fill);
+                    let plate = Node::new(Kind::Space).size(w, h).radius(f.radius[0]).fill(f.fill);
                     if face > 0 {
                         assert!(previous[i] != f.content, "{id} {face} {size:?}");
                     }
@@ -126,20 +120,66 @@ fn everyday_faces_are_distinct_at_every_size() {
                         _ => unreachable!(),
                     })
                     .collect();
-                rows.push(
-                    row(cells)
-                        .gap(16.)
-                        .h(pilune_ui::node::Len::Px(344.))
-                        .align(pilune_ui::node::Align::Center),
-                );
+                rows.push(row(cells).gap(16.).h(pilune_ui::node::Len::Px(344.)).align(pilune_ui::node::Align::Center));
             }
             let h = 360. * count as f32 + 16.;
-            let sheet = col(rows)
-                .gap(16.)
-                .pad(16., 16., 16., 16.)
-                .size(916., h)
-                .bg(Color::rgb(0x263747));
+            let sheet = col(rows).gap(16.).pad(16., 16., 16., 16.).size(916., h).bg(Color::rgb(0x263747));
             save(&ink, sheet, &format!("{code}-{id}"), 916., h);
         }
+    }
+}
+
+fn find(n: &Node<Action>, matches: &impl Fn(&Action) -> bool) -> Option<Action> {
+    n.on.iter().find(|(_, a)| matches(a)).map(|(_, a)| a.clone()).or_else(|| match &n.kind {
+        Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) => k.iter().find_map(|n| find(n, matches)),
+        _ => None,
+    })
+}
+
+#[test]
+fn controls_work_without_opening_the_card() {
+    use pilune_core::msg::{Menu, Msg, Place};
+    let ink = Ink::new().unwrap();
+    let mut app = sample::app(&|s| sample_pic(&ink, s));
+    app.saved.timer = None;
+    app.open = None;
+    let frame = |a: &pilune_core::app::App, id| frames::desktop(&Cx::new(a, 0, &ink), id, Size::Small, [0.; 2]);
+    for id in ["timer", "focus"] {
+        let f = frame(&app, id);
+        let menu = |a: &Action| matches!(a, Action::Open(Place::Menu(Menu::Desktop(_))));
+        let start = find(&f.content, &|a| matches!(a, Action::StartTimer(..))).unwrap();
+        app.on(app.now, Msg::Do(0, f.enter.unwrap()));
+        assert!(find(&frame(&app, id).content, &menu).is_some());
+        app.on(app.now, Msg::Do(0, f.leave.unwrap()));
+        assert_eq!(app.desktop_hover, None);
+        app.on(app.now, Msg::Do(0, start));
+        assert!(app.saved.timer.is_some());
+        let stop = find(&frame(&app, id).content, &|a| matches!(a, Action::StopTimer)).unwrap();
+        app.on(app.now, Msg::Do(0, stop));
+        assert!(app.saved.timer.is_none());
+    }
+    app.saved.desktop.entry("calendar".into()).or_default().face = 1;
+    for by in [1, -1] {
+        let month = find(
+            &frame(&app, "calendar").content,
+            &|a| matches!(a,Action::Widget(pilune_core::widget::Do::Time(pilune_core::widget::time::Do::MonthMove(v))) if *v==by),
+        )
+        .unwrap();
+        let before=frame(&app,"calendar").content;
+        app.on(app.now, Msg::Do(0, month));
+        assert!(before!=frame(&app,"calendar").content);
+    }
+    fn draggable(n: &Node<Action>) -> bool {
+        n.drag.is_some()
+            || match &n.kind {
+                Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) => k.iter().any(draggable),
+                _ => false,
+            }
+    }
+    let m = app.media.as_mut().unwrap();
+    m.can_seek = true;
+    m.length = 60000;
+    for size in [Size::Small, Size::Medium, Size::Large] {
+        assert!(draggable(&frames::desktop(&Cx::new(&app, 0, &ink), "music", size, [0.; 2]).content));
     }
 }

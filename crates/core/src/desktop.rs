@@ -204,6 +204,7 @@ pub fn faces(id: &str) -> Vec<&'static str> {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Do {
+    Hover(WidgetId, bool),
     Edit(Option<WidgetId>),
     Set(Set),
     ToggleDrag,
@@ -424,6 +425,10 @@ impl App {
             Do::Move(id, from, to) => return self.move_widget(mon, id, from, to, fx),
             Do::Gallery(..) => return,
             Do::Bar(id) if !self.accepts_widget(id, Landing::Bar(0, false)) => return,
+            Do::Hover(id, on) => {
+                if on || self.desktop_hover == Some(id) { self.desktop_hover = on.then_some(id); }
+                return;
+            }
             Do::Edit(id) => {
                 if id.is_some() || self.settings.is_none() {
                     self.settings_do(mon, S::Open(settings::Tab::Desktop), fx);
@@ -442,7 +447,7 @@ impl App {
             self.set_open(None, fx);
         }
         match action {
-            Do::Edit(_) | Do::Set(_) => return,
+            Do::Edit(_) | Do::Set(_) | Do::Hover(..) => return,
             Do::ToggleDrag => self.saved.disable_widget_drag ^= true,
             Do::Settings(id) => {
                 if self.widgets.plugins.iter().any(|p| p.id == id) {

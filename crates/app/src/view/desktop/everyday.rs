@@ -7,13 +7,8 @@ fn caption(s: &str) -> N {
 
 fn ring(value: f32, side: f32, color: Color, label: &str) -> N {
     let width = (side * 0.0625).min(12.);
-    let arc = Shape::Ring {
-        radius: (side - width) / 2. - 1.,
-        width,
-        value: value.clamp(0., 1.),
-        color,
-        track: WHITE.alpha(0.16),
-    };
+    let arc =
+        Shape::Ring { radius: (side - width) / 2. - 1., width, value: value.clamp(0., 1.), color, track: WHITE.alpha(0.16) };
     let font = side * (1.25 / label.chars().count().max(1) as f32).min(0.28);
     let inner = row([text(label, font, 600)]).size(side, side).center();
     stack([shape(arc, Len::Px(side), Len::Px(side)), inner]).size(side, side)
@@ -27,24 +22,13 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
     let accent = cx.theme().accent_light;
     let center = |n| col([n]).size(w, h).pad(14., 10., 14., 10.).center();
     let empty = |label: &str| {
-        center(
-            col([
-                super::super::widget::badge(cx, id, 28.),
-                wrapped(label, 14., 2).color(MUTED),
-            ])
-            .gap(12.)
-            .align(Align::Center),
-        )
+        center(col([super::super::widget::badge(cx, id, 28.), wrapped(label, 14., 2).color(MUTED)]).gap(12.).align(Align::Center))
     };
     let pair = |a: N, b: N| {
         if size == Size::Medium {
             center(row([a, b.grow()]).gap(20.).align(Align::Center))
         } else {
-            center(
-                col([a, b])
-                    .gap(if large { 20. } else { 6. })
-                    .align(Align::Center),
-            )
+            center(col([a, b]).gap(if large { 20. } else { 6. }).align(Align::Center))
         }
     };
     let gauge = |s: &str, v| {
@@ -69,22 +53,10 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
             } else {
                 180.
             };
-            let font = (width / (s.chars().count().max(1) as f32 * 0.63)).min(if large {
-                96.
-            } else {
-                62.
-            });
+            let font = (width / (s.chars().count().max(1) as f32 * 0.63)).min(if large { 96. } else { 62. });
             col([
                 text(s, font, 600),
-                shape(
-                    Shape::Bar {
-                        value: v,
-                        color: accent,
-                        track: WHITE.alpha(0.15),
-                    },
-                    Len::Px(width),
-                    Len::Px(5.),
-                ),
+                shape(Shape::Bar { value: v, color: accent, track: WHITE.alpha(0.15) }, Len::Px(width), Len::Px(5.)),
             ])
             .gap(8.)
             .align(Align::Center)
@@ -98,28 +70,40 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
             };
             pair(
                 gauge(&format!("{}%", b.percent), b.percent as f32 / 100.),
-                caption(if b.charging {
-                    t!("Đang sạc", "Charging")
-                } else {
-                    name
-                }),
+                caption(if b.charging { t!("Đang sạc", "Charging") } else { name }),
             )
         }
         "timer" | "focus" => {
             let focus = id == "focus";
-            let timer = app
-                .saved
-                .timer
-                .as_ref()
-                .filter(|t| (t.kind == TimerKind::Focus) == focus);
+            let timer = app.saved.timer.as_ref().filter(|t| (t.kind == TimerKind::Focus) == focus);
             let time = timer.map_or_else(
                 || if focus { "25:00" } else { "05:00" }.into(),
                 |t| panel::fmt_mmss(t.ends_at.saturating_sub(app.unix()).clamp(0, i64::from(t.total)) as u32),
             );
-            let left = timer.map_or(1., |t| {
-                (t.ends_at.saturating_sub(app.unix()) as f32 / t.total.max(1) as f32).clamp(0., 1.)
-            });
-            pair(gauge(&time, left), caption(name))
+            let left = timer.map_or(1., |t| (t.ends_at.saturating_sub(app.unix()) as f32 / t.total.max(1) as f32).clamp(0., 1.));
+            let kind = if focus { TimerKind::Focus } else { TimerKind::Timer };
+            let control = |glyph, label: &str, action| {
+                row([icon(glyph, 16.), ellipsis(label, 14., 600)])
+                    .gap(6.)
+                    .center()
+                    .pad(10., 0., 10., 0.)
+                    .h(Len::Px(30.))
+                    .radius(15.)
+                    .bg(WHITE.alpha(0.13))
+                    .hover(WHITE.alpha(0.24))
+                    .button(label, action)
+            };
+            let controls = if timer.is_some() {
+                control("f-dismiss", t!("Dừng", "Stop"), Action::StopTimer)
+            } else if small {
+                control("f-play", t!("Bắt đầu", "Start"), Action::StartTimer(kind, if focus { 25 } else { 5 }))
+            } else {
+                let choices = if focus { [15, 25, 50] } else { [5, 10, 25] };
+                let buttons =
+                    choices.map(|m| control("f-play", &format!("{m} {}", t!("phút", "min")), Action::StartTimer(kind, m)));
+                if large { row(buttons).gap(6.) } else { col(buttons).gap(8.).align(Align::Center) }
+            };
+            pair(gauge(&time, left), controls)
         }
         "device_batteries" | "world_clock" | "progress" if id != "progress" || variant == 0 => {
             let mut items = vec![];
@@ -130,8 +114,7 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
             } else {
                 84.
             };
-            let item =
-                |n, label: &str| col([n, caption(label)]).gap(7.).align(Align::Center).grow();
+            let item = |n, label: &str| col([n, caption(label)]).gap(7.).align(Align::Center).grow();
             if id == "world_clock" {
                 for city in &app.config.world_clock.places {
                     let Some(((hour, minute), _)) = time::city_now(app, city) else {
@@ -140,11 +123,7 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                     let face = if variant == 1 {
                         super::super::widget::clock(cx, hour, minute, true).shrink(side / 150.)
                     } else {
-                        text(
-                            format!("{hour:02}:{minute:02}"),
-                            if large || small { 40. } else { 32. },
-                            600,
-                        )
+                        text(format!("{hour:02}:{minute:02}"), if large || small { 40. } else { 32. }, 600)
                     };
                     items.push(item(face, time::zones::display_name(city)));
                 }
@@ -155,10 +134,7 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                 if let Some(Block::Lines(lines)) = app.face(id).unwrap_or_default().card.first() {
                     for line in lines {
                         if let widget::Track::Under(v) = line.track {
-                            items.push(item(
-                                ring(v, side, accent, &format!("{}%", (v * 100.) as u32)),
-                                &line.title,
-                            ));
+                            items.push(item(ring(v, side, accent, &format!("{}%", (v * 100.) as u32)), &line.title));
                         }
                     }
                 }
@@ -226,31 +202,19 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                             } else {
                                 WHITE.alpha(0.19)
                             };
-                            Node::new(Kind::Space)
-                                .size(pitch - 2., pitch - 2.)
-                                .radius(pitch / 2.)
-                                .bg(color)
+                            Node::new(Kind::Space).size(pitch - 2., pitch - 2.).radius(pitch / 2.).bg(color)
                         })
                         .collect::<Vec<_>>())
                     .gap(2.)
                 })
                 .collect::<Vec<_>>();
-            let title = row([
-                text(c.year.to_string(), 17., 600),
-                caption(&format!("{}%", elapsed * 100 / count)),
-            ])
-            .gap(14.);
-            center(
-                col([title, col(dots).gap(2.)])
-                    .gap(10.)
-                    .align(Align::Center),
-            )
+            let title = row([text(c.year.to_string(), 17., 600), caption(&format!("{}%", elapsed * 100 / count))]).gap(14.);
+            center(col([title, col(dots).gap(2.)]).gap(10.).align(Align::Center))
         }
         "countdown" => {
             let face = app.face(id).unwrap_or_default();
             if variant == 1
-                && let Some(Block::Lines(lines)) =
-                    face.card.iter().find(|b| matches!(b, Block::Lines(_)))
+                && let Some(Block::Lines(lines)) = face.card.iter().find(|b| matches!(b, Block::Lines(_)))
             {
                 let list = lines
                     .iter()
@@ -266,32 +230,22 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                         if small {
                             col([ellipsis(&line.title, 14., 600), value])
                         } else {
-                            row([
-                                col([ellipsis(&line.title, 15., 600), caption(&line.sub)]).grow(),
-                                value,
-                            ])
-                            .gap(8.)
+                            row([col([ellipsis(&line.title, 15., 600), caption(&line.sub)]).grow(), value]).gap(8.)
                         }
                     })
                     .collect::<Vec<_>>();
-                return center(
-                    col(list)
-                        .gap(if large { 16. } else { 6. })
-                        .w(Len::Px(w - 36.)),
-                );
+                return center(col(list).gap(if large { 16. } else { 6. }).w(Len::Px(w - 36.)));
             }
             let Some(Block::Hero(hero)) = face.card.first() else {
                 return empty(name);
             };
-            let font = (if small { 130. } else { 180. }
-                / (hero.value.chars().count().max(1) as f32 * 0.65))
-                .min(if large { 92. } else { 50. });
+            let font = (if small { 130. } else { 180. } / (hero.value.chars().count().max(1) as f32 * 0.65)).min(if large {
+                92.
+            } else {
+                50.
+            });
             pair(
-                col([
-                    ellipsis(&hero.value, font, 600).color(accent),
-                    caption(&hero.unit),
-                ])
-                .align(Align::Center),
+                col([ellipsis(&hero.value, font, 600).color(accent), caption(&hero.unit)]).align(Align::Center),
                 wrapped(&hero.note, 15., 2),
             )
         }
@@ -305,24 +259,20 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                 let n = row([text(s, if large { 15. } else { 11. }, 500).color(color)])
                     .size(if large { 34. } else { 18. }, height)
                     .center();
-                row([if today {
-                    n.bg(accent).radius(height / 2.)
-                } else {
-                    n
-                }])
-                .grow()
-                .center()
+                row([if today { n.bg(accent).radius(height / 2.) } else { n }]).grow().center()
+            };
+            let arrow = |glyph, label: &str, action| {
+                row([icon(glyph, 14.)]).size(28., 28.).center().radius(14.).hover(WHITE.alpha(0.16)).button(label, action)
             };
             let mut rows = vec![
-                row([ellipsis(&m.title, if small { 12. } else { 17. }, 600).grow()])
-                    .h(Len::Px(28.)),
+                row([
+                    arrow("f-chevron-left", t!("Tháng trước", "Previous month"), m.back.clone()),
+                    row([ellipsis(&m.title, if small { 11. } else { 17. }, 600)]).center().grow(),
+                    arrow("f-chevron-right", t!("Tháng sau", "Next month"), m.next.clone()),
+                ])
+                .h(Len::Px(28.)),
             ];
-            rows.push(row(app
-                .config
-                .calendar
-                .week_start
-                .names()
-                .map(|s| cell(s, MUTED, false))));
+            rows.push(row(app.config.calendar.week_start.names().map(|s| cell(s, MUTED, false))));
             rows.extend(m.days.chunks(7).map(|week| {
                 row(week
                     .iter()
@@ -348,42 +298,24 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
             if c.month == 0 {
                 return empty(name);
             }
-            let day = col([
-                text(c.day.to_string(), if large { 92. } else { 58. }, 600).color(accent),
-                caption(&app.bar_date()),
-            ])
-            .align(Align::Center);
+            let day = col([text(c.day.to_string(), if large { 92. } else { 58. }, 600).color(accent), caption(&app.bar_date())])
+                .align(Align::Center);
             if small && variant == 0 {
                 return center(day);
             }
             let events = days::merged_events(app);
             let dn = time::day_number(c.year, c.month, c.day);
             let mut next = vec![];
-            let limit = if large {
-                if variant == 0 { 3 } else { 6 }
-            } else {
-                2
-            };
+            let limit = if large { if variant == 0 { 3 } else { 6 } } else { 2 };
             for offset in 0..if variant == 0 { 1 } else { 7 } {
                 for e in days::events_on_day(&events, dn + offset) {
                     if offset == 0 && !e.all_day && e.start_hm < (c.hour, c.minute) {
                         continue;
                     }
                     let (_, m, d) = time::date_of(dn + offset);
-                    let date = if offset == 0 {
-                        t!("Hôm nay", "Today").into()
-                    } else {
-                        pilune_core::fmt::month_day(m, d)
-                    };
-                    let at = if e.all_day {
-                        date
-                    } else {
-                        format!("{date}  {:02}:{:02}", e.start_hm.0, e.start_hm.1)
-                    };
-                    next.push(col([
-                        ellipsis(at, 13., 600).color(accent),
-                        ellipsis(&e.title, 15., 600),
-                    ]));
+                    let date = if offset == 0 { t!("Hôm nay", "Today").into() } else { pilune_core::fmt::month_day(m, d) };
+                    let at = if e.all_day { date } else { format!("{date}  {:02}:{:02}", e.start_hm.0, e.start_hm.1) };
+                    next.push(col([ellipsis(at, 13., 600).color(accent), ellipsis(&e.title, 15., 600)]));
                     if next.len() == limit {
                         break;
                     }
@@ -406,63 +338,35 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
             let Some(data) = online::home_weather(app) else {
                 return empty(name);
             };
-            let city = row([
-                icon(data.icon, 21.).color(accent),
-                caption(&data.city).grow(),
-            ])
-            .gap(6.);
-            let now = col([
-                text(&data.temp, if large { 80. } else { 46. }, 600),
-                caption(data.condition),
-            ])
-            .align(Align::Center);
+            let city = row([icon(data.icon, 21.).color(accent), caption(&data.city).grow()]).gap(6.);
+            let now = col([text(&data.temp, if large { 80. } else { 46. }, 600), caption(data.condition)]).align(Align::Center);
             let forecast = |at: &str, glyph, temp: &str| {
                 if small {
-                    row([
-                        ellipsis(at, 13., 500).grow(),
-                        icon(glyph, 18.).color(accent),
-                        text(temp, 13., 600),
-                    ])
-                    .gap(5.)
+                    row([ellipsis(at, 13., 500).grow(), icon(glyph, 18.).color(accent), text(temp, 13., 600)]).gap(5.)
                 } else {
-                    col([
-                        caption(at),
-                        icon(glyph, if large { 32. } else { 24. }).color(accent),
-                        text(temp, 15., 600),
-                    ])
-                    .gap(6.)
-                    .align(Align::Center)
-                    .grow()
+                    col([caption(at), icon(glyph, if large { 32. } else { 24. }).color(accent), text(temp, 15., 600)])
+                        .gap(6.)
+                        .align(Align::Center)
+                        .grow()
                 }
             };
             let details = match variant {
                 3 => {
                     let sun = app.face("sun").unwrap_or_default();
-                    let [
-                        Block::Hero(widget::Hero {
-                            mark: widget::Mark::Arc(v),
-                            ..
-                        }),
-                        Block::Tiles(times),
-                        ..,
-                    ] = sun.card.as_slice()
+                    let [Block::Hero(widget::Hero { mark: widget::Mark::Arc(v), .. }), Block::Tiles(times), ..] =
+                        sun.card.as_slice()
                     else {
                         return empty(name);
                     };
                     let times = row(times
                         .iter()
                         .take(2)
-                        .map(|t| {
-                            col([text(&t.value, 15., 600), caption(&t.label)]).align(Align::Center)
-                        })
+                        .map(|t| col([text(&t.value, 15., 600), caption(&t.label)]).align(Align::Center))
                         .collect::<Vec<_>>())
                     .gap(if small { 24. } else { 60. });
-                    col([
-                        super::super::widget::arc(cx, *v).shrink(if large { 2.2 } else { 1. }),
-                        times,
-                    ])
-                    .gap(5.)
-                    .align(Align::Center)
+                    col([super::super::widget::arc(cx, *v).shrink(if large { 2.2 } else { 1. }), times])
+                        .gap(5.)
+                        .align(Align::Center)
                 }
                 0 if small => now.clone(),
                 _ => {
@@ -473,12 +377,11 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                             && let Some(fc) = &rep.forecast
                         {
                             let today = local_day(app.unix(), rep.utc_offset);
-                            for d in fc
-                                .daily
-                                .iter()
-                                .filter(|d| local_day(d.time, rep.utc_offset) > today)
-                                .take(if small { 3 } else { 4 })
-                            {
+                            for d in fc.daily.iter().filter(|d| local_day(d.time, rep.utc_offset) > today).take(if small {
+                                3
+                            } else {
+                                4
+                            }) {
                                 cells.push(forecast(
                                     day_title(d.time, today, rep.utc_offset),
                                     wmo_icon(d.code, true),
@@ -487,11 +390,7 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                             }
                         }
                     } else {
-                        for (at, glyph, temp) in data
-                            .next_hours
-                            .iter()
-                            .take(if small || variant == 0 { 3 } else { 4 })
-                        {
+                        for (at, glyph, temp) in data.next_hours.iter().take(if small || variant == 0 { 3 } else { 4 }) {
                             cells.push(forecast(at, glyph, temp));
                         }
                     }
@@ -511,12 +410,7 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
             } else {
                 details
             };
-            center(
-                col([city, body])
-                    .w(Len::Px(w - 36.))
-                    .gap(if large { 24. } else { 11. })
-                    .align(Align::Center),
-            )
+            center(col([city, body]).w(Len::Px(w - 36.)).gap(if large { 24. } else { 11. }).align(Align::Center))
         }
         _ => empty(name),
     }

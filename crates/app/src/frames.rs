@@ -1156,8 +1156,18 @@ pub fn desktop(cx: &Cx, id: pilune_core::widget::WidgetId, size: pilune_core::de
     let [w, h] = size.dimensions().map(|v| v as f32);
     let screen = [cx.screen_w(), cx.screen_h()].map(|v| v.max(1.) / cx.app.desktop_zoom());
     let (content, fill, style) = view::desktop::dressed(cx, id, size, [at[0] / screen[0], at[1] / screen[1], w / screen[0], h / screen[1]]);
+    let hover = |on| Action::Settings(pilune_core::settings::Do::Desktop(pilune_core::desktop::Do::Hover(id, on)));
+    let content = if cx.app.desktop_hover == Some(id) {
+        use pilune_ui::node::{icon, row, stack};
+        let button = row([icon("f-more-horizontal", 17.)]).size(28., 28.).center().radius(14.)
+            .bg(pilune_core::color::BLACK.alpha(0.76)).color(pilune_core::color::WHITE)
+            .button(pilune_core::t!("Tuỳ chọn khác", "More options"), Action::Open(Place::Menu(pilune_core::msg::Menu::Desktop(id))));
+        stack([content, row([button]).pad(w - 36., if id == "calendar" { h - 36. } else { 8. }, 0., 0.)]).size(w,h)
+    } else { content };
     let rect = RectF { x: 0., y: 0., w, h };
     let mut f = Frame {
+        enter: Some(hover(true)),
+        leave: Some(hover(false)),
         radius: [f32::from(style.corners); 4],
         shadow: Shadow::Tile(if style.shadow && !is_clear(&fill) { 82 } else { 0 }),
         // It grows out of its middle the first time.
