@@ -143,7 +143,6 @@ pub fn get_allowed(
     Session::open()?.get_allowed(url, headers, limit, timeout, allow, &|| false)
 }
 
-/// Một phiên cho một chuỗi yêu cầu đồng bộ. Đóng kết nối trước khi trả phiên.
 const LEAGUE_URL: &str = "https://127.0.0.1:2999/liveclientdata/allgamedata";
 
 pub(crate) fn league_data() -> io::Result<Reply> {
@@ -151,6 +150,7 @@ pub(crate) fn league_data() -> io::Result<Reply> {
         Duration::from_millis(850), Redirects::Never, None, |_, _| Ok(()))
 }
 
+/// Một phiên cho một chuỗi yêu cầu đồng bộ. Đóng kết nối trước khi trả phiên.
 pub(crate) struct Session {
     league: bool,
     connection: Option<(ParsedUrl, HInternet)>,
@@ -281,13 +281,14 @@ fn stream_checked(
             set_u32(req.0, WINHTTP_OPTION_REDIRECT_POLICY, WINHTTP_OPTION_REDIRECT_POLICY_NEVER)?;
         }
 
-        // Riot uses a local certificate. This dedicated, proxy-free session never follows redirects.
+        // Riot signs the game's local certificate itself and issues it to another name. The address is fixed to this PC,
+        // and this proxy-free session never follows redirects.
         if session.league {
-            use windows::Win32::Networking::WinHttp::{WINHTTP_OPTION_SECURITY_FLAGS, SECURITY_FLAG_IGNORE_UNKNOWN_CA};
+            use windows::Win32::Networking::WinHttp::{WINHTTP_OPTION_SECURITY_FLAGS, SECURITY_FLAG_IGNORE_CERT_CN_INVALID, SECURITY_FLAG_IGNORE_UNKNOWN_CA};
             if body.is_some() || url != LEAGUE_URL || redirects != Redirects::Never || !headers.is_empty() || method != "GET" {
                 return Err(io::ErrorKind::PermissionDenied.into());
             }
-            set_u32(req.0, WINHTTP_OPTION_SECURITY_FLAGS, SECURITY_FLAG_IGNORE_UNKNOWN_CA)?;
+            set_u32(req.0, WINHTTP_OPTION_SECURITY_FLAGS, SECURITY_FLAG_IGNORE_UNKNOWN_CA | SECURITY_FLAG_IGNORE_CERT_CN_INVALID)?;
         }
 
         for (k, v) in headers {

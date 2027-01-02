@@ -18,7 +18,7 @@ use windows::Win32::Graphics::Imaging::{
 };
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
 use windows::Win32::System::Registry::{
-    HKEY_CURRENT_USER, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ, RegGetValueW,
+    HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ, RegGetValueW,
 };
 use windows::Win32::UI::Shell::{SEE_MASK_FLAG_NO_UI, SHELLEXECUTEINFOW, ShellExecuteExW};
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
@@ -245,6 +245,17 @@ pub(super) fn read_capped(path: &Path, limit: u64) -> Option<String> {
 }
 
 // ---- Đọc thư mục Steam và quét game ----
+
+/// Steam writes its process ID here at start and 0 when it quits.
+pub(crate) fn running() -> bool {
+    let (mut pid, mut size) = (0u32, 4u32);
+    // SAFETY: `pid` and `size` describe one DWORD and outlive this read-only call.
+    let err = unsafe {
+        RegGetValueW(HKEY_CURRENT_USER, w!(r"Software\Valve\Steam\ActiveProcess"), w!("pid"), RRF_RT_REG_DWORD,
+            None, Some((&raw mut pid).cast()), Some(&mut size))
+    };
+    err == ERROR_SUCCESS && pid != 0
+}
 
 /// Nơi cài Steam từ `HKCU\Software\Valve\Steam\SteamPath`. Không có Steam thì trả `None`.
 pub fn steam_path() -> Option<PathBuf> {

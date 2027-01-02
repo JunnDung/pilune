@@ -23,8 +23,6 @@ use std::{
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Activity {
-    steam: bool,
-    epic: bool,
     cs2: bool,
     league: bool,
 }
@@ -32,13 +30,10 @@ pub(super) struct Activity {
 impl Activity {
     pub(super) fn from_apps(apps: &[pilune_core::data::AppEntry], pill: &pilune_core::config::PillConfig) -> Self {
         let mut seen = Self::default();
-        if !(pill.cs2 || pill.league || pill.download_notices && (pill.steam_downloads || pill.epic_downloads)) {
+        if !(pill.cs2 || pill.league) {
             return seen;
         }
         for app in apps.iter().filter(|a| !a.windows.is_empty()) {
-            let exe = app.id.rsplit(['/', '\\']).next().unwrap_or_default();
-            seen.steam |= exe.eq_ignore_ascii_case("steam.exe") || app.name.eq_ignore_ascii_case("Steam");
-            seen.epic |= exe.eq_ignore_ascii_case("EpicGamesLauncher.exe") || app.name.eq_ignore_ascii_case("Epic Games Launcher");
             match Game::identify(app) {
                 Some(Game::Cs2) => seen.cs2 = true,
                 Some(Game::League) => seen.league = true,
@@ -82,8 +77,8 @@ impl Sources {
             }
         }
         let enabled = (
-            pill.download_notices && pill.steam_downloads && active.steam && loaded("steam"),
-            pill.download_notices && pill.epic_downloads && active.epic && loaded("epic"),
+            pill.download_notices && pill.steam_downloads && loaded("steam"),
+            pill.download_notices && pill.epic_downloads && loaded("epic"),
         );
         if enabled != self.launchers {
             self.launchers = enabled;
@@ -126,8 +121,11 @@ pub fn watch(emit: Emit, pill: &pilune_core::config::PillConfig) -> Option<PollH
     let mut queue = egl::Queue::default();
     let mut last = Vec::new();
     Some(Worker::start().every(5, move || {
-        if steam {
+        // Launchers keep downloading from the system tray, so a taskbar window says nothing.
+        if steam && steam::running() {
             games.steam();
+        } else {
+            games.active.retain(|k, _| k.0 != STEAM);
         }
         if epic
             && let Some(local) = std::env::var_os("LOCALAPPDATA")
@@ -346,12 +344,12 @@ mod tests {
         use pilune_core::data::{AppEntry, AppWindow};
         let mut pill = pilune_core::config::PillConfig::default();
         let mut apps = [AppEntry {
-            id: "steam.exe".into(), name: "Steam".into(), icon: None,
+            id: "cs2.exe".into(), name: "Counter-Strike 2".into(), icon: None,
             windows: vec![AppWindow { id: 1, title: String::new(), monitor: 0, minimized: true, active: false, attention: false, used: 1 }],
         }];
         assert_eq!(Activity::from_apps(&apps, &pill), Activity::default());
-        pill.steam_downloads = true;
-        assert!(Activity::from_apps(&apps, &pill).steam);
+        pill.cs2 = true;
+        assert!(Activity::from_apps(&apps, &pill).cs2);
         apps[0].windows.clear();
         assert_eq!(Activity::from_apps(&apps, &pill), Activity::default());
     }
