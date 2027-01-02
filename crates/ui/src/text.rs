@@ -34,7 +34,11 @@ const SEGOE_VAR_FAMILY: PCWSTR = w!("Segoe UI Variable Text");
 const SEGOE_UI_FAMILY: PCWSTR = w!("Segoe UI");
 const LOCALE_VI: PCWSTR = w!("vi-VN");
 const MAX_DW_DIM: f32 = 1_000_000.0;
+/// Layouts kept for drawing, about 37 KB each.
 const SHAPE_CACHE_MAX: usize = 256;
+/// Sizes kept for laying out, a few hundred bytes each. Must hold every text of the longest page: with fewer, each pass
+/// over the page pushes out the texts the next pass asks for first.
+const SIZE_CACHE_MAX: usize = 4096;
 const FORMAT_CACHE_MAX: usize = 128;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -74,7 +78,8 @@ impl StyleKey {
 struct CachedShape {
     style: StyleKey,
     dw_max_w: f32,
-    layout: IDWriteTextLayout,
+    /// `None` once newer texts needed the room. The size stays.
+    layout: Option<IDWriteTextLayout>,
     width: f32,
     height: f32,
     trimmed: bool,
@@ -83,9 +88,23 @@ struct CachedShape {
     used_at: Instant,
 }
 
+impl CachedShape {
+    /// Khớp chính xác max_w hoặc một dòng chưa cắt mà vẫn lọt gọn trong max_w mới.
+    fn fits(&self, style: StyleKey, dw_max_w: f32) -> bool {
+        self.style == style
+            && (self.dw_max_w.to_bits() == dw_max_w.to_bits()
+                || (style.lines == 1 && !self.trimmed && self.width <= dw_max_w))
+    }
+
+    fn width(&self, max_w: f32) -> f32 {
+        if self.trimmed && max_w.is_finite() { max_w.max(0.0) } else { self.width }
+    }
+}
+
 struct TextCache {
     formats: HashMap<FormatKey, IDWriteTextFormat3>,
     shapes: HashMap<String, Vec<CachedShape>>,
+    total_sizes: usize,
     total_shapes: usize,
     tick: u64,
 }
@@ -95,6 +114,7 @@ impl TextCache {
         Self {
             formats: HashMap::new(),
             shapes: HashMap::new(),
+            total_sizes: 0,
             total_shapes: 0,
             tick: 0,
         }
@@ -108,12 +128,7 @@ impl TextCache {
     fn find_mut(&mut self, s: &str, style: StyleKey, dw_max_w: f32) -> Option<&mut CachedShape> {
         let tick = self.next_tick();
         let entries = self.shapes.get_mut(s)?;
-        // Khớp chính xác max_w hoặc một dòng chưa cắt mà vẫn lọt gọn trong max_w mới.
-        let idx = entries.iter().position(|e| {
-            e.style == style
-                && (e.dw_max_w.to_bits() == dw_max_w.to_bits()
-                    || (style.lines == 1 && !e.trimmed && e.width <= dw_max_w))
-        })?;
+        let idx = entries.iter().position(|e| e.fits(style, dw_max_w))?;
         entries[idx].last_used = tick;
         entries[idx].used_at = Instant::now();
         Some(&mut entries[idx])
@@ -121,32 +136,42 @@ impl TextCache {
 
     fn insert(&mut self, s: &str, entry: CachedShape) {
         if self.total_shapes >= SHAPE_CACHE_MAX {
-            self.evict_half();
+            let cutoff = self.median_use(|e| e.layout.is_some());
+            for e in self.shapes.values_mut().flatten().filter(|e| e.last_used < cutoff) {
+                e.layout = None;
+            }
+            self.count();
+        }
+        if self.total_sizes >= SIZE_CACHE_MAX {
+            let cutoff = self.median_use(|_| true);
+            self.keep(|e| e.last_used >= cutoff);
         }
         let entries = self.shapes.entry(s.to_string()).or_default();
+        // Shaped again because the layout was dropped: the old size gives way.
+        let before = entries.len();
+        entries.retain(|e| e.layout.is_some() || !e.fits(entry.style, entry.dw_max_w));
         entries.push(entry);
+        self.total_sizes = self.total_sizes + entries.len() - before;
         self.total_shapes += 1;
     }
 
-    fn evict_half(&mut self) {
-        let mut stamps: Vec<u64> = self
-            .shapes
-            .values()
-            .flat_map(|v| v.iter().map(|e| e.last_used))
-            .collect();
-        if stamps.len() < 2 {
-            return;
-        }
+    fn median_use(&self, pick: impl Fn(&CachedShape) -> bool) -> u64 {
+        let mut stamps: Vec<u64> = self.shapes.values().flatten().filter(|e| pick(e)).map(|e| e.last_used).collect();
         let mid = stamps.len() / 2;
-        let (_, cutoff, _) = stamps.select_nth_unstable(mid);
-        let cutoff = *cutoff;
-        let mut kept = 0usize;
+        *stamps.select_nth_unstable(mid).1
+    }
+
+    fn keep(&mut self, keep: impl Fn(&CachedShape) -> bool) {
         self.shapes.retain(|_, v| {
-            v.retain(|e| e.last_used >= cutoff);
-            kept += v.len();
+            v.retain(&keep);
             !v.is_empty()
         });
-        self.total_shapes = kept;
+        self.count();
+    }
+
+    fn count(&mut self) {
+        self.total_sizes = self.shapes.values().map(Vec::len).sum();
+        self.total_shapes = self.shapes.values().flatten().filter(|e| e.layout.is_some()).count();
     }
 }
 
@@ -165,7 +190,7 @@ pub fn set_weight_shift(delta: i32) {
 pub fn forget_text(text:&str) {
     TEXT_CACHE.with(|c|{
         let mut cache=c.borrow_mut();
-        if let Some(entries)=cache.shapes.remove(text){cache.total_shapes-=entries.len();}
+        if cache.shapes.remove(text).is_some() { cache.count(); }
     });
 }
 
@@ -197,11 +222,7 @@ pub(crate) fn forget_unused(age: Duration) -> usize {
     TEXT_CACHE.with(|c| {
         let mut cache = c.borrow_mut();
         let before = cache.total_shapes;
-        cache.shapes.retain(|_, v| {
-            v.retain(|e| e.used_at.elapsed() < age);
-            !v.is_empty()
-        });
-        cache.total_shapes = cache.shapes.values().map(Vec::len).sum();
+        cache.keep(|e| e.used_at.elapsed() < age);
         before - cache.total_shapes
     })
 }
@@ -638,19 +659,13 @@ pub fn shape(s: &str, style: TextStyle, max_w: f32) -> windows::core::Result<Sha
 
     if let Some(hit) = TEXT_CACHE.with(|c| {
         let mut cache = c.borrow_mut();
-        cache.find_mut(s, skey, dw_max_w).map(|e| {
-            let width = if e.trimmed && max_w.is_finite() {
-                max_w.max(0.0)
-            } else {
-                e.width
-            };
-            ShapedText {
-                layout: e.layout.clone(),
-                width,
-                height: e.height,
-                trimmed: e.trimmed,
-                lines: e.lines,
-            }
+        let e = cache.find_mut(s, skey, dw_max_w)?;
+        Some(ShapedText {
+            layout: e.layout.clone()?,
+            width: e.width(max_w),
+            height: e.height,
+            trimmed: e.trimmed,
+            lines: e.lines,
         })
     }) {
         return Ok(hit);
@@ -665,7 +680,7 @@ pub fn shape(s: &str, style: TextStyle, max_w: f32) -> windows::core::Result<Sha
             CachedShape {
                 style: skey,
                 dw_max_w,
-                layout: shaped.layout.clone(),
+                layout: Some(shaped.layout.clone()),
                 width: shaped.width,
                 height: shaped.height,
                 trimmed: shaped.trimmed,
@@ -680,49 +695,22 @@ pub fn shape(s: &str, style: TextStyle, max_w: f32) -> windows::core::Result<Sha
 
 /// Đo nhanh `(width, height)` từ bộ nhớ đệm mà không cần nhân bản `IDWriteTextLayout`.
 pub(crate) fn measure(s: &str, style: TextStyle, max_w: f32) -> windows::core::Result<(f32, f32)> {
-    let style = TextStyle { weight: effective_weight(style.weight), ..style };
     let dw_max_w = if max_w.is_finite() {
         max_w.clamp(0.0, MAX_DW_DIM)
     } else {
         MAX_DW_DIM
     };
-    let skey = StyleKey::from_style(style);
+    let skey = StyleKey::from_style(TextStyle { weight: effective_weight(style.weight), ..style });
 
     if let Some(hit) = TEXT_CACHE.with(|c| {
         let mut cache = c.borrow_mut();
-        cache.find_mut(s, skey, dw_max_w).map(|e| {
-            let width = if e.trimmed && max_w.is_finite() {
-                max_w.max(0.0)
-            } else {
-                e.width
-            };
-            (width, e.height)
-        })
+        cache.find_mut(s, skey, dw_max_w).map(|e| (e.width(max_w), e.height))
     }) {
         return Ok(hit);
     }
 
-    let shaped = shape_uncached(s, style, max_w, dw_max_w)?;
-    let out = (shaped.width, shaped.height);
-    TEXT_CACHE.with(|c| {
-        let mut cache = c.borrow_mut();
-        let tick = cache.next_tick();
-        cache.insert(
-            s,
-            CachedShape {
-                style: skey,
-                dw_max_w,
-                layout: shaped.layout,
-                width: shaped.width,
-                height: shaped.height,
-                trimmed: shaped.trimmed,
-                lines: shaped.lines,
-                last_used: tick,
-                used_at: Instant::now(),
-            },
-        );
-    });
-    Ok(out)
+    let shaped = shape(s, style, max_w)?;
+    Ok((shaped.width, shaped.height))
 }
 
 /// Toạ độ ngang (DIP) của con trỏ tại vị trí ký tự `char_idx` (tính theo `char`).
@@ -821,6 +809,8 @@ fn shape_uncached(
     max_w: f32,
     dw_max_w: f32,
 ) -> windows::core::Result<ShapedText> {
+    #[cfg(test)]
+    SHAPED.with(|n| n.set(n.get() + 1));
     let eng = engine()?;
     let single_line = style.lines == 1;
     let utf16 = to_nfc_utf16(s, single_line);
@@ -917,8 +907,35 @@ fn shape_uncached(
 }
 
 #[cfg(test)]
+thread_local! {
+    static SHAPED: Cell<usize> = const { Cell::new(0) };
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_long_page_is_shaped_once() {
+        let st = TextStyle::new(14.0, 500);
+        let page: Vec<String> = (0..900).map(|i| format!("Setting number {i}")).collect();
+        let pass = || page.iter().map(|s| measure(s, st, 300.0).unwrap()).collect::<Vec<_>>();
+        let first = pass();
+        assert_eq!(SHAPED.get(), page.len());
+        assert_eq!(pass(), first);
+        assert_eq!(SHAPED.get(), page.len(), "the second pass must only read sizes");
+
+        // Text on the screen is shaped again once at most, then drawn from the cache.
+        let draw = || page[..60].iter().for_each(|s| _ = shape(s, st, 300.0).unwrap());
+        draw();
+        let drawn = SHAPED.get();
+        assert!(drawn <= page.len() + 60);
+        for _ in 0..3 {
+            assert_eq!(pass(), first);
+            draw();
+        }
+        assert_eq!(SHAPED.get(), drawn);
+    }
 
     #[test]
     fn long_text_with_emoji_is_cut_without_hanging() {
@@ -960,6 +977,7 @@ mod tests {
         assert_eq!(forget_unused(Duration::from_secs(60)), 0, "vừa dùng thì còn giữ");
         assert_eq!(forget_unused(Duration::ZERO), 1);
         assert_eq!(TEXT_CACHE.with(|c| c.borrow().total_shapes), 0);
+        assert_eq!(TEXT_CACHE.with(|c| c.borrow().total_sizes), 0);
     }
 
     #[test]
@@ -969,7 +987,7 @@ mod tests {
         let second = measure("Đo chữ lặp lại nhiều lần", st, 300.0).unwrap();
         assert_eq!(first, second);
 
-        for i in 0..(SHAPE_CACHE_MAX + 120) {
+        for i in 0..(SIZE_CACHE_MAX + 120) {
             let s = format!("Mục kiểm thử bộ nhớ đệm số {i}");
             let _ = measure(&s, st, 300.0).unwrap();
         }
@@ -978,6 +996,7 @@ mod tests {
             total <= SHAPE_CACHE_MAX,
             "bộ nhớ đệm chữ không được vượt quá {SHAPE_CACHE_MAX} mục, thực tế: {total}"
         );
+        assert!(TEXT_CACHE.with(|c| c.borrow().total_sizes) <= SIZE_CACHE_MAX);
     }
 
     #[test]

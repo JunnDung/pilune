@@ -6,7 +6,7 @@
 - Choose the background of Start from the wallpaper gallery or take the one of a display, and read its labels in light themes too. Thanks to tbsagdic (#142).
 - Maximized windows no longer slide under the bar when the Windows taskbar was moved to the same edge, and stale ones are fitted again when you switch to them. Thanks to tbsagdic (#146, #148).
 - Every edge and corner of Settings can be dragged again at any display scale, with the right mouse pointer. Thanks to damian5602 (#150).
-- The Desktop page in Settings needs less CPU while its previews run.
+- Long pages, such as Desktop in Settings, need less CPU while something on them changes.
 - Clipboard shows Clear all only in the full list to protect hidden items.
 - Deleting another clipboard row keeps the keyboard selection in place.
 - Searching pinned clips distinguishes no matches from an empty pinned list.
