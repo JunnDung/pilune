@@ -205,7 +205,8 @@ pub enum Do {
     /// A first set for an empty desktop.
     Starter,
     Place(WidgetId, [i32; 2], [i32; 2]),
-    Drop(WidgetId, [i32; 2], [i32; 2]),
+    Move(WidgetId, Source, Landing),
+    Gallery(u64, crate::msg::Sorted),
     Resize(WidgetId, Size),
     Bar(WidgetId),
     Pill(WidgetId),
@@ -213,7 +214,67 @@ pub enum Do {
     Settings(WidgetId),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Source { Bar, Pill, Desktop, Gallery }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Landing {
+    Desktop([i32; 2], [i32; 2]),
+    Bar(u64, bool),
+    Pill(usize, Option<(u64, bool)>),
+    Cancel,
+}
+
 impl App {
+    pub fn accepts_widget(&self, id: WidgetId, target: Landing) -> bool {
+        match target {
+            Landing::Bar(..) => !widget::PILL_ONLY.iter().any(|w| w.id == id),
+            Landing::Pill(page, _) => self.desktop_id(id).is_some()
+                && (page == 0 || self.config.pill.pages.get(page - 1).is_some_and(|p| p.id.is_empty())),
+            Landing::Desktop(..) => self.desktop_id(id).is_some()
+                && !(self.saved.desktop_look.locked && self.saved.desktop.contains_key(id)),
+            Landing::Cancel => false,
+        }
+    }
+
+    // Roll back the live reorder before committing either half of the move.
+    fn move_widget(&mut self, mon: MonitorId, id: WidgetId, from: Source, to: Landing, fx: &mut Vec<Effect>) {
+        use crate::msg::Sorted;
+        let code = settings::code(id);
+        match from {
+            Source::Bar if self.sorting.as_ref().is_some_and(|s| s.id == id && s.bar.is_some()) => {
+                self.settings_do(mon, settings::Do::Sort { id: code, step: Sorted::Cancel, bar: true }, fx);
+            }
+            Source::Pill if self.tile_sorting.as_ref().is_some_and(|s| s.id == id) => {
+                self.sort_tile(code, Sorted::Cancel, fx);
+            }
+            Source::Desktop if self.saved.desktop.contains_key(id) && !self.saved.desktop_look.locked => {}
+            Source::Gallery if self.desktop_id(id).is_some() => {}
+            _ => return,
+        }
+        if self.away || self.config.bar.locked || self.saved.disable_widget_drag || !self.accepts_widget(id, to) {
+            return;
+        }
+        match from {
+            Source::Bar => self.settings_do(mon, settings::Do::Place(id, None), fx),
+            Source::Pill => self.put_tile(id, false, fx),
+            Source::Desktop if !matches!(to, Landing::Desktop(..)) => {
+                self.saved.desktop.remove(id);
+                fx.push(Effect::Save(Box::new(self.saved.clone())));
+            }
+            _ => {}
+        }
+        match to {
+            Landing::Desktop(room, at) => self.desktop_do(mon, Do::Place(id, room, at), fx),
+            Landing::Bar(slot, after) => {
+                self.insert_cluster(id, slot, after);
+                self.put_bar(fx);
+            }
+            Landing::Pill(page, near) => self.place_tile(id, true, page, near, fx),
+            Landing::Cancel => {}
+        }
+    }
+
     pub fn desktop_style(&self, id: &str) -> Style {
         self.saved.desktop.get(id).and_then(|w| w.style).unwrap_or(self.saved.desktop_look.style)
     }
@@ -354,6 +415,9 @@ impl App {
     pub(crate) fn desktop_do(&mut self, mon: MonitorId, action: Do, fx: &mut Vec<Effect>) {
         use settings::Do as S;
         match action {
+            Do::Move(id, from, to) => return self.move_widget(mon, id, from, to, fx),
+            Do::Gallery(..) => return,
+            Do::Bar(id) if !self.accepts_widget(id, Landing::Bar(0, false)) => return,
             Do::Edit(id) => {
                 if id.is_some() || self.settings.is_none() {
                     self.settings_do(mon, S::Open(settings::Tab::Desktop), fx);
@@ -373,7 +437,7 @@ impl App {
         }
         match action {
             Do::Edit(_) | Do::Set(_) => return,
-            Do::ToggleDrag => self.saved.drag_to_desktop ^= true,
+            Do::ToggleDrag => self.saved.disable_widget_drag ^= true,
             Do::Settings(id) => {
                 if self.widgets.plugins.iter().any(|p| p.id == id) {
                     self.settings_do(mon, S::Plugin(Some(id)), fx);
@@ -387,21 +451,7 @@ impl App {
                 for id in ["clock", "weather", "music"] { self.desktop_do(mon, Do::Add(id), fx); }
                 return;
             }
-            Do::Drop(id, room, at) => {
-                if !self.saved.drag_to_desktop || self.config.bar.locked || self.desktop_id(id).is_none() {
-                    return;
-                }
-                let code = settings::code(id);
-                if self.sorting.as_ref().is_some_and(|s| s.bar.is_some() && s.away && s.id == id) {
-                    self.settings_do(mon, S::Sort { id: code, step: crate::msg::Sorted::Cancel, bar: true }, fx);
-                    self.settings_do(mon, S::Place(id, None), fx);
-                } else if self.tile_sorting.as_ref().is_some_and(|s| s.away && s.id == id) {
-                    self.sort_tile(code, crate::msg::Sorted::Drop, fx);
-                } else {
-                    return;
-                }
-                return self.desktop_do(mon, Do::Place(id, room, at), fx);
-            }
+            Do::Gallery(..) | Do::Move(..) => unreachable!(),
             Do::Add(id) | Do::Place(id, ..) => {
                 if self.desktop_id(id).is_none() {
                     return;
@@ -502,7 +552,7 @@ mod tests {
     #[test]
     fn corners_survive_resize_and_disconnect() {
         let mut app = App::new(Default::default(), serde_json::from_str::<Saved>("{}").unwrap());
-        assert!(!app.saved.drag_to_desktop && app.saved.desktop.is_empty());
+        assert!(!app.saved.disable_widget_drag && app.saved.desktop.is_empty());
         app.monitor_keys = vec!["main".into(), "second".into()];
         app.desktop_do(1, Do::Place("machine", [1000, 800], [640, 616]), &mut vec![]);
         let saved: Saved = serde_json::from_str(&serde_json::to_string(&app.saved).unwrap()).unwrap();
@@ -535,21 +585,21 @@ mod tests {
     }
 
     #[test]
-    fn drag_out_requires_opt_in_and_an_active_drag() {
+    fn drag_out_defaults_on_and_requires_an_active_drag() {
         use crate::{
             msg::Sorted,
             settings::{Do as S, code},
         };
         let mut app = App::new(Default::default(), Default::default());
         let mut fx = vec![];
-        let drop = Do::Drop("clock", [1200, 800], [180, 120]);
+        let target = Landing::Desktop([1200, 800], [180, 120]);
+        let drop = Do::Move("clock", Source::Bar, target);
+        app.desktop_do(0, drop, &mut fx);
+        assert!(app.saved.desktop.is_empty());
         app.settings_do(0, S::Place("clock", Some(Side::Left)), &mut fx);
         for step in [Sorted::Start, Sorted::Away] {
             app.settings_do(0, S::Sort { id: code("clock"), step, bar: true }, &mut fx);
         }
-        app.desktop_do(0, drop, &mut fx);
-        assert!(app.saved.desktop.is_empty());
-        app.saved.drag_to_desktop = true;
         app.desktop_do(0, drop, &mut fx);
         assert!(app.sorting.is_none() && app.side_of("clock").is_none());
         assert_eq!(app.saved.desktop["clock"].position([1200, 800]), [180, 120]);
@@ -557,9 +607,82 @@ mod tests {
         for step in [Sorted::Start, Sorted::Away] {
             app.settings_do(0, S::TileSort { id: code("clock"), step }, &mut fx);
         }
-        app.desktop_do(0, drop, &mut fx);
+        app.desktop_do(0, Do::Move("clock", Source::Pill, target), &mut fx);
         assert!(app.tile_sorting.is_none() && app.tile_page("clock").is_none());
         assert!(app.saved.desktop.contains_key("clock"));
+    }
+
+    #[test]
+    fn old_false_is_not_an_opt_out_and_new_choice_survives_restart() {
+        let saved: Saved = serde_json::from_str(r#"{"drag_to_desktop":false}"#).unwrap();
+        assert!(!saved.disable_widget_drag);
+        let mut app = App::new(Default::default(), saved);
+        app.desktop_do(0, Do::ToggleDrag, &mut vec![]);
+        let saved: Saved = serde_json::from_str(&serde_json::to_string(&app.saved).unwrap()).unwrap();
+        assert!(saved.disable_widget_drag);
+    }
+
+    #[test]
+    fn transfers_use_the_pointed_slot_once_and_reject_invalid_drops() {
+        use crate::{msg::Sorted, settings::{Do as S, code}};
+        let mut app = App::new(Default::default(), Default::default());
+        let fx = &mut vec![];
+        app.config.pill.pages.clear();
+        app.config.pill.tiles = vec!["clock".into(), "music".into()];
+        app.add_page(false, fx);
+        app.put_tile("weather", true, fx);
+        app.settings_do(0, S::Place("clock", Some(Side::Right)), fx);
+        let bar = Landing::Bar(code("machine"), false);
+        let pill = Landing::Pill(1, Some((code("weather"), false)));
+        app.settings_do(0, S::Sort { id: code("clock"), step: Sorted::Start, bar: true }, fx);
+        app.desktop_do(0, Do::Move("clock", Source::Bar, pill), fx);
+        assert!(app.side_of("clock").is_none());
+        assert_eq!(app.tiles(), ["clock", "weather"]);
+        assert_eq!(app.config.pill.tiles, ["music"]);
+        for z in settings::Zone::ALL {
+            app.settings_do(0, S::Zone("machine", z), fx);
+            app.sort_tile(code("clock"), Sorted::Start, fx);
+            app.desktop_do(0, Do::Move("clock", Source::Pill, bar), fx);
+            assert_eq!(app.tile_page("clock"), None);
+            assert!(app.config.bar.zone_mut(z).windows(2).any(|v| v == ["clock", "machine"]));
+            app.desktop_do(0, Do::Add("clock"), fx);
+            app.desktop_do(0, Do::Move("clock", Source::Desktop, pill), fx);
+            assert_eq!(app.tiles(), ["clock", "weather"]);
+            app.desktop_do(0, Do::Add("clock"), fx);
+            app.desktop_do(0, Do::Move("clock", Source::Desktop, bar), fx);
+            assert!(!app.saved.desktop.contains_key("clock"));
+            assert_eq!(app.config.bar.zones().into_iter().flatten().filter(|x| *x == "clock").count(), 1);
+        }
+        app.desktop_do(0, Do::Move("clock", Source::Gallery, Landing::Pill(0, None)), fx);
+        assert_eq!(app.tile_page("clock"), Some(0));
+        app.desktop_do(0, Do::Add("music"), fx);
+        app.desktop_do(0, Do::Move("music", Source::Desktop, bar), fx);
+        assert!(app.saved.desktop.contains_key("music"));
+        app.saved.desktop_look.locked = true;
+        app.desktop_do(0, Do::Move("music", Source::Desktop, pill), fx);
+        assert!(app.saved.desktop.contains_key("music"));
+        assert!(!app.accepts_widget("music", Landing::Desktop([900, 700], [0, 0])));
+        app.saved.desktop_look.locked = false;
+        for id in ["apps", "wallpaper", "workspaces"] {
+            assert!(!app.accepts_widget(id, Landing::Desktop([900, 700], [0, 0])));
+        }
+        for (locked, disabled, away, target) in [
+            (true, false, false, pill), (false, true, false, pill), (false, false, true, pill),
+            (false, false, false, Landing::Cancel),
+        ] {
+            for step in [Sorted::Start, Sorted::Away] {
+                app.settings_do(0, S::Sort { id: code("clock"), step, bar: true }, fx);
+            }
+            app.config.bar.locked = locked;
+            app.saved.disable_widget_drag = disabled;
+            app.away = away;
+            app.desktop_do(0, Do::Move("clock", Source::Bar, target), fx);
+            assert!(app.side_of("clock").is_some() && app.sorting.is_none());
+            assert_eq!(app.tile_page("clock"), Some(0));
+            app.config.bar.locked = false;
+            app.saved.disable_widget_drag = false;
+            app.away = false;
+        }
     }
 
     #[test]

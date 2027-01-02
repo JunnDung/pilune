@@ -226,7 +226,7 @@ pub static ROWS: &[Row] = &[
     Row { tab: Tab::Alerts, title: || crate::t!("Giữ thông báo khi toàn màn hình", "Hold notifications in fullscreen apps"), terms: &["Giữ thông báo khi toàn màn hình", "Hold notifications in fullscreen apps", "tóm tắt", "summary"], advanced: false }, // 217
     Row { tab: Tab::Apps, title: || crate::t!("Bấm app có nhiều cửa sổ", "Click an app with several windows"), terms: &["Bấm app có nhiều cửa sổ", "Click an app with several windows", "thu nhỏ", "minimize", "restore"], advanced: false }, // 218
     Row { tab: Tab::Pill, title: || crate::t!("Căn pill", "Pill alignment"), terms: &["Căn pill", "Pill alignment", "align pill"], advanced: false }, // 219
-    Row { tab: Tab::Desktop, title: || crate::t!("Kéo tiện ích ra màn hình nền", "Drag widgets to the desktop"), terms: &["Kéo tiện ích ra màn hình nền", "Drag widgets to the desktop", "desktop widgets"], advanced: false }, // 220
+    Row { tab: Tab::Desktop, title: || crate::t!("Kéo tiện ích đến mọi nơi", "Drag widgets anywhere"), terms: &["Kéo tiện ích đến mọi nơi", "Drag widgets anywhere", "desktop widgets", "Drag widgets to the desktop", "Kéo tiện ích ra màn hình nền"], advanced: false }, // 220
     Row { tab: Tab::Desktop, title: || crate::t!("Đặt trên màn hình nền", "Put on desktop"), terms: &["Đặt trên màn hình nền", "Put on desktop", "gallery", "kính mờ", "frosted glass", "liquid glass", "tuỳ chỉnh tiện ích", "customize widgets", "tilt", "nghiêng"], advanced: false }, // 221
 ];
 pub fn row(id: usize) -> &'static Row { &ROWS[id-1] }

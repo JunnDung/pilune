@@ -2419,11 +2419,48 @@ impl App {
         }
     }
 
-    fn put_bar(&mut self, fx: &mut Vec<Effect>) {
+    pub(crate) fn put_bar(&mut self, fx: &mut Vec<Effect>) {
         let c = &self.config.bar;
         for (key, list) in ["left_edge", "left", "right", "right_edge"].into_iter().zip(c.zones()) {
             put(fx, "bar", key, Value::List(list.clone()));
         }
+    }
+
+    pub(crate) fn insert_cluster(&mut self, id: WidgetId, slot: u64, after: bool) {
+        let c = &mut self.config.bar;
+        c.take(id);
+        if slot == code(PILL_ID) && !c.has(PILL_ID) {
+            use crate::config::PillAlignment;
+            match self.config.pill.alignment {
+                PillAlignment::Left => c.left_edge.insert(0, PILL_ID.into()),
+                PillAlignment::Center => c.left.push(PILL_ID.into()),
+                PillAlignment::Right => {
+                    if id != STATUS_ID && !c.has(STATUS_ID) { c.right_edge.push(STATUS_ID.into()); }
+                    c.right_edge.push(PILL_ID.into());
+                }
+            }
+        }
+        if id == STATUS_ID && slot == RIGHT_EDGE {
+            // The corner is where it stands when no list has it.
+            return;
+        }
+        if let Some(zone) = Zone::ALL.into_iter().find(|z| zone_mark(*z) == slot) {
+            return c.zone_mut(zone).push(id.into());
+        }
+        if slot == code(STATUS_ID) && !c.has(STATUS_ID) {
+            // Before or after the status cluster in its corner.
+            if after {
+                c.right_edge.push(STATUS_ID.into());
+            }
+            return c.right_edge.push(id.into());
+        }
+        for zone in Zone::ALL {
+            let list = c.zone_mut(zone);
+            if let Some(i) = list.iter().position(|x| code(x) == slot) {
+                return list.insert(i + usize::from(after), id.into());
+            }
+        }
+        c.right.push(id.into());
     }
 
     fn sort_cluster(&mut self, carried: u64, step: Sorted, bar: Option<MonitorId>, fx: &mut Vec<Effect>) {
@@ -2442,8 +2479,17 @@ impl App {
             self.sorting =
                 Some(Sorting { id, bar, away: false, before: c.zones().map(Clone::clone) });
             self.dock = None;
-            self.set_open(None, fx);
+            if bar.is_some() && !self.saved.disable_widget_drag
+                && matches!(self.open, Some(Open { place: Place::Panel(crate::msg::Page::Home), .. }))
+            {
+                self.keep_panel(true);
+            } else {
+                self.set_open(None, fx);
+            }
             return;
+        }
+        if matches!(step, Sorted::Drop | Sorted::Cancel) && self.sorting.as_ref().is_some_and(|s| s.bar.is_some()) {
+            self.keep_panel(false);
         }
         let Some(sorting) = &mut self.sorting else { return };
         let (id, c) = (sorting.id, &mut self.config.bar);
@@ -2454,39 +2500,7 @@ impl App {
                 if std::mem::take(&mut sorting.away) {
                     self.state.pill.clear_said();
                 }
-                c.take(id);
-                if slot == code(PILL_ID) && !c.has(PILL_ID) {
-                    use crate::config::PillAlignment;
-                    match self.config.pill.alignment {
-                        PillAlignment::Left => c.left_edge.insert(0, PILL_ID.into()),
-                        PillAlignment::Center => c.left.push(PILL_ID.into()),
-                        PillAlignment::Right => {
-                            if id != STATUS_ID && !c.has(STATUS_ID) { c.right_edge.push(STATUS_ID.into()); }
-                            c.right_edge.push(PILL_ID.into());
-                        }
-                    }
-                }
-                if id == STATUS_ID && slot == RIGHT_EDGE {
-                    // The corner is where it stands when no list has it.
-                    return;
-                }
-                if let Some(zone) = Zone::ALL.into_iter().find(|z| zone_mark(*z) == slot) {
-                    return c.zone_mut(zone).push(id.into());
-                }
-                if slot == code(STATUS_ID) && !c.has(STATUS_ID) {
-                    // Before or after the status cluster in its corner.
-                    if after {
-                        c.right_edge.push(STATUS_ID.into());
-                    }
-                    return c.right_edge.push(id.into());
-                }
-                for zone in Zone::ALL {
-                    let list = c.zone_mut(zone);
-                    if let Some(i) = list.iter().position(|x| code(x) == slot) {
-                        return list.insert(i + usize::from(after), id.into());
-                    }
-                }
-                c.right.push(id.into());
+                self.insert_cluster(id, slot, after);
             }
             Sorted::Away => {
                 // Cụm trạng thái không kéo ra khỏi thanh được: trả tạm về chỗ cũ để thả ngoài thì về chỗ cũ.
@@ -2497,6 +2511,7 @@ impl App {
                 }
                 sorting.away = true;
                 c.take(id);
+                if sorting.bar.is_some() && !self.saved.disable_widget_drag { return; }
                 let hint = if id == DISCORD {
                     crate::t!("Thả tay để cho nổi", "Release to let it float").into()
                 } else {
@@ -3064,6 +3079,7 @@ mod tests {
     #[test]
     fn dragging_a_cluster_off_the_bar_removes_it() {
         let mut app = app();
+        app.saved.disable_widget_drag = true;
         let step = |app: &mut App, step| run(app, Do::Sort { id: code("github"), step, bar: true });
         step(&mut app, Sorted::Start);
         step(&mut app, Sorted::Away);

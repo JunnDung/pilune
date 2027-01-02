@@ -102,7 +102,7 @@ pub fn app(pic: &dyn Fn(&str) -> Pic) -> App {
         Saved {
             desktop_look: Default::default(),
             desktop: Default::default(),
-            drag_to_desktop: false,
+            disable_widget_drag: false,
             backdrop_black: false,
             seen_version: String::new(),
             start_sizes: Default::default(),

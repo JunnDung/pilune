@@ -2935,7 +2935,7 @@ impl App {
                 self.state.hover_open = None;
                 if self.reply_id().is_none() { self.state.pill.resume_active(now); }
                 // Kéo một ô ra ngoài để bỏ thì bảng vẫn phải mở tới lúc thả tay.
-                if self.tile_sorting.is_none()
+                if self.tile_sorting.is_none() && self.sorting.is_none()
                     && !self.drawer.drag_keep()
                     && !self.drawer.pointer_on_app
                     && matches!(self.open, Some(Open { monitor: m, place: Place::Panel(_), held: false }) if m == mon)
