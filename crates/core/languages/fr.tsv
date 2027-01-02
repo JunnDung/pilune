@@ -580,7 +580,7 @@ Windows taskbar	Barre des tâches Windows
 Administrator rights	Droits d’administrateur
 Pause replaced Windows tools	Suspendre les outils Windows remplacés
 Exit Pilune	Quitter Pilune
-Show on other displays	Afficher sur d’autres écrans
+Show the bar on	Afficher la barre sur
 Display map	Plan des écrans
 Widgets shown on selected display	Widgets de l’écran sélectionné
 Only show apps on this display	Afficher seulement les applis de cet écran
@@ -3897,3 +3897,4 @@ Clay	Argile
 Technical	Technique
 Pictures here are online only. Keep them on this device first.	Ces images sont uniquement en ligne. Gardez-les d’abord sur cet appareil.
 Change picture every	Changer d’image toutes les
+Only {}	Seulement {}

@@ -438,6 +438,8 @@ pub enum Do {
     Advanced,
     ConfirmReset,
     Display(usize),
+    /// Show the bar on exactly these displays.
+    BarScreens(Vec<usize>),
     /// Mở cửa sổ ở trang này, hoặc chuyển trang khi đã mở.
     Open(Tab),
     Close,
@@ -1291,6 +1293,27 @@ impl App {
             }
             Do::Display(i) => {
                 if let Some(s) = &mut self.settings { s.display = i; }
+            }
+            Do::BarScreens(on) => {
+                let Some(&first) = on.first() else { return };
+                if on.len() == 1 && let Some(s) = &mut self.settings { s.display = first; }
+                let number = |i: usize| (i + 1).to_string();
+                let others = on.iter().any(|&i| i > 0);
+                // Choices for displays that are unplugged stay for their return.
+                let mut hidden = self.config.bar.hidden_screens.clone();
+                hidden.retain(|s| !(0..self.monitors.len()).any(|i| *s == number(i) || s == self.monitor_key(i)));
+                if others {
+                    hidden.extend((0..self.monitors.len()).filter(|i| !on.contains(i)).map(|i| {
+                        Some(self.monitor_key(i)).filter(|k| !k.is_empty()).map_or_else(|| number(i), String::from)
+                    }));
+                }
+                let bar = &self.config.bar;
+                let mut puts = vec![];
+                if hidden != bar.hidden_screens { puts.push(("hidden_screens", Value::List(hidden))); }
+                if others != bar.other_screens { puts.push(("other_screens", Value::Bool(others))); }
+                // Each key is written on its own, so this order keeps the bar off displays nobody picked.
+                if !others { puts.reverse(); }
+                for (key, value) in puts { put(fx, "bar", key, value); }
             }
             Do::StatusIcon(id) => {
                 let bar = &mut self.config.bar;
@@ -3060,6 +3083,45 @@ mod tests {
         assert_eq!(step(&mut app, "project", Sorted::Drop), []);
         step(&mut app, "missing", Sorted::Start);
         assert_eq!(app.sorting, None);
+    }
+
+    #[test]
+    fn the_bar_can_stay_on_any_choice_of_displays() {
+        let mut app = app();
+        app.monitors = vec![app.monitors.first().cloned().unwrap_or(crate::data::MonitorInfo { rect: crate::data::Rect { x: 0, y: 0, w: 1920, h: 1080 }, scale: 1., hz: 60 }); 3];
+        app.monitor_keys = ["a", "b", ""].map(String::from).into();
+        // One display is unplugged and one choice is from before displays had names.
+        app.config.bar.hidden_screens = ["gone", "2"].map(String::from).into();
+        let pick = |app: &mut App, on: &[usize]| {
+            let fx = run(app, Do::BarScreens(on.into()));
+            for e in &fx {
+                let Effect::EditConfig(Edit::Put(section, key, value)) = e else { panic!("{e:?}") };
+                assert_eq!(section, "bar");
+                match value {
+                    Value::List(v) if key == "hidden_screens" => app.config.bar.hidden_screens = v.clone(),
+                    Value::Bool(v) if key == "other_screens" => app.config.bar.other_screens = *v,
+                    _ => panic!("{key}"),
+                }
+                // Each key is written on its own. Between the two writes one display still has the bar.
+                if on.len() == 1 { assert!((0..3).filter(|&i| app.has_bar(i)).count() == 1); }
+            }
+            assert_eq!((0..3).filter(|&i| app.has_bar(i)).collect::<Vec<_>>(), on);
+            assert!(app.config.bar.hidden_screens.iter().any(|s| s == "gone"));
+            fx.len()
+        };
+        pick(&mut app, &[0]);
+        assert_eq!(pick(&mut app, &[1]), 2);
+        assert_eq!(pick(&mut app, &[2]), 1);
+        assert_eq!(pick(&mut app, &[2]), 0);
+        assert_eq!(pick(&mut app, &[0]), 2);
+        pick(&mut app, &[0, 2]);
+        pick(&mut app, &[0, 1, 2]);
+        assert_eq!(run(&mut app, Do::BarScreens(vec![])), []);
+        // The second display is unplugged: the bar comes back on the first one.
+        pick(&mut app, &[1]);
+        app.monitors.truncate(1);
+        app.monitor_keys.truncate(1);
+        assert!(app.has_bar(0));
     }
 
     #[test]

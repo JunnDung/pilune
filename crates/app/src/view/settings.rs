@@ -923,7 +923,12 @@ fn monitor_options(cx: &Cx, s: &Settings) -> Option<N> {
     }
     let b = &cx.app.config.bar;
     let i = s.display.min(monitors.len() - 1);
-    let mut rows = vec![toggle(cx, (spec(181).title)(), "", b.other_screens, "bar", "other_screens")];
+    let shown: Vec<usize> = (0..monitors.len()).filter(|&j| cx.app.has_bar(j)).collect();
+    let label = (spec(181).title)();
+    let only: Vec<String> = (1..=monitors.len()).map(|n| tf!("Chỉ {}", "Only {}", n)).collect();
+    let mut choices = vec![(t!("Tất cả", "All"), shown.len() == monitors.len(), act(Do::BarScreens((0..monitors.len()).collect())))];
+    choices.extend(only.iter().enumerate().map(|(j, name)| (name.as_str(), shown == [j], act(Do::BarScreens(vec![j])))));
+    let mut rows = vec![setting(label, "", segments(cx, label, &choices))];
     let left = monitors.iter().map(|m| m.rect.x).min()?;
     let top = monitors.iter().map(|m| m.rect.y).min()?;
     let width = (monitors.iter().map(|m| m.rect.x + m.rect.w).max()? - left).max(1) as f32;
@@ -932,9 +937,21 @@ fn monitor_options(cx: &Cx, s: &Settings) -> Option<N> {
     let mut screens = vec![];
     for (j, m) in monitors.iter().enumerate() {
         let r = m.rect;
-        let tile = row([text((j + 1).to_string(), 14., 600)])
-            .center()
-            .size((r.w as f32 * k - 4.).max(1.), (r.h as f32 * k - 4.).max(1.))
+        let (w, h) = ((r.w as f32 * k - 4.).max(1.), (r.h as f32 * k - 4.).max(1.));
+        let mut layers = vec![row([text((j + 1).to_string(), 14., 600)]).center().size(w, h)];
+        if cx.app.has_bar(j) {
+            let edge = cx.app.bar_edge(j);
+            let (bw, bh) = if edge.vertical() { (3., h * 0.6) } else { (w * 0.6, 3.) };
+            let (x, y) = match edge {
+                Edge::Top => ((w - bw) / 2., 4.),
+                Edge::Bottom => ((w - bw) / 2., h - bh - 4.),
+                Edge::Left => (4., (h - bh) / 2.),
+                Edge::Right => (w - bw - 4., (h - bh) / 2.),
+            };
+            layers.push(row([blank(Len::Px(bw), bh).bg(WHITE.alpha(0.85)).radius(1.5)]).pad(x, y, 0., 0.));
+        }
+        let tile = stack(layers)
+            .size(w, h)
             .radius(7.)
             .bg(if i == j { cx.theme().accent.alpha(0.6) } else { CHIP })
             .hover(HOVER)
@@ -954,14 +971,16 @@ fn monitor_options(cx: &Cx, s: &Settings) -> Option<N> {
         }
         (on, put("bar", key, Value::List(next)))
     };
-    let (on, change) = toggle_item("hidden_screens", &b.hidden_screens, "");
-    // Luôn còn ít nhất một thanh, nên màn hình cuối cùng có thanh thì hiện Bật và không tắt được.
-    let last = cx.app.has_bar(i) && !(0..monitors.len()).any(|j| j != i && cx.app.has_bar(j));
-    let title = tf!("Màn hình {} có thanh", "Bar on display {}", i + 1);
-    if i == 0 || b.other_screens {
+    // With two displays the choice above already covers every case.
+    if monitors.len() > 2 {
+        // Luôn còn ít nhất một thanh, nên màn hình cuối cùng có thanh thì hiện Bật và không tắt được.
+        let last = shown == [i];
+        let on = shown.contains(&i);
+        let title = tf!("Màn hình {} có thanh", "Bar on display {}", i + 1);
         let note = if last { t!("Cần ít nhất một màn hình có thanh", "Keep the bar on at least one display") } else { "" };
-        let change = if last && on { put("bar", "hidden_screens", Value::List(b.hidden_screens.clone())) } else { change };
-        rows.push(setting(&title, note, onoff(cx, &title, on || last, change)));
+        let next = (0..monitors.len()).filter(|j| shown.contains(j) != (*j == i)).collect::<Vec<_>>();
+        let change = if last { act(Do::Display(i)) } else { act(Do::BarScreens(next)) };
+        rows.push(setting(&title, note, onoff(cx, &title, on, change)));
     }
     if cx.app.has_bar(i) {
         let stable = cx.app.monitor_key(i);
@@ -6187,6 +6206,16 @@ fn monitor_choices_follow_device_and_hide_for_one_screen() {
             let path = std::path::Path::new(&dir).join(format!("31c-screen-{}.png", i + 1));
             save_png(&paint(&ink, &node, &laid, 1.), &path).unwrap();
         }
+    }
+    // The bar stays on the second display only, and the map marks that one.
+    app.config.bar.hidden_screens = vec!["ma".into()];
+    app.monitors.truncate(2);
+    assert_eq!((app.has_bar(0), app.has_bar(1)), (false, true));
+    let cx = Cx::new(&app, 0, &ink);
+    let node = monitor_options(&cx, &Settings { display: 1, tab: Tab::Displays, ..Default::default() }).unwrap().bg(cx.theme().deep);
+    let laid = layout(&ink, &node, 900., 900.);
+    if let Some(dir) = std::env::var_os("PILUNE_31") {
+        save_png(&paint(&ink, &node, &laid, 1.5), &std::path::Path::new(&dir).join("31c-only-2.png")).unwrap();
     }
 }
 

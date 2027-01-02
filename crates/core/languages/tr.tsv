@@ -2446,7 +2446,7 @@ Show lunar dates, meeting reminders, external calendars and renewals	Ay takvimin
 Show new alerts for	Yeni uyarı gösterim süresi
 Show notifications on display	Bildirimlerin görüneceği ekran
 Show on bar	Çubukta göster
-Show on other displays	Diğer ekranlarda göster
+Show the bar on	Çubuğu göster
 Show password	Parolayı göster
 Show pill	Kapsülü göster
 Show synced lyrics on the pill using Better Lyrics and LRCLIB.	Better Lyrics ve LRCLIB ile eşzamanlı şarkı sözlerini kapsülde göster.
@@ -3897,3 +3897,4 @@ Clay	Kil
 Technical	Teknik
 Pictures here are online only. Keep them on this device first.	Buradaki resimler yalnızca çevrimiçi. Önce bu cihazda tutun.
 Change picture every	Resmi değiştirme aralığı
+Only {}	Yalnızca {}

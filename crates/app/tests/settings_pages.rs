@@ -68,7 +68,7 @@ fn original_literal_config_keys_remain_in_the_settings_view() {
         task_manager history
         downloads use_hyperdownload folder
         terminal enabled height font font_size shortcut admin shell
-        bar hidden_screens apps_per_screen desktop_corner locked wheel other_screens notices_on fullscreen reveal_delay slide auto_hide position
+        bar apps_per_screen desktop_corner locked wheel notices_on fullscreen reveal_delay slide auto_hide position
         coding_time apps enabled
         screen_time enabled
         weather place
@@ -83,6 +83,8 @@ fn original_literal_config_keys_remain_in_the_settings_view() {
         .replace(".into()", "")
         .split_whitespace()
         .collect();
+    // One button writes `hidden_screens` and `other_screens` together.
+    assert!(source.contains("Do::BarScreens("));
     for line in before.trim().lines() {
         let mut words = line.split_whitespace();
         let section = words.next().unwrap();

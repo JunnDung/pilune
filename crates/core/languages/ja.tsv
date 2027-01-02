@@ -580,7 +580,7 @@ Windows taskbar	Windows タスク バー
 Administrator rights	管理者権限
 Pause replaced Windows tools	置き換えた Windows ツールを一時停止
 Exit Pilune	Pilune を終了
-Show on other displays	他のディスプレイにも表示
+Show the bar on	バーを表示する画面
 Display map	ディスプレイの配置
 Widgets shown on selected display	選択した画面に表示するウィジェット
 Only show apps on this display	この画面のアプリのみ表示
@@ -3897,3 +3897,4 @@ Clay	テラコッタ
 Technical	テクニカル
 Pictures here are online only. Keep them on this device first.	ここの画像はオンラインのみです。先にこのデバイスに保存してください。
 Change picture every	画像の切り替え間隔
+Only {}	{} のみ

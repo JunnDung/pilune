@@ -580,7 +580,7 @@ Windows taskbar	Панель задач Windows
 Administrator rights	Права администратора
 Pause replaced Windows tools	Приостановить заменённые средства Windows
 Exit Pilune	Выйти из Pilune
-Show on other displays	Показывать на других экранах
+Show the bar on	Показывать панель на
 Display map	Схема экранов
 Widgets shown on selected display	Виджеты на выбранном экране
 Only show apps on this display	Только приложения этого экрана
@@ -3897,3 +3897,4 @@ Clay	Глина
 Technical	Технический
 Pictures here are online only. Keep them on this device first.	Изображения здесь доступны только онлайн. Сначала сохраните их на этом устройстве.
 Change picture every	Менять картинку каждые
+Only {}	Только {}

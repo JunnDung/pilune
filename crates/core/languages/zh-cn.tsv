@@ -2440,7 +2440,7 @@ Show lunar dates, meeting reminders, external calendars and renewals	显示农�
 Show new alerts for	新提示显示时长
 Show notifications on display	在此显示器上显示通知
 Show on bar	在任务栏上显示
-Show on other displays	在其他显示器上显示
+Show the bar on	任务栏显示在
 Show password	显示密码
 Show pill	显示胶囊
 Show synced lyrics on the pill using Better Lyrics and LRCLIB.	使用 Better Lyrics 和 LRCLIB 在胶囊上显示同步歌词。
@@ -3897,3 +3897,4 @@ Clay	陶土
 Technical	科技
 Pictures here are online only. Keep them on this device first.	此处的图片仅在线可用。请先将其保留在此设备上。
 Change picture every	图片更换间隔
+Only {}	仅 {}

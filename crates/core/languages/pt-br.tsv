@@ -580,7 +580,7 @@ Windows taskbar	Barra de tarefas do Windows
 Administrator rights	Direitos de administrador
 Pause replaced Windows tools	Pausar ferramentas substituídas do Windows
 Exit Pilune	Sair do Pilune
-Show on other displays	Mostrar em outras telas
+Show the bar on	Mostrar a barra em
 Display map	Mapa das telas
 Widgets shown on selected display	Widgets na tela selecionada
 Only show apps on this display	Mostrar apenas apps desta tela
@@ -3897,3 +3897,4 @@ Clay	Argila
 Technical	Técnico
 Pictures here are online only. Keep them on this device first.	As imagens daqui estão só online. Mantenha-as primeiro neste dispositivo.
 Change picture every	Trocar imagem a cada
+Only {}	Só {}

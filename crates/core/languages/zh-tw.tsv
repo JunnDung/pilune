@@ -580,7 +580,7 @@ Windows taskbar	Windows 工作列
 Administrator rights	系統管理員權限
 Pause replaced Windows tools	暫停已取代的 Windows 工具
 Exit Pilune	結束 Pilune
-Show on other displays	在其他顯示器上顯示
+Show the bar on	工具列顯示在
 Display map	顯示器配置
 Widgets shown on selected display	所選顯示器上的小工具
 Only show apps on this display	只顯示此螢幕上的應用程式
@@ -3897,3 +3897,4 @@ Clay	陶土
 Technical	科技
 Pictures here are online only. Keep them on this device first.	此處的圖片僅限線上使用。請先將其保留在此裝置上。
 Change picture every	圖片更換間隔
+Only {}	僅 {}

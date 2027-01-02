@@ -580,7 +580,7 @@ Windows taskbar	Barra delle applicazioni
 Administrator rights	Diritti di amministratore
 Pause replaced Windows tools	Sospendi gli strumenti Windows sostituiti
 Exit Pilune	Esci da Pilune
-Show on other displays	Mostra sugli altri schermi
+Show the bar on	Mostra la barra su
 Display map	Mappa schermi
 Widgets shown on selected display	Widget sullo schermo scelto
 Only show apps on this display	Solo le app di questo schermo
@@ -3897,3 +3897,4 @@ Clay	Argilla
 Technical	Tecnico
 Pictures here are online only. Keep them on this device first.	Le immagini qui sono solo online. Conservale prima su questo dispositivo.
 Change picture every	Cambia immagine ogni
+Only {}	Solo {}

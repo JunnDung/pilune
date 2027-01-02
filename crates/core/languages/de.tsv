@@ -580,7 +580,7 @@ Windows taskbar	Windows-Taskleiste
 Administrator rights	Administratorrechte
 Pause replaced Windows tools	Ersetzte Windows-Tools pausieren
 Exit Pilune	Pilune beenden
-Show on other displays	Auf weiteren Bildschirmen anzeigen
+Show the bar on	Leiste anzeigen auf
 Display map	Bildschirmübersicht
 Widgets shown on selected display	Widgets des ausgewählten Bildschirms
 Only show apps on this display	Nur Apps dieses Bildschirms anzeigen
@@ -3897,3 +3897,4 @@ Clay	Ton
 Technical	Technisch
 Pictures here are online only. Keep them on this device first.	Die Bilder hier liegen nur online. Behalte sie zuerst auf diesem Gerät.
 Change picture every	Bild wechseln alle
+Only {}	Nur {}

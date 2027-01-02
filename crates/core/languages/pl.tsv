@@ -580,7 +580,7 @@ Windows taskbar	Pasek zadań Windows
 Administrator rights	Prawa administratora
 Pause replaced Windows tools	Wstrzymaj zastąpione narzędzia Windows
 Exit Pilune	Zamknij Pilune
-Show on other displays	Pokazuj na innych ekranach
+Show the bar on	Pokazuj pasek na
 Display map	Mapa ekranów
 Widgets shown on selected display	Widżety na wybranym ekranie
 Only show apps on this display	Tylko aplikacje z tego ekranu
@@ -3897,3 +3897,4 @@ Clay	Glina
 Technical	Techniczny
 Pictures here are online only. Keep them on this device first.	Obrazy są tu tylko online. Najpierw zachowaj je na tym urządzeniu.
 Change picture every	Zmieniaj obraz co
+Only {}	Tylko {}

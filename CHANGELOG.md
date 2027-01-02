@@ -11,6 +11,7 @@
 - Start and stop timers, change months, scrub music and open the desktop menu from the widget.
 - Choose desktop faces for weather, calendar, world clocks, batteries, timers, time progress and countdowns (#157).
 - Match widget text to the wallpaper behind it on ultrawide and portrait displays.
+- Keep the bar on all displays or only one, such as the second monitor, with one click in Settings → System → Displays. The map marks the displays that have it.
 
 ## 0.2.4 (2027-01-02)
 
