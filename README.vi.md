@@ -44,7 +44,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 | **Thời gian và kế hoạch** | [Tập trung và thời gian](#tập-trung-và-thời-gian) · [Lịch, thư và gói đăng ký](#lịch-thư-và-gói-đăng-ký) |
 | **Chăm sóc máy** | [Trình quản lý tác vụ](#trình-quản-lý-tác-vụ) · [Dọn máy](#dọn-máy) |
 | **Công cụ khác** | [Hỏi AI](#hỏi-ai) · [Terminal](#terminal) · [Lập trình](#lập-trình) |
-| **Tiện ích và plugin** | [Đủ 50 tiện ích](#đủ-50-tiện-ích) · [Đủ 29 plugin](#đủ-29-plugin) |
+| **Tiện ích và plugin** | [Đủ 55 tiện ích](#đủ-55-tiện-ích) · [Đủ 29 plugin](#đủ-29-plugin) |
 | **Phím tắt, riêng tư và khôi phục** | [Phím tắt](#phím-tắt) · [Riêng tư và khôi phục](#riêng-tư-và-khôi-phục) |
 
 ### Dùng hằng ngày
@@ -53,7 +53,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 
 <img src="docs/media/bar.webp" width="100%" alt="Xem trước cửa sổ, menu của app, khay hệ thống và menu nhanh">
 
-- Thay taskbar Windows ở bất kỳ mép nào, mỗi màn hình chọn một vị trí riêng. Ở mép giáp màn hình khác, dừng chuột ở hai pixel cuối trước khi đi qua để gọi thanh đang ẩn. Mỗi màn hình có thể chỉ hiện app của mình.
+- Thay taskbar Windows ở bất kỳ mép nào, mỗi màn hình chọn một vị trí riêng. Hiện thanh trên mọi màn hình hoặc chỉ những màn hình bạn chọn, ví dụ chỉ màn hình phụ. Ở mép giáp màn hình khác, dừng chuột ở hai pixel cuối trước khi đi qua để gọi thanh đang ẩn. Mỗi màn hình có thể chỉ hiện app của mình.
 - Nổi cách mép, hoặc dính vào mép với tai thỏ như MacBook. Pill nằm bên trái, giữa hay bên phải thanh, xen giữa các widget bạn chọn, tách riêng hoặc dời sang mép đối diện.
 - Chỉnh chiều cao, chiều rộng, độ đục và độ bo góc của thanh. Cửa sổ phóng to cạnh thanh nổi cũng bo góc được.
 - App ghim và app đang mở với icon thật. Phóng to khi rê chuột, hiện tên, mỗi cửa sổ một icon, đánh dấu app không phản hồi, đổi icon tuỳ ý.
@@ -312,7 +312,7 @@ Mở Pilune lần nữa để vào Cài đặt hoặc quay lại trang đang xem
 
 ### Tiện ích và plugin
 
-#### Đủ 50 tiện ích
+#### Đủ 55 tiện ích
 
 <img src="docs/media/widgets-time.webp" width="100%" alt="Tiện ích thời gian và thời tiết">
 
@@ -322,11 +322,13 @@ Mở Pilune lần nữa để vào Cài đặt hoặc quay lại trang đang xem
 
 <img src="docs/media/widgets-code.webp" width="100%" alt="Tiện ích lập trình">
 
-Tiện ích đặt được trên thanh, trong pill hoặc trên màn hình nền. Bốn mục có dấu * không đặt lên thanh.
+Tiện ích đặt được trên thanh, trong pill hoặc trên màn hình nền. Năm mục có dấu * không đặt lên thanh.
 
-**Trên màn hình nền:** đặt tiện ích ngay trên hình nền với cỡ nhỏ, vừa hoặc lớn. Bấm chuột phải vào tiện ích trong bảng, hoặc chọn trong Cài đặt → Thanh → Màn hình nền. Kéo tới đâu tuỳ bạn: tiện ích tự khớp vào lưới, nhớ màn hình của nó và nằm sau các cửa sổ. Kéo tiện ích từ thanh thả lên hình nền thì mặc định tắt.
+**Trên màn hình nền:** đặt tiện ích ngay trên hình nền với cỡ nhỏ, vừa hoặc lớn. Bấm chuột phải vào tiện ích trong bảng, hoặc chọn trong Cài đặt → Thanh → Màn hình nền. Kéo tới đâu tuỳ bạn: tiện ích tự khớp vào lưới, nhớ màn hình của nó và nằm sau các cửa sổ. Kéo tiện ích giữa thanh, pill và màn hình nền hoặc kéo từ mục Thêm tiện ích trong Cài đặt → Thanh → Màn hình nền. Thả lên pill đang đóng để đưa vào trang chính. Nhấn Esc để huỷ. Nếu thích dùng chuột bấm, tắt Kéo tiện ích đến mọi nơi ở cùng trang cài đặt. Chọn mặt riêng cho từng tiện ích như dự báo theo giờ, lịch tháng, đồng hồ kim, vòng pin hoặc mỗi ngày trong năm là một chấm. Thử sáu kiểu ngay trên hình nền, rồi chọn màu nhấn và phông chữ cho từng tiện ích hoặc kiểu chung. Rê chuột để mở trình đơn, kéo để tua nhạc, bấm để hẹn giờ hoặc chuyển tháng.
 
-Trang trí tất cả như nhau hoặc từng cái một: kính mờ, kính lỏng, acrylic, màu đơn, theo chủ đề hoặc không có nền. Chỉnh màu, độ mờ, độ phủ, màu chữ, bo góc, viền và bóng đổ, xem trước ngay trên hình nền của bạn. Tiện ích nghiêng theo chuột với một vệt sáng dịu, còn Đồng hồ, Máy tính và Nhạc đang phát có nhiều mặt để chọn.
+Tiện ích Ảnh hiện một ảnh trên máy hoặc đổi ảnh trong thư mục mỗi 5 phút, 30 phút, một giờ hay một ngày. Bấm tiện ích để chọn nguồn trong cài đặt Màn hình nền.
+
+Trang trí tất cả như nhau hoặc từng cái một: kính mờ, kính lỏng, acrylic, màu đơn, theo chủ đề hoặc không có nền. Chỉnh màu, độ mờ, độ phủ, màu chữ, bo góc, viền và bóng đổ, xem trước ngay trên hình nền của bạn. Tiện ích nghiêng theo chuột với một vệt sáng dịu.
 
 | Nhóm | Tiện ích |
 |---|---|
@@ -334,7 +336,7 @@ Trang trí tất cả như nhau hoặc từng cái một: kính mờ, kính lỏ
 | Máy | Máy tính, Mạng, Độ trễ, Dọn máy, Ổ đĩa, Thùng rác, Pin, Pin thiết bị, Máy chạy được, Thời gian dùng máy, Nút nhanh |
 | Thời gian | Gói đăng ký, Đồng hồ, Lịch, Giờ thế giới, Hẹn giờ, Tập trung, Bấm giờ, Đếm ngược, Nghỉ mắt, Ngày tháng năm |
 | Thời tiết | Thời tiết, Không khí, Mặt trời, Mặt trăng |
-| Công việc | Hình nền, Ứng dụng, Việc cần làm, Nhắc lời, Ghi chú, Kho tạm, Kệ file, Sắp xếp file, Ảnh chụp, Tải xuống, Đổi đơn vị, Mỗi ngày một câu, Nhạc đang phát*, Thông báo*, Bố cục* |
+| Công việc | Hình nền, Ứng dụng, Việc cần làm, Nhắc lời, Ghi chú, Kho tạm, Kệ file, Sắp xếp file, Ảnh chụp, Tải xuống, Đổi đơn vị, Mỗi ngày một câu, Nhạc đang phát*, Thông báo*, Bố cục*, Ảnh* |
 | Trực tuyến | Tỷ giá, Tin tức, Thư, Tin nhắn, Discord |
 
 #### Đủ 29 plugin

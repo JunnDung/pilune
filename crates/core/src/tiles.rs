@@ -149,10 +149,16 @@ impl App {
             self.set_open(None, fx);
         }
         let page = if self.extra_page().is_some_and(|p| !p.id.is_empty()) { 0 } else { self.page_index() };
+        self.place_tile(id, on, page, None, fx);
+    }
+
+    pub(crate) fn place_tile(&mut self, id: WidgetId, on: bool, page: usize, near: Option<(u64, bool)>, fx: &mut Vec<Effect>) {
         let pill = &mut self.config.pill;
         pill.remove_tile(id);
         if on {
-            pill.list(page).push(id.into());
+            let list = pill.list(page);
+            let at = near.and_then(|(slot, after)| list.iter().position(|x| code(x) == slot).map(|i| i + usize::from(after)));
+            list.insert(at.unwrap_or(list.len()), id.into());
             // Người dùng từng tắt thẻ Hôm nay bằng khoá riêng của nó.
             if id == "calendar" && !pill.today {
                 pill.today = true;

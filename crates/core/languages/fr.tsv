@@ -581,7 +581,7 @@ Windows taskbar	Barre des tâches Windows
 Administrator rights	Droits d’administrateur
 Pause replaced Windows tools	Suspendre les outils Windows remplacés
 Exit Pilune	Quitter Pilune
-Show on other displays	Afficher sur d’autres écrans
+Show the bar on	Afficher la barre sur
 Display map	Plan des écrans
 Widgets shown on selected display	Widgets de l’écran sélectionné
 Only show apps on this display	Afficher seulement les applis de cet écran
@@ -738,8 +738,6 @@ Move to bar	Déplacer vers la barre
 Move to pill	Déplacer vers la capsule
 Remove from desktop	Retirer du bureau
 Widget settings	Réglages du widget
-Drag widgets to the desktop	Faire glisser les widgets sur le bureau
-Drop on the wallpaper instead of removing them	Les déposer sur le fond d’écran au lieu de les retirer
 Widgets right on your wallpaper, in three sizes	Des widgets sur le fond d’écran, en trois tailles
 Desktop	Bureau
 Pictures	Images
@@ -3886,3 +3884,18 @@ Enter your username and app password to read events.	Saisissez votre identifiant
 Use one calendar URL or discover calendars on the same server.	Utilisez un calendrier ou recherchez ceux du même serveur.
 Use your calendar account login.	Utilisez l’identifiant du compte de calendrier.
 Create an app password in your account security settings.	Créez un mot de passe d’application dans les paramètres de sécurité du compte.
+Drag widgets anywhere	Déplacer les widgets partout
+Between the bar, pill and desktop	Entre la barre, la pilule et le bureau
+Add widgets to the desktop	Ajouter des widgets au bureau
+This widget does not fit here	Ce widget ne peut pas être placé ici
+Positions locked	Positions verrouillées
+Agenda	Agenda
+Dots	Points
+Paper	Papier
+Night	Nuit
+Ink	Encre
+Clay	Argile
+Technical	Technique
+Pictures here are online only. Keep them on this device first.	Ces images sont uniquement en ligne. Gardez-les d’abord sur cet appareil.
+Change picture every	Changer d’image toutes les
+Only {}	Seulement {}

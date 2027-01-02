@@ -667,6 +667,10 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
     }
     let mut out = vec![stack(kids).size(full_w(), stage_h), space().h(Len::Px(14.))];
 
+    let drag = t!("Kéo tiện ích đến mọi nơi", "Drag widgets anywhere");
+    out.push(group("", vec![setting(drag, t!("Giữa thanh, pill và màn hình nền", "Between the bar, pill and desktop"),
+        onoff(cx, drag, !app.saved.disable_widget_drag, action(D::ToggleDrag)))]));
+
     // Which widget the page is about.
     let tab = |name: &str, on: bool, a| {
         row([text(name, 13., 600)]).h(Len::Px(32.)).pad(14., 0., 14., 0.).center().radius(16.)
@@ -681,6 +685,30 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
         out.push(row([add]).w(Len::Px(full_w())).center().pad(0., 0., 0., 16.));
     }
 
+    if edited == Some("photo") || (edited.is_none() && app.tile_page("photo").is_some()) {
+        let mut picks=vec![
+            button(t!("Chọn ảnh", "Choose picture"), action(D::PickPhoto(false))),
+            button(t!("Chọn thư mục", "Choose folder"), action(D::PickPhoto(true))),
+        ];
+        if app.saved.photo.is_some() { picks.push(button(t!("Bỏ", "Remove"),action(D::ClearPhoto))); }
+        let mut choices=vec![wrapped_row(cx,picks,full_w()-24.).pad(12.,10.,12.,10.)];
+        if let Some(source)=app.saved.photo.as_ref().filter(|s|s.folder) {
+            let min=t!("phút","min");
+            let labels=[format!("5 {min}"),format!("30 {min}"),t!("1 giờ","1 hour").into(),t!("24 giờ","24 hr").into()];
+            let options=pilune_core::photo::INTERVALS.into_iter().zip(&labels).map(|(m,label)|
+                (label.as_str(),m==source.minutes,action(D::PhotoInterval(m)))).collect::<Vec<_>>();
+            choices.push(setting(t!("Đổi ảnh sau", "Change picture every"), "", segments(cx, "photo-time", &options)));
+        }
+        out.push(group(t!("Ảnh","Photos"),choices));
+    }
+    use pilune_core::desktop::{Preset, Typeface};
+    let width = ((full_w() - 40.) / 6.).floor();
+    let presets = Preset::ALL.map(|p| {
+        let sample = super::desktop::preset_picture(cx, p, width, 80., style == p.style());
+        col([sample, ellipsis(p.name(), 13., 600)]).gap(5.).align(Align::Center).w(Len::Px(width))
+            .button(p.name(), set(Set::Preset(p)))
+    });
+    out.push(row(presets).gap(8.).pad(0., 0., 0., 14.));
     if let Some(id) = edited {
         let size = app.saved.desktop[id].size;
         let sizes = [(t!("Nhỏ", "Small"), Size::Small), (t!("Vừa", "Medium"), Size::Medium), (t!("Lớn", "Large"), Size::Large)]
@@ -692,7 +720,7 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
             let all: Vec<_> = all.into_iter().enumerate().map(|(i, name)| (name, i == usize::from(face), set(Set::Face(id, i as u8)))).collect();
             rows.push(setting(t!("Mặt", "Face"), "", segments(cx, "desktop-face", &all)));
         }
-        rows.push(line(vec![row(super::desktop::actions(id).into_iter().skip(4).map(|(name, d)| button(name, action(d))).collect::<Vec<_>>()).gap(8.)]).h(Len::Px(50.)));
+        rows.push(line(vec![row(super::desktop::actions(id).into_iter().skip(4).filter(|(_,d)| !matches!(d,D::Bar("photo"))).map(|(name, d)| button(name, action(d))).collect::<Vec<_>>()).gap(8.)]).h(Len::Px(50.)));
         out.push(group(app.cluster_name(id), rows));
     }
 
@@ -717,6 +745,9 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
             .gap(6.).button(b.name(), set(Set::Backing(b)))
     });
     let mut rows = vec![row(cards).gap(8.).pad(12., 8., 12., 10.)];
+    rows.push(setting(t!("Màu nhấn", "Accent"), "", super::desktop::accents(cx, style, |c| set(Set::Accent(c)))));
+    let fonts = Typeface::ALL.map(|f| tab(f.name(), style.typeface == f, set(Set::Typeface(f))));
+    rows.push(setting(t!("Phông chữ", "Font"), "", row(fonts).gap(4.)));
     let glass = style.backing.glass().is_some();
     let tinted = glass || style.backing == Backing::Solid;
     if tinted {
@@ -772,7 +803,6 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
     if edited.is_none() {
         let hovers = [(t!("Tắt", "Off"), Hover::Off), (t!("Nổi lên", "Lift"), Hover::Lift), (t!("Nghiêng theo chuột", "Tilt"), Hover::Tilt)]
             .map(|(name, h)| (name, h == look.hover, set(Set::Hover(h))));
-        let drag = t!("Kéo tiện ích ra màn hình nền", "Drag widgets to the desktop");
         let titles = t!("Hiện tên tiện ích", "Show widget names");
         let lock = t!("Khoá vị trí", "Lock positions");
         out.push(group(t!("Mọi tiện ích", "All widgets"), vec![
@@ -783,8 +813,6 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
             })),
             setting(titles, "", onoff(cx, titles, look.titles, set(Set::Titles))),
             setting(lock, "", onoff(cx, lock, look.locked, set(Set::Locked))),
-            setting(drag, t!("Thả lên hình nền thay vì bỏ tiện ích", "Drop on the wallpaper instead of removing them"),
-                onoff(cx, drag, app.saved.drag_to_desktop, action(D::ToggleDrag))),
         ]));
     }
 
@@ -793,8 +821,11 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
     let columns = ((full_w() + 16.) / (w + 16.)).floor().max(1.) as usize;
     let rows = rest.chunks(columns).map(|ids| row(ids.iter().map(|&id| {
         let name = app.cluster_name(id);
-        col([wall(id, Size::Small), row([ellipsis(name, 14., 500)]).w(Len::Px(w)).center()]).gap(8.)
-            .button(name, action(D::Add(id))).tip(t!("Đặt trên màn hình nền", "Put on desktop"))
+        let card = col([wall(id, Size::Small), row([ellipsis(name, 14., 500)]).w(Len::Px(w)).center()]).gap(8.)
+            .button(name, action(D::Add(id))).tip(t!("Đặt trên màn hình nền", "Put on desktop"));
+        if app.saved.disable_widget_drag || app.config.bar.locked { card } else {
+            card.sort_in(3, settings::code(id), Some(|id, step| act(Do::Desktop(D::Gallery(id, step))))).sort_source()
+        }
     }).collect::<Vec<_>>()).gap(16.).w(Len::Px(full_w())).center());
     out.push(col([title(t!("Thêm tiện ích", "Add widget")).pad(4., 0., 0., 10.), col(rows.collect::<Vec<_>>()).gap(18.)]));
     out
@@ -892,7 +923,12 @@ fn monitor_options(cx: &Cx, s: &Settings) -> Option<N> {
     }
     let b = &cx.app.config.bar;
     let i = s.display.min(monitors.len() - 1);
-    let mut rows = vec![toggle(cx, (spec(181).title)(), "", b.other_screens, "bar", "other_screens")];
+    let shown: Vec<usize> = (0..monitors.len()).filter(|&j| cx.app.has_bar(j)).collect();
+    let label = (spec(181).title)();
+    let only: Vec<String> = (1..=monitors.len()).map(|n| tf!("Chỉ {}", "Only {}", n)).collect();
+    let mut choices = vec![(t!("Tất cả", "All"), shown.len() == monitors.len(), act(Do::BarScreens((0..monitors.len()).collect())))];
+    choices.extend(only.iter().enumerate().map(|(j, name)| (name.as_str(), shown == [j], act(Do::BarScreens(vec![j])))));
+    let mut rows = vec![setting(label, "", segments(cx, label, &choices))];
     let left = monitors.iter().map(|m| m.rect.x).min()?;
     let top = monitors.iter().map(|m| m.rect.y).min()?;
     let width = (monitors.iter().map(|m| m.rect.x + m.rect.w).max()? - left).max(1) as f32;
@@ -901,9 +937,21 @@ fn monitor_options(cx: &Cx, s: &Settings) -> Option<N> {
     let mut screens = vec![];
     for (j, m) in monitors.iter().enumerate() {
         let r = m.rect;
-        let tile = row([text((j + 1).to_string(), 14., 600)])
-            .center()
-            .size((r.w as f32 * k - 4.).max(1.), (r.h as f32 * k - 4.).max(1.))
+        let (w, h) = ((r.w as f32 * k - 4.).max(1.), (r.h as f32 * k - 4.).max(1.));
+        let mut layers = vec![row([text((j + 1).to_string(), 14., 600)]).center().size(w, h)];
+        if cx.app.has_bar(j) {
+            let edge = cx.app.bar_edge(j);
+            let (bw, bh) = if edge.vertical() { (3., h * 0.6) } else { (w * 0.6, 3.) };
+            let (x, y) = match edge {
+                Edge::Top => ((w - bw) / 2., 4.),
+                Edge::Bottom => ((w - bw) / 2., h - bh - 4.),
+                Edge::Left => (4., (h - bh) / 2.),
+                Edge::Right => (w - bw - 4., (h - bh) / 2.),
+            };
+            layers.push(row([blank(Len::Px(bw), bh).bg(WHITE.alpha(0.85)).radius(1.5)]).pad(x, y, 0., 0.));
+        }
+        let tile = stack(layers)
+            .size(w, h)
             .radius(7.)
             .bg(if i == j { cx.theme().accent.alpha(0.6) } else { CHIP })
             .hover(HOVER)
@@ -923,14 +971,16 @@ fn monitor_options(cx: &Cx, s: &Settings) -> Option<N> {
         }
         (on, put("bar", key, Value::List(next)))
     };
-    let (on, change) = toggle_item("hidden_screens", &b.hidden_screens, "");
-    // Luôn còn ít nhất một thanh, nên màn hình cuối cùng có thanh thì hiện Bật và không tắt được.
-    let last = cx.app.has_bar(i) && !(0..monitors.len()).any(|j| j != i && cx.app.has_bar(j));
-    let title = tf!("Màn hình {} có thanh", "Bar on display {}", i + 1);
-    if i == 0 || b.other_screens {
+    // With two displays the choice above already covers every case.
+    if monitors.len() > 2 {
+        // Luôn còn ít nhất một thanh, nên màn hình cuối cùng có thanh thì hiện Bật và không tắt được.
+        let last = shown == [i];
+        let on = shown.contains(&i);
+        let title = tf!("Màn hình {} có thanh", "Bar on display {}", i + 1);
         let note = if last { t!("Cần ít nhất một màn hình có thanh", "Keep the bar on at least one display") } else { "" };
-        let change = if last && on { put("bar", "hidden_screens", Value::List(b.hidden_screens.clone())) } else { change };
-        rows.push(setting(&title, note, onoff(cx, &title, on || last, change)));
+        let next = (0..monitors.len()).filter(|j| shown.contains(j) != (*j == i)).collect::<Vec<_>>();
+        let change = if last { act(Do::Display(i)) } else { act(Do::BarScreens(next)) };
+        rows.push(setting(&title, note, onoff(cx, &title, on, change)));
     }
     if cx.app.has_bar(i) {
         let stable = cx.app.monitor_key(i);
@@ -6157,6 +6207,16 @@ fn monitor_choices_follow_device_and_hide_for_one_screen() {
             save_png(&paint(&ink, &node, &laid, 1.), &path).unwrap();
         }
     }
+    // The bar stays on the second display only, and the map marks that one.
+    app.config.bar.hidden_screens = vec!["ma".into()];
+    app.monitors.truncate(2);
+    assert_eq!((app.has_bar(0), app.has_bar(1)), (false, true));
+    let cx = Cx::new(&app, 0, &ink);
+    let node = monitor_options(&cx, &Settings { display: 1, tab: Tab::Displays, ..Default::default() }).unwrap().bg(cx.theme().deep);
+    let laid = layout(&ink, &node, 900., 900.);
+    if let Some(dir) = std::env::var_os("PILUNE_31") {
+        save_png(&paint(&ink, &node, &laid, 1.5), &std::path::Path::new(&dir).join("31c-only-2.png")).unwrap();
+    }
 }
 
 #[test]
@@ -6617,6 +6677,28 @@ fn navigation_and_search_targets_exist() {
         for query in [r.terms[0], r.terms[1], &pilune_core::search::bare(r.terms[0])] {
             assert!(search_index_hits(&cx, query).contains(&(r.tab, label.into())), "{query}");
         }
+    }
+}
+
+#[test]
+fn gallery_cards_keep_their_click_and_only_drag_when_enabled() {
+    fn card(n: &N) -> Option<&N> {
+        if n.on.iter().any(|(_, a)| matches!(a, Action::Settings(Do::Desktop(pilune_core::desktop::Do::Add("clock"))))) {
+            return Some(n);
+        }
+        match &n.kind {
+            Kind::Row(v) | Kind::Col(v) | Kind::Stack(v) => v.iter().find_map(card),
+            _ => None,
+        }
+    }
+    let ink = pilune_ui::Ink::new().unwrap();
+    let mut app = pilune_core::sample::app(&|s| pilune_ui::sample_pic(&ink, s));
+    for (disabled, locked) in [(false, false), (true, false), (false, true)] {
+        app.saved.disable_widget_drag = disabled;
+        app.config.bar.locked = locked;
+        let gallery = desktop_gallery(&Cx::new(&app, 0, &ink));
+        let clock = gallery.iter().find_map(card).unwrap();
+        assert_eq!(clock.sort.as_ref().is_some_and(|s| s.source && s.make.is_some()), !disabled && !locked);
     }
 }
 

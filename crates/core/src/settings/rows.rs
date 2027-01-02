@@ -187,7 +187,7 @@ pub static ROWS: &[Row] = &[
     Row { tab: Tab::Startup, title: || crate::t!("Quyền quản trị", "Administrator rights"), terms: &["Quyền quản trị", "Administrator rights"], advanced: false }, // 178
     Row { tab: Tab::Startup, title: || crate::t!("Cho phần Windows đã thay nằm im", "Pause replaced Windows tools"), terms: &["Cho phần Windows đã thay nằm im", "Pause replaced Windows tools"], advanced: true }, // 179
     Row { tab: Tab::Startup, title: || crate::t!("Thoát Pilune", "Exit Pilune"), terms: &["Thoát Pilune", "Exit Pilune"], advanced: false }, // 180
-    Row { tab: Tab::Displays, title: || crate::t!("Hiện thanh Pilune trên màn hình phụ", "Show on other displays"), terms: &["Hiện thanh Pilune trên màn hình phụ", "Show on other displays", "Hiện trên màn hình phụ", "màn hình phụ", "second monitor"], advanced: false }, // 181
+    Row { tab: Tab::Displays, title: || crate::t!("Hiện thanh trên", "Show the bar on"), terms: &["Hiện thanh trên", "Show the bar on", "Hiện thanh Pilune trên màn hình phụ", "Show on other displays", "Chỉ màn hình phụ", "màn hình phụ", "second monitor only", "secondary monitor", "main display only"], advanced: false }, // 181
     Row { tab: Tab::Displays, title: || crate::t!("Sơ đồ màn hình", "Display map"), terms: &["Sơ đồ màn hình", "Display map", "Màn hình {N} có thanh", "Bar on display {N}"], advanced: false }, // 182
     Row { tab: Tab::Displays, title: || crate::t!("Tiện ích hiện trên màn hình đang chọn", "Widgets shown on selected display"), terms: &["Tiện ích hiện trên màn hình đang chọn", "Widgets shown on selected display", "{cluster_name}"], advanced: false }, // 183
     Row { tab: Tab::Displays, title: || crate::t!("Mỗi màn hình chỉ hiện ứng dụng đang mở ở đó", "Only show apps on this display"), terms: &["Mỗi màn hình chỉ hiện ứng dụng đang mở ở đó", "Only show apps on this display", "Chỉ hiện app có cửa sổ ở màn hình này"], advanced: false }, // 184
@@ -226,7 +226,7 @@ pub static ROWS: &[Row] = &[
     Row { tab: Tab::Alerts, title: || crate::t!("Giữ thông báo khi toàn màn hình", "Hold notifications in fullscreen apps"), terms: &["Giữ thông báo khi toàn màn hình", "Hold notifications in fullscreen apps", "tóm tắt", "summary"], advanced: false }, // 217
     Row { tab: Tab::Apps, title: || crate::t!("Bấm app có nhiều cửa sổ", "Click an app with several windows"), terms: &["Bấm app có nhiều cửa sổ", "Click an app with several windows", "thu nhỏ", "minimize", "restore"], advanced: false }, // 218
     Row { tab: Tab::Pill, title: || crate::t!("Căn pill", "Pill alignment"), terms: &["Căn pill", "Pill alignment", "align pill"], advanced: false }, // 219
-    Row { tab: Tab::Desktop, title: || crate::t!("Kéo tiện ích ra màn hình nền", "Drag widgets to the desktop"), terms: &["Kéo tiện ích ra màn hình nền", "Drag widgets to the desktop", "desktop widgets"], advanced: false }, // 220
+    Row { tab: Tab::Desktop, title: || crate::t!("Kéo tiện ích đến mọi nơi", "Drag widgets anywhere"), terms: &["Kéo tiện ích đến mọi nơi", "Drag widgets anywhere", "desktop widgets", "Drag widgets to the desktop", "Kéo tiện ích ra màn hình nền"], advanced: false }, // 220
     Row { tab: Tab::Desktop, title: || crate::t!("Đặt trên màn hình nền", "Put on desktop"), terms: &["Đặt trên màn hình nền", "Put on desktop", "gallery", "kính mờ", "frosted glass", "liquid glass", "tuỳ chỉnh tiện ích", "customize widgets", "tilt", "nghiêng"], advanced: false }, // 221
 ];
 pub fn row(id: usize) -> &'static Row { &ROWS[id-1] }

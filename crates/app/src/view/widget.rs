@@ -426,28 +426,31 @@ fn hero(cx: &Cx, at: &str, h: &Hero) -> Node<Action> {
 }
 
 /// Nửa vòng cung bằng các chấm, chấm sáng là chỗ hiện tại.
-fn arc(cx: &Cx, v: f32) -> Node<Action> {
-    const N: usize = 23;
-    const R: f32 = 44.0;
+pub(super) fn arc(cx: &Cx, v: f32) -> Node<Action> {
+    sun_arc(cx,v,44.,44.)
+}
+
+pub(super) fn sun_arc(cx:&Cx,v:f32,rx:f32,ry:f32)->Node<Action>{
+    let count = if rx>100. {41} else {23};
     let accent = cx.theme().accent;
     let at = |t: f32| {
         let a = std::f32::consts::PI * (1.0 - t);
-        (R + 6.0 + R * a.cos(), R + 6.0 - R * a.sin())
+        (rx + 6.0 + rx * a.cos(), ry + 6.0 - ry * a.sin())
     };
     let dot = |t: f32, size: f32, c: Color| {
         let (x, y) = at(t);
         row([blank(Len::Px(size), size).bg(c).radius(size * 0.5)]).pad(x - size * 0.5, y - size * 0.5, 0.0, 0.0)
     };
-    let mut dots: Vec<Node<Action>> = (0..N)
+    let mut dots: Vec<Node<Action>> = (0..count)
         .map(|i| {
-            let t = i as f32 / (N - 1) as f32;
+            let t = i as f32 / (count - 1) as f32;
             dot(t, 3.0, if t <= v { accent } else { WHITE.alpha(0.2) })
         })
         .collect();
     if (0.0..=1.0).contains(&v) {
         dots.push(dot(v, 12.0, accent));
     }
-    stack(dots).size(2.0 * R + 12.0, R + 12.0)
+    stack(dots).size(2.0 * rx + 12.0, ry + 12.0)
 }
 
 fn tiles(list: &[Tile]) -> Node<Action> {

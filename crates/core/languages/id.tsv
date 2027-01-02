@@ -581,7 +581,7 @@ Windows taskbar	Taskbar Windows
 Administrator rights	Hak administrator
 Pause replaced Windows tools	Jeda alat Windows yang digantikan
 Exit Pilune	Keluar dari Pilune
-Show on other displays	Tampilkan di layar lain
+Show the bar on	Tampilkan bilah di
 Display map	Peta layar
 Widgets shown on selected display	Widget di layar yang dipilih
 Only show apps on this display	Hanya aplikasi di layar ini
@@ -738,8 +738,6 @@ Move to bar	Pindahkan ke bilah
 Move to pill	Pindahkan ke Pill
 Remove from desktop	Hapus dari desktop
 Widget settings	Pengaturan widget
-Drag widgets to the desktop	Seret widget ke desktop
-Drop on the wallpaper instead of removing them	Lepaskan di wallpaper alih-alih menghapusnya
 Widgets right on your wallpaper, in three sizes	Widget langsung di wallpaper, dalam tiga ukuran
 Desktop	Desktop
 Pictures	Gambar
@@ -3886,3 +3884,18 @@ Enter your username and app password to read events.	Masukkan nama pengguna dan 
 Use one calendar URL or discover calendars on the same server.	Gunakan satu kalender atau cari kalender di server yang sama.
 Use your calendar account login.	Gunakan nama pengguna akun kalender.
 Create an app password in your account security settings.	Buat kata sandi aplikasi di pengaturan keamanan akun.
+Drag widgets anywhere	Seret widget ke mana saja
+Between the bar, pill and desktop	Antara bilah, pil, dan desktop
+Add widgets to the desktop	Tambahkan widget ke desktop
+This widget does not fit here	Widget ini tidak bisa diletakkan di sini
+Positions locked	Posisi terkunci
+Agenda	Agenda
+Dots	Titik
+Paper	Kertas
+Night	Malam
+Ink	Tinta
+Clay	Tanah liat
+Technical	Teknis
+Pictures here are online only. Keep them on this device first.	Gambar di sini hanya ada online. Simpan dulu di perangkat ini.
+Change picture every	Ganti gambar setiap
+Only {}	Hanya {}

@@ -445,6 +445,7 @@ pub fn find(id: &str) -> Option<&'static Info> {
 
 /// Các ô chỉ có trong bảng chính của pill, không đặt lên thanh được.
 pub static PILL_ONLY: crate::lang::Table<Info> = crate::lang::table!(label, [
+    info("photo", label("Ảnh", "Photos"), Group::Work, "f-image", label("Chọn ảnh", "Choose picture")),
     info("music", label("Nhạc đang phát", "Now playing"), Group::Work, "f-play", label("Bìa, tên bài và nút chuyển bài, khi có nhạc", "Cover art, song title and playback controls")),
     info("agent", label("Agent", "Agents"), Group::Code, "f-bot", label("Agent đang chạy và agent chờ bạn duyệt", "Running agents and pending approvals")).page(Page::Agents),
     info("notifications", label("Thông báo", "Notifications"), Group::Work, "f-alert", label("Thông báo mới từ các app", "New app notifications")).page(Page::Notices),
@@ -714,7 +715,7 @@ impl App {
     }
 
     /// Bảng chính (thật hoặc giả lập trong Cài đặt → Pill) đang ở trước mắt người dùng.
-    fn panel_home(&self) -> bool {
+    pub(crate) fn panel_home(&self) -> bool {
         !self.away
             && (matches!(self.open.as_ref().map(|o| &o.place), Some(Place::Panel(Page::Home)))
                 || self.pill_preview_open())

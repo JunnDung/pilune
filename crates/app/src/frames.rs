@@ -32,6 +32,28 @@ fn against_edge(cx: &Cx, r: f32) -> [f32; 4] {
     if cx.below() { [r, r, 0.0, 0.0] } else { [0.0, 0.0, r, r] }
 }
 
+pub(crate) fn widget_hint(cx: &Cx, [x, y]: [f32; 2], label: &str, target: Option<(RectF, Option<RectF>)>) -> Vec<Frame<Action>> {
+    use pilune_ui::node::text;
+    let light = cx.theme().surface.light;
+    let (bg, ink) = if light { (Color::rgb(0xf9fafc), Color::rgb(0x161923)) } else { (Color::rgb(0x191c23), WHITE) };
+    let accent = cx.theme().accent;
+    let mut frames = Vec::with_capacity(3);
+    if let Some((r, gap)) = target {
+        let radius = (r.h.min(r.w) * 0.32).min(20.);
+        let ring = shape(UiShape::Edge { width: 2., value: 1., color: accent }, Len::Fill(1.), Len::Fill(1.)).radius(radius);
+        frames.push(frame(Key::of("landing"), r, stack([ring]).size(r.w, r.h).radius(radius).bg(accent.alpha(0.16))));
+        if let Some(g) = gap {
+            frames.push(frame(Key::of("gap"), g, row([]).size(g.w, g.h).radius(1.5).bg(accent)));
+        }
+    }
+    let n = row([text(label, 13., 600).color(ink)]).pad(14., 8., 14., 8.).center().radius(16.).bg(bg);
+    let mut r = layout(cx.ink, &n, cx.screen_w() - 16., 100.).rect;
+    r.x = (x - r.w / 2.).clamp(8., (cx.screen_w() - r.w - 8.).max(8.));
+    r.y = if y > r.h + 32. { y - r.h - 20. } else { y + 24. };
+    frames.push(Frame { shadow: Shadow::Small, radius: [16.; 4], ..frame(Key::of("drop-label"), r, n) });
+    frames
+}
+
 pub(crate) fn shot_flight(pic: pilune_core::data::Pic, at: [i32; 2], screen: &pilune_core::data::MonitorInfo, to: RectF) -> Frame<Action> {
     let r = screen.rect;
     let scale = screen.scale;
@@ -238,6 +260,10 @@ pub(crate) fn dark_ink<A>(node: &mut Node<A>, light_theme: bool, accent: Color) 
     }
 
     fn resolve<A>(n: &mut Node<A>, inherited: Color, in_control: bool, light_theme: bool, accent: Color) {
+        if n.own_ink {
+            n.color.get_or_insert(WHITE);
+            return;
+        }
         let ink = |c| ink(c, light_theme);
         let fill = |c| fill(c, light_theme);
         let in_control = light_theme && (in_control || n.drag.is_some()
@@ -293,6 +319,11 @@ pub(crate) fn dark_ink<A>(node: &mut Node<A>, light_theme: bool, accent: Color) 
             Kind::Shape(UiShape::Ring { color, track, .. } | UiShape::Bar { color, track, .. }) => {
                 *color = if light_theme && *color == WHITE { accent } else { ink(*color) };
                 *track = fill(*track);
+            }
+            Kind::Shape(UiShape::Dots { color, track, today, .. }) => {
+                *color = ink(*color);
+                *track = fill(*track);
+                *today = ink(*today);
             }
             Kind::Shape(UiShape::Line { color, area, .. }) => {
                 *color = ink(*color);
@@ -1134,8 +1165,18 @@ pub fn desktop(cx: &Cx, id: pilune_core::widget::WidgetId, size: pilune_core::de
     let [w, h] = size.dimensions().map(|v| v as f32);
     let screen = [cx.screen_w(), cx.screen_h()].map(|v| v.max(1.) / cx.app.desktop_zoom());
     let (content, fill, style) = view::desktop::dressed(cx, id, size, [at[0] / screen[0], at[1] / screen[1], w / screen[0], h / screen[1]]);
+    let hover = |on| Action::Settings(pilune_core::settings::Do::Desktop(pilune_core::desktop::Do::Hover(id, on)));
+    let content = if cx.app.desktop_hover == Some(id) {
+        use pilune_ui::node::{icon, row, stack};
+        let button = row([icon("f-more-horizontal", 17.)]).size(28., 28.).center().radius(14.)
+            .bg(pilune_core::color::BLACK.alpha(0.76)).color(pilune_core::color::WHITE)
+            .button(pilune_core::t!("Tuỳ chọn khác", "More options"), Action::Open(Place::Menu(pilune_core::msg::Menu::Desktop(id))));
+        stack([content, row([button]).pad(w - 36., if id == "calendar" { h - 36. } else { 8. }, 0., 0.)]).size(w,h)
+    } else { content };
     let rect = RectF { x: 0., y: 0., w, h };
     let mut f = Frame {
+        enter: Some(hover(true)),
+        leave: Some(hover(false)),
         radius: [f32::from(style.corners); 4],
         shadow: Shadow::Tile(if style.shadow && !is_clear(&fill) { 82 } else { 0 }),
         // It grows out of its middle the first time.

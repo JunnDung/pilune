@@ -118,6 +118,7 @@ const TIMER_GLASS: usize = 19;
 const TIMER_VIDEO: usize = 22;
 const TIMER_SHOT_FLY: usize = 20;
 const TIMER_DRAG_CLEAN: usize = 21;
+const TIMER_WIDGET_DRAG: usize = 22;
 const TIMER_DRAWER_MOVE: usize = 15;
 const TIMER_DRAWER_HOVER: usize = 16;
 const TIMER_DRAWER_BODY: usize = 17;
@@ -235,6 +236,8 @@ enum Item {
     Pin(PinEvent),
     PinnedTodoMoved([i32; 2]),
     DesktopDrag(desktop_widgets::Drag),
+    WidgetStep(MonitorId, settings::Do, Option<[i32; 2]>),
+    CancelWidgetDrag,
     FocusLost(Role),
     Activated(Role),
     WantKeys(Role),
@@ -481,6 +484,7 @@ struct Shell {
     shot_flight: Option<Win<Action>>,
     pinned_todos: Option<PinnedTodos>,
     desktop: Vec<desktop_widgets::Window>,
+    widget_drag: Option<desktop_widgets::Track>,
     /// Where the item was let go when it was pulled off the bar.
     voice_from: Option<[i32; 2]>,
     drawer: pilune_platform::drawer::Drawer,
@@ -890,6 +894,7 @@ fn start(opt: Options) -> windows::core::Result<()> {
         shot_flight: None,
         pinned_todos: None,
         desktop: vec![],
+        widget_drag: None,
         voice_from: None,
         drawer,
         drawer_move: None,
@@ -1457,6 +1462,11 @@ fn item(input: Input<Action>, role: Role, monitor: MonitorId) -> Item {
                 else { Action::ShelfOpen(path) };
             Item::Msg(Msg::Do(monitor, action))
         }
+        Input::Do(Action::Settings(d @ (settings::Do::Sort { bar: true, .. }
+            | settings::Do::Desktop(pilune_core::desktop::Do::Gallery(..))))) =>
+            Item::WidgetStep(monitor, d, float::pointer()),
+        Input::Do(Action::Settings(d @ settings::Do::TileSort { .. })) if matches!(role, Role::Pill(_)) =>
+            Item::WidgetStep(monitor, d, float::pointer()),
         Input::Do(a) => Item::Msg(Msg::Do(monitor, a)),
         Input::Escape if role == Role::TaskMgr => Item::Msg(Msg::Do(0, Action::TaskMgr(taskmgr::Do::Escape))),
         Input::Close if role == Role::TaskMgr => Item::Msg(Msg::Do(0, Action::TaskMgr(taskmgr::Do::Close))),
@@ -1680,6 +1690,8 @@ impl Shell {
                         self.on_snap_out(SnapOut::Copy(bmp));
                     }
                     Item::DesktopDrag(drag) => self.drag_desktop(drag, &mut effects),
+                    Item::CancelWidgetDrag => self.cancel_widget_drag(&mut effects),
+                    Item::WidgetStep(mon, action, at) => self.widget_step(mon, action, at, &mut effects),
                     Item::PinnedTodoMoved(at) => {
                         if let Some(pinned) = &mut self.pinned_todos {
                             pinned.at = Some(at);
@@ -1744,6 +1756,7 @@ impl Shell {
                         }
                     }
                     Item::ScreensChanged => {
+                        self.cancel_widget_drag(&mut effects);
                         self.screens_pending = true;
                         self.timer(TIMER_DISPLAY, Some(200));
                     }
@@ -2070,11 +2083,10 @@ impl Shell {
         let start_was_open = matches!(self.app.open, Some(Open { place: Place::Start, .. }));
         let brightness = matches!(&msg, Msg::Event(Event::Brightness(Some(_))));
         let had_widgets = !self.app.saved.desktop.is_empty();
-        let msg = match self.desktop_drop(&msg) {
-            Some((mon, action)) => Msg::Do(mon, Action::Settings(settings::Do::Desktop(action))),
-            None => msg,
-        };
         effects.extend(self.app.on(now(), msg));
+        if self.widget_drag.is_some() && (self.app.away || self.app.config.bar.locked) {
+            self.cancel_widget_drag(effects);
+        }
         if shown.is_some() || apps_changed {
             self.src.plugins.activity(&self.app.apps, &self.app.config.pill);
         }
@@ -2413,6 +2425,7 @@ impl Shell {
     // ---- Màn hình ----
 
     fn set_screens(&mut self, screens: Vec<Screen>, effects: &mut Vec<Effect>) -> windows::core::Result<()> {
+        self.cancel_widget_drag(effects);
         // Rút một màn hoặc các màn đổi thứ tự: đóng thẻ và huỷ lần rê chuột đang chờ, không để chúng nhảy sang màn khác.
         let same = |(i, m): (usize, &Monitor)| screens.get(i).is_some_and(|s| s.device == m.screen.device);
         if !self.monitors.iter().enumerate().all(same) {
@@ -4316,6 +4329,7 @@ impl Shell {
                     | Effect::Save(_)
                     | Effect::EditConfig(_)
                     | Effect::ExploreFolder(_)
+                    | Effect::PickPhoto(_) | Effect::LoadPhoto(..)
                     | Effect::PickBarFolder
                     | Effect::ShelfAdd(_)
                     | Effect::ShelfRemove(_)
@@ -4783,6 +4797,16 @@ impl Shell {
                 }
                 self.src.plugins.ask(&what);
             }
+            Effect::PickPhoto(folder) => {
+                let emit = self.emit.clone();
+                worker::aside(move || {
+                    if let Some(event) = pilune_platform::photo::pick(folder) { emit(event); }
+                });
+            }
+            Effect::LoadPhoto(turn,source,index,size) => {
+                let emit = self.emit.clone();
+                worker::aside(move || emit(Event::PhotoLoaded(turn, pilune_platform::photo::load(&source, index, size))));
+            }
             Effect::PickBarFolder => {
                 let emit = self.emit.clone();
                 worker::aside(move || {
@@ -5227,6 +5251,7 @@ impl Shell {
                 self.pop.visible(false);
                 self.pop_on = None;
             }
+            TIMER_WIDGET_DRAG => self.widget_tick(),
             TIMER_CHECK => self.check_step(),
             TIMER_FS_EDGE => self.fs_edge_tick(),
             TIMER_BAR_NEAR => self.mouse_at_bar(),

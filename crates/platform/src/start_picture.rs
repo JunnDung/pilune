@@ -8,7 +8,7 @@ const CACHE: &str = "start-picture";
 const SIDE: u32 = 96;
 const LIMIT: u64 = 25 * 1024 * 1024;
 
-fn read(path: &Path, limit: u64) -> Option<Vec<u8>> {
+pub(crate) fn read(path: &Path, limit: u64) -> Option<Vec<u8>> {
     let file = File::open(path).ok()?;
     let meta = file.metadata().ok()?;
     if !meta.is_file() || meta.len() > limit { return None; }
@@ -17,40 +17,47 @@ fn read(path: &Path, limit: u64) -> Option<Vec<u8>> {
     (bytes.len() as u64 <= limit).then_some(bytes)
 }
 
-fn dimensions(w: u32, h: u32) -> Option<(u32, u32, u32)> {
-    if w == 0 || h == 0 || w.max(h) > 16_384 || u64::from(w) * u64::from(h) > 100_000_000 {
+/// The scaled size that covers `want` without enlarging, and the part of it to keep.
+fn dimensions(w: u32, h: u32, want: [u32; 2]) -> Option<([u32; 2], [u32; 2])> {
+    if w == 0 || h == 0 || w.max(h) > 16_384 || u64::from(w) * u64::from(h) > 110_000_000 {
         return None;
     }
-    let short = w.min(h);
-    let side = short.min(SIDE);
-    Some((w * side / short, h * side / short, side))
+    let k = (f64::from(want[0]) / f64::from(w)).max(f64::from(want[1]) / f64::from(h));
+    let px = |v: u32, k: f64| ((f64::from(v) * k).round() as u32).max(1);
+    let size = [px(w, k.min(1.)), px(h, k.min(1.))];
+    Some((size, [0, 1].map(|i| px(want[i], 1. / k.max(1.)).min(size[i]))))
 }
 
-pub(crate) fn decode(bytes: &[u8]) -> Option<Pic> {
+fn decode(bytes: &[u8]) -> Option<Pic> {
+    cover(bytes, [SIDE; 2])
+}
+
+/// The middle of a picture in the shape of `want`, turned the way the camera was held.
+pub(crate) fn cover(bytes: &[u8], want: [u32; 2]) -> Option<Pic> {
     use windows::Graphics::Imaging::*;
     let _com = icons::ComGuard::init();
     let decoder = crate::snap::image::decoder(bytes).ok()?;
     if decoder.FrameCount().ok()? != 1 { return None; }
-    let (w, h, side) = dimensions(decoder.PixelWidth().ok()?, decoder.PixelHeight().ok()?)?;
+    let (ow, oh) = (decoder.OrientedPixelWidth().ok()?, decoder.OrientedPixelHeight().ok()?);
+    let ([width, height], [cw, ch]) = dimensions(ow, oh, want)?;
+    let (w, h) = if ow == decoder.PixelWidth().ok()? { (width, height) } else { (height, width) };
     let transform = BitmapTransform::new().ok()?;
     transform.SetScaledWidth(w).ok()?;
     transform.SetScaledHeight(h).ok()?;
     transform.SetInterpolationMode(BitmapInterpolationMode::Fant).ok()?;
     // WIC applies bounds after scaling and EXIF orientation. Only request the
-    // central square, never a full-resolution BGRA buffer for the original.
-    let swapped = decoder.OrientedPixelWidth().ok()? != decoder.PixelWidth().ok()?;
-    let (width, height) = if swapped { (h, w) } else { (w, h) };
+    // middle, never a full-resolution BGRA buffer for the original.
     transform.SetBounds(BitmapBounds {
-        X: (width - side) / 2, Y: (height - side) / 2, Width: side, Height: side,
+        X: (width - cw) / 2, Y: (height - ch) / 2, Width: cw, Height: ch,
     }).ok()?;
     let px = decoder.GetPixelDataTransformedAsync(
         BitmapPixelFormat::Bgra8, BitmapAlphaMode::Premultiplied, &transform,
         ExifOrientationMode::RespectExifOrientation, ColorManagementMode::ColorManageToSRgb,
     ).ok()?.join().ok()?.DetachPixelData().ok()?;
-    if px.len() != (side * side * 4) as usize || !px.as_chunks::<4>().0.iter().any(|p| p[3] != 0) {
+    if px.len() != (cw * ch * 4) as usize || !px.as_chunks::<4>().0.iter().any(|p| p[3] != 0) {
         return None;
     }
-    Some(Pic(std::sync::Arc::new(pilune_core::data::Bitmap { w: side, h: side, px: px.to_vec() })))
+    Some(Pic(std::sync::Arc::new(pilune_core::data::Bitmap { w: cw, h: ch, px: px.to_vec() })))
 }
 
 fn portrait(path: &Path) -> Option<Pic> {
@@ -138,10 +145,12 @@ fn start_picture_is_bounded_and_does_not_need_the_original() {
     fs::write(&file, picture(9000, 120)).unwrap();
     let photo = portrait(&file).unwrap();
     assert_eq!((photo.0.w, photo.0.h), (SIDE, SIDE));
-    assert!(dimensions(9000, 6000).is_some());
-    assert!(dimensions(12000, 10000).is_none());
-    assert!(dimensions(u32::MAX, 1).is_none());
-    assert!(dimensions(0, 20).is_none());
+    assert_eq!(dimensions(9000, 6000, [96; 2]), Some(([144, 96], [96, 96])));
+    assert_eq!(dimensions(4000, 3000, [344, 164]), Some(([344, 258], [344, 164])));
+    assert_eq!(dimensions(100, 400, [200, 100]), Some(([100, 400], [100, 50])));
+    assert!(dimensions(12000, 10000, [96; 2]).is_none());
+    assert!(dimensions(u32::MAX, 1, [96; 2]).is_none());
+    assert!(dimensions(0, 20, [96; 2]).is_none());
     File::create(&file).unwrap().set_len(LIMIT + 1).unwrap();
     assert!(read(&file, LIMIT).is_none());
     save(&dir, Picture::Initials, None).unwrap();

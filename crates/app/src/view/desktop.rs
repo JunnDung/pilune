@@ -14,6 +14,8 @@ use pilune_ui::node::{
     Align, Fill, Gesture, Lens, Key, Kind, Len, Motion, Node, Shape, TextStyle, col, icon, pic, row, shape, stack, text,
 };
 
+mod everyday;
+
 type N = Node<Action>;
 
 pub(super) fn actions(id: WidgetId) -> [(&'static str, Do); 8] {
@@ -67,6 +69,22 @@ fn ground(cx: &Cx, at: [f32; 4]) -> Option<[Color; 3]> {
         *last = Some((Arc::downgrade(pic), at, colors));
         Some(colors)
     })
+}
+
+// Fill::Mica scales to cover the screen and trims both sides equally.
+// Sample the same source rectangle, including on ultrawide and portrait displays.
+fn wallpaper_crop(at: [f32; 4], [w, h]: [f32; 2], [pw, ph]: [u32; 2]) -> [f32; 4] {
+    if pw == 0 || ph == 0 || w <= 0. || h <= 0. { return at; }
+    let (x, y) = (w / pw as f32, h / ph as f32);
+    let (sx, sy) = (x / x.max(y), y / x.max(y));
+    [(1. - sx) * 0.5 + at[0] * sx, (1. - sy) * 0.5 + at[1] * sy, at[2] * sx, at[3] * sy]
+}
+
+#[test]
+fn wallpaper_samples_match_centered_cover() {
+    let full = [0., 0., 1., 1.];
+    assert_eq!(wallpaper_crop(full, [200., 100.], [100, 100]), [0., 0.25, 1., 0.5]);
+    assert_eq!(wallpaper_crop([0.5, 0., 0.5, 1.], [100., 200.], [100, 100]), [0.5, 0., 0.25, 1.]);
 }
 
 fn sample_ground(pic: &pilune_core::data::Bitmap, [x, y, w, h]: [f32; 4]) -> Option<[Color; 3]> {
@@ -136,7 +154,9 @@ fn scene(cx: &Cx, id: WidgetId) -> Option<(Color, Color)> {
 pub(crate) fn surface(cx: &Cx, id: WidgetId, style: &Style, at: [f32; 4], plate: [f32; 2]) -> (Fill, bool, bool) {
     let t = cx.theme();
     let backing = style.backing;
-    let under = ground(cx, at).unwrap_or([t.deep; 3]);
+    let screen = [0, 1].map(|i| plate[i] / at[i + 2].max(0.001));
+    let crop = t.thumb.as_ref().map_or(at, |thumb| wallpaper_crop(at, screen, [thumb.0.w, thumb.0.h]));
+    let under = ground(cx, crop).unwrap_or([t.deep; 3]);
     let scene = style.scene.then(|| scene(cx, id)).flatten();
     let forced = match style.ink { Ink::Auto => None, Ink::Light => Some(false), Ink::Dark => Some(true) };
     if backing == Backing::Theme && scene.is_none() {
@@ -154,6 +174,8 @@ pub(crate) fn surface(cx: &Cx, id: WidgetId, style: &Style, at: [f32; 4], plate:
         _ => luminance(under[1]) > 0.30,
     });
     if clear {
+        // On a mixed wallpaper prefer outlined light text to unprotected dark ink.
+        let dark = dark && (forced.is_some() || contrast_ratio(pilune_core::color::LIGHT_INK, under[0]) >= 7.);
         return (Fill::Color(BLACK.alpha(0.)), dark, true);
     }
     let (top, low) = scene.or(own.map(|c| (c, c))).unwrap_or_else(|| {
@@ -174,7 +196,6 @@ pub(crate) fn surface(cx: &Cx, id: WidgetId, style: &Style, at: [f32; 4], plate:
         Fill::Fade(vec![(0., over(top)), (1., over(low))])
     };
     let Some(thumb) = &t.thumb else { return (tint(Some(t.deep)), dark, false) };
-    let screen = [0, 1].map(|i| plate[i] / at[i + 2].max(0.001));
     let lens = Lens {
         pic: pilune_ui::paint::desktop_glass(thumb, kind, dark, style.blur),
         bounds: [-at[0] * screen[0], -at[1] * screen[1], screen[0], screen[1]],
@@ -184,10 +205,86 @@ pub(crate) fn surface(cx: &Cx, id: WidgetId, style: &Style, at: [f32; 4], plate:
 }
 
 /// Whether the song cover takes the whole widget, with its own shade under white words.
-fn full_cover(cx: &Cx, id: WidgetId, size: Size) -> bool {
+fn full_cover(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> bool {
     let app = cx.app;
     id == "music" && size != Size::Small && app.media.is_some() && app.current_cover().is_some()
-        && app.saved.desktop.get(id).is_some_and(|w| w.face == 1)
+        && variant == 1
+}
+
+fn font(face: pilune_core::desktop::Typeface) -> pilune_ui::node::Font {
+    use pilune_core::desktop::Typeface::*;
+    use pilune_ui::node::Font;
+    match face {
+        Pilune => Font::Normal, Segoe => Font::Segoe, Georgia => Font::Georgia,
+        Bahnschrift => Font::Bahnschrift, Consolas => Font::Code,
+    }
+}
+
+fn highlight(style: &Style, dark: bool, fallback: Color) -> Color {
+    let mut color = style.accent.map_or(fallback, Color::rgb);
+    let (paper, ink) = if dark { (WHITE, BLACK) } else { (BLACK, WHITE) };
+    while contrast_ratio(color, paper) < 5. {
+        color = mix_color(color, ink, 0.12);
+    }
+    color
+}
+
+fn personalize(n: &mut N, style: &Style, old: [Color; 2], accent: Color) {
+    let replace = |c: &mut Color| {
+        if style.accent.is_some() && old.contains(c) { *c = accent; }
+    };
+    if let Some(c) = &mut n.color { replace(c); }
+    if let Some(Fill::Color(c)) = &mut n.fill { replace(c); }
+    match &mut n.kind {
+        Kind::Text(_, t) if t.size >= 18. && t.font == pilune_ui::node::Font::Normal => t.font = font(style.typeface),
+        Kind::Shape(Shape::Line {color,area,..}) => {
+            replace(color);
+            if let Some(fill) = area && old.contains(&fill.alpha(1.)) { *fill = accent.alpha(fill.a); }
+        }
+        Kind::Shape(Shape::Dots {color,track,..} | Shape::Ring {color,track,..} | Shape::Bar {color,track,..}) => { replace(color); replace(track); }
+        Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) => {
+            for child in k { personalize(child, style, old, accent); }
+        }
+        _ => {}
+    }
+}
+
+pub(super) fn preset_picture(cx: &Cx, preset: pilune_core::desktop::Preset, w: f32, h: f32, selected: bool) -> N {
+    let style = preset.style();
+    let mut layers = vec![];
+    if let Some(thumb) = &cx.theme().thumb {
+        layers.push(Node::new(Kind::Space).size(w,h).radius(12.).fill(Fill::Mica(thumb.clone(), [-40., -30., 300., 170.])));
+    }
+    let pad = (w * 0.10).min(10.);
+    let (pw,ph) = (w - pad*2., h - pad*2.);
+    let (fill, dark, bare) = surface(cx, "clock", &style, [(40.+pad)/300., (30.+pad)/170., pw/300., ph/170.], [pw,ph]);
+    let size = (pw / 3.5).min(ph * 0.46);
+    let mut time = Node::new(Kind::Text("14:05".into(), TextStyle { font: font(style.typeface), ..TextStyle::new(size, 600) }))
+        .color(if dark { pilune_core::color::LIGHT_INK } else { WHITE });
+    time.outline = bare && !dark;
+    let color = highlight(&style, dark, cx.theme().accent_light);
+    let line = shape(Shape::Bar { value: 0.62, color, track: color.alpha(0.24) }, Len::Px(pw*0.62), Len::Px(3.));
+    let plate = col([time, line]).gap(3.).size(pw,ph).center().radius(style.corners as f32 * ph / 164.).fill(fill);
+    layers.push(row([plate]).pad(pad,pad,0.,0.));
+    if selected {
+        layers.push(shape(Shape::Edge { width: 2., value: 1., color: cx.theme().accent }, Len::Px(w), Len::Px(h)).radius(12.));
+    }
+    let mut picture = stack(layers).size(w,h).radius(12.).bg(cx.theme().deep);
+    picture.own_ink = true;
+    picture
+}
+
+pub(super) fn accents(cx: &Cx, style: Style, apply: impl Fn(Option<u32>) -> Action) -> N {
+    let colors = [None,Some(0x67baff),Some(0x52d8af),Some(0xffbb5c),Some(0xff816b),Some(0xf79bc1)];
+    row(colors.map(|c| {
+        let name = c.map_or(t!("Tự động", "Automatic").into(), |v| format!("#{v:06x}"));
+        let color = c.map_or(cx.theme().accent, Color::rgb);
+        let dot = if c.is_none() { row([icon("f-color", 16.)]).center() } else { row([]).bg(color) };
+        let edge = if style.accent == c { WHITE } else { WHITE.alpha(0.15) };
+        stack([row([dot.size(20.,20.).radius(10.)]).pad(4.,4.,0.,0.),
+            shape(Shape::Edge { width: 1.5, value: 1., color: edge },Len::Px(28.),Len::Px(28.)).radius(14.)])
+            .size(28.,28.).button(&name,apply(c)).tip(name)
+    })).gap(6.)
 }
 
 /// The face with its text color and rim, for the window on the desktop and for previews.
@@ -195,14 +292,18 @@ pub(crate) fn dressed(cx: &Cx, id: WidgetId, size: Size, at: [f32; 4]) -> (N, Fi
     let style = cx.app.desktop_style(id);
     let [w, h] = size.dimensions().map(|v| v as f32);
     let (fill, dark, bare) = surface(cx, id, &style, at, [w, h]);
-    let (dark, bare) = if full_cover(cx, id, size) { (false, false) } else { (dark, bare) };
+    let (dark, bare) = if full_cover(cx, id, size, cx.app.saved.desktop.get(id).map_or(0, |w| w.face)) { (false, false) } else { (dark, bare) };
     let mut node = face(cx, id, size, f32::from(style.corners));
+    let accent = style.accent.map_or(cx.theme().accent, |_| highlight(&style, dark, cx.theme().accent_light));
+    if style.accent.is_some() || style.typeface != pilune_core::desktop::Typeface::Pilune {
+        personalize(&mut node, &style, [cx.theme().accent, cx.theme().accent_light], accent);
+    }
     if style.border && !bare && style.backing != Backing::Liquid {
         let rim = shape(Shape::Edge { width: 1., value: 1., color: WHITE.alpha(if dark { 0.34 } else { 0.16 }) }, Len::Px(w), Len::Px(h));
         node = stack([node, rim.radius(f32::from(style.corners))]).size(w, h);
     }
     if dark {
-        crate::frames::dark_ink(&mut node, true, cx.theme().accent);
+        crate::frames::dark_ink(&mut node, true, accent);
     }
     if bare && !dark {
         crate::frames::outlined(&mut node);
@@ -216,7 +317,9 @@ pub(super) fn preview(cx: &Cx, place: &str, id: WidgetId, size: Size, at: [f32; 
     let [w, h] = size.dimensions().map(|v| v as f32);
     let (node, fill, style) = dressed(cx, id, size, [at[0] / screen[0], at[1] / screen[1], w / screen[0], h / screen[1]]);
     let plate = Node::new(Kind::Space).size(w, h).radius(f32::from(style.corners)).fill(fill);
-    stack([plate, node]).size(w, h).inert().key(Key::at(place, id), Motion::Slide)
+    let mut picture = stack([plate, node]).size(w, h).inert().key(Key::at(place, id), Motion::Slide);
+    picture.own_ink = true;
+    picture
 }
 
 fn wrapped(s: &str, size: f32, lines: u32) -> N {
@@ -271,10 +374,52 @@ fn facts(cx: &Cx, id: WidgetId) -> (String, String, Option<f32>) {
     (value, label.join(" "), ring)
 }
 
+pub(super) fn quick(cx: &Cx, id: WidgetId) -> Vec<N> {
+    use pilune_core::{desktop::{Preset, Set, faces}, settings};
+    let action = |d| Action::Settings(settings::Do::Desktop(d));
+    let Some(widget) = cx.app.saved.desktop.get(id) else { return vec![] };
+    let style = cx.app.desktop_style(id);
+    let selected = |on| if on { WHITE.alpha(0.18) } else { WHITE.alpha(0.045) };
+    let sizes = actions(id).into_iter().skip(1).take(3).map(|(name,d)| {
+        let on = d == Do::Resize(id, widget.size);
+        let (w,h) = match d {
+            Do::Resize(_, Size::Small) => (12.,12.),
+            Do::Resize(_, Size::Medium) => (22.,12.),
+            _ => (20.,20.),
+        };
+        let rect = Node::new(Kind::Space).size(w,h).radius(4.).bg(if on { cx.theme().accent } else { MUTED });
+        row([rect,ellipsis(name,12.,600)]).gap(6.).size(94.,36.).center().radius(9.).bg(selected(on))
+            .hover(WHITE.alpha(0.12)).button(name,action(d))
+    }).collect::<Vec<_>>();
+    let mut rows = vec![row(sizes).gap(6.)];
+    let all = faces(id);
+    if !all.is_empty() && (id != "music" || widget.size != Size::Small) && (id != "machine" || widget.size != Size::Large) {
+        let width = (300. / all.len() as f32 - 6.).floor();
+        let buttons = all.into_iter().enumerate().map(|(i,name)| {
+            let size = if id == "music" { Size::Medium } else { Size::Small };
+            let scale = ((width-8.) / size.dimensions()[0] as f32).min(0.32);
+            let picture = variant_face(cx,id,size,16.,i as u8).inert().shrink(scale);
+            let on = widget.face == i as u8;
+            col([picture,ellipsis(name,11.,600)]).gap(2.).size(width,78.).center().radius(10.).bg(selected(on))
+                .hover(WHITE.alpha(0.12)).button(name,action(Do::Quick(id,Set::Face(id,i as u8)))).tip(name)
+        }).collect::<Vec<_>>();
+        rows.push(row(buttons).gap(6.));
+    }
+    let looks = Preset::ALL.map(|p| {
+        preset_picture(cx,p,46.,46.,style==p.style()).button(p.name(),action(Do::Quick(id,Set::Preset(p)))).tip(p.name())
+    });
+    rows.push(row(looks).gap(3.5));
+    rows.push(row([ellipsis(t!("Màu nhấn", "Accent"),13.,500).grow(),accents(cx,style,|c|action(Do::Quick(id,Set::Accent(c))))]).gap(6.));
+    vec![col(rows).gap(7.).pad(6.,6.,6.,8.)]
+}
+
 pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
+    variant_face(cx,id,size,radius,cx.app.saved.desktop.get(id).map_or(0, |w| w.face))
+}
+
+fn variant_face(cx: &Cx, id: WidgetId, size: Size, radius: f32, variant: u8) -> N {
     let app = cx.app;
     let look = app.saved.desktop_look;
-    let variant = app.saved.desktop.get(id).map_or(0, |w| w.face);
     let [w, h] = size.dimensions().map(|v| v as f32);
     let open = widget::place(id);
     let small = size == Size::Small;
@@ -298,6 +443,13 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
     let summary = |content| if look.titles { headed(header(), content) } else { inset(content) };
     let empty = || summary(caption(t!("Mở để xem", "Open to view")));
     let body = match id {
+        "photo" => if let Some(pic)=&app.photo.image {
+            Node::new(Kind::Space).size(w,h).radius(radius).fill(Fill::Pic(pic.clone()))
+        } else if app.photo.loading {
+            inset(row([]))
+        } else {
+            inset(col([icon("f-image",32.).color(accent),caption(t!("Chọn ảnh","Choose picture"))]).align(Align::Center).gap(10.))
+        },
         "clock" => {
             let (hour, minute) = (app.clock.hour, app.clock.minute);
             let now = app.bar_time();
@@ -373,7 +525,7 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
                 let side = if small {
                     w
                 } else if large {
-                    208.
+                    188.
                 } else {
                     124.
                 };
@@ -381,9 +533,16 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
                     || row([text("♪", 48., 600).color(accent)]).size(side, side).center(),
                     |p| pic(p, side, side).radius(if small { radius } else { (radius * 0.66).min(20.) }),
                 );
-                let full = full_cover(cx, id, size);
+                let full = full_cover(cx, id, size, variant);
+                let seek = || {
+                    let position = pilune_core::lyrics::media_position(m, app.now);
+                    panel::seek_bar(cx, m, position as f32 / m.length.max(1) as f32, None)
+                };
                 if small {
-                    cover
+                    if m.length > 0 {
+                        let rail = row([seek()]).size(w - 24., 28.).pad(8., 0., 8., 0.).radius(14.).bg(BLACK.alpha(0.60));
+                        stack([cover, row([rail]).pad(12., h - 40., 0., 0.)]).size(w,h)
+                    } else { cover }
                 } else {
                     let controls = row([
                         panel::media_ctl_btn("f-rewind", t!("Bài trước", "Previous"), MediaKey::Prev, m.can_prev),
@@ -396,7 +555,10 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
                         panel::media_ctl_btn("f-fast-forward", t!("Bài sau", "Next"), MediaKey::Next, m.can_next),
                     ])
                     .gap(8.);
-                    let info = col([ellipsis(&m.title, 17., 600), caption(&m.artist), controls]).gap(5.);
+                    let mut lines = vec![ellipsis(&m.title, 17., 600), caption(&m.artist)];
+                    if m.length > 0 { lines.push(row([seek()]).w(Len::Fill(1.))); }
+                    lines.push(controls);
+                    let info = col(lines).gap(2.);
                     if let Some(p) = app.current_cover().filter(|_| full) {
                         // The cover fills the widget. A shade keeps the words readable on any picture.
                         let shade = Node::new(Kind::Space).size(w, h).radius(radius)
@@ -453,6 +615,9 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
             let list = rows.split_off(1);
             headed(rows.remove(0), col(list).gap(4.))
         }
+        "calendar" | "weather" | "world_clock" | "battery" | "device_batteries" | "timer" | "focus" | "progress" | "countdown" => {
+            everyday::body(cx, id, size, variant)
+        }
         _ if large => {
             let mut card = match &open {
                 Place::Card(c) => super::card(cx, c),
@@ -469,53 +634,6 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
             }
             col([card.w(Len::Px(w))]).size(w, h).scroll().key(Key::at("desktop-card", id), Motion::Slide)
         }
-        "calendar" => {
-            let c = app.clock;
-            let today = fact(&c.day.to_string(), &app.bar_date());
-            if small || c.month == 0 {
-                summary(today)
-            } else {
-                let events = days::merged_events(app);
-                let dn = time::day_number(c.year, c.month, c.day);
-                let list = days::events_on_day(&events, dn);
-                let mut next: Vec<_> = list
-                    .iter()
-                    .filter(|e| e.all_day || e.start_hm >= (c.hour, c.minute))
-                    .take(2)
-                    .map(|e| {
-                        col([
-                            caption(&if e.all_day {
-                                t!("Cả ngày", "All day").into()
-                            } else {
-                                format!("{:02}:{:02}", e.start_hm.0, e.start_hm.1)
-                            }),
-                            ellipsis(&e.title, 15., 600),
-                        ])
-                    })
-                    .collect();
-                if next.is_empty() {
-                    next.push(caption(t!("Không có sự kiện", "No events")));
-                }
-                inset(row([today.w(Len::Px(116.)), col(next).gap(10.).grow()]).gap(12.))
-            }
-        }
-        "weather" => online::home_weather(app).map_or_else(empty, |data| {
-            let city = row([icon(data.icon, 22.), caption(&data.city).grow()]).gap(6.);
-            let now = fact(&data.temp, data.condition);
-            if small {
-                headed(city, now)
-            } else {
-                let hours = data
-                    .next_hours
-                    .iter()
-                    .take(3)
-                    .map(|(at, glyph, temp)| {
-                        col([caption(at), icon(glyph, 26.), text(temp, 15., 600)]).gap(8.).align(Align::Center).grow()
-                    })
-                    .collect::<Vec<_>>();
-                headed(city, row([now.w(Len::Px(132.)), row(hours).gap(6.).grow()]).gap(10.))
-            }
-        }),
         "machine" => {
             let s = app.sample;
             let meters = [("CPU", Some(s.cpu)), ("RAM", Some(s.ram.percent().min(100))), ("GPU", s.gpu)];
@@ -532,7 +650,7 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
                         bar.key(Key::at("desktop-bar", label), Motion::Value),
                     ]).gap(5.))
                 });
-                return root(inset(col(bars.collect::<Vec<_>>()).gap(13.)), w, h, radius, name, open, id);
+                return root(inset(col(bars.collect::<Vec<_>>()).gap(13.)), w, h, radius, name, Action::Open(open), id);
             }
             let rings = meters
                 .into_iter()
@@ -562,58 +680,6 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
                 .take(if small { 1 } else { 3 })
                 .collect::<Vec<_>>();
             inset(row(rings).gap(8.))
-        }
-        "battery" => summary(app.battery.as_ref().map_or_else(
-            || caption(t!("Không có pin", "No battery")),
-            |b| {
-                let value = fact(&format!("{}%", b.percent), if b.charging { t!("Đang sạc", "Charging") } else { "" });
-                if small {
-                    value
-                } else {
-                    row([value.grow(), meter(cx, f32::from(b.percent) / 100.)]).gap(12.).align(Align::End)
-                }
-            },
-        )),
-        "device_batteries" => {
-            let mut rows: Vec<_> = machine::device_batteries(app)
-                .iter()
-                .filter_map(|d| {
-                    let v = d.percent?;
-                    Some(if small {
-                        fact(&format!("{v}%"), &d.name)
-                    } else {
-                        row([
-                            icon(machine::device_icon(d.kind), 20.),
-                            ellipsis(&d.name, 15., 500).grow(),
-                            text(format!("{v}%"), 17., 600),
-                        ])
-                        .gap(8.)
-                    })
-                })
-                .take(if small { 1 } else { 3 })
-                .collect();
-            if rows.is_empty() {
-                rows.push(caption(t!("Không có thiết bị", "No devices")));
-            }
-            if small { inset(col(rows).gap(8.)) } else { summary(col(rows).gap(8.)) }
-        }
-        "timer" | "focus" => {
-            let focus = id == "focus";
-            let timer = app.saved.timer.as_ref().filter(|t| (t.kind == TimerKind::Focus) == focus);
-            let time = timer.map_or_else(
-                || if focus { "25:00" } else { "00:00" }.into(),
-                |t| pilune_core::fmt::until(app.unix(), t.ends_at),
-            );
-            let value = fact(&time, if timer.is_none() { t!("Bắt đầu", "Start") } else { "" });
-            if !small && timer.is_none() {
-                let kind = if focus { TimerKind::Focus } else { TimerKind::Timer };
-                let presets = if focus { [15, 25, 50] } else { [5, 10, 25] };
-                let buttons = presets
-                    .map(|m| super::small_button(format!("{m} {}", t!("phút", "min")), Action::StartTimer(kind, m)));
-                summary(row([value.grow(), col(buttons).gap(4.)]).gap(8.))
-            } else {
-                summary(value)
-            }
         }
         "notifications" if !small && !app.notices.is_empty() => {
             let latest = &app.notices[0];
@@ -647,28 +713,6 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
                 summary(col(rows).gap(8.))
             }
         }
-        "world_clock" => {
-            let rows = app
-                .config
-                .world_clock
-                .places
-                .iter()
-                .filter_map(|city| {
-                    let ((h, m), _) = time::city_now(app, city)?;
-                    Some(
-                        col([ellipsis(format!("{h:02}:{m:02}"), 36., 600), caption(time::zones::display_name(city))])
-                            .gap(6.)
-                            .grow(),
-                    )
-                })
-                .take(if small { 1 } else { 2 })
-                .collect::<Vec<_>>();
-            if rows.is_empty() {
-                summary(caption(t!("Thêm thành phố", "Add city")))
-            } else {
-                inset(row(rows).gap(10.))
-            }
-        }
         _ => {
             let (value, label, ring) = facts(cx, id);
             let ring = ring.filter(|_| !small);
@@ -686,7 +730,8 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
             }
         }
     };
-    root(body, w, h, radius, name, open, id)
+    let click = if id == "photo" { Action::Settings(pilune_core::settings::Do::Desktop(app.photo_click())) } else { Action::Open(open) };
+    root(body, w, h, radius, name, click, id)
 }
 
 /// The dial follows the glass: a white disc suits only a plain background.
@@ -694,10 +739,10 @@ fn style_is_glass(cx: &Cx, id: WidgetId) -> bool {
     !matches!(cx.app.desktop_style(id).backing, Backing::Theme | Backing::Solid)
 }
 
-fn root(body: N, w: f32, h: f32, radius: f32, name: &str, open: Place, id: WidgetId) -> N {
+fn root(body: N, w: f32, h: f32, radius: f32, name: &str, click: Action, id: WidgetId) -> N {
     col([body])
         .size(w, h)
         .radius(radius)
-        .button(name, Action::Open(open))
+        .button(name, click)
         .on(Gesture::Right, Action::Open(Place::Menu(Menu::Desktop(id))))
 }

@@ -834,8 +834,6 @@ Move to bar	Çubuğa taşı
 Move to pill	Kapsüle taşı
 Remove from desktop	Masaüstünden kaldır
 Widget settings	Bileşen ayarları
-Drag widgets to the desktop	Bileşenleri masaüstüne sürükle
-Drop on the wallpaper instead of removing them	Kaldırmak yerine duvar kağıdına bırak
 Widgets right on your wallpaper, in three sizes	Bileşenler doğrudan duvar kağıdında, üç boyutta
 Desktop	Masaüstü
 Destination	Hedef
@@ -2449,7 +2447,7 @@ Show lunar dates, meeting reminders, external calendars and renewals	Ay takvimin
 Show new alerts for	Yeni uyarı gösterim süresi
 Show notifications on display	Bildirimlerin görüneceği ekran
 Show on bar	Çubukta göster
-Show on other displays	Diğer ekranlarda göster
+Show the bar on	Çubuğu göster
 Show password	Parolayı göster
 Show pill	Kapsülü göster
 Show synced lyrics on the pill using Better Lyrics and LRCLIB.	Better Lyrics ve LRCLIB ile eşzamanlı şarkı sözlerini kapsülde göster.
@@ -3886,3 +3884,18 @@ Enter your username and app password to read events.	Etkinlikleri okumak için k
 Use one calendar URL or discover calendars on the same server.	Bir takvim adresi kullanın veya aynı sunucudaki takvimleri bulun.
 Use your calendar account login.	Takvim hesabınızın kullanıcı adını kullanın.
 Create an app password in your account security settings.	Hesap güvenliği ayarlarında uygulama şifresi oluşturun.
+Drag widgets anywhere	Widget’ları her yere sürükle
+Between the bar, pill and desktop	Çubuk, hap ve masaüstü arasında
+Add widgets to the desktop	Masaüstüne widget ekle
+This widget does not fit here	Bu widget buraya yerleştirilemez
+Positions locked	Konumlar kilitli
+Agenda	Ajanda
+Dots	Noktalar
+Paper	Kâğıt
+Night	Gece
+Ink	Mürekkep
+Clay	Kil
+Technical	Teknik
+Pictures here are online only. Keep them on this device first.	Buradaki resimler yalnızca çevrimiçi. Önce bu cihazda tutun.
+Change picture every	Resmi değiştirme aralığı
+Only {}	Yalnızca {}

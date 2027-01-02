@@ -223,12 +223,12 @@ fn the_store_heading_stays_put_and_bar_placement_lives_in_bar_style() {
     let (all, inside, _) = scrolled(&app, "settings-store-pin-search");
     assert!(all.iter().any(|t| t == "Kho tiện ích") && !inside.iter().any(|t| t == "Kho tiện ích"));
 
-    let has_other_screens_toggle = |app: &App| {
+    let has_bar_choice = |app: &App| {
         let n = view::settings::settings(&Cx::new(app, 0, &ink), app.settings.as_ref().unwrap());
         let laid = layout(&ink, &n, 900., 640.);
         let mut found = false;
         walk(&n, &laid, &mut |node, _| {
-            if node.on.iter().any(|(_, a)| matches!(a, Action::Settings(Do::Put(sec, key, _)) if sec == "bar" && key == "other_screens")) {
+            if node.on.iter().any(|(_, a)| matches!(a, Action::Settings(Do::BarScreens(on)) if on == &[1])) {
                 found = true;
             }
         });
@@ -236,22 +236,24 @@ fn the_store_heading_stays_put_and_bar_placement_lives_in_bar_style() {
     };
     run(&mut app, Do::Open(Tab::Bar));
     let (_, inside, _) = scrolled(&app, "settings-bar-style");
-    for present in ["Vị trí thanh", "Khi có ứng dụng toàn màn hình", "Hiện thanh Pilune trên màn hình phụ"] {
+    for present in ["Vị trí thanh", "Khi có ứng dụng toàn màn hình", "Hiện thanh trên"] {
         assert!(inside.iter().any(|t| t == present), "thiếu {present}");
     }
-    assert!(!has_other_screens_toggle(&app));
+    assert!(!has_bar_choice(&app));
 
     app.monitors.truncate(1);
     run(&mut app, Do::Open(Tab::Displays));
     let (_, inside, _) = scrolled(&app, "settings-displays-one-screen");
-    assert!(!inside.iter().any(|t| t == "Hiện thanh Pilune trên màn hình phụ"));
-    assert!(!has_other_screens_toggle(&app));
+    assert!(!inside.iter().any(|t| t == "Hiện thanh trên"));
+    assert!(!has_bar_choice(&app));
     app.monitors = [0, 1920].map(|x| MonitorInfo {
         rect: Rect { x, y: 0, w: 1920, h: 1080 }, scale: 1., hz: 60,
     }).to_vec();
     let (_, inside, _) = scrolled(&app, "settings-displays-two-screens");
-    assert!(inside.iter().any(|t| t == "Hiện thanh Pilune trên màn hình phụ"));
-    assert!(has_other_screens_toggle(&app));
+    assert!(inside.iter().any(|t| t == "Hiện thanh trên"));
+    assert!(inside.iter().any(|t| t == "Chỉ 2"));
+    assert!(!inside.iter().any(|t| t.ends_with("có thanh")));
+    assert!(has_bar_choice(&app));
 }
 
 /// Thanh thời gian của bài hát: bấm hay kéo chỗ nào thì nhạc tới chỗ đó, núm hiện khi chuột ở trên mà không xê dịch gì.

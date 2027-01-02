@@ -581,7 +581,7 @@ Windows taskbar	Панель задач Windows
 Administrator rights	Права администратора
 Pause replaced Windows tools	Приостановить заменённые средства Windows
 Exit Pilune	Выйти из Pilune
-Show on other displays	Показывать на других экранах
+Show the bar on	Показывать панель на
 Display map	Схема экранов
 Widgets shown on selected display	Виджеты на выбранном экране
 Only show apps on this display	Только приложения этого экрана
@@ -738,8 +738,6 @@ Move to bar	Переместить на панель
 Move to pill	Переместить в капсулу
 Remove from desktop	Убрать с рабочего стола
 Widget settings	Настройки виджета
-Drag widgets to the desktop	Перетаскивать виджеты на рабочий стол
-Drop on the wallpaper instead of removing them	Бросать на обои вместо удаления
 Widgets right on your wallpaper, in three sizes	Виджеты прямо на обоях, трёх размеров
 Desktop	Рабочий стол
 Pictures	Изображения
@@ -3886,3 +3884,18 @@ Enter your username and app password to read events.	Введите логин �
 Use one calendar URL or discover calendars on the same server.	Укажите адрес календаря или найдите календари на том же сервере.
 Use your calendar account login.	Используйте логин учётной записи календаря.
 Create an app password in your account security settings.	Создайте пароль приложения в настройках безопасности учётной записи.
+Drag widgets anywhere	Перетаскивать виджеты куда угодно
+Between the bar, pill and desktop	Между панелью, капсулой и рабочим столом
+Add widgets to the desktop	Добавить виджеты на рабочий стол
+This widget does not fit here	Этот виджет нельзя разместить здесь
+Positions locked	Позиции закреплены
+Agenda	Расписание
+Dots	Точки
+Paper	Бумага
+Night	Ночь
+Ink	Чернила
+Clay	Глина
+Technical	Технический
+Pictures here are online only. Keep them on this device first.	Изображения здесь доступны только онлайн. Сначала сохраните их на этом устройстве.
+Change picture every	Менять картинку каждые
+Only {}	Только {}

@@ -327,8 +327,9 @@ impl Session {
             self.w.bt_seq = self.w.bt_seq.wrapping_add(1);
             self.w.bt_devices.clear();
             if let Some(tx) = &self.tx {
-                self.w.subs.bluetooth = start_bt_watchers(tx, self.w.bt_seq);
-                self.w.bt_batch.start(self.w.subs.bluetooth.len());
+                let (watchers, pending) = start_bt_watchers(tx, self.w.bt_seq);
+                self.w.subs.bluetooth = watchers;
+                self.w.bt_batch.start(pending);
             }
             self.w.bt_active = true;
         } else if self.w.bt_batch.pending == 0 {
@@ -782,6 +783,7 @@ fn kind(code: u32) -> DeviceKind {
 }
 const CONNECTED: &str = "System.Devices.Aep.IsConnected";
 const CONTAINER: &str = "System.Devices.Aep.ContainerId";
+const CONTAINERS: &str = "System.Devices.Connected:=System.StructuredQueryType.Boolean#True";
 const MAJOR: &str = "System.Devices.Aep.Bluetooth.Cod.Major";
 const MINOR: &str = "System.Devices.Aep.Bluetooth.Cod.Minor";
 const APPEARANCE: &str = "System.Devices.Aep.Bluetooth.Le.Appearance";
@@ -849,7 +851,8 @@ impl BtBatch {
     }
 }
 
-fn start_bt_watchers(tx: &Arc<Sender<Job>>, seq: u64) -> Vec<DeviceWatcher> {
+/// Also how many of them have a first pass to wait for.
+fn start_bt_watchers(tx: &Arc<Sender<Job>>, seq: u64) -> (Vec<DeviceWatcher>, usize) {
     let mut watchers = Vec::new();
     for query in [BluetoothDevice::GetDeviceSelectorFromPairingState(true), BluetoothLEDevice::GetDeviceSelectorFromPairingState(true)].into_iter().flatten() {
         if let Ok(w) = watch_devices(query, DeviceInformationKind::AssociationEndpoint, tx, seq) { watchers.push(w); }
@@ -857,12 +860,16 @@ fn start_bt_watchers(tx: &Arc<Sender<Job>>, seq: u64) -> Vec<DeviceWatcher> {
     // Một số trình điều khiển chỉ công bố pin trên nút PnP cùng container.
     let pnp = HSTRING::from(PNP_NODES);
     if let Ok(w) = watch_devices(pnp, DeviceInformationKind::Device, tx, seq) { watchers.push(w); }
-    watchers
+    let pending = watchers.len();
+    if let Ok(w) = watch_devices(HSTRING::from(CONTAINERS), DeviceInformationKind::DeviceContainer, tx, seq) { watchers.push(w); }
+    (watchers, pending)
 }
 
 fn watch_devices(query: HSTRING, kind: DeviceInformationKind, tx: &Arc<Sender<Job>>, seq: u64) -> Result<DeviceWatcher> {
     let keys: windows::Foundation::Collections::IIterable<HSTRING> = if kind == DeviceInformationKind::Device {
         vec!["System.Devices.ContainerId", BATTERY]
+    } else if kind == DeviceInformationKind::DeviceContainer {
+        vec!["System.Devices.ContainerId"]
     } else {
         vec![CONNECTED, CONTAINER, MAJOR, MINOR, APPEARANCE, BATTERY]
     }.into_iter().map(HSTRING::from).collect::<Vec<_>>().into();
@@ -890,14 +897,34 @@ fn watch_devices(query: HSTRING, kind: DeviceInformationKind, tx: &Arc<Sender<Jo
             Ok(())
         })
     };
-    watcher.EnumerationCompleted(&on_done())?;
-    watcher.Stopped(&on_done())?;
+    if waits_for_first_pass(kind) {
+        watcher.EnumerationCompleted(&on_done())?;
+        watcher.Stopped(&on_done())?;
+    }
     watcher.Start()?;
     Ok(watcher)
 }
 
+fn container(info: &Info) -> Option<GUID> {
+    let kind = info.Kind().ok()?;
+    let key = if kind == DeviceInformationKind::AssociationEndpoint { CONTAINER } else { "System.Devices.ContainerId" };
+    prop(info, key).and_then(|v| v.GetGuid().ok()).or_else(|| {
+        if kind != DeviceInformationKind::DeviceContainer { return None; }
+        let id = info.Id().ok()?.to_string_lossy();
+        GUID::try_from(id.trim_matches(['{', '}'])).ok()
+    }).filter(|c| *c != GUID::zeroed())
+}
+
+/// Windows can keep calling a classic device connected after its last service is gone, with the old battery level.
+/// Its container tells the truth, so it must be among the connected ones, as soon as any of them is known.
+fn linked(endpoint: &str, container: Option<GUID>, connected: &[GUID]) -> bool {
+    !endpoint.starts_with("Bluetooth#") || connected.is_empty() || container.is_none_or(|c| connected.contains(&c))
+}
+
 fn build_bluetooth(list: &[Info], which: ControlPage) -> Vec<BtDevice> {
     let mut out: Vec<BtDevice> = vec![];
+    let connected: Vec<GUID> =
+        list.iter().filter(|i| i.Kind() == Ok(DeviceInformationKind::DeviceContainer)).filter_map(container).collect();
     let mut batteries = Vec::new();
     for i in list.iter().filter(|i| i.Kind() == Ok(DeviceInformationKind::Device)) {
         if let Some(level) = prop(i, BATTERY).and_then(|p| p.GetUInt8().ok()).filter(|v| *v <= 100)
@@ -909,7 +936,13 @@ fn build_bluetooth(list: &[Info], which: ControlPage) -> Vec<BtDevice> {
     for mut dev in list
         .iter()
         .filter(|i| i.Kind() == Ok(DeviceInformationKind::AssociationEndpoint))
-        .filter_map(device)
+        .filter_map(|i| {
+            let mut dev = device(i)?;
+            if !linked(&i.Id().ok()?.to_string_lossy(), container(i), &connected) {
+                (dev.connected, dev.battery) = (false, None);
+            }
+            Some(dev)
+        })
         .filter(|d| d.connected || which == ControlPage::Bluetooth)
     {
         if dev.connected && let Some((_, level)) = batteries.iter().find(|(id, _)| *id == dev.id) {
@@ -1131,13 +1164,7 @@ fn connected_batteries(devices: &[Info], paired: &[BtDevice], pads: &mut crate::
         let endpoint = info.Kind() == Ok(DeviceInformationKind::AssociationEndpoint);
         // Classic and LE endpoints can share a container even when only one is connected.
         if endpoint && prop(info, CONNECTED).and_then(|p| p.GetBoolean().ok()) != Some(true) { continue; }
-        let property = if endpoint { CONTAINER } else { "System.Devices.ContainerId" };
-        let container = prop(info, property).and_then(|v| v.GetGuid().ok()).or_else(|| {
-            if info.Kind() != Ok(DeviceInformationKind::DeviceContainer) { return None; }
-            let id = info.Id().ok()?.to_string_lossy();
-            GUID::try_from(id.trim_matches(['{', '}'])).ok()
-        });
-        let Some(container) = container.filter(|c| *c != GUID::zeroed()) else { continue };
+        let Some(container) = container(info) else { continue };
         let id = format!("{container:?}");
         let charging = prop(info, CHARGING).is_some_and(|v| v.GetUInt8() == Ok(1) || v.GetBoolean() == Ok(true));
         if let Some(d) = list.iter_mut().find(|d| d.id == id) {
@@ -1188,11 +1215,10 @@ fn run_headset_watcher(tx: Sender<HeadsetJob>, rx: Receiver<HeadsetJob>, emit: E
     let mut hid_watch = None;
     let mut pads = crate::gamepad::Reader::new();
     let mut pending = watchers.len();
+    if let Ok(w) = watch_headset_devices(HSTRING::from(CONTAINERS), DeviceInformationKind::DeviceContainer, &tx_shared, levels) {
+        watchers.push(w);
+    }
     if levels {
-        let connected = HSTRING::from("System.Devices.Connected:=System.StructuredQueryType.Boolean#True");
-        if let Ok(w) = watch_headset_devices(connected, DeviceInformationKind::DeviceContainer, &tx_shared, true) {
-            watchers.push(w);
-        }
         let query = HSTRING::from(PNP_NODES);
         if let Ok(w) = watch_headset_devices(query, DeviceInformationKind::Device, &tx_shared, true) {
             watchers.push(w);
@@ -1561,6 +1587,17 @@ mod tests {
         assert!(should_scan(Some(true), true, None, now));
         assert!(!should_scan(Some(true), true, Some(now + Duration::from_secs(10)), now));
         assert!(should_scan(Some(true), true, Some(now), now));
+    }
+    #[test]
+    fn a_classic_device_is_gone_with_its_container() {
+        let (headset, other) = (GUID::from_u128(1), GUID::from_u128(2));
+        let classic = "Bluetooth#Bluetooth00:00:00:00:00:01-00:00:00:00:00:02";
+        assert!(linked(classic, Some(headset), &[other, headset]));
+        assert!(!linked(classic, Some(headset), &[other]));
+        // Nothing to compare with: trust what the endpoint says.
+        assert!(linked(classic, Some(headset), &[]));
+        assert!(linked(classic, None, &[other]));
+        assert!(linked("BluetoothLE#BluetoothLE00:00:00:00:00:01-00:00:00:00:00:03", Some(headset), &[other]));
     }
     #[test]
     fn bt_audio_tries_all_endpoints_and_succeeds_if_later_one_works() {

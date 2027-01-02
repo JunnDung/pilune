@@ -1163,7 +1163,9 @@ pub struct Saved {
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub desktop: std::collections::BTreeMap<String, crate::desktop::Widget>,
     pub desktop_look: crate::desktop::Look,
-    pub drag_to_desktop: bool,
+    pub disable_widget_drag: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub photo: Option<crate::photo::Source>,
     /// Windows showed black behind glass at the last check, so glass is made from the wallpaper.
     pub backdrop_black: bool,
     pub seen_version: String,
@@ -1207,7 +1209,7 @@ impl Saved {
         if self.recovered { return; }
         if self.focus.is_none() { self.focus=old.focus.take(); }
         for (id, widget) in old.desktop { self.desktop.entry(id).or_insert(widget); }
-        self.drag_to_desktop |= old.drag_to_desktop;
+        self.disable_widget_drag |= old.disable_widget_drag;
         if self.desktop_look == Default::default() { self.desktop_look = old.desktop_look; }
         // ID cấp từ kho rỗng có thể trùng với ID cũ.
         macro_rules! merge_ids {

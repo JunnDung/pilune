@@ -581,7 +581,7 @@ Windows taskbar	Pasek zadań Windows
 Administrator rights	Prawa administratora
 Pause replaced Windows tools	Wstrzymaj zastąpione narzędzia Windows
 Exit Pilune	Zamknij Pilune
-Show on other displays	Pokazuj na innych ekranach
+Show the bar on	Pokazuj pasek na
 Display map	Mapa ekranów
 Widgets shown on selected display	Widżety na wybranym ekranie
 Only show apps on this display	Tylko aplikacje z tego ekranu
@@ -738,8 +738,6 @@ Move to bar	Przenieś na pasek
 Move to pill	Przenieś do kapsułki
 Remove from desktop	Usuń z pulpitu
 Widget settings	Ustawienia widżetu
-Drag widgets to the desktop	Przeciągaj widżety na pulpit
-Drop on the wallpaper instead of removing them	Upuszczaj na tapetę zamiast usuwać
 Widgets right on your wallpaper, in three sizes	Widżety wprost na tapecie, w trzech rozmiarach
 Desktop	Pulpit
 Pictures	Obrazy
@@ -3886,3 +3884,18 @@ Enter your username and app password to read events.	Podaj login i hasło aplika
 Use one calendar URL or discover calendars on the same server.	Użyj adresu konta lub kalendarza na tym samym serwerze.
 Use your calendar account login.	Wpisz login do konta kalendarza.
 Create an app password in your account security settings.	Utwórz je w ustawieniach bezpieczeństwa konta.
+Drag widgets anywhere	Przeciągaj widżety w dowolne miejsce
+Between the bar, pill and desktop	Między paskiem, pigułką i pulpitem
+Add widgets to the desktop	Dodaj widżety do pulpitu
+This widget does not fit here	Nie można tu umieścić tego widżetu
+Positions locked	Pozycje zablokowane
+Agenda	Plan
+Dots	Kropki
+Paper	Papier
+Night	Noc
+Ink	Atrament
+Clay	Glina
+Technical	Techniczny
+Pictures here are online only. Keep them on this device first.	Obrazy są tu tylko online. Najpierw zachowaj je na tym urządzeniu.
+Change picture every	Zmieniaj obraz co
+Only {}	Tylko {}

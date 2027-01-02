@@ -4521,6 +4521,23 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         None
     }
 
+    /// Same clipped rows and insertion rule as a local reorder, for a drag from another window.
+    pub fn sort_gap(&self, group: u64, exclude: u64, x: f32, y: f32) -> Option<(u64, bool, RectF, bool)> {
+        let st = self.inner.state.borrow();
+        let marks: Vec<_> = st.frames.iter().flat_map(|f| &f.hit.targets).filter_map(|t| {
+            let s = t.sort.as_ref().filter(|s| s.group == group && !s.source && s.id != exclude)?;
+            let rect = match t.clip {
+                Some(c) => hit::rect_intersect(t.rect, c)?,
+                None => t.rect,
+            };
+            Some((s.id, rect))
+        }).collect();
+        let Sorted::Near(id, after) = nearest(&marks, x, y, false, f32::INFINITY, false)? else { return None };
+        let r = marks.iter().find(|m| m.0 == id)?.1;
+        let full = marks.len() > 1 && !marks.iter().any(|m| m.0 != id && m.1.y < r.y + r.h && r.y < m.1.y + m.1.h);
+        Some((id, after, r, full))
+    }
+
     pub fn settled(&self) -> bool {
         let mut st = self.inner.state.borrow_mut();
         self.inner.cleanup_expired(&mut st);
@@ -7197,7 +7214,11 @@ impl<A: Clone + PartialEq + 'static> WinInner<A> {
             if matches!(msg, WM_IME_STARTCOMPOSITION | WM_IME_COMPOSITION | WM_IME_ENDCOMPOSITION) {
                 return None;
             }
-            if raw(msg, wparam.0, lparam.0) {
+            // A desktop slider owns the drag until release. Let the raw window mover
+            // see the release to clear its pending press, but never start a move.
+            let sliding = self.desktop && msg == WM_MOUSEMOVE && self.state.try_borrow()
+                .is_ok_and(|st| st.active_press.as_ref().is_some_and(|p| p.drag.is_some()));
+            if !sliding && raw(msg, wparam.0, lparam.0) {
                 return Some(LRESULT(0));
             }
         }

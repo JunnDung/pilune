@@ -161,6 +161,7 @@ impl Hasher {
     }
 
     fn style(&mut self, s: TextStyle) {
+        self.byte(s.font as u8);
         self.f32_q(s.size);
         self.u32(crate::text::effective_weight(s.weight));
         self.f32_q(s.spacing);
@@ -397,6 +398,11 @@ fn hash_node_content<A>(
                     } else {
                         h.byte(0);
                     }
+                }
+                Shape::Dots { columns, total, elapsed, color, track, today } => {
+                    h.byte(6);
+                    for v in [columns,total,elapsed] { h.u32(u32::from(*v)); }
+                    for c in [color,track,today] { h.color(*c); }
                 }
                 Shape::Terminal(line) => { h.byte(5); h.u64(line.hash()); }
                 Shape::Edge {
@@ -2634,7 +2640,7 @@ impl LayerSet {
                     v,
                 )
             }
-            Shape::Terminal(_) | Shape::Line { .. } => {
+            Shape::Dots { .. } | Shape::Terminal(_) | Shape::Line { .. } => {
                 let _ = root.Close();
                 return Ok(None);
             }
@@ -3636,4 +3642,14 @@ mod tests {
             "đổi chiều cao sóng nhạc chỉ được Move, không vẽ lại mặt vẽ: {ops:?}"
         );
     }
+}
+
+#[test]
+fn changing_only_the_font_invalidates_the_text_layer() {
+    let mut first = Hasher::new();
+    let mut second = Hasher::new();
+    let style = TextStyle::new(20., 600);
+    first.style(style);
+    second.style(TextStyle { font: crate::node::Font::Georgia, ..style });
+    assert_ne!(first.0, second.0);
 }

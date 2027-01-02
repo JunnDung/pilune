@@ -581,7 +581,7 @@ Windows taskbar	Windows 작업 표시줄
 Administrator rights	관리자 권한
 Pause replaced Windows tools	대체된 Windows 도구 일시 중지
 Exit Pilune	Pilune 종료
-Show on other displays	다른 디스플레이에 표시
+Show the bar on	바를 표시할 화면
 Display map	디스플레이 배치
 Widgets shown on selected display	선택한 디스플레이에 표시할 위젯
 Only show apps on this display	이 디스플레이의 앱만 표시
@@ -738,8 +738,6 @@ Move to bar	바로 이동
 Move to pill	필로 이동
 Remove from desktop	바탕 화면에서 제거
 Widget settings	위젯 설정
-Drag widgets to the desktop	위젯을 바탕 화면으로 드래그
-Drop on the wallpaper instead of removing them	제거하지 않고 배경 화면에 놓기
 Widgets right on your wallpaper, in three sizes	배경 화면 위에 놓는 위젯, 세 가지 크기
 Desktop	바탕 화면
 Pictures	사진
@@ -3886,3 +3884,18 @@ Enter your username and app password to read events.	일정을 읽으려면 사�
 Use one calendar URL or discover calendars on the same server.	캘린더 URL을 사용하거나 같은 서버에서 캘린더를 찾으세요.
 Use your calendar account login.	캘린더 계정의 사용자 이름을 사용하세요.
 Create an app password in your account security settings.	계정 보안 설정에서 앱 비밀번호를 만드세요.
+Drag widgets anywhere	위젯을 어디로든 드래그
+Between the bar, pill and desktop	표시줄, 필, 바탕 화면 사이에서 이동
+Add widgets to the desktop	바탕 화면에 위젯 추가
+This widget does not fit here	여기에 이 위젯을 놓을 수 없습니다
+Positions locked	위치 잠김
+Agenda	일정
+Dots	점
+Paper	종이
+Night	밤
+Ink	잉크
+Clay	점토
+Technical	테크니컬
+Pictures here are online only. Keep them on this device first.	여기 있는 사진은 온라인 전용입니다. 먼저 이 장치에 보관하세요.
+Change picture every	사진 바꾸는 간격
+Only {}	{}만

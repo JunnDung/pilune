@@ -438,6 +438,8 @@ pub enum Do {
     Advanced,
     ConfirmReset,
     Display(usize),
+    /// Show the bar on exactly these displays.
+    BarScreens(Vec<usize>),
     /// Mở cửa sổ ở trang này, hoặc chuyển trang khi đã mở.
     Open(Tab),
     Close,
@@ -991,7 +993,8 @@ impl App {
     }
 
     pub(crate) fn settings_do(&mut self, mon: MonitorId, what: Do, fx: &mut Vec<Effect>) {
-        if !matches!(what, Do::ShortcutKey { .. }) && let Some(s) = &mut self.settings {
+        if !matches!(what, Do::ShortcutKey { .. } | Do::Desktop(crate::desktop::Do::Hover(..)))
+            && let Some(s) = &mut self.settings {
             let recording = s.recording.take();
             if recording.is_some() && matches!(what, Do::Escape) { return; }
         }
@@ -1290,6 +1293,27 @@ impl App {
             }
             Do::Display(i) => {
                 if let Some(s) = &mut self.settings { s.display = i; }
+            }
+            Do::BarScreens(on) => {
+                let Some(&first) = on.first() else { return };
+                if on.len() == 1 && let Some(s) = &mut self.settings { s.display = first; }
+                let number = |i: usize| (i + 1).to_string();
+                let others = on.iter().any(|&i| i > 0);
+                // Choices for displays that are unplugged stay for their return.
+                let mut hidden = self.config.bar.hidden_screens.clone();
+                hidden.retain(|s| !(0..self.monitors.len()).any(|i| *s == number(i) || s == self.monitor_key(i)));
+                if others {
+                    hidden.extend((0..self.monitors.len()).filter(|i| !on.contains(i)).map(|i| {
+                        Some(self.monitor_key(i)).filter(|k| !k.is_empty()).map_or_else(|| number(i), String::from)
+                    }));
+                }
+                let bar = &self.config.bar;
+                let mut puts = vec![];
+                if hidden != bar.hidden_screens { puts.push(("hidden_screens", Value::List(hidden))); }
+                if others != bar.other_screens { puts.push(("other_screens", Value::Bool(others))); }
+                // Each key is written on its own, so this order keeps the bar off displays nobody picked.
+                if !others { puts.reverse(); }
+                for (key, value) in puts { put(fx, "bar", key, value); }
             }
             Do::StatusIcon(id) => {
                 let bar = &mut self.config.bar;
@@ -2419,11 +2443,48 @@ impl App {
         }
     }
 
-    fn put_bar(&mut self, fx: &mut Vec<Effect>) {
+    pub(crate) fn put_bar(&mut self, fx: &mut Vec<Effect>) {
         let c = &self.config.bar;
         for (key, list) in ["left_edge", "left", "right", "right_edge"].into_iter().zip(c.zones()) {
             put(fx, "bar", key, Value::List(list.clone()));
         }
+    }
+
+    pub(crate) fn insert_cluster(&mut self, id: WidgetId, slot: u64, after: bool) {
+        let c = &mut self.config.bar;
+        c.take(id);
+        if slot == code(PILL_ID) && !c.has(PILL_ID) {
+            use crate::config::PillAlignment;
+            match self.config.pill.alignment {
+                PillAlignment::Left => c.left_edge.insert(0, PILL_ID.into()),
+                PillAlignment::Center => c.left.push(PILL_ID.into()),
+                PillAlignment::Right => {
+                    if id != STATUS_ID && !c.has(STATUS_ID) { c.right_edge.push(STATUS_ID.into()); }
+                    c.right_edge.push(PILL_ID.into());
+                }
+            }
+        }
+        if id == STATUS_ID && slot == RIGHT_EDGE {
+            // The corner is where it stands when no list has it.
+            return;
+        }
+        if let Some(zone) = Zone::ALL.into_iter().find(|z| zone_mark(*z) == slot) {
+            return c.zone_mut(zone).push(id.into());
+        }
+        if slot == code(STATUS_ID) && !c.has(STATUS_ID) {
+            // Before or after the status cluster in its corner.
+            if after {
+                c.right_edge.push(STATUS_ID.into());
+            }
+            return c.right_edge.push(id.into());
+        }
+        for zone in Zone::ALL {
+            let list = c.zone_mut(zone);
+            if let Some(i) = list.iter().position(|x| code(x) == slot) {
+                return list.insert(i + usize::from(after), id.into());
+            }
+        }
+        c.right.push(id.into());
     }
 
     fn sort_cluster(&mut self, carried: u64, step: Sorted, bar: Option<MonitorId>, fx: &mut Vec<Effect>) {
@@ -2442,8 +2503,17 @@ impl App {
             self.sorting =
                 Some(Sorting { id, bar, away: false, before: c.zones().map(Clone::clone) });
             self.dock = None;
-            self.set_open(None, fx);
+            if bar.is_some() && !self.saved.disable_widget_drag
+                && matches!(self.open, Some(Open { place: Place::Panel(crate::msg::Page::Home), .. }))
+            {
+                self.keep_panel(true);
+            } else {
+                self.set_open(None, fx);
+            }
             return;
+        }
+        if matches!(step, Sorted::Drop | Sorted::Cancel) && self.sorting.as_ref().is_some_and(|s| s.bar.is_some()) {
+            self.keep_panel(false);
         }
         let Some(sorting) = &mut self.sorting else { return };
         let (id, c) = (sorting.id, &mut self.config.bar);
@@ -2454,39 +2524,7 @@ impl App {
                 if std::mem::take(&mut sorting.away) {
                     self.state.pill.clear_said();
                 }
-                c.take(id);
-                if slot == code(PILL_ID) && !c.has(PILL_ID) {
-                    use crate::config::PillAlignment;
-                    match self.config.pill.alignment {
-                        PillAlignment::Left => c.left_edge.insert(0, PILL_ID.into()),
-                        PillAlignment::Center => c.left.push(PILL_ID.into()),
-                        PillAlignment::Right => {
-                            if id != STATUS_ID && !c.has(STATUS_ID) { c.right_edge.push(STATUS_ID.into()); }
-                            c.right_edge.push(PILL_ID.into());
-                        }
-                    }
-                }
-                if id == STATUS_ID && slot == RIGHT_EDGE {
-                    // The corner is where it stands when no list has it.
-                    return;
-                }
-                if let Some(zone) = Zone::ALL.into_iter().find(|z| zone_mark(*z) == slot) {
-                    return c.zone_mut(zone).push(id.into());
-                }
-                if slot == code(STATUS_ID) && !c.has(STATUS_ID) {
-                    // Before or after the status cluster in its corner.
-                    if after {
-                        c.right_edge.push(STATUS_ID.into());
-                    }
-                    return c.right_edge.push(id.into());
-                }
-                for zone in Zone::ALL {
-                    let list = c.zone_mut(zone);
-                    if let Some(i) = list.iter().position(|x| code(x) == slot) {
-                        return list.insert(i + usize::from(after), id.into());
-                    }
-                }
-                c.right.push(id.into());
+                self.insert_cluster(id, slot, after);
             }
             Sorted::Away => {
                 // Cụm trạng thái không kéo ra khỏi thanh được: trả tạm về chỗ cũ để thả ngoài thì về chỗ cũ.
@@ -2497,6 +2535,7 @@ impl App {
                 }
                 sorting.away = true;
                 c.take(id);
+                if sorting.bar.is_some() && !self.saved.disable_widget_drag { return; }
                 let hint = if id == DISCORD {
                     crate::t!("Thả tay để cho nổi", "Release to let it float").into()
                 } else {
@@ -3047,6 +3086,45 @@ mod tests {
     }
 
     #[test]
+    fn the_bar_can_stay_on_any_choice_of_displays() {
+        let mut app = app();
+        app.monitors = vec![app.monitors.first().cloned().unwrap_or(crate::data::MonitorInfo { rect: crate::data::Rect { x: 0, y: 0, w: 1920, h: 1080 }, scale: 1., hz: 60 }); 3];
+        app.monitor_keys = ["a", "b", ""].map(String::from).into();
+        // One display is unplugged and one choice is from before displays had names.
+        app.config.bar.hidden_screens = ["gone", "2"].map(String::from).into();
+        let pick = |app: &mut App, on: &[usize]| {
+            let fx = run(app, Do::BarScreens(on.into()));
+            for e in &fx {
+                let Effect::EditConfig(Edit::Put(section, key, value)) = e else { panic!("{e:?}") };
+                assert_eq!(section, "bar");
+                match value {
+                    Value::List(v) if key == "hidden_screens" => app.config.bar.hidden_screens = v.clone(),
+                    Value::Bool(v) if key == "other_screens" => app.config.bar.other_screens = *v,
+                    _ => panic!("{key}"),
+                }
+                // Each key is written on its own. Between the two writes one display still has the bar.
+                if on.len() == 1 { assert!((0..3).filter(|&i| app.has_bar(i)).count() == 1); }
+            }
+            assert_eq!((0..3).filter(|&i| app.has_bar(i)).collect::<Vec<_>>(), on);
+            assert!(app.config.bar.hidden_screens.iter().any(|s| s == "gone"));
+            fx.len()
+        };
+        pick(&mut app, &[0]);
+        assert_eq!(pick(&mut app, &[1]), 2);
+        assert_eq!(pick(&mut app, &[2]), 1);
+        assert_eq!(pick(&mut app, &[2]), 0);
+        assert_eq!(pick(&mut app, &[0]), 2);
+        pick(&mut app, &[0, 2]);
+        pick(&mut app, &[0, 1, 2]);
+        assert_eq!(run(&mut app, Do::BarScreens(vec![])), []);
+        // The second display is unplugged: the bar comes back on the first one.
+        pick(&mut app, &[1]);
+        app.monitors.truncate(1);
+        app.monitor_keys.truncate(1);
+        assert!(app.has_bar(0));
+    }
+
+    #[test]
     fn moving_a_widget_across_all_places_keeps_a_single_copy() {
         let mut app = app();
         for zone in Zone::ALL {
@@ -3064,6 +3142,7 @@ mod tests {
     #[test]
     fn dragging_a_cluster_off_the_bar_removes_it() {
         let mut app = app();
+        app.saved.disable_widget_drag = true;
         let step = |app: &mut App, step| run(app, Do::Sort { id: code("github"), step, bar: true });
         step(&mut app, Sorted::Start);
         step(&mut app, Sorted::Away);

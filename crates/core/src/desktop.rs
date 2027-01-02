@@ -115,9 +115,65 @@ pub enum Hover {
     Tilt,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Typeface {
+    #[default]
+    Pilune,
+    Segoe,
+    Bahnschrift,
+    Georgia,
+    Consolas,
+}
+
+impl Typeface {
+    pub const ALL: [Self; 5] = [Self::Pilune, Self::Segoe, Self::Bahnschrift, Self::Georgia, Self::Consolas];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Pilune => "Pilune",
+            Self::Segoe => "Segoe UI",
+            Self::Bahnschrift => "Bahnschrift",
+            Self::Georgia => "Georgia",
+            Self::Consolas => "Consolas",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Preset { Glass, Paper, Night, Ink, Clay, Mono }
+
+impl Preset {
+    pub const ALL: [Self; 6] = [Self::Glass, Self::Paper, Self::Night, Self::Ink, Self::Clay, Self::Mono];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Glass => crate::t!("Kính mờ", "Frosted glass"),
+            Self::Paper => crate::t!("Giấy", "Paper"),
+            Self::Night => crate::t!("Đêm", "Night"),
+            Self::Ink => crate::t!("Mực", "Ink"),
+            Self::Clay => crate::t!("Đất nung", "Clay"),
+            Self::Mono => crate::t!("Kỹ thuật", "Technical"),
+        }
+    }
+
+    pub fn style(self) -> Style {
+        let solid = Style { backing: Backing::Solid, scene: false, border: false, ..Style::default() };
+        match self {
+            Self::Glass => Style { scene: false, ..Style::default() },
+            Self::Paper => Style { color: Some(0xfff8e9), accent: Some(0x99502d), typeface: Typeface::Georgia, corners: 12, ..solid },
+            Self::Night => Style { color: Some(0x10213b), accent: Some(0x8dcaff), typeface: Typeface::Segoe, corners: 36, ..solid },
+            Self::Ink => Style { backing: Backing::Clear, shadow: false, typeface: Typeface::Bahnschrift, ..solid },
+            Self::Clay => Style { color: Some(0x743b2d), accent: Some(0xffd59b), corners: 28, ..solid },
+            Self::Mono => Style { color: Some(0x102824), accent: Some(0x78edc0), typeface: Typeface::Consolas, corners: 6, border: true, ..solid },
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Style {
+    pub accent: Option<u32>,
+    pub typeface: Typeface,
     pub backing: Backing,
     pub ink: Ink,
     /// 0 to 100.
@@ -138,7 +194,7 @@ pub const CORNERS: u8 = 40;
 impl Default for Style {
     fn default() -> Self {
         Self {
-            backing: Backing::Frosted, ink: Ink::Auto, blur: 50, tint: 25, color: None, corners: 24,
+            accent: None, typeface: Typeface::Pilune, backing: Backing::Frosted, ink: Ink::Auto, blur: 50, tint: 25, color: None, corners: 24,
             border: true, shadow: true, scene: true,
         }
     }
@@ -166,6 +222,9 @@ impl Default for Look {
 /// One change on the page of the desktop widgets. It goes to the widget being edited, or to all of them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Set {
+    Preset(Preset),
+    Accent(Option<u32>),
+    Typeface(Typeface),
     Backing(Backing),
     Ink(Ink),
     Color(Option<u32>),
@@ -190,6 +249,12 @@ pub fn faces(id: &str) -> Vec<&'static str> {
         "clock" => vec![
             crate::t!("Số", "Digital"), crate::t!("Kim", "Analog"), crate::t!("Hai tầng", "Stacked"), crate::t!("Vòng phút", "Minute ring"),
         ],
+        "weather" => vec![crate::t!("Bây giờ", "Now"), crate::t!("Theo giờ", "Hourly"), crate::t!("Theo ngày", "Days"), crate::t!("Ban ngày", "Daylight")],
+        "calendar" => vec![crate::t!("Ngày", "Day"), crate::t!("Tháng", "Month"), crate::t!("Lịch hẹn", "Agenda")],
+        "world_clock" => vec![crate::t!("Số", "Digital"), crate::t!("Kim", "Analog")],
+        "battery" | "device_batteries" | "timer" | "focus" => vec![crate::t!("Số", "Digital"), crate::t!("Vòng", "Rings")],
+        "progress" => vec![crate::t!("Vòng", "Rings"), crate::t!("Chấm", "Dots")],
+        "countdown" => vec![crate::t!("Ngày", "Days"), crate::t!("Danh sách", "List")],
         "machine" => vec![crate::t!("Vòng", "Rings"), crate::t!("Thanh", "Bars")],
         "music" => vec![crate::t!("Bìa", "Cover"), crate::t!("Bìa tràn khung", "Full cover")],
         _ => vec![],
@@ -198,14 +263,20 @@ pub fn faces(id: &str) -> Vec<&'static str> {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Do {
+    Hover(WidgetId, bool),
     Edit(Option<WidgetId>),
     Set(Set),
+    Quick(WidgetId, Set),
+    PickPhoto(bool),
+    PhotoInterval(u16),
+    ClearPhoto,
     ToggleDrag,
     Add(WidgetId),
     /// A first set for an empty desktop.
     Starter,
     Place(WidgetId, [i32; 2], [i32; 2]),
-    Drop(WidgetId, [i32; 2], [i32; 2]),
+    Move(WidgetId, Source, Landing),
+    Gallery(u64, crate::msg::Sorted),
     Resize(WidgetId, Size),
     Bar(WidgetId),
     Pill(WidgetId),
@@ -213,7 +284,67 @@ pub enum Do {
     Settings(WidgetId),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Source { Bar, Pill, Desktop, Gallery }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Landing {
+    Desktop([i32; 2], [i32; 2]),
+    Bar(u64, bool),
+    Pill(usize, Option<(u64, bool)>),
+    Cancel,
+}
+
 impl App {
+    pub fn accepts_widget(&self, id: WidgetId, target: Landing) -> bool {
+        match target {
+            Landing::Bar(..) => !widget::PILL_ONLY.iter().any(|w| w.id == id),
+            Landing::Pill(page, _) => self.desktop_id(id).is_some()
+                && (page == 0 || self.config.pill.pages.get(page - 1).is_some_and(|p| p.id.is_empty())),
+            Landing::Desktop(..) => self.desktop_id(id).is_some()
+                && !(self.saved.desktop_look.locked && self.saved.desktop.contains_key(id)),
+            Landing::Cancel => false,
+        }
+    }
+
+    // Roll back the live reorder before committing either half of the move.
+    fn move_widget(&mut self, mon: MonitorId, id: WidgetId, from: Source, to: Landing, fx: &mut Vec<Effect>) {
+        use crate::msg::Sorted;
+        let code = settings::code(id);
+        match from {
+            Source::Bar if self.sorting.as_ref().is_some_and(|s| s.id == id && s.bar.is_some()) => {
+                self.settings_do(mon, settings::Do::Sort { id: code, step: Sorted::Cancel, bar: true }, fx);
+            }
+            Source::Pill if self.tile_sorting.as_ref().is_some_and(|s| s.id == id) => {
+                self.sort_tile(code, Sorted::Cancel, fx);
+            }
+            Source::Desktop if self.saved.desktop.contains_key(id) && !self.saved.desktop_look.locked => {}
+            Source::Gallery if self.desktop_id(id).is_some() => {}
+            _ => return,
+        }
+        if self.away || self.config.bar.locked || self.saved.disable_widget_drag || !self.accepts_widget(id, to) {
+            return;
+        }
+        match from {
+            Source::Bar => self.settings_do(mon, settings::Do::Place(id, None), fx),
+            Source::Pill => self.put_tile(id, false, fx),
+            Source::Desktop if !matches!(to, Landing::Desktop(..)) => {
+                self.saved.desktop.remove(id);
+                fx.push(Effect::Save(Box::new(self.saved.clone())));
+            }
+            _ => {}
+        }
+        match to {
+            Landing::Desktop(room, at) => self.desktop_do(mon, Do::Place(id, room, at), fx),
+            Landing::Bar(slot, after) => {
+                self.insert_cluster(id, slot, after);
+                self.put_bar(fx);
+            }
+            Landing::Pill(page, near) => self.place_tile(id, true, page, near, fx),
+            Landing::Cancel => {}
+        }
+    }
+
     pub fn desktop_style(&self, id: &str) -> Style {
         self.saved.desktop.get(id).and_then(|w| w.style).unwrap_or(self.saved.desktop_look.style)
     }
@@ -228,8 +359,7 @@ impl App {
         self.saved.desktop.contains_key(id).then_some(id)
     }
 
-    fn desktop_set(&mut self, set: Set) {
-        let target = self.desktop_edited();
+    fn desktop_set(&mut self, target: Option<WidgetId>, set: Set) {
         let shared = self.saved.desktop_look.style;
         let look = &mut self.saved.desktop_look;
         match set {
@@ -255,6 +385,9 @@ impl App {
             None => &mut self.saved.desktop_look.style,
         };
         match set {
+            Set::Preset(preset) => *s = preset.style(),
+            Set::Accent(v) => s.accent = v,
+            Set::Typeface(v) => s.typeface = v,
             Set::Backing(v) => s.backing = v,
             Set::Ink(v) => s.ink = v,
             Set::Color(v) => s.color = v,
@@ -354,6 +487,13 @@ impl App {
     pub(crate) fn desktop_do(&mut self, mon: MonitorId, action: Do, fx: &mut Vec<Effect>) {
         use settings::Do as S;
         match action {
+            Do::Move(id, from, to) => return self.move_widget(mon, id, from, to, fx),
+            Do::Gallery(..) => return,
+            Do::Bar(id) if !self.accepts_widget(id, Landing::Bar(0, false)) => return,
+            Do::Hover(id, on) => {
+                if on || self.desktop_hover == Some(id) { self.desktop_hover = on.then_some(id); }
+                return;
+            }
             Do::Edit(id) => {
                 if id.is_some() || self.settings.is_none() {
                     self.settings_do(mon, S::Open(settings::Tab::Desktop), fx);
@@ -362,18 +502,39 @@ impl App {
                 return;
             }
             Do::Set(set) => {
-                self.desktop_set(set);
+                self.desktop_set(self.desktop_edited(), set);
                 fx.push(Effect::Save(Box::new(self.saved.clone())));
                 return;
             }
             _ => {}
         }
-        if self.open.is_some() {
+        // The menu stays open to compare looks.
+        if self.open.is_some() && !matches!(action, Do::Quick(..)) {
             self.set_open(None, fx);
         }
         match action {
-            Do::Edit(_) | Do::Set(_) => return,
-            Do::ToggleDrag => self.saved.drag_to_desktop ^= true,
+            Do::Edit(_) | Do::Set(_) | Do::Hover(..) => return,
+            Do::Quick(id, set) => {
+                if !self.saved.desktop.contains_key(id) { return; }
+                self.desktop_set(Some(id), set);
+            }
+            Do::PickPhoto(folder) => { fx.push(Effect::PickPhoto(folder)); return; }
+            Do::PhotoInterval(minutes) => {
+                if !crate::photo::INTERVALS.contains(&minutes) { return }
+                let Some(source)=self.saved.photo.as_mut().filter(|s|s.folder) else { return };
+                source.minutes=minutes;
+                self.photo.clear();
+            }
+            Do::ClearPhoto => { self.saved.photo=None; self.photo.clear(); }
+            Do::Settings("photo") => {
+                self.settings_do(mon, S::Open(settings::Tab::Desktop), fx);
+                if let Some(s) = &mut self.settings {
+                    s.desktop = self.saved.desktop.contains_key("photo").then_some("photo");
+                }
+                return;
+            }
+            Do::Bar("photo") => return,
+            Do::ToggleDrag => self.saved.disable_widget_drag ^= true,
             Do::Settings(id) => {
                 if self.widgets.plugins.iter().any(|p| p.id == id) {
                     self.settings_do(mon, S::Plugin(Some(id)), fx);
@@ -387,21 +548,7 @@ impl App {
                 for id in ["clock", "weather", "music"] { self.desktop_do(mon, Do::Add(id), fx); }
                 return;
             }
-            Do::Drop(id, room, at) => {
-                if !self.saved.drag_to_desktop || self.config.bar.locked || self.desktop_id(id).is_none() {
-                    return;
-                }
-                let code = settings::code(id);
-                if self.sorting.as_ref().is_some_and(|s| s.bar.is_some() && s.away && s.id == id) {
-                    self.settings_do(mon, S::Sort { id: code, step: crate::msg::Sorted::Cancel, bar: true }, fx);
-                    self.settings_do(mon, S::Place(id, None), fx);
-                } else if self.tile_sorting.as_ref().is_some_and(|s| s.away && s.id == id) {
-                    self.sort_tile(code, crate::msg::Sorted::Drop, fx);
-                } else {
-                    return;
-                }
-                return self.desktop_do(mon, Do::Place(id, room, at), fx);
-            }
+            Do::Gallery(..) | Do::Move(..) => unreachable!(),
             Do::Add(id) | Do::Place(id, ..) => {
                 if self.desktop_id(id).is_none() {
                     return;
@@ -449,6 +596,53 @@ impl App {
 mod tests {
     use super::*;
     use crate::data::Saved;
+
+    #[test]
+    fn preset_changes_only_the_edited_style_and_old_styles_keep_their_font() {
+        let old: Style = serde_json::from_str(r#"{"corners":17}"#).unwrap();
+        assert_eq!(old, Style { corners: 17, ..Style::default() });
+        let mut app = App::new(Default::default(), Default::default());
+        let set = |app: &mut App, d| app.desktop_do(0, d, &mut vec![]);
+        set(&mut app, Do::Add("clock"));
+        set(&mut app, Do::Set(Set::Preset(Preset::Paper)));
+        set(&mut app, Do::Edit(Some("clock")));
+        for preset in Preset::ALL {
+            set(&mut app, Do::Set(Set::Preset(preset)));
+            assert_eq!(app.desktop_style("clock"), preset.style());
+            assert_eq!(app.saved.desktop_look.style, Preset::Paper.style());
+        }
+        set(&mut app, Do::Set(Set::Accent(Some(0xabcdef))));
+        set(&mut app, Do::Set(Set::Typeface(Typeface::Bahnschrift)));
+        let style = app.desktop_style("clock");
+        assert_eq!((style.accent,style.typeface),(Some(0xabcdef),Typeface::Bahnschrift));
+        assert_eq!(style, serde_json::from_str(&serde_json::to_string(&style).unwrap()).unwrap());
+    }
+
+    #[test]
+    fn quick_menu_targets_its_widget_even_while_editing_another() {
+        let mut app=App::new(Default::default(),Default::default());
+        for d in [Do::Add("clock"),Do::Add("weather"),Do::Edit(Some("clock")),
+            Do::Quick("weather",Set::Preset(Preset::Night)),Do::Quick("weather",Set::Accent(None)),
+            Do::Quick("weather",Set::Face("weather",2))] {
+            app.desktop_do(0,d,&mut vec![]);
+        }
+        assert_eq!(app.desktop_style("clock"), Style::default());
+        assert_eq!(app.desktop_style("weather"), Style {accent:None,..Preset::Night.style()});
+        assert_eq!(app.saved.desktop["weather"].face,2);
+        assert_eq!(app.desktop_edited(),Some("clock"));
+    }
+
+    #[test]
+    fn the_desktop_menu_stays_open_while_comparing_looks() {
+        use crate::msg::{Menu, Place};
+        let mut app = App::new(Default::default(), Default::default());
+        app.desktop_do(0, Do::Add("clock"), &mut vec![]);
+        app.set_open(Some(crate::app::Open { monitor: 0, place: Place::Menu(Menu::Desktop("clock")), held: true }), &mut vec![]);
+        app.desktop_do(0, Do::Quick("clock", Set::Preset(Preset::Paper)), &mut vec![]);
+        assert!(app.open.is_some());
+        app.desktop_do(0, Do::Resize("clock", Size::Large), &mut vec![]);
+        assert!(app.open.is_none());
+    }
 
     #[test]
     fn a_widget_keeps_its_own_look_apart_from_the_shared_one() {
@@ -502,7 +696,7 @@ mod tests {
     #[test]
     fn corners_survive_resize_and_disconnect() {
         let mut app = App::new(Default::default(), serde_json::from_str::<Saved>("{}").unwrap());
-        assert!(!app.saved.drag_to_desktop && app.saved.desktop.is_empty());
+        assert!(!app.saved.disable_widget_drag && app.saved.desktop.is_empty());
         app.monitor_keys = vec!["main".into(), "second".into()];
         app.desktop_do(1, Do::Place("machine", [1000, 800], [640, 616]), &mut vec![]);
         let saved: Saved = serde_json::from_str(&serde_json::to_string(&app.saved).unwrap()).unwrap();
@@ -535,21 +729,21 @@ mod tests {
     }
 
     #[test]
-    fn drag_out_requires_opt_in_and_an_active_drag() {
+    fn drag_out_defaults_on_and_requires_an_active_drag() {
         use crate::{
             msg::Sorted,
             settings::{Do as S, code},
         };
         let mut app = App::new(Default::default(), Default::default());
         let mut fx = vec![];
-        let drop = Do::Drop("clock", [1200, 800], [180, 120]);
+        let target = Landing::Desktop([1200, 800], [180, 120]);
+        let drop = Do::Move("clock", Source::Bar, target);
+        app.desktop_do(0, drop, &mut fx);
+        assert!(app.saved.desktop.is_empty());
         app.settings_do(0, S::Place("clock", Some(Side::Left)), &mut fx);
         for step in [Sorted::Start, Sorted::Away] {
             app.settings_do(0, S::Sort { id: code("clock"), step, bar: true }, &mut fx);
         }
-        app.desktop_do(0, drop, &mut fx);
-        assert!(app.saved.desktop.is_empty());
-        app.saved.drag_to_desktop = true;
         app.desktop_do(0, drop, &mut fx);
         assert!(app.sorting.is_none() && app.side_of("clock").is_none());
         assert_eq!(app.saved.desktop["clock"].position([1200, 800]), [180, 120]);
@@ -557,9 +751,82 @@ mod tests {
         for step in [Sorted::Start, Sorted::Away] {
             app.settings_do(0, S::TileSort { id: code("clock"), step }, &mut fx);
         }
-        app.desktop_do(0, drop, &mut fx);
+        app.desktop_do(0, Do::Move("clock", Source::Pill, target), &mut fx);
         assert!(app.tile_sorting.is_none() && app.tile_page("clock").is_none());
         assert!(app.saved.desktop.contains_key("clock"));
+    }
+
+    #[test]
+    fn old_false_is_not_an_opt_out_and_new_choice_survives_restart() {
+        let saved: Saved = serde_json::from_str(r#"{"drag_to_desktop":false}"#).unwrap();
+        assert!(!saved.disable_widget_drag);
+        let mut app = App::new(Default::default(), saved);
+        app.desktop_do(0, Do::ToggleDrag, &mut vec![]);
+        let saved: Saved = serde_json::from_str(&serde_json::to_string(&app.saved).unwrap()).unwrap();
+        assert!(saved.disable_widget_drag);
+    }
+
+    #[test]
+    fn transfers_use_the_pointed_slot_once_and_reject_invalid_drops() {
+        use crate::{msg::Sorted, settings::{Do as S, code}};
+        let mut app = App::new(Default::default(), Default::default());
+        let fx = &mut vec![];
+        app.config.pill.pages.clear();
+        app.config.pill.tiles = vec!["clock".into(), "music".into()];
+        app.add_page(false, fx);
+        app.put_tile("weather", true, fx);
+        app.settings_do(0, S::Place("clock", Some(Side::Right)), fx);
+        let bar = Landing::Bar(code("machine"), false);
+        let pill = Landing::Pill(1, Some((code("weather"), false)));
+        app.settings_do(0, S::Sort { id: code("clock"), step: Sorted::Start, bar: true }, fx);
+        app.desktop_do(0, Do::Move("clock", Source::Bar, pill), fx);
+        assert!(app.side_of("clock").is_none());
+        assert_eq!(app.tiles(), ["clock", "weather"]);
+        assert_eq!(app.config.pill.tiles, ["music"]);
+        for z in settings::Zone::ALL {
+            app.settings_do(0, S::Zone("machine", z), fx);
+            app.sort_tile(code("clock"), Sorted::Start, fx);
+            app.desktop_do(0, Do::Move("clock", Source::Pill, bar), fx);
+            assert_eq!(app.tile_page("clock"), None);
+            assert!(app.config.bar.zone_mut(z).windows(2).any(|v| v == ["clock", "machine"]));
+            app.desktop_do(0, Do::Add("clock"), fx);
+            app.desktop_do(0, Do::Move("clock", Source::Desktop, pill), fx);
+            assert_eq!(app.tiles(), ["clock", "weather"]);
+            app.desktop_do(0, Do::Add("clock"), fx);
+            app.desktop_do(0, Do::Move("clock", Source::Desktop, bar), fx);
+            assert!(!app.saved.desktop.contains_key("clock"));
+            assert_eq!(app.config.bar.zones().into_iter().flatten().filter(|x| *x == "clock").count(), 1);
+        }
+        app.desktop_do(0, Do::Move("clock", Source::Gallery, Landing::Pill(0, None)), fx);
+        assert_eq!(app.tile_page("clock"), Some(0));
+        app.desktop_do(0, Do::Add("music"), fx);
+        app.desktop_do(0, Do::Move("music", Source::Desktop, bar), fx);
+        assert!(app.saved.desktop.contains_key("music"));
+        app.saved.desktop_look.locked = true;
+        app.desktop_do(0, Do::Move("music", Source::Desktop, pill), fx);
+        assert!(app.saved.desktop.contains_key("music"));
+        assert!(!app.accepts_widget("music", Landing::Desktop([900, 700], [0, 0])));
+        app.saved.desktop_look.locked = false;
+        for id in ["apps", "wallpaper", "workspaces"] {
+            assert!(!app.accepts_widget(id, Landing::Desktop([900, 700], [0, 0])));
+        }
+        for (locked, disabled, away, target) in [
+            (true, false, false, pill), (false, true, false, pill), (false, false, true, pill),
+            (false, false, false, Landing::Cancel),
+        ] {
+            for step in [Sorted::Start, Sorted::Away] {
+                app.settings_do(0, S::Sort { id: code("clock"), step, bar: true }, fx);
+            }
+            app.config.bar.locked = locked;
+            app.saved.disable_widget_drag = disabled;
+            app.away = away;
+            app.desktop_do(0, Do::Move("clock", Source::Bar, target), fx);
+            assert!(app.side_of("clock").is_some() && app.sorting.is_none());
+            assert_eq!(app.tile_page("clock"), Some(0));
+            app.config.bar.locked = false;
+            app.saved.disable_widget_drag = false;
+            app.away = false;
+        }
     }
 
     #[test]

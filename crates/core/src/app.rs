@@ -291,6 +291,8 @@ pub struct App {
     pub clock_at: Ms,
     pub config: Config,
     pub saved: Saved,
+    pub photo: crate::photo::State,
+    pub desktop_hover: Option<crate::widget::WidgetId>,
     pub desktop_front: bool,
     pub focus: Option<Box<crate::focus::Session>>,
     pub focus_question: Option<Box<(u32, String)>>,
@@ -580,6 +582,8 @@ impl App {
             clock_at: 0,
             config,
             saved,
+            photo: Default::default(),
+            desktop_hover: None,
             desktop_front: false,
             focus: None,
             focus_question: None,
@@ -904,6 +908,7 @@ impl App {
         if self.pill.is_news() { self.reveal_hidden_pill(); }
         self.sync_bar(now);
         self.widgets_after(&mut fx);
+        self.sync_photo(&mut fx);
         if desktop_cpu != self.desktop_cpu() && machine_tab(&self.open).is_none() {
             self.detail = None;
             fx.push(Effect::WatchDetail(self.desktop_cpu().then_some(Tab::Cpu)));
@@ -1705,6 +1710,7 @@ impl App {
             earliest = Some(earliest.map_or(t, |e| e.min(t)));
         };
 
+        if !self.away && let Some(at)=self.photo.deadline() && self.tile_visible("photo") { consider(at); }
         if let Some(s) = &self.focus {
             if let Some(t) = &self.saved.timer {
                 consider(s.at.saturating_add(u64::from(t.total) * 1000));
@@ -2208,6 +2214,12 @@ impl App {
 
     fn on_event(&mut self, now: Ms, ev: Event, fx: &mut Vec<Effect>) {
         match ev {
+            Event::PhotoPicked(source) => {
+                self.saved.photo=Some(source);
+                self.photo.clear();
+                fx.push(Effect::Save(Box::new(self.saved.clone())));
+            }
+            Event::PhotoLoaded(turn,image) => self.photo.loaded(turn,image),
             Event::FocusMatch(probe, key) => {
                 if self.focus_current(probe, now)
                     && self.saved.focus.as_ref().is_some_and(|f| f.sites.contains(&key))
@@ -2961,7 +2973,7 @@ impl App {
                 self.state.hover_open = None;
                 if self.reply_id().is_none() { self.state.pill.resume_active(now); }
                 // Kéo một ô ra ngoài để bỏ thì bảng vẫn phải mở tới lúc thả tay.
-                if self.tile_sorting.is_none()
+                if self.tile_sorting.is_none() && self.sorting.is_none()
                     && !self.drawer.drag_keep()
                     && !self.drawer.pointer_on_app
                     && matches!(self.open, Some(Open { monitor: m, place: Place::Panel(_), held: false }) if m == mon)

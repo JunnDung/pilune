@@ -20,6 +20,7 @@ pub mod clean;
 pub mod clips;
 pub mod control;
 pub mod desktop;
+pub mod photo;
 pub mod discord;
 pub mod drawer;
 pub mod drawer_move;

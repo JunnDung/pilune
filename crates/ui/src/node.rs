@@ -149,6 +149,9 @@ impl Key {
 pub enum Font {
     #[default]
     Normal,
+    Segoe,
+    Bahnschrift,
+    Georgia,
     Math,
     Code,
     Italic,
@@ -185,6 +188,8 @@ impl TextStyle {
 /// Hình vẽ tay, toạ độ tính trong khung của nút. `Accent` không có ở đây: người gọi truyền màu thật.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Shape {
+    /// A dot per day. A single drawing avoids allocating hundreds of nodes on each update.
+    Dots { columns: u16, total: u16, elapsed: u16, color: Color, track: Color, today: Color },
     Terminal(std::sync::Arc<crate::grid::Row>),
     /// Vòng số liệu: tâm giữa nút, bắt đầu từ đỉnh, theo chiều kim đồng hồ. `value` từ 0 tới 1.
     Ring { radius: f32, width: f32, value: f32, color: Color, track: Color },
@@ -381,6 +386,8 @@ pub struct Node<A> {
     pub color: Option<Color>,
     pub opacity: f32,
     pub outline: bool,
+    /// Its colors already suit its own background. Do not adapt them to the theme around it.
+    pub own_ink: bool,
     pub key: Option<Key>,
     pub motion: Motion,
     /// Cuộn dọc khi nội dung cao hơn khung. Nút phải có `key` để nhớ vị trí cuộn.
@@ -534,6 +541,7 @@ impl<A> Node<A> {
             color: None,
             opacity: 1.0,
             outline: false,
+            own_ink: false,
             key: None,
             motion: Motion::Slide,
             scroll: false,
@@ -787,6 +795,7 @@ impl<A> Node<A> {
             color,
             opacity,
             outline,
+            own_ink,
             key,
             motion,
             scroll,
@@ -850,6 +859,7 @@ impl<A> Node<A> {
             color,
             opacity,
             outline,
+            own_ink,
             key,
             motion,
             scroll,
@@ -901,6 +911,7 @@ impl<A> Node<A> {
             color,
             opacity,
             outline,
+            own_ink,
             key: _,
             motion: _,
             scroll: _,
@@ -959,6 +970,7 @@ impl<A> Node<A> {
             color,
             opacity,
             outline,
+            own_ink,
             key: None,
             motion: Motion::Slide,
             scroll: false,
@@ -1015,6 +1027,7 @@ fn scale_fill(fill: Fill, k: f32) -> Fill {
 
 fn scale_shape(shape: Shape, k: f32) -> Shape {
     match shape {
+        Shape::Dots { .. } => shape,
         Shape::Terminal(row) => Shape::Terminal(row),
         Shape::Ring { radius, width, value, color, track } => {
             Shape::Ring { radius: radius * k, width: width * k, value, color, track }

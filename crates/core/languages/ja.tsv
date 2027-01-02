@@ -581,7 +581,7 @@ Windows taskbar	Windows タスク バー
 Administrator rights	管理者権限
 Pause replaced Windows tools	置き換えた Windows ツールを一時停止
 Exit Pilune	Pilune を終了
-Show on other displays	他のディスプレイにも表示
+Show the bar on	バーを表示する画面
 Display map	ディスプレイの配置
 Widgets shown on selected display	選択した画面に表示するウィジェット
 Only show apps on this display	この画面のアプリのみ表示
@@ -738,8 +738,6 @@ Move to bar	バーに移動
 Move to pill	ピルに移動
 Remove from desktop	デスクトップから削除
 Widget settings	ウィジェットの設定
-Drag widgets to the desktop	ウィジェットをデスクトップにドラッグ
-Drop on the wallpaper instead of removing them	削除せずに壁紙の上へドロップ
 Widgets right on your wallpaper, in three sizes	壁紙の上に置けるウィジェット（3サイズ）
 Desktop	デスクトップ
 Pictures	ピクチャ
@@ -3886,3 +3884,18 @@ Enter your username and app password to read events.	予定を読み取るには
 Use one calendar URL or discover calendars on the same server.	カレンダーのURLを指定するか、同じサーバーのカレンダーを検索します。
 Use your calendar account login.	カレンダーアカウントのユーザー名を使用します。
 Create an app password in your account security settings.	アカウントのセキュリティ設定でアプリパスワードを作成します。
+Drag widgets anywhere	ウィジェットを自由にドラッグ
+Between the bar, pill and desktop	バー、ピル、デスクトップの間で移動
+Add widgets to the desktop	デスクトップにウィジェットを追加
+This widget does not fit here	このウィジェットはここに置けません
+Positions locked	位置はロックされています
+Agenda	予定
+Dots	ドット
+Paper	紙
+Night	夜
+Ink	インク
+Clay	テラコッタ
+Technical	テクニカル
+Pictures here are online only. Keep them on this device first.	ここの画像はオンラインのみです。先にこのデバイスに保存してください。
+Change picture every	画像の切り替え間隔
+Only {}	{} のみ
