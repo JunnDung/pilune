@@ -921,6 +921,7 @@ struct Runner {
     last_pin_disk: Option<Vec<u8>>,
     last_seq: Option<u32>,
     fmts: Formats,
+    export: Option<thread::JoinHandle<()>>,
 }
 
 thread_local! { static RUNNER: RefCell<Option<Runner>> = const { RefCell::new(None) }; }
@@ -992,6 +993,7 @@ fn run_thread(rx: mpsc::Receiver<Cmd>, pin_path: PathBuf, emit: Emit, ready: mps
         last_pin_disk,
         last_seq: None,
         fmts,
+        export: None,
     }));
     let _ = ready.send(hwnd.0 as isize);
     if let Some((emit, clips)) = initial {
@@ -1006,7 +1008,9 @@ fn run_thread(rx: mpsc::Receiver<Cmd>, pin_path: PathBuf, emit: Emit, ready: mps
             DispatchMessageW(&msg);
         }
     }
-    RUNNER.set(None);
+    if let Some(export) = RUNNER.with_borrow_mut(Option::take).and_then(|r| r.export) {
+        let _ = export.join();
+    }
 }
 
 fn create_clip_window() -> Option<HWND> {
@@ -1059,8 +1063,7 @@ unsafe extern "system" fn clip_wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LP
                 if !r.store.ingest(payload, thumb, now_unix(), false) { return None; }
                 let shot = capture.then(|| {
                     let entry = r.store.recent.front()?;
-                    let Payload::Image { fmt, raw, .. } = &entry.payload else { return None };
-                    let (_, _, pic) = image_at(*fmt, raw, 320)?;
+                    let pic = entry.clip.thumb.clone()?;
                     // SAFETY: Do not announce a different owner's image after a clipboard race.
                     if unsafe { GetClipboardSequenceNumber() } != seq { return None; }
                     Some(pilune_core::snap::CopiedShot::Clip(entry.clip.id, pic))
@@ -1164,15 +1167,17 @@ unsafe extern "system" fn clip_wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LP
                         }
                         Cmd::CommitDrop => r.store.commit_drop(),
                         Cmd::Drag(id, ready) => {
+                            if r.export.as_ref().is_some_and(|job| !job.is_finished()) { continue; }
                             let payload = r.store.payload(id);
                             let emit = r.emit.clone();
-                            crate::worker::aside(move || {
+                            r.export = thread::Builder::new().name("clipboard-drag".into()).spawn(move || {
+                                let _com = ComGuard::init();
                                 if let Some(file) = payload.and_then(DragImage::export) {
                                     ready(file);
                                 } else {
                                     emit(Event::Say(t!("Không xuất được ảnh", "Could not export the image").into()));
                                 }
-                            });
+                            }).ok();
                         }
                         Cmd::Read(id) => {
                             let body = r.store.body(id);
@@ -1291,10 +1296,11 @@ fn read_clipboard(hwnd: HWND, fmts: &Formats) -> Option<(Payload, Option<Pic>)> 
     let (ex, ig, hist) = unsafe {
         let ex = fmts.exclude != 0 && IsClipboardFormatAvailable(fmts.exclude).is_ok();
         let ig = fmts.ignore != 0 && IsClipboardFormatAvailable(fmts.ignore).is_ok();
-        let hist = (fmts.history != 0 && IsClipboardFormatAvailable(fmts.history).is_ok())
-            .then(|| read_global(fmts.history, 16))
-            .flatten()
-            .and_then(|b| (b.len() >= 4).then(|| u32::from_le_bytes([b[0], b[1], b[2], b[3]])));
+        let hist = if fmts.history != 0 && IsClipboardFormatAvailable(fmts.history).is_ok() {
+            // An unreadable privacy marker must not turn into permission to export.
+            let bytes = read_global(fmts.history, 16)?;
+            Some(u32::from_le_bytes(bytes.get(..4)?.try_into().ok()?))
+        } else { None };
         (ex, ig, hist)
     };
     if is_private_clip(ex, ig, hist) {
@@ -1371,10 +1377,42 @@ fn read_hdrop() -> Option<Vec<String>> {
 }
 
 /// Created only after a deliberate drag. Keep the original clipboard payload unchanged.
-pub struct DragImage(PathBuf);
+pub struct DragImage { path: PathBuf, _directory: fs::File }
+
+// Hold the directory without FILE_SHARE_DELETE until the last removal. Do not
+// let a junction substitute another directory between inspection and use.
+fn drag_directory(dir: &Path) -> Option<fs::File> {
+    use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+    use windows::Win32::Storage::FileSystem::{FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
+        FILE_ATTRIBUTE_REPARSE_POINT, FILE_SHARE_READ, FILE_SHARE_WRITE};
+    let handle = fs::OpenOptions::new().read(true)
+        .share_mode((FILE_SHARE_READ | FILE_SHARE_WRITE).0)
+        .custom_flags((FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT).0)
+        .open(dir).ok()?;
+    let meta = handle.metadata().ok()?;
+    (meta.is_dir() && meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT.0 == 0).then_some(handle)
+}
+
+fn sweep_drag_directory(dir: &Path) {
+    use std::os::windows::fs::MetadataExt;
+    use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
+    let Some(_guard) = drag_directory(dir) else { return };
+    let Ok(entries) = fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(id) = name.to_str().and_then(|s| s.strip_prefix("Pilune-")).and_then(|s| s.strip_suffix(".png")) else { continue };
+        if id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())
+            && entry.metadata().is_ok_and(|m| m.is_file() && m.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT.0 == 0)
+        {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
+}
 
 impl DragImage {
-    pub fn path(&self) -> &Path { &self.0 }
+    pub fn path(&self) -> &Path { &self.path }
+
+    pub fn sweep() { sweep_drag_directory(&std::env::temp_dir().join("Pilune-Clipboard")); }
 
     fn export(payload: Payload) -> Option<Self> {
         use std::io::Write;
@@ -1396,17 +1434,20 @@ impl DragImage {
                 crate::snap::encode_png(&Bitmap { w, h, px }).ok()?
             }
         };
-        let name = format!("Pilune-{:?}.png", windows::core::GUID::new().ok()?);
-        let path = std::env::temp_dir().join(name);
+        let dir = std::env::temp_dir().join("Pilune-Clipboard");
+        let _ = fs::create_dir(&dir);
+        let guard = drag_directory(&dir)?;
+        let name = format!("Pilune-{:032x}.png", windows::core::GUID::new().ok()?.to_u128());
+        let path = dir.join(name);
         let mut file = fs::File::create_new(&path).ok()?;
-        let image = Self(path);
+        let image = Self { path, _directory: guard };
         file.write_all(&png).ok()?;
         Some(image)
     }
 }
 
 impl Drop for DragImage {
-    fn drop(&mut self) { let _ = fs::remove_file(&self.0); }
+    fn drop(&mut self) { let _ = fs::remove_file(&self.path); }
 }
 
 /// Cỡ thật của ảnh và hình nhỏ. WIC thu nhỏ ngay lúc giải mã, vì ảnh PNG vài trăm KB có thể bung ra cả GB.
@@ -2171,6 +2212,19 @@ mod tests {
             store.push(image(fmt, dib), None, 4);
             assert_eq!(store.recent.len(), 3);
         }
+    }
+
+    #[test]
+    fn drag_sweep_only_removes_our_files() {
+        let dir = TempDir::new("drag");
+        let stale = dir.0.join("Pilune-0123456789abcdef0123456789abcdef.png");
+        let keep = dir.0.join("Pilune-other.png");
+        let folder = dir.0.join("Pilune-1123456789abcdef0123456789abcdef.png");
+        fs::create_dir(&folder).unwrap();
+        fs::write(&stale, []).unwrap();
+        fs::write(&keep, []).unwrap();
+        sweep_drag_directory(&dir.0);
+        assert!(!stale.exists() && keep.exists() && folder.is_dir());
     }
 
     #[test]

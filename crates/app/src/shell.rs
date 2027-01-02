@@ -468,7 +468,7 @@ struct Shell {
     check: Option<Check>,
     voice_float: Option<float::VoiceFloat>,
     dragged_images: Vec<(Instant, DragImage)>,
-    pending_shot: Option<(Instant, pilune_core::data::Pic)>,
+    pending_shot: bool,
     shot_flight: Option<Win<Action>>,
     pinned_todos: Option<PinnedTodos>,
     desktop: Vec<desktop_widgets::Window>,
@@ -547,7 +547,12 @@ pub fn run(opt: Options) -> ExitCode {
     let result = pilune_ui::run(move || queue.push(Item::ScreensChanged));
     HOST_QUEUE.set(std::sync::Weak::new());
     let mut shell = SHELL.with_borrow_mut(Option::take);
-    if let Some(s) = &shell { s.drawer.quit(); }
+    if let Some(s) = &mut shell {
+        s.drawer.quit();
+        // Join the exporter before discarding any files still awaiting a UI message.
+        drop(s.src.clips.take());
+        drop(s.queue.take());
+    }
     let failed = shell.as_mut().and_then(|s| s.check.take()).map(Check::finish).unwrap_or_default();
     drop(shell);
     for f in &failed {
@@ -570,6 +575,7 @@ fn start(opt: Options) -> windows::core::Result<()> {
     #[cfg(feature = "measure")]
     pilune_ui::measure::startup("bar");
     let worker = Worker::start();
+    DragImage::sweep();
     // Đọc trong lúc dựng UI, vẫn có đủ dữ liệu trước khi nhận lệnh mở Start.
     let (send, ready) = std::sync::mpsc::channel();
     worker.run(move || {
@@ -876,7 +882,7 @@ fn start(opt: Options) -> windows::core::Result<()> {
         check: opt.check.then(Check::new),
         voice_float: None,
         dragged_images: Vec::new(),
-        pending_shot: None,
+        pending_shot: false,
         shot_flight: None,
         pinned_todos: None,
         desktop: vec![],
@@ -1777,8 +1783,8 @@ impl Shell {
     }
 
     fn feed(&mut self, msg: Msg, effects: &mut Vec<Effect>) {
-        if let Msg::Event(Event::Snap(core_snap::SnapEvent::Copied(shot))) = &msg {
-            self.pending_shot = Some((Instant::now(), shot.thumb().clone()));
+        if matches!(&msg, Msg::Event(Event::Snap(core_snap::SnapEvent::Copied(_)))) {
+            self.pending_shot = true;
         }
         if let Some(stage) = &mut self.stage && matches!(&msg, Msg::Event(Event::Apps(_) | Event::Config(_) |
             Event::Fullscreen(..) | Event::CustomIcons(_) | Event::LargeIcons(_) | Event::ReducedMotion(_))) {
@@ -1882,6 +1888,10 @@ impl Shell {
         match &msg {
             Msg::Event(Event::ReducedMotion(on)) => {
                 self.ui.reduced_motion(*on);
+                if *on {
+                    self.pending_shot = false;
+                    if self.shot_flight.take().is_some() { self.timer(TIMER_SHOT_FLY, None); }
+                }
             }
             Msg::Do(_, Action::TaskMgr(
                 taskmgr::Do::OpenContextMenu { .. } | taskmgr::Do::ConnContextMenu { .. } | taskmgr::Do::StartupContextMenu { .. },
@@ -3037,13 +3047,9 @@ impl Shell {
     }
 
     fn fly_screenshot(&mut self) {
-        let Some((start, pic)) = &self.pending_shot else { return };
-        if self.app.reduced_motion || start.elapsed() > Duration::from_secs(2) {
-            self.pending_shot = None;
-            return;
-        }
-        if !matches!(&self.app.pill, Pill::SnapCopied(shot) if shot.thumb() == pic) { return; }
-        let Some((_, pic)) = self.pending_shot.take() else { return };
+        if !std::mem::take(&mut self.pending_shot) || self.app.reduced_motion { return; }
+        let Pill::SnapCopied(shot) = &self.app.pill else { return };
+        let pic = shot.thumb().clone();
         let Some(m) = self.monitors.get(self.under_cursor()) else { return };
         if !m.pill.is_visible() { return; }
         let Some(to) = m.pill.rect_of(Key::of("shot-thumb")) else { return };
@@ -3603,20 +3609,24 @@ impl Shell {
                         let log = self.files.logger();
                         let auto=self.app.config.screenshot.auto_name;
                         let png = clip.png;
-                        worker::aside(move || match pilune_platform::snap::save_history(&hist_dir, &png) {
-                            Ok(path) => {
-                                let mut current=path.to_string_lossy().into_owned();
-                                if auto {
-                                    let event=pilune_platform::snap::naming::history(&hist_dir,current.clone(),None);
-                                    if let core_snap::SnapEvent::Renamed(Some((new,_)))=&event{current=new.clone();}
-                                    emit(Event::Snap(event));
+                        worker::aside(move || {
+                            let thumb = bmp.shrunk(192);
+                            drop(bmp);
+                            match pilune_platform::snap::save_history(&hist_dir, &png) {
+                                Ok(path) => {
+                                    let mut current=path.to_string_lossy().into_owned();
+                                    if auto {
+                                        let event=pilune_platform::snap::naming::history(&hist_dir,current.clone(),None);
+                                        if let core_snap::SnapEvent::Renamed(Some((new,_)))=&event{current=new.clone();}
+                                        emit(Event::Snap(event));
+                                    }
+                                    let shot = core_snap::CopiedShot::History(current, thumb);
+                                    emit(Event::Snap(core_snap::SnapEvent::Copied(shot)));
+                                },
+                                Err(e) => {
+                                    log("screenshot-history", &e.to_string());
+                                    emit(Event::Snap(core_snap::SnapEvent::Notice(pilune_core::t!("Đã chép ảnh", "Image copied").into())));
                                 }
-                                let shot = core_snap::CopiedShot::History(current, bmp.shrunk(320));
-                                emit(Event::Snap(core_snap::SnapEvent::Copied(shot)));
-                            },
-                            Err(e) => {
-                                log("screenshot-history", &e.to_string());
-                                emit(Event::Snap(core_snap::SnapEvent::Notice(pilune_core::t!("Đã chép ảnh", "Image copied").into())));
                             }
                         });
                     }
@@ -5760,7 +5770,7 @@ unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM
             // OLE runs a nested message loop. Release the shell borrow so the bar can still switch apps.
             if let Some((ui, image)) = drag
                 // SAFETY: The mouse may have been released while WIC encoded a bitmap.
-                && unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) } < 0
+                && unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) < 0 && GetAsyncKeyState(i32::from(VK_ESCAPE.0)) >= 0 }
                 && ui.drag_copy(image.path().to_string_lossy().into_owned())
             {
                 SHELL.with_borrow_mut(|slot| {

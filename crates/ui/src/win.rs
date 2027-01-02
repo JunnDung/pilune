@@ -622,7 +622,7 @@ struct TrimState {
 impl Ui {
     /// Temporary files can only be copied, never moved or linked.
     pub fn drag_copy(&self, path: String) -> bool {
-        self.drag_file_out(&[path], false, DROPEFFECT_COPY)
+        self.drag_file_out(&[path], true, DROPEFFECT_COPY)
     }
 
     fn drag_file_out(&self, paths: &[String], paths_only: bool, effects: DROPEFFECT) -> bool {
@@ -644,10 +644,8 @@ impl Ui {
         let source: IDropSource = FileDropSource.into();
         let mut effect = DROPEFFECT_NONE;
         // SAFETY: Luồng STA đã `OleInitialize`; chỉ cho phép chép và tạo liên kết, không cho chuyển đi.
-        unsafe {
-            let _ = DoDragDrop(&data_obj, &source, effects, &mut effect);
-        }
-        effect != DROPEFFECT_NONE
+        let result = unsafe { DoDragDrop(&data_obj, &source, effects, &mut effect) };
+        result == DRAGDROP_S_DROP && effect != DROPEFFECT_NONE
     }
 
     pub fn set_liquid(&self, liquid: bool) -> bool {
@@ -9564,11 +9562,12 @@ mod tests {
         let ui = Ui::new().unwrap();
         let win = Win::new(&ui, false, |_| {}).unwrap();
         let node = row([]).size(400., 100.).button("Copy", 1).carry(42).on(Gesture::DragOut, 2);
+        win.origin(0, 0, 2.);
         win.set(vec![at_origin(node, 400., 100.)]);
         let w = &win.inner;
         w.handle_lbutton_down(100, 40);
-        assert!(w.handle_mouse_move(102, 40).is_empty());
-        assert_eq!(w.handle_lbutton_up(102, 40), [Input::Do(1)]);
+        assert!(w.handle_mouse_move(110, 40).is_empty());
+        assert_eq!(w.handle_lbutton_up(110, 40), [Input::Do(1)]);
         w.handle_lbutton_down(100, 40);
         assert_eq!(w.handle_mouse_move(120, 40), [Input::Do(2)]);
         assert!(w.handle_mouse_move(150, 40).is_empty());

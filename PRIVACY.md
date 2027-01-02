@@ -13,7 +13,7 @@ Pilune has no telemetry and no account of its own. Settings stay in `%APPDATA%\P
 
 Screenshot text recognition and QR decoding run locally. Opening a web link from a QR code sends the address to your browser. Choose to remove data during uninstall to delete local caches, including lyrics.
 
-Dragging a clipboard image creates a full-size PNG in your Windows temporary folder. Pilune removes it after cancellation or about a minute after a drop so the receiving app has time to read it. A crash or a file lock can leave a copy behind. Dragging a saved screenshot from the pill or screenshot history uses its existing file.
+Dragging a clipboard image creates a full-size PNG in your Windows temporary folder. Pilune removes it after cancellation or about a minute after a drop so the receiving app has time to read it. Pilune checks its Pilune-Clipboard temporary folder at startup and removes leftover exports unless they are still locked. Dragging a saved screenshot from the pill or screenshot history uses its existing file.
 
 Subscriptions, prices, notes and reminder dates stay in local `state.json`. They are excluded from configuration exports. Logos are bundled. Never enter card numbers or passwords.
 
@@ -63,7 +63,7 @@ OCR trên máy có thể đưa chữ riêng tư vào tên ảnh. Kiểm tra tên
 
 Pilune nhận dạng chữ và đọc mã QR ngay trên máy. Khi bạn mở liên kết trong mã QR, Pilune chuyển địa chỉ cho trình duyệt. Chọn xóa dữ liệu khi gỡ ứng dụng để xóa bộ nhớ đệm, kể cả lời bài hát.
 
-Khi kéo ảnh từ Kho tạm, Pilune tạo một file PNG đúng kích thước gốc trong thư mục tạm của Windows. File được xoá khi huỷ kéo hoặc khoảng một phút sau khi thả để ứng dụng nhận kịp đọc. Nếu Pilune gặp sự cố hoặc file bị khoá, bản tạm có thể còn lại. Kéo ảnh đã lưu từ pill hoặc lịch sử ảnh chụp dùng file có sẵn.
+Khi kéo ảnh từ Kho tạm, Pilune tạo một file PNG đúng kích thước gốc trong thư mục tạm của Windows. File được xoá khi huỷ kéo hoặc khoảng một phút sau khi thả để ứng dụng nhận kịp đọc. Khi khởi động, Pilune dọn các bản tạm còn sót trong thư mục Pilune-Clipboard nếu file không bị khoá. Kéo ảnh đã lưu từ pill hoặc lịch sử ảnh chụp dùng file có sẵn.
 
 Windows xử lý ảnh trên máy. Bản mới bỏ dữ liệu GPS, lưu cạnh bản gốc hoặc trong Tải xuống với ảnh clipboard.
 
