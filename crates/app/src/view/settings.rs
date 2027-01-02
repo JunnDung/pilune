@@ -4145,15 +4145,14 @@ fn caldav_choices(cx: &Cx, link: bool) -> N {
 fn integration(cx: &Cx, p: &Plugin) -> Option<(&'static str, N)> {
     let c = &cx.app.config.pill;
     let switch = |on, action| onoff(cx, &p.name, on, action);
-    let downloads = t!("Báo tải file trên pill", "Downloads on pill");
     Some(match p.command.as_str() {
-        "pilune:steam" => (downloads, switch(c.steam_downloads, put("pill", "steam_downloads", Value::Bool(!c.steam_downloads)))),
-        "pilune:epic" => (downloads, switch(c.epic_downloads, put("pill", "epic_downloads", Value::Bool(!c.epic_downloads)))),
-        "pilune:rustcord" => (t!("Thông báo và số tin chưa đọc trên biểu tượng", "Desktop notifications and unread count on the app icon"),
+        "pilune:steam" => (t!("Đọc nhật ký tải xuống và tệp trạng thái", "Reads download logs and manifests"), switch(c.steam_downloads, put("pill", "steam_downloads", Value::Bool(!c.steam_downloads)))),
+        "pilune:epic" => (t!("Đọc hàng đợi, nhật ký và tiến độ trong cửa sổ ứng dụng", "Reads the queue, logs and progress in the launcher window"), switch(c.epic_downloads, put("pill", "epic_downloads", Value::Bool(!c.epic_downloads)))),
+        "pilune:rustcord" => (t!("Đọc thông báo và tiêu đề cửa sổ", "Reads notifications and window titles"),
             switch(c.rustcord, put("pill", "rustcord", Value::Bool(!c.rustcord)))),
-        "pilune:cs2" => (t!("Tỉ số và thông báo. Tạo tệp GSI trong thư mục game. Khởi động lại game.", "Score and alerts. Creates a GSI file in the game folder. Restart the game."),
+        "pilune:cs2" => (t!("Đọc dữ liệu GSI trên máy và tạo tệp cấu hình. Hãy khởi động lại game.", "Reads local GSI data. Creates a config file. Restart the game."),
             switch(c.cs2, put("pill", "cs2", Value::Bool(!c.cs2)))),
-        "pilune:league" => (t!("Tỉ số, K/D/A và nhắc trước khi hồi sinh 3 giây", "Score, K/D/A and a warning 3 s before respawning"),
+        "pilune:league" => (t!("Đọc tỉ số và thời gian hồi sinh từ ứng dụng trên máy", "Reads scores and respawn times from the local client"),
             switch(c.league, put("pill", "league", Value::Bool(!c.league)))),
         _ => return None,
     })

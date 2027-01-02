@@ -420,11 +420,26 @@ const ENGLISH: &str = include_str!("plugin-en.tsv");
 
 /// Chép `plugin.toml` với các câu có trong bảng dịch đổi sang tiếng Anh. Câu lạ giữ nguyên.
 pub fn to_english(toml: &str) -> Option<String> {
-    translate_plugin(toml, ENGLISH)
+    translate_plugin(toml, ENGLISH, false)
 }
 
-fn translate_plugin(toml: &str, labels: &str) -> Option<String> {
-    let table: std::collections::HashMap<&str, &str> = labels.lines().filter_map(|l| l.split_once('\t')).collect();
+fn translate_plugin(toml: &str, labels: &str, dav: bool) -> Option<String> {
+    let mut table: std::collections::HashMap<&str, &str> = labels.lines().filter_map(|l| l.split_once('\t')).collect();
+    if dav {
+        table.extend([
+            ("Chép địa chỉ HTTPS của lịch hoặc tài khoản CalDAV.", crate::t!("Chép địa chỉ HTTPS của lịch hoặc tài khoản CalDAV.", "Copy the HTTPS URL of your CalDAV calendar or account.")),
+            ("Nhập tên đăng nhập và mật khẩu ứng dụng để đọc sự kiện.", crate::t!("Nhập tên đăng nhập và mật khẩu ứng dụng để đọc sự kiện.", "Enter your username and app password to read events.")),
+            ("Dùng địa chỉ của một lịch hoặc tự tìm các lịch trên cùng máy chủ.", crate::t!("Dùng địa chỉ của một lịch hoặc tự tìm các lịch trên cùng máy chủ.", "Use one calendar URL or discover calendars on the same server.")),
+            ("Dùng tên đăng nhập của tài khoản lịch.", crate::t!("Dùng tên đăng nhập của tài khoản lịch.", "Use your calendar account login.")),
+            ("Tạo mật khẩu ứng dụng trong phần bảo mật của tài khoản.", crate::t!("Tạo mật khẩu ứng dụng trong phần bảo mật của tài khoản.", "Create an app password in your account security settings.")),
+            ("Sự kiện trong 7 ngày tới", crate::t!("Sự kiện trong 7 ngày tới", "Events in the next 7 days")),
+            ("Địa chỉ CalDAV", crate::t!("Địa chỉ CalDAV", "CalDAV URL")),
+            ("Tên đăng nhập CalDAV", crate::t!("Tên đăng nhập CalDAV", "CalDAV username")),
+            ("Mật khẩu ứng dụng", crate::t!("Mật khẩu ứng dụng", "App password")),
+            ("Lịch", crate::t!("Lịch", "Calendar")),
+            ("sự kiện", crate::t!("sự kiện", "events")),
+        ]);
+    }
     fn walk(item: &mut toml_edit::Value, table: &std::collections::HashMap<&str, &str>) {
         match item {
             toml_edit::Value::String(s) => *item = english_text(s.value(), table).into(),
@@ -499,7 +514,7 @@ impl Spec {
         let src = toml.strip_prefix('\u{feff}').unwrap_or(toml);
         let translated = match crate::lang::code() {
             "vi" => None,
-            "pl" if id == "caldav" => translate_plugin(src, include_str!("plugin-pl.tsv")),
+            _ if id == "caldav" => translate_plugin(src, ENGLISH, true),
             _ => to_english(src),
         };
         let raw: RawSpec = toml_edit::de::from_str(translated.as_deref().unwrap_or(src)).map_err(|_| crate::t!("plugin.toml không hợp lệ", "invalid plugin.toml").to_string())?;

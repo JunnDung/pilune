@@ -3869,6 +3869,18 @@ Kills	击杀
 Assists	助攻
 Restart the game	请重启游戏
 Check GSI setup	检查 GSI 设置
-Desktop notifications and unread count on the app icon	桌面通知和图标上的未读消息数
-Score and alerts. Creates a GSI file in the game folder. Restart the game.	显示比分和提醒。在游戏文件夹中创建 GSI 文件。请重启游戏。
-Score, K/D/A and a warning 3 s before respawning	比分、K/D/A 和复活前 3 秒提醒
+Reads download logs and manifests	读取下载日志和清单
+Reads the queue, logs and progress in the launcher window	读取队列、日志和窗口中的进度
+Reads notifications and window titles	读取通知和窗口标题
+Reads local GSI data. Creates a config file. Restart the game.	读取本地 GSI 数据并创建配置文件。请重启游戏。
+Reads scores and respawn times from the local client	从本地客户端读取比分和复活时间
+Events in the next 7 days	未来 7 天的日程
+CalDAV URL	CalDAV 地址
+CalDAV username	CalDAV 用户名
+events	个日程
+Menu	菜单
+Copy the HTTPS URL of your CalDAV calendar or account.	复制 CalDAV 日历或账户的 HTTPS 地址。
+Enter your username and app password to read events.	输入用户名和应用密码以读取日程。
+Use one calendar URL or discover calendars on the same server.	使用单个日历地址或在同一服务器上查找日历。
+Use your calendar account login.	使用日历账户的用户名。
+Create an app password in your account security settings.	在账户安全设置中创建应用密码。

@@ -3869,6 +3869,18 @@ Kills	킬
 Assists	어시스트
 Restart the game	게임 다시 시작
 Check GSI setup	GSI 설정 확인
-Desktop notifications and unread count on the app icon	알림과 아이콘의 읽지 않은 메시지 수
-Score and alerts. Creates a GSI file in the game folder. Restart the game.	점수 및 알림. 게임 폴더에 GSI 파일을 만듭니다. 게임을 다시 시작하세요.
-Score, K/D/A and a warning 3 s before respawning	점수, K/D/A 및 부활 3초 전 알림
+Reads download logs and manifests	다운로드 로그와 매니페스트 읽기
+Reads the queue, logs and progress in the launcher window	대기열, 로그 및 창에 표시된 진행률 읽기
+Reads notifications and window titles	알림과 창 제목 읽기
+Reads local GSI data. Creates a config file. Restart the game.	로컬 GSI 데이터를 읽고 설정 파일을 만듭니다. 게임을 다시 시작하세요.
+Reads scores and respawn times from the local client	로컬 클라이언트에서 점수와 부활 시간 읽기
+Events in the next 7 days	향후 7일 일정
+CalDAV URL	CalDAV URL
+CalDAV username	CalDAV 사용자 이름
+events	일정
+Menu	메뉴
+Copy the HTTPS URL of your CalDAV calendar or account.	CalDAV 캘린더 또는 계정의 HTTPS URL을 복사하세요.
+Enter your username and app password to read events.	일정을 읽으려면 사용자 이름과 앱 비밀번호를 입력하세요.
+Use one calendar URL or discover calendars on the same server.	캘린더 URL을 사용하거나 같은 서버에서 캘린더를 찾으세요.
+Use your calendar account login.	캘린더 계정의 사용자 이름을 사용하세요.
+Create an app password in your account security settings.	계정 보안 설정에서 앱 비밀번호를 만드세요.

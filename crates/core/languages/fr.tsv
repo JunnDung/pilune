@@ -3869,6 +3869,18 @@ Kills	Éliminations
 Assists	Assistances
 Restart the game	Relancez le jeu
 Check GSI setup	Vérifiez GSI
-Desktop notifications and unread count on the app icon	Notifications et compteur de messages non lus sur l’icône
-Score and alerts. Creates a GSI file in the game folder. Restart the game.	Score et alertes. Crée un fichier GSI dans le dossier du jeu. Relancez le jeu.
-Score, K/D/A and a warning 3 s before respawning	Score, K/D/A et alerte 3 s avant de réapparaître
+Reads download logs and manifests	Lit les journaux de téléchargement et les manifestes
+Reads the queue, logs and progress in the launcher window	Lit la file, les journaux et la progression dans la fenêtre
+Reads notifications and window titles	Lit les notifications et les titres des fenêtres
+Reads local GSI data. Creates a config file. Restart the game.	Lit les données GSI locales. Crée un fichier de configuration. Relancez le jeu.
+Reads scores and respawn times from the local client	Lit le score et le délai de réapparition du client local
+Events in the next 7 days	Événements des 7 prochains jours
+CalDAV URL	URL CalDAV
+CalDAV username	Identifiant CalDAV
+events	événements
+Menu	Menu
+Copy the HTTPS URL of your CalDAV calendar or account.	Copiez l’URL HTTPS du calendrier ou du compte CalDAV.
+Enter your username and app password to read events.	Saisissez votre identifiant et votre mot de passe d’application pour lire les événements.
+Use one calendar URL or discover calendars on the same server.	Utilisez un calendrier ou recherchez ceux du même serveur.
+Use your calendar account login.	Utilisez l’identifiant du compte de calendrier.
+Create an app password in your account security settings.	Créez un mot de passe d’application dans les paramètres de sécurité du compte.

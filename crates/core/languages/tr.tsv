@@ -3869,6 +3869,18 @@ Kills	Skor
 Assists	Asist
 Restart the game	Oyunu yeniden başlat
 Check GSI setup	GSI ayarını kontrol et
-Desktop notifications and unread count on the app icon	Bildirimler ve simgede okunmamış ileti sayısı
-Score and alerts. Creates a GSI file in the game folder. Restart the game.	Skor ve bildirimler. Oyun klasöründe GSI dosyası oluşturur. Oyunu yeniden başlatın.
-Score, K/D/A and a warning 3 s before respawning	Skor, K/D/A ve yeniden doğmadan 3 sn önce uyarı
+Reads download logs and manifests	İndirme günlüklerini ve bildirim dosyalarını okur
+Reads the queue, logs and progress in the launcher window	Kuyruğu, günlükleri ve penceredeki ilerlemeyi okur
+Reads notifications and window titles	Bildirimleri ve pencere başlıklarını okur
+Reads local GSI data. Creates a config file. Restart the game.	Yerel GSI verilerini okur. Ayar dosyası oluşturur. Oyunu yeniden başlatın.
+Reads scores and respawn times from the local client	Yerel istemciden skoru ve yeniden doğma süresini okur
+Events in the next 7 days	Önümüzdeki 7 günün etkinlikleri
+CalDAV URL	CalDAV adresi
+CalDAV username	CalDAV kullanıcı adı
+events	etkinlik
+Menu	Menü
+Copy the HTTPS URL of your CalDAV calendar or account.	CalDAV takviminizin veya hesabınızın HTTPS adresini kopyalayın.
+Enter your username and app password to read events.	Etkinlikleri okumak için kullanıcı adını ve uygulama şifresini girin.
+Use one calendar URL or discover calendars on the same server.	Bir takvim adresi kullanın veya aynı sunucudaki takvimleri bulun.
+Use your calendar account login.	Takvim hesabınızın kullanıcı adını kullanın.
+Create an app password in your account security settings.	Hesap güvenliği ayarlarında uygulama şifresi oluşturun.

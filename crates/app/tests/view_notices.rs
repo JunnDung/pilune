@@ -178,7 +178,7 @@ fn local_plugin_previews() {
     install_test_plugins(&mut app);
     app.config.pill.steam_downloads = true;
     app.config.pill.cs2 = true;
-    app.widgets.time.events.clear();
+
     let day = day_number(app.clock.year, app.clock.month, app.clock.day);
     for (i, name, title, hour) in [(0, "Studio", "Design review", 10), (1, "Home", "Dinner with friends", 18)] {
         let cal = &mut app.widgets.time.caldav[i];

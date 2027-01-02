@@ -21,7 +21,7 @@ use std::{
     time::SystemTime,
 };
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Activity {
     steam: bool,
     epic: bool,
@@ -341,6 +341,21 @@ mod tests {
         pill.download_notices = false;
         assert!(watch(emit, &pill).is_none());
     }
+    #[test]
+    fn only_enabled_apps_with_windows_drive_monitoring() {
+        use pilune_core::data::{AppEntry, AppWindow};
+        let mut pill = pilune_core::config::PillConfig::default();
+        let mut apps = [AppEntry {
+            id: "steam.exe".into(), name: "Steam".into(), icon: None,
+            windows: vec![AppWindow { id: 1, title: String::new(), monitor: 0, minimized: true, active: false, attention: false, used: 1 }],
+        }];
+        assert_eq!(Activity::from_apps(&apps, &pill), Activity::default());
+        pill.steam_downloads = true;
+        assert!(Activity::from_apps(&apps, &pill).steam);
+        apps[0].windows.clear();
+        assert_eq!(Activity::from_apps(&apps, &pill), Activity::default());
+    }
+
     #[test]
     fn separate_launchers_and_pauses() {
         let mut t = Transfers::default();

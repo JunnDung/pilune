@@ -3869,6 +3869,18 @@ Kills	Eliminasi
 Assists	Asis
 Restart the game	Mulai ulang game
 Check GSI setup	Periksa GSI
-Desktop notifications and unread count on the app icon	Notifikasi dan jumlah pesan belum dibaca di ikon
-Score and alerts. Creates a GSI file in the game folder. Restart the game.	Skor dan notifikasi. Membuat berkas GSI di folder game. Mulai ulang game.
-Score, K/D/A and a warning 3 s before respawning	Skor, K/D/A dan peringatan 3 dtk sebelum hidup lagi
+Reads download logs and manifests	Membaca log unduhan dan manifes
+Reads the queue, logs and progress in the launcher window	Membaca antrean, log, dan progres di jendela
+Reads notifications and window titles	Membaca notifikasi dan judul jendela
+Reads local GSI data. Creates a config file. Restart the game.	Membaca data GSI lokal. Membuat berkas konfigurasi. Mulai ulang game.
+Reads scores and respawn times from the local client	Membaca skor dan waktu respawn dari klien lokal
+Events in the next 7 days	Acara dalam 7 hari ke depan
+CalDAV URL	URL CalDAV
+CalDAV username	Nama pengguna CalDAV
+events	acara
+Menu	Menu
+Copy the HTTPS URL of your CalDAV calendar or account.	Salin URL HTTPS kalender atau akun CalDAV.
+Enter your username and app password to read events.	Masukkan nama pengguna dan kata sandi aplikasi untuk membaca acara.
+Use one calendar URL or discover calendars on the same server.	Gunakan satu kalender atau cari kalender di server yang sama.
+Use your calendar account login.	Gunakan nama pengguna akun kalender.
+Create an app password in your account security settings.	Buat kata sandi aplikasi di pengaturan keamanan akun.

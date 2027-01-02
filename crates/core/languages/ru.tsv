@@ -3869,6 +3869,18 @@ Kills	Убийства
 Assists	Помощь
 Restart the game	Перезапустите игру
 Check GSI setup	Проверьте GSI
-Desktop notifications and unread count on the app icon	Уведомления и счётчик непрочитанных сообщений на значке
-Score and alerts. Creates a GSI file in the game folder. Restart the game.	Счёт и уведомления. Создаёт файл GSI в папке игры. Перезапустите игру.
-Score, K/D/A and a warning 3 s before respawning	Счёт, K/D/A и уведомление за 3 с до возрождения
+Reads download logs and manifests	Читает журналы загрузок и манифесты
+Reads the queue, logs and progress in the launcher window	Читает очередь, журналы и прогресс в окне
+Reads notifications and window titles	Читает уведомления и заголовки окон
+Reads local GSI data. Creates a config file. Restart the game.	Читает локальные данные GSI. Создаёт файл настроек. Перезапустите игру.
+Reads scores and respawn times from the local client	Читает счёт и время возрождения из локального клиента
+Events in the next 7 days	События на ближайшие 7 дней
+CalDAV URL	Адрес CalDAV
+CalDAV username	Имя пользователя CalDAV
+events	событий
+Menu	Меню
+Copy the HTTPS URL of your CalDAV calendar or account.	Скопируйте HTTPS-адрес календаря или учётной записи CalDAV.
+Enter your username and app password to read events.	Введите логин и пароль приложения для чтения событий.
+Use one calendar URL or discover calendars on the same server.	Укажите адрес календаря или найдите календари на том же сервере.
+Use your calendar account login.	Используйте логин учётной записи календаря.
+Create an app password in your account security settings.	Создайте пароль приложения в настройках безопасности учётной записи.

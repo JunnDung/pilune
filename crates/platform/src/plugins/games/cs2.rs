@@ -211,7 +211,7 @@ fn label(status: Status) -> String {
             let round = s.round.map_or(String::new(), |r| format!("  #{r}"));
             format!("{left} {}–{} {right}{bomb}{round}", s.ct, s.t)
         }
-        Status::Menu => "CS2 · Menu".into(),
+        Status::Menu => format!("CS2 · {}", pilune_core::t!("Trình đơn", "Menu")),
         Status::Connecting => "GSI…".into(),
         Status::Disconnected => "GSI !".into(),
     }
@@ -387,6 +387,29 @@ mod tests {
         fs::remove_file(p).unwrap();
         fs::remove_dir(dir).unwrap();
     }
+    #[test]
+    fn slow_and_oversized_clients_do_not_hold_up_valid_updates() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let connect = |bytes: &[u8]| {
+            let mut s = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+            s.write_all(bytes).unwrap();
+            let stream = listener.accept().unwrap().0;
+            stream.set_nonblocking(true).unwrap();
+            (s, Client { stream, bytes: Vec::new(), started: Instant::now() })
+        };
+        let (_slow, mut pending) = connect(b"POST /cs2 HTTP/1.1\r\n");
+        assert!(pending.receive("right").unwrap().is_none());
+        let (_large, mut oversized) = connect(b"POST /cs2 HTTP/1.1\r\nContent-Length: 65537\r\n\r\n");
+        oversized.stream.set_nonblocking(false).unwrap();
+        oversized.stream.set_read_timeout(Some(Duration::from_secs(1))).unwrap();
+        assert_eq!(oversized.receive("right").unwrap_err().kind(), io::ErrorKind::InvalidData);
+        let body = r#"{"auth":{"token":"right"},"provider":{"appid":730}}"#;
+        let (_ok, mut valid) = connect(format!("POST /cs2 HTTP/1.1\r\nContent-Length: {}\r\n\r\n{body}", body.len()).as_bytes());
+        valid.stream.set_nonblocking(false).unwrap();
+        valid.stream.set_read_timeout(Some(Duration::from_secs(1))).unwrap();
+        assert!(valid.receive("right").unwrap().is_some());
+    }
+
     #[test]
     fn reject_other_tokens() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
