@@ -43,6 +43,30 @@ fn render_pill(ink: &Ink, app: &App) -> (Laid, Bitmap) {
 }
 
 #[test]
+#[ignore = "Off-screen review with process-wide language selection"]
+fn render_start_and_screenshot_changes() {
+    use pilune_core::{config::Language, lang, settings::{Settings, Tab}, snap::CopiedShot};
+    let ink = Ink::new().unwrap();
+    let dir = std::path::PathBuf::from(std::env::var_os("PILUNE_OUT").unwrap());
+    std::fs::create_dir_all(&dir).unwrap();
+    for code in ["vi", "en", "de"] {
+        lang::select(Language::Auto, || vec![code.into()]);
+        let mut app = sample_app(&ink);
+        app.config.start.from_button = true;
+        app.open = None;
+        app.pill = Pill::SnapCopied(CopiedShot::Clip(1, sample_pic(&ink, "bierstadt-small")));
+        save_png(&render_pill(&ink, &app).1, &dir.join(format!("pill-{code}.png"))).unwrap();
+        let cx = Cx::new(&app, 0, &ink);
+        let settings = Settings { tab: Tab::Start, ..Settings::default() };
+        let f = pilune::frames::settings(&cx, &settings);
+        let node = f.content.fill(f.fill);
+        let (w, h) = view::settings::SIZE;
+        let laid = layout(&ink, &node, w, h);
+        save_png(&paint(&ink, &node, &laid, 1.), &dir.join(format!("settings-{code}.png"))).unwrap();
+    }
+}
+
+#[test]
 fn fullscreen_digest_and_setting() {
     use pilune_core::settings::{Settings, Tab};
     let ink = Ink::new().unwrap();

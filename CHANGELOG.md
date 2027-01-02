@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Optionally open Start from its taskbar button while keeping the pill and taskbar icons in place. Thanks to damian5602 (#153).
+- Screenshot previews fly to the pill. Drag full-size PNGs from the pill or Clipboard. Thanks to damian5602 (#154).
+
 ## 0.2.4 (2027-01-02)
 
 - Keep Hijri or Jalali dates in the calendar while the bar and the pill show only Gregorian ones. Thanks to tbsagdic (#144).
