@@ -108,3 +108,27 @@ fn photos_stop_when_covered_and_ignore_old_replies() {
     app.sync_photo(&mut fx);
     assert_eq!(fx.len(), 2);
 }
+
+#[test]
+fn photo_in_the_pill_opens_desktop_settings_and_never_schedules_a_single_file() {
+    use crate::{
+        desktop::Do,
+        settings::{self, Tab},
+    };
+    let mut app = App::new(Default::default(), Default::default());
+    app.config.pill.tiles.push("photo".into());
+    app.saved.photo = Some(Source { path: "sample".into(), folder: false, minutes: 5 });
+    app.saved.desktop.insert("photo".into(), Default::default());
+    let mut fx = vec![];
+    app.desktop_front = true;
+    app.sync_photo(&mut fx);
+    assert!(app.photo.deadline().is_none());
+    app.desktop_do(0, Do::Bar("photo"), &mut fx);
+    assert!(app.saved.desktop.contains_key("photo"));
+    app.saved.desktop.clear();
+    app.settings_do(0, settings::Do::Open(Tab::Bar), &mut fx);
+    app.desktop_do(0, Do::Settings("photo"), &mut fx);
+    assert_eq!(app.settings.as_ref().unwrap().tab, Tab::Desktop);
+    app.desktop_do(0, Do::ClearPhoto, &mut fx);
+    assert!(app.saved.photo.is_none() && app.photo.image.is_none());
+}

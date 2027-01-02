@@ -71,6 +71,22 @@ fn ground(cx: &Cx, at: [f32; 4]) -> Option<[Color; 3]> {
     })
 }
 
+// Fill::Mica scales to cover the screen and trims both sides equally.
+// Sample the same source rectangle, including on ultrawide and portrait displays.
+fn wallpaper_crop(at: [f32; 4], [w, h]: [f32; 2], [pw, ph]: [u32; 2]) -> [f32; 4] {
+    if pw == 0 || ph == 0 || w <= 0. || h <= 0. { return at; }
+    let (x, y) = (w / pw as f32, h / ph as f32);
+    let (sx, sy) = (x / x.max(y), y / x.max(y));
+    [(1. - sx) * 0.5 + at[0] * sx, (1. - sy) * 0.5 + at[1] * sy, at[2] * sx, at[3] * sy]
+}
+
+#[test]
+fn wallpaper_samples_match_centered_cover() {
+    let full = [0., 0., 1., 1.];
+    assert_eq!(wallpaper_crop(full, [200., 100.], [100, 100]), [0., 0.25, 1., 0.5]);
+    assert_eq!(wallpaper_crop([0.5, 0., 0.5, 1.], [100., 200.], [100, 100]), [0.5, 0., 0.25, 1.]);
+}
+
 fn sample_ground(pic: &pilune_core::data::Bitmap, [x, y, w, h]: [f32; 4]) -> Option<[Color; 3]> {
     let (pw, ph) = (pic.w as usize, pic.h as usize);
     if pw == 0 || ph == 0 || pic.px.len() < pw * ph * 4 {
@@ -138,7 +154,9 @@ fn scene(cx: &Cx, id: WidgetId) -> Option<(Color, Color)> {
 pub(crate) fn surface(cx: &Cx, id: WidgetId, style: &Style, at: [f32; 4], plate: [f32; 2]) -> (Fill, bool, bool) {
     let t = cx.theme();
     let backing = style.backing;
-    let under = ground(cx, at).unwrap_or([t.deep; 3]);
+    let screen = [0, 1].map(|i| plate[i] / at[i + 2].max(0.001));
+    let crop = t.thumb.as_ref().map_or(at, |thumb| wallpaper_crop(at, screen, [thumb.0.w, thumb.0.h]));
+    let under = ground(cx, crop).unwrap_or([t.deep; 3]);
     let scene = style.scene.then(|| scene(cx, id)).flatten();
     let forced = match style.ink { Ink::Auto => None, Ink::Light => Some(false), Ink::Dark => Some(true) };
     if backing == Backing::Theme && scene.is_none() {
@@ -157,7 +175,7 @@ pub(crate) fn surface(cx: &Cx, id: WidgetId, style: &Style, at: [f32; 4], plate:
     });
     if clear {
         // On a mixed wallpaper prefer outlined light text to unprotected dark ink.
-        let dark = dark && (forced.is_some() || contrast_ratio(pilune_core::color::LIGHT_INK, under[0]) >= 4.5);
+        let dark = dark && (forced.is_some() || contrast_ratio(pilune_core::color::LIGHT_INK, under[0]) >= 7.);
         return (Fill::Color(BLACK.alpha(0.)), dark, true);
     }
     let (top, low) = scene.or(own.map(|c| (c, c))).unwrap_or_else(|| {
@@ -178,7 +196,6 @@ pub(crate) fn surface(cx: &Cx, id: WidgetId, style: &Style, at: [f32; 4], plate:
         Fill::Fade(vec![(0., over(top)), (1., over(low))])
     };
     let Some(thumb) = &t.thumb else { return (tint(Some(t.deep)), dark, false) };
-    let screen = [0, 1].map(|i| plate[i] / at[i + 2].max(0.001));
     let lens = Lens {
         pic: pilune_ui::paint::desktop_glass(thumb, kind, dark, style.blur),
         bounds: [-at[0] * screen[0], -at[1] * screen[1], screen[0], screen[1]],
@@ -220,7 +237,7 @@ fn personalize(n: &mut N, style: &Style, old: [Color; 2], accent: Color) {
     if let Some(Fill::Color(c)) = &mut n.fill { replace(c); }
     match &mut n.kind {
         Kind::Text(_, t) if t.size >= 18. && t.font == pilune_ui::node::Font::Normal => t.font = font(style.typeface),
-        Kind::Shape(Shape::Ring {color,track,..} | Shape::Bar {color,track,..}) => { replace(color); replace(track); }
+        Kind::Shape(Shape::Dots {color,track,..} | Shape::Ring {color,track,..} | Shape::Bar {color,track,..}) => { replace(color); replace(track); }
         Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) => {
             for child in k { personalize(child, style, old, accent); }
         }
@@ -271,7 +288,7 @@ pub(crate) fn dressed(cx: &Cx, id: WidgetId, size: Size, at: [f32; 4]) -> (N, Fi
     let (fill, dark, bare) = surface(cx, id, &style, at, [w, h]);
     let (dark, bare) = if full_cover(cx, id, size, cx.app.saved.desktop.get(id).map_or(0, |w| w.face)) { (false, false) } else { (dark, bare) };
     let mut node = face(cx, id, size, f32::from(style.corners));
-    let accent = highlight(&style, dark, cx.theme().accent_light);
+    let accent = style.accent.map_or(cx.theme().accent, |_| highlight(&style, dark, cx.theme().accent_light));
     if style.accent.is_some() || style.typeface != pilune_core::desktop::Typeface::Pilune {
         personalize(&mut node, &style, [cx.theme().accent, cx.theme().accent_light], accent);
     }
@@ -368,7 +385,7 @@ pub(super) fn quick(cx: &Cx, id: WidgetId) -> Vec<N> {
     }).collect::<Vec<_>>();
     let mut rows = vec![row(sizes).gap(6.)];
     let all = faces(id);
-    if !all.is_empty() && !(id == "music" && widget.size == Size::Small || id == "machine" && widget.size == Size::Large) {
+    if !all.is_empty() && (id != "music" || widget.size != Size::Small) && (id != "machine" || widget.size != Size::Large) {
         let width = (300. / all.len() as f32 - 6.).floor();
         let buttons = all.into_iter().enumerate().map(|(i,name)| {
             let size = if id == "music" { Size::Medium } else { Size::Small };

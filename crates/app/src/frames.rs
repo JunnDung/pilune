@@ -316,6 +316,11 @@ pub(crate) fn dark_ink<A>(node: &mut Node<A>, light_theme: bool, accent: Color) 
                 *color = if light_theme && *color == WHITE { accent } else { ink(*color) };
                 *track = fill(*track);
             }
+            Kind::Shape(UiShape::Dots { color, track, today, .. }) => {
+                *color = ink(*color);
+                *track = fill(*track);
+                *today = ink(*today);
+            }
             Kind::Shape(UiShape::Line { color, area, .. }) => {
                 *color = ink(*color);
                 *area = area.map(fill);

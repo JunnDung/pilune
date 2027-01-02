@@ -16,6 +16,9 @@ use pilune_ui::{
     paint, sample_pic, save_png,
 };
 
+// Language selection is process-wide. Keep each exported sheet in one language.
+static LANGUAGE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 fn save(ink: &Ink, n: Node<Action>, name: &str, w: f32, h: f32) {
     if let Some(dir) = std::env::var_os("PILUNE_OUT") {
         let laid = layout(ink, &n, w, h);
@@ -25,6 +28,8 @@ fn save(ink: &Ink, n: Node<Action>, name: &str, w: f32, h: f32) {
 
 #[test]
 fn everyday_faces_are_distinct_at_every_size() {
+    let _language = LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
+    lang::set("vi");
     let ink = Ink::new().unwrap();
     let mut app = sample::control(&|s| sample_pic(&ink, s), pilune_core::msg::ControlPage::Batteries);
     app.open = None;
@@ -95,6 +100,8 @@ fn everyday_faces_are_distinct_at_every_size() {
             ("progress", 2),
             ("countdown", 2),
             ("world_clock", 2),
+            ("music", 2),
+            ("clock", 4),
         ] {
             assert_eq!(faces(id).len(), count);
             let mut rows = vec![];
@@ -108,7 +115,7 @@ fn everyday_faces_are_distinct_at_every_size() {
                     let f = frames::desktop(&Cx::new(&app, 0, &ink), id, size, [0.; 2]);
                     let (w, h) = (f.rect.w, f.rect.h);
                     let plate = Node::new(Kind::Space).size(w, h).radius(f.radius[0]).fill(f.fill);
-                    if face > 0 {
+                    if face > 0 && (id != "music" || size != Size::Small) {
                         assert!(previous[i] != f.content, "{id} {face} {size:?}");
                     }
                     cells.push(stack([plate, f.content]).size(w, h));
@@ -139,6 +146,8 @@ fn find(n: &Node<Action>, matches: &impl Fn(&Action) -> bool) -> Option<Action> 
 #[test]
 fn controls_work_without_opening_the_card() {
     use pilune_core::msg::{Menu, Msg, Place};
+    let _language = LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
+    lang::set("vi");
     let ink = Ink::new().unwrap();
     let mut app = sample::app(&|s| sample_pic(&ink, s));
     app.saved.timer = None;
@@ -192,6 +201,8 @@ fn preset_sheets_and_gallery() {
         msg::{Menu, Msg},
         settings::{Do, Tab},
     };
+    let _language = LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
+    lang::set("vi");
     let ink = Ink::new().unwrap();
     let mut app = sample::app(&|s| sample_pic(&ink, s));
     for (id, face) in [("clock", 2), ("calendar", 0), ("battery", 1), ("focus", 1)] {
@@ -213,23 +224,34 @@ fn preset_sheets_and_gallery() {
     for code in ["vi", "de", "ja"] {
         lang::set(code);
         let mut rows = vec![];
+        let mut busy = vec![];
+        let original = app.monitors[0].rect;
+        app.monitors[0].rect.w = 716;
+        app.monitors[0].rect.h = 188;
         for preset in Preset::ALL {
             app.saved.desktop_look.style = preset.style();
             let mut halves = vec![];
-            for light in [true, false] {
-                let wall = wallpaper(light);
+            for light in [Some(true), Some(false), None] {
+                let wall = light.map_or_else(|| sample_pic(&ink, "cole-small"), wallpaper);
                 app.themes[0].thumb = Some(wall.clone());
                 let cx = Cx::new(&app, 0, &ink);
-                let tiles = ["clock", "calendar", "battery", "focus"].map(|id| {
-                    let f = frames::desktop(&cx, id, Size::Small, [0.; 2]);
+                let tiles = [(12., "clock"), (188., "calendar"), (364., "battery"), (540., "focus")].map(|(x, id)| {
+                    let f = frames::desktop(&cx, id, Size::Small, [x, 12.]);
                     let plate = Node::new(Kind::Space).size(164., 164.).radius(f.radius[0]).fill(f.fill);
                     stack([plate, f.content]).size(164., 164.)
                 });
-                halves.push(row(tiles).gap(12.).pad(12., 12., 12., 12.).size(716., 188.).fill(pilune_ui::node::Fill::Pic(wall)));
+                let half = row(tiles).gap(12.).pad(12., 12., 12., 12.).size(716., 188.).fill(pilune_ui::node::Fill::Pic(wall));
+                if light.is_some() {
+                    halves.push(half);
+                } else {
+                    busy.push(half);
+                }
             }
             rows.push(row(halves));
         }
+        save(&ink, col(busy).size(716., 1128.), &format!("{code}-busy"), 716., 1128.);
         save(&ink, col(rows).size(1432., 1128.), &format!("{code}-looks"), 1432., 1128.);
+        app.monitors[0].rect = original;
         app.themes[0].thumb = Some(sample_pic(&ink, "cole-small"));
         app.on(app.now, Msg::Do(0, Action::Settings(Do::Open(Tab::Desktop))));
         let cx = Cx::new(&app, 0, &ink);
@@ -239,6 +261,9 @@ fn preset_sheets_and_gallery() {
         }
         save(&ink, f.content.fill(f.fill), &format!("{code}-desktop"), f.rect.w, f.rect.h);
         let menu = pilune::view::cards::menu(&cx, &Menu::Desktop("clock"));
+        for preset in Preset::ALL {
+            assert!(find(&menu, &|a| matches!(a, Action::Settings(Do::Desktop(pilune_core::desktop::Do::Quick("clock",pilune_core::desktop::Set::Preset(q)))) if *q==preset)).is_some());
+        }
         let rect = layout(&ink, &menu, 450., 800.).rect;
         save(&ink, menu, &format!("{code}-menu"), rect.w, rect.h);
     }
@@ -248,6 +273,8 @@ fn preset_sheets_and_gallery() {
 fn photo_is_local_cropped_and_opens_its_settings() {
     use pilune_core::{msg::Msg, widget};
     assert!(widget::find("photo").is_none() && widget::find_tile("photo").is_some());
+    let _language = LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
+    lang::set("vi");
     let ink = Ink::new().unwrap();
     let mut app = sample::app(&|s| sample_pic(&ink, s));
     let path = std::env::temp_dir().join(format!("pilune-025-fixture-{}.png", std::process::id()));
@@ -264,7 +291,7 @@ fn photo_is_local_cropped_and_opens_its_settings() {
         let cx = Cx::new(&app, 0, &ink);
         let cells = [Size::Small, Size::Medium, Size::Large].map(|size| {
             let f = frames::desktop(&cx, "photo", size, [0.; 2]);
-            f.content.fill(f.fill)
+            f.content.radius(f.radius[0]).fill(f.fill)
         });
         rows.push(row(cells).gap(16.).align(pilune_ui::node::Align::Center));
     }

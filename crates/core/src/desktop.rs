@@ -526,7 +526,10 @@ impl App {
             }
             Do::ClearPhoto => { self.saved.photo=None; self.photo.clear(); }
             Do::Settings("photo") => {
-                self.desktop_do(mon,Do::Edit(self.saved.desktop.contains_key("photo").then_some("photo")),fx);
+                self.settings_do(mon, S::Open(settings::Tab::Desktop), fx);
+                if let Some(s) = &mut self.settings {
+                    s.desktop = self.saved.desktop.contains_key("photo").then_some("photo");
+                }
                 return;
             }
             Do::Bar("photo") => return,

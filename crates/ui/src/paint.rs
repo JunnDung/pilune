@@ -854,6 +854,22 @@ fn draw_shape(ink: &Ink, rt: &ID2D1RenderTarget, shape: &Shape, r: RectF, radius
     }
     match shape {
         Shape::Terminal(line) => line.draw(rt,r),
+        Shape::Dots { columns, total, elapsed, color, track, today } => {
+            let cols = (*columns).max(1);
+            let pitch = (r.w / f32::from(cols)).min(r.h / f32::from(total.div_ceil(cols).max(1)));
+            let brushes = [*color, *today, *track].map(|c| solid_brush(rt,c));
+            for day in 0..*total {
+                let index = if day < *elapsed { 0 } else if day == *elapsed { 1 } else { 2 };
+                if let Some(brush) = &brushes[index] {
+                    let x = r.x + (f32::from(day % cols) + 0.5) * pitch;
+                    let y = r.y + (f32::from(day / cols) + 0.5) * pitch;
+                    let radius = pitch * if index == 1 { 0.49 } else { 0.35 };
+                    let circle = D2D1_ELLIPSE { point: Vector2 { x, y }, radiusX: radius, radiusY: radius };
+                    // SAFETY: The render target owns the live brush and the ellipse is in bounds.
+                    unsafe { rt.FillEllipse(&circle, brush) };
+                }
+            }
+        }
         Shape::Ring {
             radius,
             width,
@@ -1183,7 +1199,6 @@ fn wic() -> windows::core::Result<IWICImagingFactory> {
     unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }
 }
 
-/// Khung hình đầu tiên, thu nhỏ bằng Fant theo tỉ lệ `shrink(rộng, cao)`. Tỉ lệ trên 1 thì giữ cỡ gốc.
 /// Decode a centered crop at the physical size of the visible widget.
 pub fn load_photo(path: &Path, size: (u32,u32)) -> windows::core::Result<Pic> {
     use windows::Win32::Graphics::Imaging::WICRect;
@@ -1213,6 +1228,7 @@ pub fn load_photo(path: &Path, size: (u32,u32)) -> windows::core::Result<Pic> {
     }
 }
 
+/// Khung hình đầu tiên, thu nhỏ bằng Fant theo tỉ lệ `shrink(rộng, cao)`. Tỉ lệ trên 1 thì giữ cỡ gốc.
 fn decode(
     factory: &IWICImagingFactory,
     decoder: &IWICBitmapDecoder,

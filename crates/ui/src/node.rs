@@ -188,6 +188,8 @@ impl TextStyle {
 /// Hình vẽ tay, toạ độ tính trong khung của nút. `Accent` không có ở đây: người gọi truyền màu thật.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Shape {
+    /// A dot per day. A single drawing avoids allocating hundreds of nodes on each update.
+    Dots { columns: u16, total: u16, elapsed: u16, color: Color, track: Color, today: Color },
     Terminal(std::sync::Arc<crate::grid::Row>),
     /// Vòng số liệu: tâm giữa nút, bắt đầu từ đỉnh, theo chiều kim đồng hồ. `value` từ 0 tới 1.
     Ring { radius: f32, width: f32, value: f32, color: Color, track: Color },
@@ -1018,6 +1020,7 @@ fn scale_fill(fill: Fill, k: f32) -> Fill {
 
 fn scale_shape(shape: Shape, k: f32) -> Shape {
     match shape {
+        Shape::Dots { .. } => shape,
         Shape::Terminal(row) => Shape::Terminal(row),
         Shape::Ring { radius, width, value, color, track } => {
             Shape::Ring { radius: radius * k, width: width * k, value, color, track }

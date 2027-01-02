@@ -114,6 +114,15 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
             } else {
                 84.
             };
+            let limit = if small {
+                1
+            } else if large {
+                4
+            } else if id == "world_clock" {
+                2
+            } else {
+                3
+            };
             let item = |n, label: &str| col([n, caption(label)]).gap(7.).align(Align::Center).grow();
             if id == "world_clock" {
                 for city in &app.config.world_clock.places {
@@ -126,13 +135,16 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                         text(format!("{hour:02}:{minute:02}"), if large || small { 40. } else { 32. }, 600)
                     };
                     items.push(item(face, time::zones::display_name(city)));
+                    if items.len() == limit {
+                        break;
+                    }
                 }
                 if items.is_empty() {
                     return empty(t!("Thêm thành phố", "Add city"));
                 }
             } else if id == "progress" {
                 if let Some(Block::Lines(lines)) = app.face(id).unwrap_or_default().card.first() {
-                    for line in lines {
+                    for line in lines.iter().take(limit) {
                         if let widget::Track::Under(v) = line.track {
                             items.push(item(ring(v, side, accent, &format!("{}%", (v * 100.) as u32)), &line.title));
                         }
@@ -153,20 +165,14 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                         .align(Align::Center)
                     };
                     items.push(item(n, &d.name));
+                    if items.len() == limit {
+                        break;
+                    }
                 }
                 if items.is_empty() {
                     return empty(t!("Không có thiết bị", "No devices"));
                 }
             }
-            items.truncate(if small {
-                1
-            } else if large {
-                4
-            } else if id == "world_clock" {
-                2
-            } else {
-                3
-            });
             if large && items.len() > 2 {
                 let last = items.split_off(2);
                 center(col([row(items).gap(10.), row(last).gap(10.)]).gap(12.))
@@ -190,26 +196,21 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
             } else {
                 8.
             };
-            let dots = (0..count)
-                .step_by(cols)
-                .map(|start| {
-                    row((start..(start + cols as i64).min(count))
-                        .map(|i| {
-                            let color = if i < elapsed {
-                                accent
-                            } else if i == elapsed {
-                                WHITE
-                            } else {
-                                WHITE.alpha(0.19)
-                            };
-                            Node::new(Kind::Space).size(pitch - 2., pitch - 2.).radius(pitch / 2.).bg(color)
-                        })
-                        .collect::<Vec<_>>())
-                    .gap(2.)
-                })
-                .collect::<Vec<_>>();
+            let total = count as u16;
+            let dots = shape(
+                Shape::Dots {
+                    columns: cols,
+                    total,
+                    elapsed: elapsed as u16,
+                    color: accent,
+                    today: WHITE,
+                    track: WHITE.alpha(0.19),
+                },
+                Len::Px(f32::from(cols) * pitch),
+                Len::Px(f32::from(total.div_ceil(cols)) * pitch),
+            );
             let title = row([text(c.year.to_string(), 17., 600), caption(&format!("{}%", elapsed * 100 / count))]).gap(14.);
-            center(col([title, col(dots).gap(2.)]).gap(10.).align(Align::Center))
+            center(col([title, dots]).gap(10.).align(Align::Center))
         }
         "countdown" => {
             let face = app.face(id).unwrap_or_default();

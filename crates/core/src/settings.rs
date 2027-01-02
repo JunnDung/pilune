@@ -991,7 +991,8 @@ impl App {
     }
 
     pub(crate) fn settings_do(&mut self, mon: MonitorId, what: Do, fx: &mut Vec<Effect>) {
-        if !matches!(what, Do::ShortcutKey { .. }) && let Some(s) = &mut self.settings {
+        if !matches!(what, Do::ShortcutKey { .. } | Do::Desktop(crate::desktop::Do::Hover(..)))
+            && let Some(s) = &mut self.settings {
             let recording = s.recording.take();
             if recording.is_some() && matches!(what, Do::Escape) { return; }
         }
