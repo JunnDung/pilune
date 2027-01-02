@@ -196,6 +196,38 @@ mod tests {
     }
 
     #[test]
+    fn wire_sizes_shared_images_and_callback_versions() {
+        // Shell packets use 32-bit handles even when sent by a 64-bit process.
+        for size in [152u32, 936, 952, 956] {
+            let mut b = sample();
+            b[8..12].copy_from_slice(&size.to_le_bytes());
+            if size > 152 {
+                b[20] |= 8;
+                b[288] = 2;
+                b[292] = 3;
+            }
+            b.truncate(8 + size as usize);
+            let m = parse_icon(&b).unwrap();
+            assert_eq!(m.tip.as_deref(), Some("UniKey"));
+            assert_ne!(m.hidden, Some(true));
+            let mut s = Store::default();
+            let change = IconMsg { op: Op::SetVersion, version: Some(4), ..m.clone() };
+            s.apply(change.clone(), None, |_| meta("app.exe"));
+            assert!(s.is_empty());
+            s.apply(m.clone(), None, |_| meta("app.exe"));
+            let version = |s: &Store| match s.click_targets()[&s.snapshot()[0].id] {
+                super::store::ClickTarget::Live { version, .. } => version,
+                _ => unreachable!(),
+            };
+            assert_eq!(version(&s), 0);
+            s.apply(change, None, |_| meta("app.exe"));
+            assert_eq!(version(&s), 4);
+            s.apply(m, None, |_| meta("app.exe"));
+            assert_eq!(version(&s), 0);
+        }
+    }
+
+    #[test]
     fn fields() {
         let mut b = sample();
         b[20] = 40;
