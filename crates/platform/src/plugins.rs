@@ -92,6 +92,14 @@ pub const BUNDLED: &[(&str, &str)] = bundled![
 
 pub const LOCAL: &[(&str, &str)] = bundled!["caldav", "steam", "epic", "cs2", "league", "rustcord"];
 
+// Installing stock manifests must not start a directory watcher on a fresh profile.
+fn watch_custom_plugins(folder: &Path) -> bool {
+    if !folder.join(".pilune-local-v1").exists() { return folder.is_dir(); }
+    fs::read_dir(folder).into_iter().flatten().flatten().any(|e| {
+        e.path().is_dir() && !LOCAL.iter().any(|(id, _)| e.file_name() == *id)
+    })
+}
+
 fn install_local(folder: &Path) -> io::Result<()> {
     let marker = folder.join(".pilune-local-v1");
     if marker.exists() { return Ok(()); }
@@ -334,7 +342,7 @@ impl Plugins {
             }),
             Condvar::new(),
         ));
-        let watcher = if folder.is_dir() { start_watcher(&folder, shared.clone()) } else { None };
+        let watcher = if watch_custom_plugins(&folder) { start_watcher(&folder, shared.clone()) } else { None };
         let s = shared.clone();
         let thread = thread::Builder::new()
             .name("plugin".into())
@@ -554,7 +562,7 @@ fn run_loop(
                     drop(st);
                     for (id, key, value) in batch {
                         let Some(e) = entries.iter_mut().find(|e| e.id == id) else { continue };
-                        if !e.spec.fields.iter().any(|f| f.secret && f.key == key) {
+                        if e.owner.is_empty() || !e.spec.fields.iter().any(|f| f.secret && f.key == key) {
                             continue;
                         }
                         let prepared = if !value.is_empty() && e.spec.google.as_ref().is_some_and(|g| g.key_field == key) {
@@ -1898,6 +1906,7 @@ mod tests {
     fn local_plugins_install_once_and_load_from_disk() {
         let dir = Temp::new();
         install_local(&dir.0).unwrap();
+        assert!(!watch_custom_plugins(&dir.0));
         let load = || load_all(&dir.0, &dir.0, &Config::default(), &(Arc::new(no_secrets) as SecretReader),
             false, vec![], &|_, reason| panic!("{reason}"));
         let entries = load();

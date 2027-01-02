@@ -193,7 +193,9 @@ fn events(xml: &str, today: i64, source: &str) -> Result<Vec<ics::CalendarEvent>
         {
             return Err(mcp_error().into());
         }
+        if data.len() > 512 * 1024 || data.matches("BEGIN:VEVENT").count() > 512 { return Err(mcp_error().into()); }
         items.extend(ics::parse_and_expand(data, source, today, &tz_local_to_unix, &unix_to_local_host));
+        if items.len() > 10_000 { return Err(mcp_error().into()); }
     }
     Ok(items)
 }
@@ -251,6 +253,7 @@ pub(super) fn read(cfg: &Fields, secrets: &Fields, now: i64, snapshot: &mut Opti
             ("Depth", depth),
             ("Content-Type", "application/xml; charset=utf-8"),
         ];
+        if budget == 0 { return Err(mcp_error().into()); }
         let remaining = HTTP_TIMEOUT.checked_sub(started.elapsed()).ok_or_else(mcp_error)?;
         let reply = http::send(
             method,

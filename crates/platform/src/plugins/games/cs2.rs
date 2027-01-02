@@ -22,21 +22,28 @@ fn path() -> io::Result<PathBuf> {
         .map(|root| crate::steam::library_steamapps_dirs(&root))
         .unwrap_or_default()
         .into_iter()
-        .find_map(|lib| {
-            use std::path::{Component, Prefix};
-            if !matches!(lib.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_)))
-                || !lib.is_absolute() || lib.components().any(|c| c == Component::ParentDir)
-                || !lib.join("appmanifest_730.acf").is_file()
-            {
-                return None;
-            }
-            let base = lib.canonicalize().ok()?;
-            let dir = base.join("common/Counter-Strike Global Offensive/game/csgo/cfg");
-            (dir.is_dir() && dir.canonicalize().ok()? == dir).then_some(dir)
-        })
+        .find_map(|lib| config_dir(&lib))
         .map(|dir| dir.join("gamestate_integration_pilune.cfg"))
         .ok_or_else(|| io::ErrorKind::NotFound.into())
 }
+fn config_dir(lib: &Path) -> Option<PathBuf> {
+    use std::path::{Component, Prefix};
+    if !matches!(lib.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_)))
+        || !lib.is_absolute() || lib.components().any(|c| c == Component::ParentDir)
+    {
+        return None;
+    }
+    let manifest = crate::steam::read_capped(&lib.join("appmanifest_730.acf"), 2_000_000)?;
+    let data = crate::steam::parse_vdf(&manifest);
+    let state = data.get("AppState")?;
+    if state.get("appid")?.as_str()? != "730" || state.get("installdir")?.as_str()? != "Counter-Strike Global Offensive" {
+        return None;
+    }
+    let base = lib.canonicalize().ok()?;
+    let dir = base.join("common/Counter-Strike Global Offensive/game/csgo/cfg");
+    (dir.is_dir() && dir.canonicalize().ok()? == dir).then_some(dir)
+}
+
 fn contents(key: &str) -> String {
     format!(
         r#""Pilune"
@@ -374,7 +381,15 @@ mod tests {
     fn keeps_user_files() {
         let dir = std::env::temp_dir().join(format!("pilune-cs2-{:?}", windows::core::GUID::new().unwrap()));
         fs::create_dir(&dir).unwrap();
-        let p = dir.join("test.cfg");
+        let cfg = dir.join("common/Counter-Strike Global Offensive/game/csgo/cfg");
+        fs::create_dir_all(&cfg).unwrap();
+        let manifest = dir.join("appmanifest_730.acf");
+        let data = r#""AppState" { "appid" "730" "installdir" "Counter-Strike Global Offensive" }"#;
+        fs::write(&manifest, data.replace("Counter-Strike Global Offensive", "../outside")).unwrap();
+        assert!(config_dir(&dir).is_none());
+        fs::write(&manifest, data).unwrap();
+        assert_eq!(config_dir(&dir), Some(cfg.canonicalize().unwrap()));
+        let p = cfg.join("test.cfg");
         change(&p, true).unwrap();
         let token = key(&p).unwrap();
         change(&p, true).unwrap();
@@ -385,7 +400,7 @@ mod tests {
         assert!(change(&p, true).is_err() && change(&p, false).is_err());
         assert_eq!(fs::read_to_string(&p).unwrap(), "user");
         fs::remove_file(p).unwrap();
-        fs::remove_dir(dir).unwrap();
+        fs::remove_dir_all(dir).unwrap();
     }
     #[test]
     fn slow_and_oversized_clients_do_not_hold_up_valid_updates() {

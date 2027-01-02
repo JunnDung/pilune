@@ -176,6 +176,7 @@ fn local_plugin_previews() {
     let ink = Ink::new().unwrap();
     let mut app = base_app(&ink);
     install_test_plugins(&mut app);
+    app.widgets.time.caldav[2].name = "Birthdays".into();
     app.config.pill.steam_downloads = true;
     app.config.pill.cs2 = true;
 
@@ -190,10 +191,13 @@ fn local_plugin_previews() {
         });
     }
     for (name, plugin) in [("caldav-settings", Some("caldav")), ("game-settings", None)] {
-        let s = Settings { tab: Tab::Plugins, plugin, ..Settings::default() };
-        let node = pilune::frames::settings(&Cx::new(&app, 0, &ink), &s).content;
-        look(name, &ink, &node, 1500., 1300.);
+        app.settings = Some(Settings { tab: Tab::Plugins, plugin, window: Some((1040., 820.)), ..Settings::default() });
+        let frame = pilune::frames::settings(&Cx::new(&app, 0, &ink), app.settings.as_ref().unwrap());
+        let node = frame.content.fill(frame.fill);
+        assert!(collect_text(&node).contains(if plugin.is_some() { "Studio" } else { "Steam" }));
+        look(name, &ink, &node, 1040., 820.);
     }
+    app.settings = None;
     let node = view::card(&Cx::new(&app, 0, &ink), &Card::Widget("calendar"));
     assert!(collect_text(&node).contains("Design review"));
     look("caldav-calendar", &ink, &node, 380., 1200.);
@@ -282,6 +286,7 @@ fn match_alerts_show_in_fullscreen_and_share_the_score_with_the_taskbar() {
     a.config.pill.cs2 = true;
     let app = a.apps.iter_mut().find(|e| !e.windows.is_empty()).unwrap();
     app.name = "Counter-Strike 2".into();
+    app.icon = None;
     for (game, alert, line) in [
         (Game::League, Alert::Respawn(3), "3 s · 10–9  2/1/5"),
         (Game::Cs2, Alert::Planted, "•CT 10–9 T · C4"),
