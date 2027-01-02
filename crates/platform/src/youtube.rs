@@ -34,7 +34,7 @@ pub fn listen(title: &str, length: u64, video: bool, mut push: impl FnMut(u64, O
         if duration == 0 || at > duration || (length > 0 && duration.abs_diff(length) > 1500) { return; }
         let pic = (video && data.len() > 16).then(|| {
             let mut px = data[16..].to_vec();
-            for pixel in px.chunks_exact_mut(4) {
+            for pixel in px.as_chunks_mut::<4>().0 {
                 pixel.swap(0, 2);
                 pixel[3] = 255;
             }
