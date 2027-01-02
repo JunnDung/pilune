@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.5 (2027-01-02)
 
 - Headphones and other Bluetooth devices leave the battery list and the Control Center as soon as they disconnect. Windows could keep calling them connected, with their last battery level.
 - Drag widgets between the bar, pill and desktop or from the Desktop gallery. Turn this off in Settings → Bar → Desktop. Thanks to dinhcongtuananh250-blip (#157).
