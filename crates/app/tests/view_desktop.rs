@@ -331,3 +331,39 @@ fn photo_fills_its_frame_and_opens_its_settings() {
     app.on(app.now, Msg::Do(0, action));
     assert_eq!(app.desktop_edited(), Some("photo"));
 }
+
+fn texts(n: &Node<Action>, out: &mut Vec<String>) {
+    match &n.kind {
+        Kind::Text(s, _) => out.push(s.to_string()),
+        Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) => k.iter().for_each(|n| texts(n, out)),
+        _ => {}
+    }
+}
+
+#[test]
+fn device_batteries_say_what_the_bar_says() {
+    use pilune_core::{data::DeviceKind, widget::machine::{BatteryLevel, DeviceBattery}};
+    let _language = LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
+    lang::set("vi");
+    let ink = Ink::new().unwrap();
+    let mut app = sample::app(&|s| sample_pic(&ink, s));
+    app.widgets.machine.bt_batteries = Some(vec![]);
+    let mouse = |level| DeviceBattery { id: "m".into(), name: "MX".into(), kind: DeviceKind::Mouse, percent: None, level, charging: false };
+    for face in 0..2 {
+        app.saved.desktop.entry("device_batteries".into()).or_default().face = face;
+        for (size, name) in [(Size::Small, "small"), (Size::Medium, "medium"), (Size::Large, "large")] {
+            for (devices, words) in [
+                (vec![], "Không có thiết bị"),
+                (vec![mouse(None)], "MX: đang ngủ"),
+                (vec![mouse(Some(BatteryLevel::Medium))], "Vừa"),
+            ] {
+                app.widgets.machine.receiver_batteries = Some(devices);
+                let f = frames::desktop(&Cx::new(&app, 0, &ink), "device_batteries", size, [0.; 2]);
+                let mut seen = vec![];
+                texts(&f.content, &mut seen);
+                assert!(seen.iter().any(|s| s == words), "{words} {face} {name}: {seen:?}");
+                save(&ink, f.content.bg(Color::rgb(0x263747)), &format!("batteries-{}-{face}-{name}", words.len()), f.rect.w, f.rect.h);
+            }
+        }
+    }
+}

@@ -173,15 +173,25 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                     }
                 }
             } else {
-                for d in machine::device_batteries(app) {
-                    let Some(v) = d.percent else { continue };
-                    let label = format!("{v}%");
+                let devices = machine::device_batteries(app);
+                for d in &devices {
+                    // Some devices only tell a rough level.
+                    let (label, part) = match (d.percent, d.level) {
+                        (Some(v), _) => (format!("{v}%"), v as f32 / 100.),
+                        (None, Some(level)) => (level.short_label().into(), level.fill()),
+                        _ => continue,
+                    };
                     let n = if variant == 1 {
-                        ring(v as f32 / 100., side, accent, &label)
+                        ring(part, side, accent, &label)
                     } else {
+                        let size = match (d.percent, small || large) {
+                            (Some(_), true) => 42.,
+                            (Some(_), false) => 30.,
+                            (None, _) => 24.,
+                        };
                         col([
                             icon(machine::device_icon(d.kind), 24.).color(accent),
-                            text(label, if small || large { 42. } else { 30. }, 600),
+                            text(label, size, 600),
                         ])
                         .gap(6.)
                         .align(Align::Center)
@@ -192,7 +202,15 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                     }
                 }
                 if items.is_empty() {
-                    return empty(t!("Không có thiết bị", "No devices"));
+                    // The bar says why there is no reading, such as a mouse that sleeps.
+                    let why = app.face(id).into_iter().flat_map(|f| f.chip).find_map(|b| match b {
+                        widget::Bit::Text(why, _) => Some(why),
+                        _ => None,
+                    });
+                    return match (devices.first(), why) {
+                        (Some(d), Some(why)) => empty(&format!("{}: {why}", d.name)),
+                        _ => empty(t!("Không có thiết bị", "No devices")),
+                    };
                 }
             }
             if large && items.len() > 2 {
