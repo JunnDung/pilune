@@ -271,12 +271,16 @@ impl Shell {
             && matches!(step, Sorted::Cancel | Sorted::Drop)
         {
             let id = drag.id;
-            self.end_widget();
             let destination = match at {
-                Some(point) if step == Sorted::Drop && !escape_pressed() =>
-                    self.landing(id, from, point).map(|(m, hit)| (m, hit.target)),
+                Some(point) if step == Sorted::Drop && !escape_pressed() => {
+                    // Look while the lifted tile still lets the pointer through. Once the drag ends it covers the wallpaper.
+                    let outside = self.outside(from);
+                    if let Some(drag) = &mut self.widget_drag { drag.pass_through(&self.monitors, outside); }
+                    self.landing(id, from, point).map(|(m, hit)| (m, hit.target))
+                }
                 _ => Some((mon, Landing::Cancel)),
             };
+            self.end_widget();
             if let Some((m, target)) = destination {
                 self.feed(Msg::Do(m, Action::Settings(S::Desktop(Do::Move(id, from, target)))), fx);
                 return;
