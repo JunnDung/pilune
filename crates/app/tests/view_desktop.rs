@@ -308,6 +308,7 @@ fn photo_fills_its_frame_and_opens_its_settings() {
     app.saved.desktop.entry("photo".into()).or_default();
     let mut rows = vec![];
     for source in [Some(wall), None] {
+        app.saved.photo = source.is_some().then(|| pilune_core::photo::Source { path: "sample".into(), folder: false, minutes: 30 });
         app.photo.image = source;
         let cx = Cx::new(&app, 0, &ink);
         let cells = [Size::Small, Size::Medium, Size::Large].map(|size| {
@@ -324,6 +325,9 @@ fn photo_fills_its_frame_and_opens_its_settings() {
         matches!(a, Action::Settings(pilune_core::settings::Do::Desktop(pilune_core::desktop::Do::Settings("photo"))))
     })
     .unwrap();
+    assert!(find(&n, &|a| {
+        matches!(a, Action::Settings(pilune_core::settings::Do::Desktop(pilune_core::desktop::Do::PickPhoto(false))))
+    }).is_some());
     app.on(app.now, Msg::Do(0, action));
     assert_eq!(app.desktop_edited(), Some("photo"));
 }

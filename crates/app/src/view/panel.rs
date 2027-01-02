@@ -1067,7 +1067,7 @@ pub(super) fn tile_body(cx: &Cx, id: WidgetId, full: bool) -> Node<Action> {
             let n=if let Some(pic)=&app.photo.image { space().fill(Fill::Pic(pic.clone())) }
                 else if app.photo.loading { space().bg(TILE) }
                 else { row([icon("f-image",18.),ellipsis(t!("Chọn ảnh","Choose picture"),14.,600)]).center().gap(6.).bg(TILE) };
-            n.h(Len::Px(TILE_H)).radius(17.).button(t!("Ảnh","Photos"),Action::Settings(pilune_core::settings::Do::Desktop(pilune_core::desktop::Do::Settings(id))))
+            n.h(Len::Px(TILE_H)).radius(17.).button(t!("Ảnh","Photos"),Action::Settings(pilune_core::settings::Do::Desktop(app.photo_click())))
         }
         ("music", _) => app.media.as_ref().map_or_else(space, |m| home_media(cx, m, false)),
         ("weather", _) => home_weather(cx),

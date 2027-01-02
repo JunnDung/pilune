@@ -41,6 +41,12 @@ impl State {
 }
 
 impl App {
+    /// A click on the widget: pick the first picture, then open its settings.
+    pub fn photo_click(&self) -> crate::desktop::Do {
+        use crate::desktop::Do;
+        if self.saved.photo.is_some() { Do::Settings("photo") } else { Do::PickPhoto(false) }
+    }
+
     pub(crate) fn sync_photo(&mut self, fx: &mut Vec<Effect>) {
         let Some(source) = &self.saved.photo else { return };
         let (desktop, tile) = (self.saved.desktop.get("photo"), self.tile_page("photo").is_some());

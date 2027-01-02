@@ -650,7 +650,7 @@ fn variant_face(cx: &Cx, id: WidgetId, size: Size, radius: f32, variant: u8) -> 
                         bar.key(Key::at("desktop-bar", label), Motion::Value),
                     ]).gap(5.))
                 });
-                return root(inset(col(bars.collect::<Vec<_>>()).gap(13.)), w, h, radius, name, open, id);
+                return root(inset(col(bars.collect::<Vec<_>>()).gap(13.)), w, h, radius, name, Action::Open(open), id);
             }
             let rings = meters
                 .into_iter()
@@ -730,7 +730,8 @@ fn variant_face(cx: &Cx, id: WidgetId, size: Size, radius: f32, variant: u8) -> 
             }
         }
     };
-    root(body, w, h, radius, name, open, id)
+    let click = if id == "photo" { Action::Settings(pilune_core::settings::Do::Desktop(app.photo_click())) } else { Action::Open(open) };
+    root(body, w, h, radius, name, click, id)
 }
 
 /// The dial follows the glass: a white disc suits only a plain background.
@@ -738,10 +739,10 @@ fn style_is_glass(cx: &Cx, id: WidgetId) -> bool {
     !matches!(cx.app.desktop_style(id).backing, Backing::Theme | Backing::Solid)
 }
 
-fn root(body: N, w: f32, h: f32, radius: f32, name: &str, open: Place, id: WidgetId) -> N {
+fn root(body: N, w: f32, h: f32, radius: f32, name: &str, click: Action, id: WidgetId) -> N {
     col([body])
         .size(w, h)
         .radius(radius)
-        .button(name, if id=="photo" { Action::Settings(pilune_core::settings::Do::Desktop(Do::Settings(id))) } else { Action::Open(open) })
+        .button(name, click)
         .on(Gesture::Right, Action::Open(Place::Menu(Menu::Desktop(id))))
 }

@@ -217,6 +217,8 @@ impl Shell {
 
     fn begin_widget(&mut self, id: WidgetId, from: Source, mon: MonitorId) {
         self.end_widget();
+        let _ = escape_pressed(); // Forget a press from before the drag.
+        self.app.desktop_hover = None;
         self.widget_drag = Some(Track { id, from, mon, last: None, preview: None, style: None });
         self.timer(TIMER_WIDGET_DRAG, Some(32));
     }
@@ -363,8 +365,9 @@ fn scaled_corner(pointer: [i32; 2], corner: [i32; 2], source: f32, dest: f32) ->
 }
 
 fn escape_pressed() -> bool {
-    // SAFETY: Non-activating windows do not receive key messages.
-    unsafe { GetAsyncKeyState(i32::from(VK_ESCAPE.0)) < 0 }
+    // SAFETY: Non-activating windows do not receive key messages. The low bit
+    // also tells of a short press between two ticks.
+    unsafe { GetAsyncKeyState(i32::from(VK_ESCAPE.0)) != 0 }
 }
 
 pub(super) struct Track {

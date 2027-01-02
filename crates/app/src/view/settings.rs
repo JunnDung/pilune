@@ -697,7 +697,7 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
             let labels=[format!("5 {min}"),format!("30 {min}"),t!("1 giờ","1 hour").into(),t!("24 giờ","24 hr").into()];
             let options=pilune_core::photo::INTERVALS.into_iter().zip(&labels).map(|(m,label)|
                 (label.as_str(),m==source.minutes,action(D::PhotoInterval(m)))).collect::<Vec<_>>();
-            choices.push(setting(t!("Thời gian","Time"),"",segments(cx,"photo-time",&options)));
+            choices.push(setting(t!("Đổi ảnh sau", "Change picture every"), "", segments(cx, "photo-time", &options)));
         }
         out.push(group(t!("Ảnh","Photos"),choices));
     }

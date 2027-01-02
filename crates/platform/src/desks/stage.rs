@@ -183,7 +183,8 @@ pub fn blank(at: POINT) -> bool {
         let h = WindowFromPoint(at);
         let root = GetAncestor(h, GA_ROOT);
         if !apps::is_class(root, "Progman") && !apps::is_class(root, "WorkerW") { return false; }
-        if h == root { return true; }
+        // With the desktop icons hidden, their view takes the pointer instead of the list.
+        if h == root || apps::is_class(h, "SHELLDLL_DefView") { return true; }
         if !apps::is_class(h, "SysListView32") { return false; }
         let Ok(ui): windows::core::Result<IUIAutomation2> = CoCreateInstance(&CUIAutomation8, None, CLSCTX_INPROC_SERVER) else { return false };
         let _ = ui.SetConnectionTimeout(150);

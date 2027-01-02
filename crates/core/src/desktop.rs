@@ -508,7 +508,8 @@ impl App {
             }
             _ => {}
         }
-        if self.open.is_some() {
+        // The menu stays open to compare looks.
+        if self.open.is_some() && !matches!(action, Do::Quick(..)) {
             self.set_open(None, fx);
         }
         match action {
@@ -629,6 +630,18 @@ mod tests {
         assert_eq!(app.desktop_style("weather"), Style {accent:None,..Preset::Night.style()});
         assert_eq!(app.saved.desktop["weather"].face,2);
         assert_eq!(app.desktop_edited(),Some("clock"));
+    }
+
+    #[test]
+    fn the_desktop_menu_stays_open_while_comparing_looks() {
+        use crate::msg::{Menu, Place};
+        let mut app = App::new(Default::default(), Default::default());
+        app.desktop_do(0, Do::Add("clock"), &mut vec![]);
+        app.set_open(Some(crate::app::Open { monitor: 0, place: Place::Menu(Menu::Desktop("clock")), held: true }), &mut vec![]);
+        app.desktop_do(0, Do::Quick("clock", Set::Preset(Preset::Paper)), &mut vec![]);
+        assert!(app.open.is_some());
+        app.desktop_do(0, Do::Resize("clock", Size::Large), &mut vec![]);
+        assert!(app.open.is_none());
     }
 
     #[test]
