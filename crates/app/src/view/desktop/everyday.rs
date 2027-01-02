@@ -286,7 +286,7 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
             let height = if large { 38. } else { 16. };
             let cell = |s: &str, color, today| {
                 let n = row([text(s, if large { 15. } else { 11. }, 500).color(color)])
-                    .size(if large { 34. } else { 18. }, height)
+                    .size(if large { height } else { 18. }, height)
                     .center();
                 row([if today { n.bg(accent).radius(height / 2.) } else { n }]).grow().center()
             };
