@@ -88,7 +88,7 @@ impl Cluster {
     }
 
     /// Có gì để hiện.
-    pub(super) fn shows(self, cx: &Cx) -> bool {
+    pub(crate) fn shows(self, cx: &Cx) -> bool {
         if !cx.app.cluster_enabled(cx.monitor, self.id()) {
             return false;
         }

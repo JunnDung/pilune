@@ -1643,3 +1643,78 @@ fn vertical_dock_sweeps_have_one_contiguous_hit_band() {
         }
     }
 }
+
+#[test]
+fn crowded_bars_keep_apps_and_pill_separate() {
+    use pilune_ui::node::{Kind, Node};
+    fn collect(node: &Node<Action>, ids: &mut Vec<String>) {
+        for (_, action) in &node.on {
+            if let Action::AppClick(id) = action { ids.push(id.clone()); }
+        }
+        if let Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) = &node.kind {
+            for child in k { collect(child, ids); }
+        }
+    }
+    use pilune_core::config::{PillAlignment, UiSize};
+    use pilune_core::settings::PILL_ID;
+    let ink = Ink::new().unwrap();
+    let mut a = app(&ink);
+    a.open = None;
+    a.config.bar.left_edge.clear();
+    a.config.bar.right_edge.clear();
+    a.config.bar.other_screens = true;
+    a.config.bar.icon_size = 22;
+    a.config.bar.right = ["apps", "github", "quota", "machine"].map(String::from).into();
+    a.monitors = vec![a.monitors[0].clone(); 2];
+    for i in 0..40 {
+        let mut entry = a.apps.iter().find(|e| !e.windows.is_empty()).unwrap().clone();
+        entry.id = format!("app{i}");
+        entry.windows.truncate(1);
+        entry.windows[0].id = 1000 + i;
+        a.apps.push(entry);
+    }
+    for (w, monitor) in [(3840, 0), (1920, 1), (1280, 0), (1024, 1), (800, 1)] {
+        for size in [UiSize::Large, UiSize::Medium, UiSize::Small] {
+            a.config.appearance.size = size;
+            a.monitors[monitor].scale = 1.25 * size.factor();
+            a.monitors[monitor].rect.w = w;
+            a.monitors[monitor].rect.x = if monitor == 1 { -w } else { 0 };
+            for height in [34, 28, 50, 64] {
+                a.config.bar.height = height;
+                for edge in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
+                    a.config.bar.position = edge;
+                    for side in [PillEdge::Top, PillEdge::Bottom] {
+                        a.config.pill.edge = side;
+                        use PillAlignment::*;
+                        for align in [Some(Center), Some(Left), Some(Right), None] {
+                            a.config.bar.left = vec!["wallpaper".into(), "project".into()];
+                            if align.is_none() && !edge.vertical() { a.config.bar.left.push(PILL_ID.into()); }
+                            a.config.pill.alignment = align.unwrap_or(Center);
+                            let cx = Cx::new(&a, monitor, &ink);
+                            let width = cx.screen_w();
+                            let (bar, places) = frames::bar(&cx, width);
+                            let pill = frames::pill(&cx, width)[0].rect;
+                            let case = || format!("{width} {size:?} {height} {edge:?} {side:?} {align:?} {places:?} {pill:?}");
+                            for (i, &(c, r)) in places.iter().enumerate() {
+                                assert!(!places[..i].iter().any(|p| p.0 == c), "{}", case());
+                                if c.id() != PILL_ID {
+                                    assert!(r.x + r.w <= pill.x + 0.5 || r.x >= pill.x + pill.w - 0.5 ||
+                                        r.y + r.h <= pill.y + 0.5 || r.y >= pill.y + pill.h - 0.5, "{}", case());
+                                }
+                            }
+                            assert!(places.iter().any(|p| p.0 == Cluster::Apps), "{}", case());
+                            if height == 34 && size == UiSize::Large {
+                                let mut ids = Vec::new();
+                                for frame in &bar { collect(&frame.content, &mut ids); }
+                                collect(&pilune::view::card(&cx, &Card::Windows(String::new())), &mut ids);
+                                for i in 0..40 {
+                                    assert!(ids.contains(&format!("app{i}")), "app{i} missing {}", case());
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

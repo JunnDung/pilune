@@ -513,10 +513,34 @@ fn row_layout<'a>(cx: &Cx<'a>, screen_w: f32, pill_w: f32) -> (Cx<'a>, Vec<(Clus
     let dock = view::dock_pointer(&sized, screen_w, pill_w);
     let cx = Cx { pointer: dock.map(|d| d.0), zoom: dock.map_or(sized.zoom, |d| d.1), ..sized };
     let places = view::bar(&cx, screen_w, pill_w);
+    let missing_apps = !places.iter().any(|p| p.0 == Cluster::Apps) && cx.app.config.bar.has("apps")
+        && Cluster::Apps.shows(&cx) && !cx.app.bar_tucked(cx.monitor);
     // On a narrow screen or with a wide panel, fall back to the user's fixed alignment.
-    if cx.inline_width.is_some() && (!places.iter().any(|p| p.0.id() == settings::PILL_ID)
+    if cx.inline_width.is_some() && (missing_apps || !places.iter().any(|p| p.0.id() == settings::PILL_ID)
         || places.windows(2).any(|p| p[0].1.x + p[0].1.w > p[1].1.x + 0.01)) {
         return row_layout(&Cx { inline_width: None, pointer: None, apps_cap: None, ..cx }, screen_w, pill_w);
+    }
+    // A crowded status corner can leave no room even for Start and More apps.
+    // Use the opposite side of a centered pill before giving up those buttons.
+    if missing_apps {
+        let compact = Cx { apps_cap: Some(0), pointer: None, ..cx };
+        let h = cx.app.bar_height();
+        let w = layout(cx.ink, &view::cluster(&compact, Cluster::Apps), screen_w, h).rect.w;
+        let (x, end) = view::bar::row_bounds(&cx, screen_w, pill_w);
+        let limit = if cx.joined_row() { end } else { (screen_w - pill_w.ceil()) * 0.5 - 14. };
+        if x + w <= limit {
+            let mut places = places;
+            let after = x + w + 6.;
+            places.retain_mut(|(c, r)| {
+                if r.x >= after { return true; }
+                if *c != Cluster::Status { return false; }
+                r.w = (r.x + r.w - after).max(0.);
+                r.x = after;
+                r.w > 0.
+            });
+            places.insert(0, (Cluster::Apps, RectF { x, y: cx.bar_gap(), w, h }));
+            return (compact, places);
+        }
     }
     (cx, places)
 }
