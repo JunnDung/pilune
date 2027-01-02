@@ -414,7 +414,7 @@ fn digits_styled(prefix: &str, s: &str, style: TextStyle, color: Color) -> Node<
     row(nodes).gap(0.0)
 }
 
-fn fmt_mmss(secs: u32) -> String {
+pub(super) fn fmt_mmss(secs: u32) -> String {
     format!("{}:{:02}", secs / 60, secs % 60)
 }
 

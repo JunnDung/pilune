@@ -1,0 +1,145 @@
+use pilune::{frames, view::Cx};
+use pilune_core::{
+    color::Color,
+    desktop::{Size, faces},
+    lang,
+    msg::Action,
+    sample,
+    widget::{
+        online::{DayWeather, Forecast, HourWeather, WeatherReport},
+        time::Countdown,
+    },
+};
+use pilune_ui::{
+    Ink, layout,
+    node::{Kind, Node, col, row, stack},
+    paint, sample_pic, save_png,
+};
+
+fn save(ink: &Ink, n: Node<Action>, name: &str, w: f32, h: f32) {
+    if let Some(dir) = std::env::var_os("PILUNE_OUT") {
+        let laid = layout(ink, &n, w, h);
+        save_png(
+            &paint(ink, &n, &laid, 1.),
+            &std::path::PathBuf::from(dir).join(format!("{name}.png")),
+        )
+        .unwrap();
+    }
+}
+
+#[test]
+fn everyday_faces_are_distinct_at_every_size() {
+    let ink = Ink::new().unwrap();
+    let mut app = sample::control(&|s| sample_pic(&ink, s), pilune_core::msg::ControlPage::Batteries);
+    app.open = None;
+    let c = app.clock;
+    for (i,title) in ["Cà phê", "Bơi"].iter().enumerate() {
+        app.saved.widgets.time.events.push(pilune_core::widget::time::SavedEvent {
+            id:i as u32,title:title.to_string(),day:pilune_core::widget::time::day_number(c.year,c.month,c.day) as i32+i as i32,
+            minute:1200,minutes:60,all_day:false,
+        });
+    }
+    app.config.weather.place = "Đà Nẵng".into();
+    app.config.weather.auto_location = false;
+    let now = app.unix();
+    let start = now.div_euclid(86400) * 86400;
+    app.widgets.online.weather = Some(WeatherReport {
+        read_at: now,
+        forecast: Some(Forecast {
+            temp: 26.,
+            code: 2,
+            is_day: true,
+            hourly: (1..=4)
+                .map(|i| HourWeather {
+                    time: now + i * 3600,
+                    code: [2, 3, 61, 1][i as usize - 1],
+                    temp: 26. + i as f32,
+                    is_day: true,
+                    ..Default::default()
+                })
+                .collect(),
+            daily: (0..7)
+                .map(|i| DayWeather {
+                    time: start + i * 86400,
+                    sunrise: start + i * 86400 + 21600,
+                    sunset: start + i * 86400 + 64800,
+                    code: i as u8 % 4,
+                    temp_min: 20. + i as f32,
+                    temp_max: 28. + i as f32,
+                    ..Default::default()
+                })
+                .collect(),
+            ..Default::default()
+        }),
+        ..Default::default()
+    });
+    for (i, title) in ["Đà Lạt", "Hội An", "Hà Nội"].iter().enumerate() {
+        app.saved.widgets.time.countdowns.push(Countdown {
+            id: i as u32,
+            title: title.to_string(),
+            day: 12,
+            month: 3 + i as u8,
+            year: None,
+            lunar: false,
+        });
+    }
+    for code in ["vi", "de", "ja"] {
+        lang::set(code);
+        for (id, count) in [
+            ("weather", 4),
+            ("calendar", 3),
+            ("battery", 2),
+            ("device_batteries", 2),
+            ("timer", 2),
+            ("focus", 2),
+            ("progress", 2),
+            ("countdown", 2),
+            ("world_clock", 2),
+        ] {
+            assert_eq!(faces(id).len(), count);
+            let mut rows = vec![];
+            let mut previous = vec![];
+            for face in 0..count {
+                let mut cells = vec![];
+                for (i, size) in [Size::Small, Size::Medium, Size::Large]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let widget = app.saved.desktop.entry(id.into()).or_default();
+                    widget.face = face as u8;
+                    widget.size = size;
+                    let f = frames::desktop(&Cx::new(&app, 0, &ink), id, size, [0.; 2]);
+                    let (w, h) = (f.rect.w, f.rect.h);
+                    let plate = Node::new(Kind::Space)
+                        .size(w, h)
+                        .radius(f.radius[0])
+                        .fill(f.fill);
+                    if face > 0 {
+                        assert!(previous[i] != f.content, "{id} {face} {size:?}");
+                    }
+                    cells.push(stack([plate, f.content]).size(w, h));
+                }
+                previous = cells
+                    .iter()
+                    .map(|n| match &n.kind {
+                        Kind::Stack(k) => k[1].clone(),
+                        _ => unreachable!(),
+                    })
+                    .collect();
+                rows.push(
+                    row(cells)
+                        .gap(16.)
+                        .h(pilune_ui::node::Len::Px(344.))
+                        .align(pilune_ui::node::Align::Center),
+                );
+            }
+            let h = 360. * count as f32 + 16.;
+            let sheet = col(rows)
+                .gap(16.)
+                .pad(16., 16., 16., 16.)
+                .size(916., h)
+                .bg(Color::rgb(0x263747));
+            save(&ink, sheet, &format!("{code}-{id}"), 916., h);
+        }
+    }
+}

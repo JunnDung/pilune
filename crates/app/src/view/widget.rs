@@ -426,7 +426,7 @@ fn hero(cx: &Cx, at: &str, h: &Hero) -> Node<Action> {
 }
 
 /// Nửa vòng cung bằng các chấm, chấm sáng là chỗ hiện tại.
-fn arc(cx: &Cx, v: f32) -> Node<Action> {
+pub(super) fn arc(cx: &Cx, v: f32) -> Node<Action> {
     const N: usize = 23;
     const R: f32 = 44.0;
     let accent = cx.theme().accent;

@@ -190,6 +190,12 @@ pub fn faces(id: &str) -> Vec<&'static str> {
         "clock" => vec![
             crate::t!("Số", "Digital"), crate::t!("Kim", "Analog"), crate::t!("Hai tầng", "Stacked"), crate::t!("Vòng phút", "Minute ring"),
         ],
+        "weather" => vec![crate::t!("Bây giờ", "Now"), crate::t!("Theo giờ", "Hourly"), crate::t!("Theo ngày", "Days"), crate::t!("Ban ngày", "Daylight")],
+        "calendar" => vec![crate::t!("Ngày", "Day"), crate::t!("Tháng", "Month"), crate::t!("Lịch hẹn", "Agenda")],
+        "world_clock" => vec![crate::t!("Số", "Digital"), crate::t!("Kim", "Analog")],
+        "battery" | "device_batteries" | "timer" | "focus" => vec![crate::t!("Số", "Digital"), crate::t!("Vòng", "Rings")],
+        "progress" => vec![crate::t!("Vòng", "Rings"), crate::t!("Chấm", "Dots")],
+        "countdown" => vec![crate::t!("Ngày", "Days"), crate::t!("Danh sách", "List")],
         "machine" => vec![crate::t!("Vòng", "Rings"), crate::t!("Thanh", "Bars")],
         "music" => vec![crate::t!("Bìa", "Cover"), crate::t!("Bìa tràn khung", "Full cover")],
         _ => vec![],

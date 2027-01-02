@@ -14,6 +14,8 @@ use pilune_ui::node::{
     Align, Fill, Gesture, Lens, Key, Kind, Len, Motion, Node, Shape, TextStyle, col, icon, pic, row, shape, stack, text,
 };
 
+mod everyday;
+
 type N = Node<Action>;
 
 pub(super) fn actions(id: WidgetId) -> [(&'static str, Do); 8] {
@@ -453,6 +455,9 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
             let list = rows.split_off(1);
             headed(rows.remove(0), col(list).gap(4.))
         }
+        "calendar" | "weather" | "world_clock" | "battery" | "device_batteries" | "timer" | "focus" | "progress" | "countdown" => {
+            everyday::body(cx, id, size, variant)
+        }
         _ if large => {
             let mut card = match &open {
                 Place::Card(c) => super::card(cx, c),
@@ -469,53 +474,6 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
             }
             col([card.w(Len::Px(w))]).size(w, h).scroll().key(Key::at("desktop-card", id), Motion::Slide)
         }
-        "calendar" => {
-            let c = app.clock;
-            let today = fact(&c.day.to_string(), &app.bar_date());
-            if small || c.month == 0 {
-                summary(today)
-            } else {
-                let events = days::merged_events(app);
-                let dn = time::day_number(c.year, c.month, c.day);
-                let list = days::events_on_day(&events, dn);
-                let mut next: Vec<_> = list
-                    .iter()
-                    .filter(|e| e.all_day || e.start_hm >= (c.hour, c.minute))
-                    .take(2)
-                    .map(|e| {
-                        col([
-                            caption(&if e.all_day {
-                                t!("Cả ngày", "All day").into()
-                            } else {
-                                format!("{:02}:{:02}", e.start_hm.0, e.start_hm.1)
-                            }),
-                            ellipsis(&e.title, 15., 600),
-                        ])
-                    })
-                    .collect();
-                if next.is_empty() {
-                    next.push(caption(t!("Không có sự kiện", "No events")));
-                }
-                inset(row([today.w(Len::Px(116.)), col(next).gap(10.).grow()]).gap(12.))
-            }
-        }
-        "weather" => online::home_weather(app).map_or_else(empty, |data| {
-            let city = row([icon(data.icon, 22.), caption(&data.city).grow()]).gap(6.);
-            let now = fact(&data.temp, data.condition);
-            if small {
-                headed(city, now)
-            } else {
-                let hours = data
-                    .next_hours
-                    .iter()
-                    .take(3)
-                    .map(|(at, glyph, temp)| {
-                        col([caption(at), icon(glyph, 26.), text(temp, 15., 600)]).gap(8.).align(Align::Center).grow()
-                    })
-                    .collect::<Vec<_>>();
-                headed(city, row([now.w(Len::Px(132.)), row(hours).gap(6.).grow()]).gap(10.))
-            }
-        }),
         "machine" => {
             let s = app.sample;
             let meters = [("CPU", Some(s.cpu)), ("RAM", Some(s.ram.percent().min(100))), ("GPU", s.gpu)];
@@ -563,58 +521,6 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
                 .collect::<Vec<_>>();
             inset(row(rings).gap(8.))
         }
-        "battery" => summary(app.battery.as_ref().map_or_else(
-            || caption(t!("Không có pin", "No battery")),
-            |b| {
-                let value = fact(&format!("{}%", b.percent), if b.charging { t!("Đang sạc", "Charging") } else { "" });
-                if small {
-                    value
-                } else {
-                    row([value.grow(), meter(cx, f32::from(b.percent) / 100.)]).gap(12.).align(Align::End)
-                }
-            },
-        )),
-        "device_batteries" => {
-            let mut rows: Vec<_> = machine::device_batteries(app)
-                .iter()
-                .filter_map(|d| {
-                    let v = d.percent?;
-                    Some(if small {
-                        fact(&format!("{v}%"), &d.name)
-                    } else {
-                        row([
-                            icon(machine::device_icon(d.kind), 20.),
-                            ellipsis(&d.name, 15., 500).grow(),
-                            text(format!("{v}%"), 17., 600),
-                        ])
-                        .gap(8.)
-                    })
-                })
-                .take(if small { 1 } else { 3 })
-                .collect();
-            if rows.is_empty() {
-                rows.push(caption(t!("Không có thiết bị", "No devices")));
-            }
-            if small { inset(col(rows).gap(8.)) } else { summary(col(rows).gap(8.)) }
-        }
-        "timer" | "focus" => {
-            let focus = id == "focus";
-            let timer = app.saved.timer.as_ref().filter(|t| (t.kind == TimerKind::Focus) == focus);
-            let time = timer.map_or_else(
-                || if focus { "25:00" } else { "00:00" }.into(),
-                |t| pilune_core::fmt::until(app.unix(), t.ends_at),
-            );
-            let value = fact(&time, if timer.is_none() { t!("Bắt đầu", "Start") } else { "" });
-            if !small && timer.is_none() {
-                let kind = if focus { TimerKind::Focus } else { TimerKind::Timer };
-                let presets = if focus { [15, 25, 50] } else { [5, 10, 25] };
-                let buttons = presets
-                    .map(|m| super::small_button(format!("{m} {}", t!("phút", "min")), Action::StartTimer(kind, m)));
-                summary(row([value.grow(), col(buttons).gap(4.)]).gap(8.))
-            } else {
-                summary(value)
-            }
-        }
         "notifications" if !small && !app.notices.is_empty() => {
             let latest = &app.notices[0];
             summary(
@@ -645,28 +551,6 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
                     })
                     .collect::<Vec<_>>();
                 summary(col(rows).gap(8.))
-            }
-        }
-        "world_clock" => {
-            let rows = app
-                .config
-                .world_clock
-                .places
-                .iter()
-                .filter_map(|city| {
-                    let ((h, m), _) = time::city_now(app, city)?;
-                    Some(
-                        col([ellipsis(format!("{h:02}:{m:02}"), 36., 600), caption(time::zones::display_name(city))])
-                            .gap(6.)
-                            .grow(),
-                    )
-                })
-                .take(if small { 1 } else { 2 })
-                .collect::<Vec<_>>();
-            if rows.is_empty() {
-                summary(caption(t!("Thêm thành phố", "Add city")))
-            } else {
-                inset(row(rows).gap(10.))
             }
         }
         _ => {

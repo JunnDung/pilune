@@ -97,7 +97,7 @@ fn local_hm(unix: Unix, utc_offset: i32) -> (u8, u8) {
     ((sec / 3_600) as u8, ((sec % 3_600) / 60) as u8)
 }
 
-fn local_day(unix: Unix, utc_offset: i32) -> i64 {
+pub fn local_day(unix: Unix, utc_offset: i32) -> i64 {
     (unix + i64::from(utc_offset)).div_euclid(86_400)
 }
 
@@ -127,7 +127,7 @@ fn fmt_visibility(m: f32) -> String {
     }
 }
 
-fn day_title(day_unix: Unix, today_day: i64, utc_offset: i32) -> &'static str {
+pub fn day_title(day_unix: Unix, today_day: i64, utc_offset: i32) -> &'static str {
     let d = local_day(day_unix, utc_offset);
     if d == today_day {
         return crate::t!("Hôm nay", "Today");
