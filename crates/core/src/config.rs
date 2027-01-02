@@ -1170,7 +1170,9 @@ pub struct PillConfig {
     /// Báo trên pill khi trình duyệt đang tải file và lúc tải xong.
     #[serde(default = "default_true")]
     pub download_notices: bool,
+    #[serde(default = "default_true")]
     pub steam_downloads: bool,
+    #[serde(default = "default_true")]
     pub epic_downloads: bool,
     pub cs2: bool,
     pub league: bool,
@@ -1240,8 +1242,8 @@ impl Default for PillConfig {
             today: true,
             notice_seconds: default_notice_seconds(),
             download_notices: true,
-            steam_downloads: false,
-            epic_downloads: false,
+            steam_downloads: true,
+            epic_downloads: true,
             cs2: false,
             league: false,
             rustcord: false,
@@ -2179,8 +2181,8 @@ today = true
 notice_seconds = 6
 # Tell on the pill when a browser downloads a file and when it is done.
 download_notices = true
-steam_downloads = false
-epic_downloads = false
+steam_downloads = true
+epic_downloads = true
 cs2 = false
 league = false
 rustcord = false
@@ -3174,8 +3176,12 @@ height = 38
 
     #[test]
     fn pill_download_notices_defaults_true_and_can_be_disabled() {
-        let pill = parse("[pill]\nsteam_downloads = true").unwrap().pill;
-        assert!(pill.steam_downloads && !pill.epic_downloads);
+        let pill = parse("[pill]\nsteam_downloads = false").unwrap().pill;
+        assert!(!pill.steam_downloads && pill.epic_downloads);
+        for pill in [Config::default().pill, parse("").unwrap().pill, parse(DEFAULT).unwrap().pill] {
+            assert!(pill.steam_downloads && pill.epic_downloads);
+            assert!(!pill.cs2 && !pill.league && !pill.rustcord);
+        }
         assert!(Config::default().pill.download_notices);
         assert!(parse("").unwrap().pill.download_notices);
         assert!(parse(DEFAULT).unwrap().pill.download_notices);

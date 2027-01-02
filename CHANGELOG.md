@@ -5,7 +5,8 @@
 - Optionally open Start from its taskbar button while keeping the pill and taskbar icons in place. Thanks to damian5602 (#153).
 - Screenshot previews fly to the pill. Drag full-size PNGs from the pill or Clipboard. Thanks to damian5602 (#154).
 - Read selected CalDAV calendars, including meeting links and reminders. Thanks to damian5602 (#155).
-- Show Steam and Epic download progress, CS2 and League match updates and RustCord unread badges with optional local plugins. Thanks to damian5602 (#156).
+- Show Steam and Epic download progress in the pill, on by default and read only from this PC. CS2 and League match updates and RustCord unread badges are optional. Thanks to damian5602 (#156).
+- A new install follows your Windows region for the 12 or 24-hour clock and the first day of the week. Your current settings stay as they are.
 - Keep Start and More apps reachable when the status area fills the space beside the pill (#23).
 - Show the app initial instead of a blank tray button when the icon image is unavailable (#149).
 - Show a pill message when Windows refuses or cancels shutdown, restart or sign-out (#147).

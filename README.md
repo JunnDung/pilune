@@ -193,7 +193,7 @@ In **Settings → Start and search**, enable **Open Start from its taskbar butto
 - **File shelf:** drop files on the pill and drag them out later, one or several at once. Press Space to preview pictures, text, PDF and video. Only paths are kept, and a file you rename or move is still found.
 - **Sort files:** rules by type, name, age, size and the site a file came from. Presets by type or month. Preview before moving, watch a folder, undo, and recover if a run was interrupted.
 - **Downloads:** several connections per file, pause and resume. Magnet and torrent links go to hyperdownload when it is running. Browser downloads show on the pill: click a finished one to open it, or find the last five in the Clipboard panel.
-- Expand the pill to see active downloads on its home page. In **Settings → Plugins and services**, switch on Steam or Epic Games individually. These two local integrations only use the pill. Keep **Downloads on pill** enabled.
+- Expand the pill to see active downloads on its home page. Steam and Epic Games are included. Turn either one off in **Settings → Plugins and services**. These two local integrations only use the pill and need **Downloads on pill**.
 
 ### Make it yours
 
@@ -246,7 +246,7 @@ Launch Pilune again to open Settings or return to the page you were using.
 - **Calendar systems:** Settings → Calendar and reminders → Calendar system offers **Gregorian** (default), **Jalali** (Solar Hijri) and **Hijri** (Islamic, Umm al-Qura). The month grid, the **Today** home tile and the dates on the bar follow it. **Keep Gregorian dates** shows both: Gregorian months, with the other date beneath each day.
 - **Today week strip:** with both dates on, each of the seven weekday columns shows its Gregorian day in the circle and the other day underneath. For example, December 30, 2026 shows `30` above `9` in Jalali and `21` in Hijri. The first day of a month there also shows the month number, such as `1/11`. Selecting a day shows the events for that same civil day.
 - **Date pill and bar date:** both dates also appear here, for example `Wed, Dec 30 / Dey 09`. Side bars use two compact date lines. The existing **Calendar** widget and **Today** tile use the same calendar setting; show the standalone widget with Settings → Widgets → Calendar → Show on bar. Event timestamps and reminders are unchanged. Existing `jalali = true` settings select Jalali mode when `mode` is absent; an explicit `mode` takes precedence.
-- **Week starts:** choose **Monday**, **Sunday**, or **Saturday** in Settings → Calendar and reminders → Week starts. The month grid, Today week strip and seven-day charts follow this choice. Monday remains the default.
+- **Week starts:** choose **Monday**, **Sunday**, or **Saturday** in Settings → Calendar and reminders → Week starts. The month grid, Today week strip and seven-day charts follow this choice. A new install starts with the day your Windows region uses.
 - **Mail:** unread count, senders and subjects from several accounts. You can enter the IMAP host, port, security (TLS, STARTTLS or none on a private network) and sign-in name, or use app passwords and automatic discovery (TLS by default). Google and Microsoft browser sign-in needs an [app registration](docs/mail-sign-in.md).
 - **Subscriptions:** renewals and trials with reminders, and totals per month and year for each currency.
 - **To-do** wraps long tasks. Pin a task or the full list above other windows and drag the panel between displays.

@@ -23,7 +23,7 @@ Each folder has a `plugin.toml`. The reserved `command = ["pilune:<folder-name>"
 
 ## Download sources for the pill
 
-Under **Settings → Plugins and services**, choose Steam, Epic Games or both. They need **Downloads on pill**, which is on by default. These optional local plugins use the same pill as browser downloads. Expand it to see active downloads. This also works while the launcher runs in the system tray. Each launcher supplies its own progress data, so a percentage may be unavailable.
+Steam and Epic Games are on from the start and read only files and windows on this PC. Turn either one off under **Settings → Plugins and services**. They need **Downloads on pill**, which is also on by default, and use the same pill as browser downloads. Expand it to see active downloads. This also works while the launcher runs in the system tray. Each launcher supplies its own progress data, so a percentage may be unavailable.
 
 ## Match and chat integrations
 

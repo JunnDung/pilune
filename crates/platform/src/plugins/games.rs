@@ -334,9 +334,11 @@ mod tests {
     fn plugins_require_both_the_pill_and_an_enabled_source() {
         let mut pill = pilune_core::config::PillConfig::default();
         let emit: Emit = std::sync::Arc::new(|_| panic!("disabled"));
-        assert!(watch(emit.clone(), &pill).is_none());
-        pill.epic_downloads = true;
         pill.download_notices = false;
+        assert!(watch(emit.clone(), &pill).is_none());
+        pill.download_notices = true;
+        pill.steam_downloads = false;
+        pill.epic_downloads = false;
         assert!(watch(emit, &pill).is_none());
     }
     #[test]
@@ -365,6 +367,16 @@ mod tests {
         t.steam_line("[ts] AppID 12 update started : download 125/1000, store 0/0");
         assert!(t.active.values().next().unwrap().name.contains("12.5%"));
         t.steam_line("[ts] AppID 12 update canceled");
+        assert!(t.active.is_empty());
+        t.steam_line("[ts] AppID 12 update started : download 125/1000, store 0/0");
+        t.steam_line("[ts] AppID 12 state changed : Update Required,Fully Installed,Update Queued,Update Running,Update Started,");
+        t.steam_manifest(&manifest(1026));
+        assert_eq!(t.active.len(), 1);
+        t.steam_line("[ts] AppID 12 finished update, 1 mounted depots (BuildID 7) : 13 (9),");
+        assert!(t.active.is_empty());
+        // Shader and workshop updates of an installed game never log their end. The manifest settles them.
+        t.steam_line("[ts] AppID 12 update started : download 0/29488, store 0/0");
+        t.steam_manifest(&manifest(4));
         assert!(t.active.is_empty());
         t.steam_manifest(&manifest(1048832));
         assert_eq!(t.active.values().next().unwrap().name, "Steam · Game · 29.0%");

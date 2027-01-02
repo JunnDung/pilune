@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use pilune_core::app::{App, EdgePeek, Open, Pill};
-use pilune_core::config::{Config, Edge, Edit, FullscreenBar, MotionFeel, SnapTool};
+use pilune_core::config::{Config, Edge, Edit, FullscreenBar, MotionFeel, SnapTool, Value, WeekStart};
 use pilune_core::data::{MonitorId, Ms, Rect, Tool, TrayClick, TrayId, WindowId};
 use pilune_core::msg::{Action, Card, Effect, Emit, Event, Hot, Menu, Msg, Place, Why};
 use pilune_core::update::{Update, ready_notice};
@@ -605,7 +605,7 @@ fn start(opt: Options) -> windows::core::Result<()> {
         }
     });
     let first_open = files.config_created();
-    first_run(&files, &mut config, !opt.check);
+    first_run(&files, &mut config, !opt.check, first_open);
     apply_language(&config);
     apply_look_ui(&ui, &config);
     let screens = scale_screens(&raw_screens, &config);
@@ -772,14 +772,8 @@ fn start(opt: Options) -> windows::core::Result<()> {
             files.save(&app.saved);
         }
     }
-    let mut decimal = [0u16; 4];
-    // SAFETY: Tên null chọn vùng người dùng, Windows chỉ ghi trong lát cắt được truyền.
-    let written = unsafe {
-        use windows::Win32::Globalization::{GetLocaleInfoEx, LOCALE_SDECIMAL};
-        GetLocaleInfoEx(windows::core::PCWSTR::null(), LOCALE_SDECIMAL, Some(&mut decimal))
-    };
     app.start.windows_build = pilune_platform::widgets::windows_build();
-    app.start.decimal_point = written == 2 && decimal[0] == u16::from(b'.');
+    app.start.decimal_point = region(windows::Win32::Globalization::LOCALE_SDECIMAL) == ".";
     let themes_path = files.config_path().with_file_name("themes.toml");
     if let Ok(text) = std::fs::read_to_string(&themes_path) {
         app.custom_themes = pilune_core::look::parse_custom_themes(&text);
@@ -1057,6 +1051,16 @@ fn other_pc_empty_display_snapshot_cannot_replace_the_last_screen() {
     assert!(!displays_changed(&[1], &[1]));
 }
 
+#[test]
+fn a_new_install_follows_the_clock_and_week_of_the_region() {
+    assert_eq!(region_clock("h:mm tt", "6"), (true, WeekStart::Sunday));
+    assert_eq!(region_clock("tt hh:mm", "5"), (true, WeekStart::Saturday));
+    assert_eq!(region_clock("HH:mm", "0"), (false, WeekStart::Monday));
+    assert_eq!(region_clock("HH'h'mm", "6"), (false, WeekStart::Sunday));
+    assert_eq!(region_clock("", ""), (false, WeekStart::Monday));
+    assert!(!region(windows::Win32::Globalization::LOCALE_SSHORTTIME).is_empty());
+}
+
 /// Services the user lets Pilune ask with the sign-in their app keeps on this PC.
 fn online_quotas(c: &Config) -> Vec<Tool> {
     let allowed = [
@@ -1091,8 +1095,48 @@ fn walls(worker: &Worker, files: &Files, config: &Config, screens: &[Screen], em
     WallLibrary::start(worker, files.local(), folder, screens, |path, max| pilune_ui::load(path, max).ok(), emit.clone())
 }
 
+/// One value of the user's region in Windows, with their own changes to it.
+fn region(kind: u32) -> String {
+    let mut text = [0u16; 80];
+    // SAFETY: Tên null chọn vùng người dùng, Windows chỉ ghi trong lát cắt được truyền.
+    let written = unsafe {
+        windows::Win32::Globalization::GetLocaleInfoEx(windows::core::PCWSTR::null(), kind, Some(&mut text))
+    };
+    String::from_utf16_lossy(&text[..usize::try_from(written).unwrap_or(0).saturating_sub(1)])
+}
+
+/// 12-hour clock and first weekday, from the short time format and the day number (`0` = Monday) of a region.
+fn region_clock(time: &str, first_day: &str) -> (bool, WeekStart) {
+    // Words such as the `h` of `HH'h'mm` are quoted.
+    let twelve = time.split('\'').step_by(2).any(|part| part.contains('h'));
+    let week = match first_day {
+        "5" => WeekStart::Saturday,
+        "6" => WeekStart::Sunday,
+        _ => WeekStart::Monday,
+    };
+    (twelve, week)
+}
+
 /// Lần chạy đầu: chép app ghim và icon khay đang hiện từ taskbar của Windows vào file cấu hình.
-fn first_run(files: &Files, config: &mut Config, write: bool) {
+/// A new config also takes the clock and the week of the Windows region.
+fn first_run(files: &Files, config: &mut Config, write: bool, new: bool) {
+    if new {
+        use windows::Win32::Globalization::{LOCALE_IFIRSTDAYOFWEEK, LOCALE_SSHORTTIME};
+        let (twelve, week) = region_clock(&region(LOCALE_SSHORTTIME), &region(LOCALE_IFIRSTDAYOFWEEK));
+        if write && twelve {
+            files.edit(&Edit::Put("clock".into(), "twelve_hour".into(), Value::Bool(true)));
+        }
+        let day = match week {
+            WeekStart::Monday => None,
+            WeekStart::Saturday => Some("saturday"),
+            WeekStart::Sunday => Some("sunday"),
+        };
+        if write && let Some(day) = day {
+            files.edit(&Edit::Put("calendar".into(), "week_start".into(), Value::Text(day.into())));
+        }
+        config.clock.twelve_hour = twelve;
+        config.calendar.week_start = week;
+    }
     if config.apps.pinned.is_none() {
         let pins = apps::taskbar_pins();
         if write {

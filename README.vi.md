@@ -193,7 +193,7 @@ Trong **Cài đặt → Start và tìm kiếm**, chọn **Mở Start từ nút t
 - **Kệ file:** thả file vào pill rồi kéo ra sau, từng file hoặc nhiều file cùng lúc. Nhấn phím cách để xem nhanh ảnh, văn bản, PDF và video. Chỉ lưu đường dẫn, file bị đổi tên hay chuyển chỗ vẫn tìm được.
 - **Sắp xếp file:** luật theo loại, tên, tuổi, dung lượng và trang đã tải file về. Có mẫu theo loại hoặc theo tháng. Xem trước khi chuyển, tự xếp file mới, hoàn tác, và khôi phục nếu lần trước bị ngắt giữa chừng.
 - **Tải xuống:** nhiều kết nối cho mỗi file, tạm dừng và nối tiếp. Liên kết magnet và torrent chuyển cho hyperdownload khi app đó đang chạy. Lượt tải của trình duyệt hiện trên pill: tải xong thì bấm để mở, hoặc tìm năm file gần nhất trong Kho tạm.
-- Mở pill để xem các lượt tải trên trang chính. Bật riêng Steam hoặc Epic Games trong **Cài đặt → Plugin và dịch vụ**. Hai nguồn này chỉ hiện trên pill và cần bật **Báo tải file trên pill**.
+- Mở pill để xem các lượt tải trên trang chính. Có sẵn cả Steam và Epic Games, tắt riêng từng nguồn trong **Cài đặt → Plugin và dịch vụ**. Hai nguồn này chỉ hiện trên pill và cần bật **Báo tải file trên pill**.
 
 ### Theo ý bạn
 
@@ -246,7 +246,7 @@ Mở Pilune lần nữa để vào Cài đặt hoặc quay lại trang đang xem
 - **Hệ lịch:** vào Cài đặt → Lịch và nhắc hẹn → Hệ lịch để chọn **Dương lịch** (mặc định), **Jalali** (lịch Ba Tư theo mặt trời) hoặc **Hijri** (lịch Hồi giáo Umm al-Qura). Lưới tháng, ô **Hôm nay** và ngày trên thanh đều theo lựa chọn này. Bật **Kèm dương lịch** để thấy cả hai: tháng theo dương lịch, ngày của lịch kia nằm bên dưới.
 - **Dải tuần của ô Hôm nay:** khi hiện cả hai lịch, mỗi cột trong bảy ngày hiển thị ngày dương lịch trong vòng tròn và ngày của lịch kia bên dưới. Ví dụ, ngày 30 tháng 12 năm 2026 hiển thị `30` phía trên, phía dưới là `9` với Jalali hoặc `21` với Hijri. Ngày đầu tháng của lịch kia còn kèm số tháng, chẳng hạn `1/11`. Bấm một ngày để xem sự kiện của đúng ngày đó.
 - **Pill ngày và ngày trên thanh:** ở đây cũng hiện cả hai ngày, ví dụ `Wed, Dec 30 / Dey 09` khi giao diện dùng tiếng Anh. Thanh dọc dùng hai dòng ngày ngắn gọn. Tiện ích **Lịch** và ô **Hôm nay** dùng cùng hệ lịch; để hiện tiện ích trên thanh, vào Cài đặt → Tiện ích → Lịch → Hiện trên thanh. Thời điểm sự kiện và lời nhắc không thay đổi. Cấu hình cũ `jalali = true` chọn chế độ Jalali nếu chưa có `mode`; khi có `mode`, giá trị đó được ưu tiên.
-- **Ngày bắt đầu tuần:** trong Cài đặt → Lịch và nhắc hẹn → Ngày bắt đầu tuần, chọn **Thứ Hai**, **Chủ nhật**, hoặc **Thứ Bảy**. Lưới tháng, dải tuần của ô Hôm nay và biểu đồ bảy ngày dùng cùng lựa chọn này. Thứ Hai vẫn là mặc định.
+- **Ngày bắt đầu tuần:** trong Cài đặt → Lịch và nhắc hẹn → Ngày bắt đầu tuần, chọn **Thứ Hai**, **Chủ nhật**, hoặc **Thứ Bảy**. Lưới tháng, dải tuần của ô Hôm nay và biểu đồ bảy ngày dùng cùng lựa chọn này. Bản cài mới lấy ngày theo vùng của Windows.
 - **Thư:** số thư chưa đọc, người gửi và tiêu đề của nhiều tài khoản. Có thể tự nhập máy chủ IMAP, cổng, kiểu bảo mật (TLS, STARTTLS hoặc không mã hoá trên mạng riêng) và tên đăng nhập, hoặc dùng mật khẩu ứng dụng và tự tìm máy chủ (mặc định TLS). Đăng nhập Google và Microsoft qua trình duyệt cần [đăng ký ứng dụng](docs/mail-sign-in.md).
 - **Gói đăng ký:** nhắc gia hạn và hết hạn dùng thử, tổng tháng và năm theo từng loại tiền.
 - **Việc cần làm** tự xuống dòng khi nội dung dài. Có thể ghim một việc hoặc cả danh sách lên trên các cửa sổ khác rồi kéo bảng sang màn hình khác.
