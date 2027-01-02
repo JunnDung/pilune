@@ -291,6 +291,8 @@ fn photo_is_local_cropped_and_opens_its_settings() {
         let cx = Cx::new(&app, 0, &ink);
         let cells = [Size::Small, Size::Medium, Size::Large].map(|size| {
             let f = frames::desktop(&cx, "photo", size, [0.; 2]);
+            assert!(f.radius[0] > 0.);
+            // Mirror the window clip even when the border wraps the content in a square stack.
             f.content.radius(f.radius[0]).fill(f.fill)
         });
         rows.push(row(cells).gap(16.).align(pilune_ui::node::Align::Center));
