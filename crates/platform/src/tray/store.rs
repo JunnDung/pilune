@@ -81,7 +81,11 @@ impl Default for Store {
 }
 
 fn visible(m: &IconMsg) -> bool {
-    m.hidden != Some(true) && m.icon != Some(0) && (m.icon.is_some() || m.tip.as_ref().is_some_and(|s| !s.is_empty()))
+    visible_fields(m.hidden, m.icon, m.tip.as_deref())
+}
+
+fn visible_fields(hidden: Option<bool>, icon: Option<isize>, tip: Option<&str>) -> bool {
+    hidden != Some(true) && icon != Some(0) && (icon.is_some() || tip.is_some_and(|s| !s.is_empty()))
 }
 
 fn same_bitmap(pic: &Option<Pic>, bmp: &Bitmap) -> bool {
@@ -138,8 +142,7 @@ impl Store {
         };
         m.hwnd != old.hwnd || m.uid != old.uid
             || m.callback.is_some_and(|cb| Some(cb) != old.callback)
-            || m.icon.is_some_and(|icon| (icon == 0) != (old.icon == Some(0)))
-            || m.hidden.is_some_and(|hidden| hidden != old.hidden.unwrap_or(false))
+            || visible(old) != visible_fields(m.hidden.or(old.hidden), m.icon.or(old.icon), m.tip.as_deref().or(old.tip.as_deref()))
     }
 
     pub fn fingerprint(&self, key: &IconKey) -> Option<u64> {
@@ -236,7 +239,8 @@ impl Store {
                     }
                     m.icon = m.icon.or(old.msg.icon);
                 }
-                if m.hwnd != 0 && m.hwnd != old.msg.hwnd {
+                let moved = m.hwnd != 0 && m.hwnd != old.msg.hwnd;
+                if moved {
                     let mut next = proc_of(m.hwnd);
                     next.exe = next.exe.map(|s| s.to_ascii_lowercase());
                     old.meta = next;
@@ -265,7 +269,7 @@ impl Store {
 
                 let now_visible = visible(&m);
                 let tip_changed = old.msg.tip != m.tip;
-                let changed = was != now_visible || (now_visible && (icon_changed || tip_changed));
+                let changed = was != now_visible || (now_visible && (moved || icon_changed || tip_changed));
                 old.msg = m;
                 old.pic = next_pic;
                 changed

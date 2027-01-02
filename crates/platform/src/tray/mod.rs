@@ -152,6 +152,27 @@ mod tests {
     // ---- Các test cũ từ Đợt 0 ----
 
     #[test]
+    fn delayed_icon_updates_click_targets_and_owner() {
+        let mut store = Store::default();
+        let mut packet = sample();
+        packet[20] = 1;
+        let add = parse_icon(&packet).unwrap();
+        assert!(!store.apply(add.clone(), None, |_| meta("discord.exe")));
+        packet[4] = 1;
+        packet[20] = 2;
+        let update = parse_icon(&packet).unwrap();
+        assert!(store.targets_change(&update));
+        assert!(store.apply(update, None, |_| meta("discord.exe")));
+        assert!(store.click_targets().contains_key(&store.snapshot()[0].id));
+
+        let guid = IconMsg { key: IconKey::Guid(77), ..parse_icon(&sample()).unwrap() };
+        store.apply(guid.clone(), None, |_| meta("helper.exe"));
+        let moved = IconMsg { hwnd: 88, op: Op::Modify, ..guid };
+        assert!(store.apply(moved, None, |_| meta("discord.exe")));
+        assert_eq!(store.snapshot()[1].app, "discord");
+    }
+
+    #[test]
     fn add() {
         let b = sample();
         let m = parse_icon(&b).unwrap();
