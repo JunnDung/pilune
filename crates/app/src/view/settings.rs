@@ -4182,7 +4182,8 @@ fn plugins(cx: &Cx) -> Vec<N> {
         let control = local.map_or_else(|| placed(cx, side, p.id), |(_, switch)| switch);
         row([open, control]).gap(10.0).pad(7.0, 0.0, 13.0, 0.0).h(Len::Px(56.0)).w(Len::Px(full_w()))
     };
-    let mine: Vec<N> = list.iter().filter(|p| !p.bundled).chain(&cx.app.widgets.integrations).map(line_of).collect();
+    let stock = |p: &&Plugin| p.command.starts_with("pilune:");
+    let mine: Vec<N> = list.iter().filter(|p| !p.bundled && !stock(p)).map(line_of).collect();
     let pill = &cx.app.config.pill;
     let mut out = vec![];
     // Lives under Notifications. Steam and Epic show nothing without it, so offer it here only then.
@@ -4204,6 +4205,12 @@ fn plugins(cx: &Cx) -> Vec<N> {
     );
     if !mine.is_empty() {
         out.push(group(t!("Của bạn", "Yours"), mine));
+    }
+    for (title, rows) in [
+        (t!("Ứng dụng", "Apps"), cx.app.widgets.integrations.iter().map(line_of).collect::<Vec<N>>()),
+        (t!("Lịch", "Calendar"), list.iter().filter(stock).map(line_of).collect()),
+    ] {
+        if !rows.is_empty() { out.push(group(title, rows)); }
     }
     let mut groups: Vec<&str> = vec![];
     for p in list.iter().filter(|p| p.bundled) {

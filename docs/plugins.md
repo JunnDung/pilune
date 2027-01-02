@@ -6,7 +6,7 @@ Pilune stores keys in Windows Credential Manager. A connected browser session ta
 
 ## Local plugins in this build
 
-On first launch, Pilune installs six folders in `%APPDATA%\Pilune\plugin`. Existing folders are preserved. **Settings → Plugins and services → Yours** opens their individual settings. Use **Open plugins folder** to inspect the files and **Reload** after edits. Removing a folder unloads its provider. Restore it from the matching version of [the plugin directory](../crates/platform/plugin) if needed.
+On first launch, Pilune installs six folders in `%APPDATA%\Pilune\plugin`. Existing folders are preserved. Their settings are under **Apps** and **Calendar** in **Settings → Plugins and services**. Use **Open plugins folder** to inspect the files and **Reload** after edits. Removing a folder unloads its provider. Restore it from the matching version of [the plugin directory](../crates/platform/plugin) if needed.
 
 Each folder has a `plugin.toml`. The reserved `command = ["pilune:<folder-name>"]` selects a native calendar provider in this build. The provider runs inside Pilune and requires the matching application build. Regular JSON command and HTTP plugins still use the standard loader.
 
@@ -27,7 +27,7 @@ Under **Settings → Plugins and services**, choose Steam, Epic Games or both. T
 
 ## Match and chat integrations
 
-Open each plugin under **Yours** to change its settings. All three are off by default.
+Open each plugin under **Apps** to change its settings. All three are off by default.
 
 - **Counter-Strike 2** uses Game State Integration on loopback port 47633. Enable it before launching the game or restart CS2. Pilune creates `game/csgo/cfg/gamestate_integration_pilune.cfg` under the Steam installation of CS2. Disable the switch to remove the unmodified file. Pilune leaves existing user edits and other integrations alone. The taskbar shows CT and T scores, your side, round and bomb status. The pill announces eliminations, an ace, a new round, bomb events and the confirmed final score.
 - **League of Legends** reads the local Riot Live Client endpoint during gameplay. Look beside the game icon for team kills, K/D/A and time until respawn. The pill announces kills, assists, a live 3 → 2 → 1 respawn countdown, and a result when the client reports GameEnd. When the game or its League client is in the foreground, the pill hides current League alerts and drops new ones. The taskbar score still updates. A disconnect alone never counts as a loss.
