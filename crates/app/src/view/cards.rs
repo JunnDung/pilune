@@ -1707,7 +1707,15 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
                 pilune_core::desktop::Do::Bar(_) => cx.app.accepts_widget(id, pilune_core::desktop::Landing::Bar(0, false)),
                 _ => true,
             }).map(|(title,d)| {
-                let image = matches!(d, pilune_core::desktop::Do::Edit(_)).then_some("f-color");
+                use pilune_core::desktop::Do;
+                let image = match d {
+                    Do::Edit(_) => Some("f-color"),
+                    Do::Bar(_) => Some("f-desktop"),
+                    Do::Pill(_) => Some("f-grid"),
+                    Do::Remove(_) => Some("f-dismiss"),
+                    Do::Settings(_) => Some("f-settings"),
+                    _ => None,
+                };
                 item(title, image, Action::Settings(settings::Do::Desktop(d)))
             }));
             kids.push(gallery());
