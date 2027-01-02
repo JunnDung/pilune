@@ -415,9 +415,13 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                     let times = row(times
                         .iter()
                         .take(2)
-                        .map(|t| col([text(&t.value, 15., 600), caption(&t.label)]).align(Align::Center))
+                        .map(|t| {
+                            col([text(&t.value, 15., 600), ellipsis(&t.label, 12., 500).color(MUTED)])
+                                .w(Len::Px(62.))
+                                .align(Align::Center)
+                        })
                         .collect::<Vec<_>>())
-                    .gap(if small { 24. } else { 60. });
+                    .gap(4.);
                     col([super::super::widget::arc(cx, *v).shrink(if large { 2.2 } else { 1. }), times])
                         .gap(5.)
                         .align(Align::Center)
