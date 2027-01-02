@@ -1008,6 +1008,24 @@ fn hidden_settings_skip_frames_until_restored() {
     assert!(settings_should_render(false, true, || panic!()));
 }
 
+fn system_failure(what: pilune_core::msg::Sys) -> Option<Event> {
+    if what.closes_apps() { return Some(session_stopped()); }
+    matches!(what, pilune_core::msg::Sys::Sleep | pilune_core::msg::Sys::Hibernate).then_some(Event::SleepFailed)
+}
+
+fn session_stopped() -> Event {
+    Event::Say(pilune_core::t!("Phiên Windows chưa kết thúc", "Windows session did not end").into())
+}
+
+#[test]
+fn refused_session_actions_give_feedback() {
+    use pilune_core::msg::Sys;
+    for action in [Sys::ShutDown, Sys::Restart, Sys::SignOut] {
+        assert!(matches!(system_failure(action), Some(Event::Say(_))));
+    }
+    assert!(matches!(system_failure(Sys::Sleep), Some(Event::SleepFailed)));
+}
+
 fn fit_settings_rect([x, y, w, h]: [i32; 4], room: Rect) -> [i32; 4] {
     let w = w.max(480).min(room.w.max(1));
     let h = h.max(320).min(room.h.max(1));
@@ -4791,8 +4809,8 @@ impl Shell {
                 let emit = self.emit.clone();
                 self.aside("system", move || {
                     let result = system::run(what).inspect_err(diagnostics::record);
-                    if result.is_err() && matches!(what, pilune_core::msg::Sys::Sleep | pilune_core::msg::Sys::Hibernate) {
-                        emit(Event::SleepFailed);
+                    if result.is_err() && let Some(event) = system_failure(what) {
+                        emit(event);
                     }
                     result
                 });
@@ -5746,7 +5764,13 @@ pub fn request_settings() -> bool {
 unsafe extern "system" fn host_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
         // Tắt máy hay đăng xuất thì Windows dừng Pilune ngay, không kịp chạy phần dọn thường lệ.
-        WM_ENDSESSION if wp.0 != 0 => {
+        WM_ENDSESSION if wp.0 == 0 => {
+            if let Some(queue) = HOST_QUEUE.with_borrow(std::sync::Weak::upgrade) {
+                queue.push(Item::Msg(Msg::Event(session_stopped())));
+            }
+            LRESULT(0)
+        }
+        WM_ENDSESSION => {
             SHELL.with(|slot| {
                 if let Ok(shell) = slot.try_borrow()
                     && let Some(shell) = shell.as_ref()
