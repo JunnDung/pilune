@@ -4184,11 +4184,15 @@ fn plugins(cx: &Cx) -> Vec<N> {
     };
     let mine: Vec<N> = list.iter().filter(|p| !p.bundled).chain(&cx.app.widgets.integrations).map(line_of).collect();
     let pill = &cx.app.config.pill;
-    let mut out = vec![group(t!("Trình duyệt và ứng dụng", "Browsers and apps"), vec![
-        toggle(cx, t!("Báo tải file trên pill", "Downloads on pill"),
-            t!("Hiện tải xuống từ trình duyệt, Steam và Epic trên pill và trang chính", "Show browser, Steam and Epic downloads on the pill and its home page"),
-            pill.download_notices, "pill", "download_notices"),
-    ])];
+    let mut out = vec![];
+    // Lives under Notifications. Steam and Epic show nothing without it, so offer it here only then.
+    if (pill.steam_downloads || pill.epic_downloads) && !pill.download_notices {
+        out.push(group("", vec![
+            toggle(cx, t!("Báo tải file trên pill", "Downloads on pill"),
+                t!("Hiện tải xuống từ trình duyệt, Steam và Epic trên pill và trang chính", "Show browser, Steam and Epic downloads on the pill and its home page"),
+                pill.download_notices, "pill", "download_notices"),
+        ]));
+    }
     if mine.is_empty() {
         out.push(note(t!("Chưa có plugin riêng. Thêm vào thư mục bên dưới rồi chọn Đọc lại.", "No custom plugins yet. Add one to the folder below and select Reload.")));
         out.push(blank(Len::Px(1.0), 12.0));
