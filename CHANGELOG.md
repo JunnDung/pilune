@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Headphones and other Bluetooth devices leave the battery list and the Control Center as soon as they disconnect. Windows could keep calling them connected, with their last battery level.
+
 ## 0.2.4 (2027-01-02)
 
 - Optionally open Start from its taskbar button while keeping the pill and taskbar icons in place. Thanks to damian5602 (#153).
