@@ -1473,6 +1473,8 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
             .button(name, action)
     };
     let rule = || row([blank(Len::Fill(1.0), 1.0).bg(WHITE.alpha(0.1))]).pad(8.0, 5.0, 8.0, 5.0);
+    let gallery = || item(t!("Thêm tiện ích vào màn hình nền", "Add widgets to the desktop"), Some("f-add"),
+        Action::Settings(settings::Do::Open(settings::Tab::Desktop)));
     let (kids, fixed_w) = match m {
         Menu::App(id) => {
             let entry = cx.app.apps.iter().find(|a| a.id == *id);
@@ -1676,6 +1678,7 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
                 let ask = cx.app.control.confirm == Some(what);
                 entry(if ask { question } else { name }, image, Action::Sys(what), hint, ask)
             };
+            if !waiting { kids.insert(4, gallery()); }
             kids.push(power(t!("Ngủ", "Sleep"), "", "f-sleep", Sys::Sleep));
             if cx.app.config.dock.workspaces {
                 kids.insert(5, item(t!("Hiện tất cả cửa sổ đã ẩn", "Show all hidden windows"), Some("f-desktop"), Action::ShowAllWindows));
@@ -1698,13 +1701,16 @@ pub fn menu(cx: &Cx, m: &Menu) -> Node<Action> {
             None,
         ),
         Menu::Desktop(id) => {
-            let kids = super::desktop::actions(id).into_iter().map(|(title, d)| {
+            let kids = super::desktop::actions(id).into_iter().filter(|(_, d)| {
+                !matches!(d, pilune_core::desktop::Do::Bar(_)) || cx.app.accepts_widget(id, pilune_core::desktop::Landing::Bar(0, false))
+            }).map(|(title, d)| {
                 let selected = cx.app.saved.desktop.get(*id).is_some_and(|w| d == pilune_core::desktop::Do::Resize(id, w.size));
                 item(title, if selected { Some("f-checkmark") } else { matches!(d, pilune_core::desktop::Do::Edit(_)).then_some("f-color") }, Action::Settings(settings::Do::Desktop(d)))
-            }).collect();
+            }).chain([gallery()]).collect();
             (kids, None)
         }
         Menu::Tile(id) => (vec![
+            gallery(),
             item(t!("Đặt trên màn hình nền", "Put on desktop"), Some("f-desktop"),
                 Action::Settings(settings::Do::Desktop(pilune_core::desktop::Do::Add(id)))),
             item(t!("Sắp xếp ô trong bảng", "Arrange panel tiles"), Some("f-grid"), Action::Settings(settings::Do::Tiles(Some(id)))),

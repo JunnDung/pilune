@@ -737,8 +737,6 @@ Move to bar	移至工具列
 Move to pill	移至膠囊
 Remove from desktop	從桌面移除
 Widget settings	小工具設定
-Drag widgets to the desktop	將小工具拖曳到桌面
-Drop on the wallpaper instead of removing them	放到桌布上，而不是移除
 Widgets right on your wallpaper, in three sizes	小工具直接放在桌布上，三種大小
 Desktop	桌面
 Pictures	圖片
@@ -3885,3 +3883,8 @@ Enter your username and app password to read events.	輸入使用者名稱和應
 Use one calendar URL or discover calendars on the same server.	使用單一行事曆網址或在同一伺服器上尋找行事曆。
 Use your calendar account login.	使用行事曆帳號的使用者名稱。
 Create an app password in your account security settings.	在帳號安全設定中建立應用程式密碼。
+Drag widgets anywhere	自由拖曳小工具
+Between the bar, pill and desktop	在工具列、膠囊和桌面之間移動
+Add widgets to the desktop	將小工具加入桌面
+This widget does not fit here	無法將此小工具放在這裡
+Positions locked	位置已鎖定

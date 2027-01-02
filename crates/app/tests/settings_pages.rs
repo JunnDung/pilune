@@ -17,6 +17,8 @@ fn common_queries_land_on_the_right_control() {
         assert!(search_index_hits(&cx, query).contains(&(Tab::Switch, name.to_owned())), "{query}");
     }
     for (query, tab, name) in [
+        ("drag widgets anywhere", Tab::Desktop, "Kéo tiện ích đến mọi nơi"),
+        ("keo tien ich", Tab::Desktop, "Kéo tiện ích đến mọi nơi"),
         ("ngon ngu", Tab::Language, "Ngôn ngữ"),
         ("language", Tab::Language, "Ngôn ngữ"),
         ("hide bar", Tab::Bar, "Tự ẩn thanh"),

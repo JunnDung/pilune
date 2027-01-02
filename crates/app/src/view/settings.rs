@@ -667,6 +667,10 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
     }
     let mut out = vec![stack(kids).size(full_w(), stage_h), space().h(Len::Px(14.))];
 
+    let drag = t!("Kéo tiện ích đến mọi nơi", "Drag widgets anywhere");
+    out.push(group("", vec![setting(drag, t!("Giữa thanh, pill và màn hình nền", "Between the bar, pill and desktop"),
+        onoff(cx, drag, !app.saved.disable_widget_drag, action(D::ToggleDrag)))]));
+
     // Which widget the page is about.
     let tab = |name: &str, on: bool, a| {
         row([text(name, 13., 600)]).h(Len::Px(32.)).pad(14., 0., 14., 0.).center().radius(16.)
@@ -772,7 +776,6 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
     if edited.is_none() {
         let hovers = [(t!("Tắt", "Off"), Hover::Off), (t!("Nổi lên", "Lift"), Hover::Lift), (t!("Nghiêng theo chuột", "Tilt"), Hover::Tilt)]
             .map(|(name, h)| (name, h == look.hover, set(Set::Hover(h))));
-        let drag = t!("Kéo tiện ích ra màn hình nền", "Drag widgets to the desktop");
         let titles = t!("Hiện tên tiện ích", "Show widget names");
         let lock = t!("Khoá vị trí", "Lock positions");
         out.push(group(t!("Mọi tiện ích", "All widgets"), vec![
@@ -783,8 +786,6 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
             })),
             setting(titles, "", onoff(cx, titles, look.titles, set(Set::Titles))),
             setting(lock, "", onoff(cx, lock, look.locked, set(Set::Locked))),
-            setting(drag, t!("Thả lên hình nền thay vì bỏ tiện ích", "Drop on the wallpaper instead of removing them"),
-                onoff(cx, drag, app.saved.drag_to_desktop, action(D::ToggleDrag))),
         ]));
     }
 
@@ -793,8 +794,11 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
     let columns = ((full_w() + 16.) / (w + 16.)).floor().max(1.) as usize;
     let rows = rest.chunks(columns).map(|ids| row(ids.iter().map(|&id| {
         let name = app.cluster_name(id);
-        col([wall(id, Size::Small), row([ellipsis(name, 14., 500)]).w(Len::Px(w)).center()]).gap(8.)
-            .button(name, action(D::Add(id))).tip(t!("Đặt trên màn hình nền", "Put on desktop"))
+        let card = col([wall(id, Size::Small), row([ellipsis(name, 14., 500)]).w(Len::Px(w)).center()]).gap(8.)
+            .button(name, action(D::Add(id))).tip(t!("Đặt trên màn hình nền", "Put on desktop"));
+        if app.saved.disable_widget_drag || app.config.bar.locked { card } else {
+            card.sort_in(3, settings::code(id), Some(|id, step| act(Do::Desktop(D::Gallery(id, step))))).sort_source()
+        }
     }).collect::<Vec<_>>()).gap(16.).w(Len::Px(full_w())).center());
     out.push(col([title(t!("Thêm tiện ích", "Add widget")).pad(4., 0., 0., 10.), col(rows.collect::<Vec<_>>()).gap(18.)]));
     out
@@ -6617,6 +6621,28 @@ fn navigation_and_search_targets_exist() {
         for query in [r.terms[0], r.terms[1], &pilune_core::search::bare(r.terms[0])] {
             assert!(search_index_hits(&cx, query).contains(&(r.tab, label.into())), "{query}");
         }
+    }
+}
+
+#[test]
+fn gallery_cards_keep_their_click_and_only_drag_when_enabled() {
+    fn card(n: &N) -> Option<&N> {
+        if n.on.iter().any(|(_, a)| matches!(a, Action::Settings(Do::Desktop(pilune_core::desktop::Do::Add("clock"))))) {
+            return Some(n);
+        }
+        match &n.kind {
+            Kind::Row(v) | Kind::Col(v) | Kind::Stack(v) => v.iter().find_map(card),
+            _ => None,
+        }
+    }
+    let ink = pilune_ui::Ink::new().unwrap();
+    let mut app = pilune_core::sample::app(&|s| pilune_ui::sample_pic(&ink, s));
+    for (disabled, locked) in [(false, false), (true, false), (false, true)] {
+        app.saved.disable_widget_drag = disabled;
+        app.config.bar.locked = locked;
+        let gallery = desktop_gallery(&Cx::new(&app, 0, &ink));
+        let clock = gallery.iter().find_map(card).unwrap();
+        assert_eq!(clock.sort.as_ref().is_some_and(|s| s.source && s.make.is_some()), !disabled && !locked);
     }
 }
 

@@ -277,6 +277,12 @@ fn desktop_widget_menu_round_trip() {
     menu(&mut app, Menu::Desktop("machine"));
     scene.click(&mut app, 3, "Move to pill");
     assert!(app.saved.desktop.is_empty() && app.tile_page("machine").is_some());
+    for target in [Menu::Windows, Menu::Tile("machine"), Menu::Desktop("clock")] {
+        menu(&mut app, target);
+        scene.click(&mut app, 4, "Add widgets to the desktop");
+        assert_eq!(app.settings.as_ref().unwrap().tab, pilune_core::settings::Tab::Desktop);
+        app.on(5, Msg::Do(0, Action::Settings(pilune_core::settings::Do::Close)));
+    }
 }
 
 #[test]

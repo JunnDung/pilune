@@ -833,8 +833,6 @@ Move to bar	Çubuğa taşı
 Move to pill	Kapsüle taşı
 Remove from desktop	Masaüstünden kaldır
 Widget settings	Bileşen ayarları
-Drag widgets to the desktop	Bileşenleri masaüstüne sürükle
-Drop on the wallpaper instead of removing them	Kaldırmak yerine duvar kağıdına bırak
 Widgets right on your wallpaper, in three sizes	Bileşenler doğrudan duvar kağıdında, üç boyutta
 Desktop	Masaüstü
 Destination	Hedef
@@ -3885,3 +3883,8 @@ Enter your username and app password to read events.	Etkinlikleri okumak için k
 Use one calendar URL or discover calendars on the same server.	Bir takvim adresi kullanın veya aynı sunucudaki takvimleri bulun.
 Use your calendar account login.	Takvim hesabınızın kullanıcı adını kullanın.
 Create an app password in your account security settings.	Hesap güvenliği ayarlarında uygulama şifresi oluşturun.
+Drag widgets anywhere	Widget’ları her yere sürükle
+Between the bar, pill and desktop	Çubuk, hap ve masaüstü arasında
+Add widgets to the desktop	Masaüstüne widget ekle
+This widget does not fit here	Bu widget buraya yerleştirilemez
+Positions locked	Konumlar kilitli
