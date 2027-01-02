@@ -34,12 +34,12 @@ fn everyday_faces_are_distinct_at_every_size() {
     let mut app = sample::control(&|s| sample_pic(&ink, s), pilune_core::msg::ControlPage::Batteries);
     app.open = None;
     let c = app.clock;
-    for (i, title) in ["Cà phê", "Bơi"].iter().enumerate() {
+    for (i, title) in ["Cà phê", "Bơi", "Họp", "Yoga", "Guitar", "Đà Lạt"].iter().enumerate() {
         app.saved.widgets.time.events.push(pilune_core::widget::time::SavedEvent {
             id: i as u32,
             title: title.to_string(),
-            day: pilune_core::widget::time::day_number(c.year, c.month, c.day) as i32 + i as i32,
-            minute: 1200,
+            day: pilune_core::widget::time::day_number(c.year, c.month, c.day) as i32 + (i as i32).saturating_sub(2).max(0),
+            minute: 1020 + (i as u16) * 60,
             minutes: 60,
             all_day: false,
         });
@@ -52,13 +52,14 @@ fn everyday_faces_are_distinct_at_every_size() {
         read_at: now,
         forecast: Some(Forecast {
             temp: 26.,
+            humidity: 74,
             code: 2,
             is_day: true,
             hourly: (1..=4)
                 .map(|i| HourWeather {
                     time: now + i * 3600,
                     code: [2, 3, 61, 1][i as usize - 1],
-                    temp: 26. + i as f32,
+                    temp: [27., 29., 28., 25.][i as usize - 1],
                     is_day: true,
                     ..Default::default()
                 })
@@ -115,6 +116,16 @@ fn everyday_faces_are_distinct_at_every_size() {
                     let f = frames::desktop(&Cx::new(&app, 0, &ink), id, size, [0.; 2]);
                     let (w, h) = (f.rect.w, f.rect.h);
                     let plate = Node::new(Kind::Space).size(w, h).radius(f.radius[0]).fill(f.fill);
+                    if id == "weather" && size == Size::Large && face == 1 {
+                        fn curve(n: &Node<Action>) -> bool {
+                            match &n.kind {
+                                Kind::Shape(pilune_ui::node::Shape::Line { points, .. }) => points.len() > 4,
+                                Kind::Col(k) | Kind::Stack(k) | Kind::Row(k) => k.iter().any(curve),
+                                _ => false,
+                            }
+                        }
+                        assert!(curve(&f.content));
+                    }
                     if face > 0 && (id != "music" || size != Size::Small) {
                         assert!(previous[i] != f.content, "{id} {face} {size:?}");
                     }

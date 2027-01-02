@@ -106,6 +106,21 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
             pair(gauge(&time, left), controls)
         }
         "device_batteries" | "world_clock" | "progress" if id != "progress" || variant == 0 => {
+            if large && id == "world_clock" && variant == 0 {
+                let mut cities = vec![caption(name)];
+                for city in &app.config.world_clock.places {
+                    let Some(((h, m), note)) = time::city_now(app, city) else { continue };
+                    let city = col([ellipsis(time::zones::display_name(city), 17., 600), caption(&note)]).grow();
+                    cities.push(row([city, text(format!("{h:02}:{m:02}"), 32., 600)]).gap(8.).h(Len::Px(45.)));
+                    if cities.len() == 6 {
+                        break;
+                    }
+                }
+                if cities.len() == 1 {
+                    return empty(t!("Thêm thành phố", "Add city"));
+                }
+                return col(cities).size(w, h).pad(18., 18., 18., 18.).gap(12.);
+            }
             let mut items = vec![];
             let side = if small {
                 110.
@@ -188,11 +203,17 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
             let first = time::day_number(c.year, 1, 1);
             let elapsed = time::day_number(c.year, c.month, c.day) - first;
             let count = time::day_number(c.year + 1, 1, 1) - first;
-            let cols = if small { 21 } else { 31 };
+            let cols = if small {
+                21
+            } else if large {
+                20
+            } else {
+                31
+            };
             let pitch: f32 = if small {
                 5.5
             } else if large {
-                10.
+                14.5
             } else {
                 8.
             };
@@ -329,6 +350,14 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                 next.push(caption(t!("Không có sự kiện", "No events")))
             }
             let agenda = col(next).gap(10.);
+            if large {
+                let title = if variant == 0 {
+                    col([text(c.day.to_string(), 76., 600).color(accent), caption(&app.bar_date())])
+                } else {
+                    caption(name)
+                };
+                return col([title, agenda]).size(w, h).pad(18., 18., 18., 18.).gap(16.);
+            }
             if variant == 0 {
                 pair(day, agenda.align(Align::Center))
             } else {
@@ -340,7 +369,10 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                 return empty(name);
             };
             let city = row([icon(data.icon, 21.).color(accent), caption(&data.city).grow()]).gap(6.);
-            let now = col([text(&data.temp, if large { 80. } else { 46. }, 600), caption(data.condition)]).align(Align::Center);
+            if large && variant != 3 {
+                return large_weather(cx, city, &data, variant);
+            }
+            let now = col([text(&data.temp, 46., 600), caption(data.condition)]).align(Align::Center);
             let forecast = |at: &str, glyph, temp: &str| {
                 if small {
                     row([ellipsis(at, 13., 500).grow(), icon(glyph, 18.).color(accent), text(temp, 13., 600)]).gap(5.)
@@ -404,15 +436,98 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                     }
                 }
             };
-            let body = if large && variant != 3 {
-                col([now, details]).gap(30.).align(Align::Center)
-            } else if variant == 0 && !small {
-                row([now.w(Len::Px(116.)), details.grow()]).gap(10.)
-            } else {
-                details
-            };
+            let body = if variant == 0 && !small { row([now.w(Len::Px(116.)), details.grow()]).gap(10.) } else { details };
             center(col([city, body]).w(Len::Px(w - 36.)).gap(if large { 24. } else { 11. }).align(Align::Center))
         }
         _ => empty(name),
     }
+}
+fn large_weather(cx: &Cx, city: N, data: &online::HomeWeather, variant: u8) -> N {
+    use online::weather::{day_title, local_day, wmo_icon};
+    let accent = cx.theme().accent_light;
+    let report = cx.app.widgets.online.weather.as_ref().unwrap();
+    let fc = report.forecast.as_ref().unwrap();
+    let today = local_day(cx.app.unix(), report.utc_offset);
+    let mut rows = vec![city];
+    let degree = |v: f32| text(format!("{v:.0}°"), 16., 600);
+    match variant {
+        1 => {
+            let hours = fc.hourly.iter().filter(|h| h.time > cx.app.unix()).take(5).collect::<Vec<_>>();
+            if hours.len() >= 2 {
+                let min = hours.iter().map(|h| h.temp).fold(f32::INFINITY, f32::min);
+                let max = hours.iter().map(|h| h.temp).fold(f32::NEG_INFINITY, f32::max);
+                let n = hours.len() as f32;
+                let cells = hours
+                    .iter()
+                    .map(|h| {
+                        let hour = (h.time + i64::from(report.utc_offset)).rem_euclid(86400) / 3600;
+                        col([caption(&format!("{hour:02}:00")), icon(wmo_icon(h.code, h.is_day), 30.)])
+                            .align(Align::Center)
+                            .gap(12.)
+                            .grow()
+                    })
+                    .collect::<Vec<_>>();
+                rows.push(row(cells));
+                let values = hours.iter().map(|h| (h.temp - min + 1.) / (max - min + 2.)).collect::<Vec<_>>();
+                let mut points = vec![];
+                for p in values.windows(2) {
+                    for j in 0..12 {
+                        let t = j as f32 / 12.;
+                        points.push(p[0] + (p[1] - p[0]) * t * t * (3. - 2. * t));
+                    }
+                }
+                points.push(*values.last().unwrap());
+                let line = shape(
+                    Shape::Line { points, width: 2.5, color: accent, area: Some(accent.alpha(0.10)) },
+                    Len::Px(308. - 308. / n),
+                    Len::Px(112.),
+                );
+                rows.push(row([line]).w(Len::Px(308.)).center());
+                rows.push(row(hours.iter().map(|h| row([degree(h.temp)]).grow().center()).collect::<Vec<_>>()));
+            }
+        }
+        2 => {
+            let days = fc.daily.iter().filter(|d| local_day(d.time, report.utc_offset) > today).take(6).collect::<Vec<_>>();
+            let min = days.iter().map(|d| d.temp_min).fold(f32::INFINITY, f32::min);
+            let max = days.iter().map(|d| d.temp_max).fold(f32::NEG_INFINITY, f32::max);
+            let scale = 96. / (max - min).max(1.);
+            for d in days {
+                let track = Node::new(Kind::Space).size(102., 6.).radius(3.).bg(WHITE.alpha(0.14));
+                let bar = Node::new(Kind::Space).size(6. + (d.temp_max - d.temp_min).max(0.) * scale, 6.).radius(3.).bg(accent);
+                let range = stack([track, row([bar]).pad((d.temp_min - min) * scale, 0., 0., 0.)]).size(102., 6.);
+                rows.push(
+                    row([
+                        caption(day_title(d.time, today, report.utc_offset)).grow(),
+                        icon(wmo_icon(d.code, true), 24.),
+                        row([degree(d.temp_min)]).w(Len::Px(40.)).center(),
+                        range,
+                        row([degree(d.temp_max)]).w(Len::Px(40.)).center(),
+                    ])
+                    .gap(6.)
+                    .h(Len::Px(30.)),
+                );
+            }
+        }
+        _ => {
+            let temp = col([text(&data.temp, 92., 600), ellipsis(data.condition, 20., 600)]).gap(2.);
+            rows.push(row([temp.grow(), icon(data.icon, 80.)]).gap(8.));
+            let stat = |label: &str, value: String| col([caption(label), text(value, 22., 600)]).gap(5.).grow();
+            let mut stats = vec![];
+            if let Some(day) = fc.daily.iter().find(|d| local_day(d.time, report.utc_offset) == today) {
+                stats.push(stat(t!("Thấp", "Low"), format!("{:.0}°", day.temp_min)));
+                stats.push(stat(t!("Cao", "High"), format!("{:.0}°", day.temp_max)));
+            }
+            if fc.humidity > 0 {
+                stats.push(stat(t!("Độ ẩm", "Humidity"), format!("{}%", fc.humidity)));
+            }
+            if !stats.is_empty() {
+                rows.push(row(stats).gap(6.));
+            }
+        }
+    }
+    if rows.len() == 1 {
+        rows.push(caption(t!("Mở để xem", "Open to view")));
+    }
+    let spread = rows.len() > 2 && variant != 2;
+    col(rows).size(344., 344.).pad(18., 18., 18., 22.).gap(15.).justify(if spread { Align::Between } else { Align::Start })
 }
