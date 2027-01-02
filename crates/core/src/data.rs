@@ -1157,6 +1157,9 @@ pub struct CodeDay {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Saved {
+    /// Milliseconds to delay lyrics, indexed by track and duration. No titles or lyrics.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lyric_delays: Vec<(u64, i64)>,
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub desktop: std::collections::BTreeMap<String, crate::desktop::Widget>,
     pub desktop_look: crate::desktop::Look,
