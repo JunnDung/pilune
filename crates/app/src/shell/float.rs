@@ -76,6 +76,7 @@ pub(super) fn drag(win: &Win<Action>, s: Rc<Spot>, swallow_right: bool, send: im
                 let (Some(mut drag), Some(now)) = (s.drag.get(), pointer()) else { return false };
                 if w & 1 == 0 {
                     s.drag.set(None);
+                    if drag.moving { send(drag.at, true, true); }
                     return false;
                 }
                 let by = [now[0] - drag.pointer[0], now[1] - drag.pointer[1]];

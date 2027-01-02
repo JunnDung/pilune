@@ -4521,6 +4521,23 @@ impl<A: Clone + PartialEq + 'static> Win<A> {
         None
     }
 
+    /// Same clipped rows and insertion rule as a local reorder, for a drag from another window.
+    pub fn sort_gap(&self, group: u64, exclude: u64, x: f32, y: f32) -> Option<(u64, bool, RectF, bool)> {
+        let st = self.inner.state.borrow();
+        let marks: Vec<_> = st.frames.iter().flat_map(|f| &f.hit.targets).filter_map(|t| {
+            let s = t.sort.as_ref().filter(|s| s.group == group && !s.source && s.id != exclude)?;
+            let rect = match t.clip {
+                Some(c) => hit::rect_intersect(t.rect, c)?,
+                None => t.rect,
+            };
+            Some((s.id, rect))
+        }).collect();
+        let Sorted::Near(id, after) = nearest(&marks, x, y, false, f32::INFINITY, false)? else { return None };
+        let r = marks.iter().find(|m| m.0 == id)?.1;
+        let full = marks.len() > 1 && !marks.iter().any(|m| m.0 != id && m.1.y < r.y + r.h && r.y < m.1.y + m.1.h);
+        Some((id, after, r, full))
+    }
+
     pub fn settled(&self) -> bool {
         let mut st = self.inner.state.borrow_mut();
         self.inner.cleanup_expired(&mut st);

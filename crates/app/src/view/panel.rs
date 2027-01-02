@@ -1056,7 +1056,7 @@ fn home_grid(cx: &Cx) -> Node<Action> {
 }
 
 /// Nhóm kéo thả của các ô, để không lẫn với cụm và app trên thanh.
-pub(super) const TILES: u64 = 2;
+pub(crate) const TILES: u64 = 2;
 
 /// Nội dung thật của một ô đang có dữ liệu trong bảng chính (chưa gắn kéo thả, khoá hay menu phải).
 pub(super) fn tile_body(cx: &Cx, id: WidgetId, full: bool) -> Node<Action> {
@@ -1091,9 +1091,11 @@ fn tile(cx: &Cx, id: WidgetId, full: bool) -> Node<Action> {
         body = body.bg(Color::rgb(0x20222a).alpha(0.46));
     }
     let carried = cx.app.tile_sorting.as_ref().is_some_and(|s| s.id == id);
-    body.opacity(if carried { 0.3 } else { 1.0 })
-        .sort_in(TILES, settings::code(id), Some(|id, step| Action::Settings(settings::Do::TileSort { id, step })))
-        .on(Gesture::Right, Action::Open(Place::Menu(Menu::Tile(id))))
+    if !cx.app.config.bar.locked || cx.app.saved.disable_widget_drag {
+        body = body.opacity(if carried { 0.3 } else { 1.0 })
+            .sort_in(TILES, settings::code(id), Some(|id, step| Action::Settings(settings::Do::TileSort { id, step })));
+    }
+    body.on(Gesture::Right, Action::Open(Place::Menu(Menu::Tile(id))))
         .key(Key::at("tile", id), Motion::Slide)
 }
 

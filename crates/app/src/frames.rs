@@ -32,6 +32,28 @@ fn against_edge(cx: &Cx, r: f32) -> [f32; 4] {
     if cx.below() { [r, r, 0.0, 0.0] } else { [0.0, 0.0, r, r] }
 }
 
+pub(crate) fn widget_hint(cx: &Cx, [x, y]: [f32; 2], label: &str, target: Option<(RectF, Option<RectF>)>) -> Vec<Frame<Action>> {
+    use pilune_ui::node::text;
+    let light = cx.theme().surface.light;
+    let (bg, ink) = if light { (Color::rgb(0xf9fafc), Color::rgb(0x161923)) } else { (Color::rgb(0x191c23), WHITE) };
+    let accent = cx.theme().accent;
+    let mut frames = Vec::with_capacity(3);
+    if let Some((r, gap)) = target {
+        let radius = (r.h.min(r.w) * 0.32).min(20.);
+        let ring = shape(UiShape::Edge { width: 2., value: 1., color: accent }, Len::Fill(1.), Len::Fill(1.)).radius(radius);
+        frames.push(frame(Key::of("landing"), r, stack([ring]).size(r.w, r.h).radius(radius).bg(accent.alpha(0.16))));
+        if let Some(g) = gap {
+            frames.push(frame(Key::of("gap"), g, row([]).size(g.w, g.h).radius(1.5).bg(accent)));
+        }
+    }
+    let n = row([text(label, 13., 600).color(ink)]).pad(14., 8., 14., 8.).center().radius(16.).bg(bg);
+    let mut r = layout(cx.ink, &n, cx.screen_w() - 16., 100.).rect;
+    r.x = (x - r.w / 2.).clamp(8., (cx.screen_w() - r.w - 8.).max(8.));
+    r.y = if y > r.h + 32. { y - r.h - 20. } else { y + 24. };
+    frames.push(Frame { shadow: Shadow::Small, radius: [16.; 4], ..frame(Key::of("drop-label"), r, n) });
+    frames
+}
+
 pub(crate) fn shot_flight(pic: pilune_core::data::Pic, at: [i32; 2], screen: &pilune_core::data::MonitorInfo, to: RectF) -> Frame<Action> {
     let r = screen.rect;
     let scale = screen.scale;
