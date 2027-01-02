@@ -260,6 +260,10 @@ pub(crate) fn dark_ink<A>(node: &mut Node<A>, light_theme: bool, accent: Color) 
     }
 
     fn resolve<A>(n: &mut Node<A>, inherited: Color, in_control: bool, light_theme: bool, accent: Color) {
+        if n.own_ink {
+            n.color.get_or_insert(WHITE);
+            return;
+        }
         let ink = |c| ink(c, light_theme);
         let fill = |c| fill(c, light_theme);
         let in_control = light_theme && (in_control || n.drag.is_some()

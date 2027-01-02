@@ -1199,35 +1199,6 @@ fn wic() -> windows::core::Result<IWICImagingFactory> {
     unsafe { CoCreateInstance(&CLSID_WICImagingFactory, None, CLSCTX_INPROC_SERVER) }
 }
 
-/// Decode a centered crop at the physical size of the visible widget.
-pub fn load_photo(path: &Path, size: (u32,u32)) -> windows::core::Result<Pic> {
-    use windows::Win32::Graphics::Imaging::WICRect;
-    let _com=Com::init();
-    let factory=wic()?;
-    let wide=HSTRING::from(path);
-    let (dw,dh)=(size.0.clamp(1,4096), size.1.clamp(1,4096));
-    // SAFETY: WIC owns the source throughout the crop and scale. The crop lies
-    // inside the frame and both output dimensions are bounded above.
-    unsafe {
-        let decoder=factory.CreateDecoderFromFilename(&wide,None,GENERIC_READ,WICDecodeMetadataCacheOnLoad)?;
-        let frame=decoder.GetFrame(0)?;
-        let (mut w,mut h)=(0,0);
-        frame.GetSize(&mut w,&mut h)?;
-        if w==0 || h==0 || w>i32::MAX as u32 || h>i32::MAX as u32 {
-            return Err(windows::Win32::Foundation::E_INVALIDARG.into());
-        }
-        let ratio=(w as f64/dw as f64).min(h as f64/dh as f64);
-        let cw=((dw as f64*ratio).round() as u32).clamp(1,w);
-        let ch=((dh as f64*ratio).round() as u32).clamp(1,h);
-        let crop=factory.CreateBitmapClipper()?;
-        crop.Initialize(&frame,&WICRect{X:((w-cw)/2) as i32,Y:((h-ch)/2) as i32,Width:cw as i32,Height:ch as i32})?;
-        let scaled=factory.CreateBitmapScaler()?;
-        let (ow,oh)=(dw.min(cw),dh.min(ch));
-        scaled.Initialize(&crop,ow,oh,WICBitmapInterpolationModeFant)?;
-        read_pixels(&factory,&scaled.cast()?,ow,oh)
-    }
-}
-
 /// Khung hình đầu tiên, thu nhỏ bằng Fant theo tỉ lệ `shrink(rộng, cao)`. Tỉ lệ trên 1 thì giữ cỡ gốc.
 fn decode(
     factory: &IWICImagingFactory,
@@ -1250,17 +1221,9 @@ fn decode(
             frame.cast()?
         };
 
-        read_pixels(factory,&source,w,h)
-    }
-}
-
-fn read_pixels(factory:&IWICImagingFactory, source:&IWICBitmapSource, w:u32,h:u32)->windows::core::Result<Pic>{
-    // SAFETY: The WIC source has the supplied dimensions. The conversion
-    // buffer spans all rows of the source at four bytes per pixel.
-    unsafe {
         let converter = factory.CreateFormatConverter()?;
         converter.Initialize(
-            source,
+            &source,
             &GUID_WICPixelFormat32bppPBGRA,
             WICBitmapDitherTypeNone,
             None,

@@ -186,9 +186,11 @@ mod tests {
         ];
         jpg.splice(2..2, marker);
         // The left red half must become the top half of the cropped portrait.
-        let portrait = crate::start_picture::decode(&jpg).unwrap();
+        let portrait = crate::start_picture::cover(&jpg, [96; 2]).unwrap();
         assert_eq!((portrait.0.w, portrait.0.h), (60, 60));
         assert!(portrait.0.px[2] > 240 && portrait.0.px[59 * 60 * 4] > 240);
+        let wide = crate::start_picture::cover(&jpg, [40, 20]).unwrap();
+        assert_eq!((wide.0.w, wide.0.h), (40, 20));
         let (rotated, _) = convert(&jpg, Preset::Png).unwrap();
         let image = super::super::decode_png(&rotated).unwrap();
         assert_eq!((image.w, image.h), (60, 120));

@@ -10,6 +10,7 @@
 - Preview six desktop looks on your wallpaper and choose accents and fonts for all widgets or one.
 - Start and stop timers, change months, scrub music and open the desktop menu from the widget.
 - Choose desktop faces for weather, calendar, world clocks, batteries, timers, time progress and countdowns (#157).
+- Match widget text to the wallpaper behind it on ultrawide and portrait displays.
 
 ## 0.2.4 (2027-01-02)
 

@@ -297,20 +297,14 @@ fn preset_sheets_and_gallery() {
 }
 
 #[test]
-fn photo_is_local_cropped_and_opens_its_settings() {
+fn photo_fills_its_frame_and_opens_its_settings() {
     use pilune_core::{msg::Msg, widget};
     assert!(widget::find("photo").is_none() && widget::find_tile("photo").is_some());
     let _language = LANGUAGE.lock().unwrap_or_else(|e| e.into_inner());
     lang::set("vi");
     let ink = Ink::new().unwrap();
     let mut app = sample::app(&|s| sample_pic(&ink, s));
-    let path = std::env::temp_dir().join(format!("pilune-025-fixture-{}.png", std::process::id()));
     let wall = sample_pic(&ink, "cole-small");
-    save_png(&wall.0, &path).unwrap();
-    let tiny = pilune_ui::paint::load_photo(&path, (32, 20)).unwrap();
-    std::fs::remove_file(&path).unwrap();
-    assert_eq!((tiny.0.w, tiny.0.h), (32, 20));
-    assert!(pilune_ui::paint::load_photo(&path, (32, 20)).is_err());
     app.saved.desktop.entry("photo".into()).or_default();
     let mut rows = vec![];
     for source in [Some(wall), None] {

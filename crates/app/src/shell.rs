@@ -4736,16 +4736,12 @@ impl Shell {
             Effect::PickPhoto(folder) => {
                 let emit = self.emit.clone();
                 worker::aside(move || {
-                    if let Some(source)=pilune_platform::photo::pick(folder) { emit(Event::PhotoPicked(source)); }
+                    if let Some(event) = pilune_platform::photo::pick(folder) { emit(event); }
                 });
             }
             Effect::LoadPhoto(turn,source,index,size) => {
                 let emit = self.emit.clone();
-                worker::aside(move || {
-                    let image=pilune_platform::photo::path(&source,index)
-                        .and_then(|path|pilune_ui::paint::load_photo(&path,size).ok());
-                    emit(Event::PhotoLoaded(turn,image));
-                });
+                worker::aside(move || emit(Event::PhotoLoaded(turn, pilune_platform::photo::load(&source, index, size))));
             }
             Effect::PickBarFolder => {
                 let emit = self.emit.clone();

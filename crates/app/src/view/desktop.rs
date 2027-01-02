@@ -269,7 +269,9 @@ pub(super) fn preset_picture(cx: &Cx, preset: pilune_core::desktop::Preset, w: f
     if selected {
         layers.push(shape(Shape::Edge { width: 2., value: 1., color: cx.theme().accent }, Len::Px(w), Len::Px(h)).radius(12.));
     }
-    stack(layers).size(w,h).radius(12.).bg(cx.theme().deep)
+    let mut picture = stack(layers).size(w,h).radius(12.).bg(cx.theme().deep);
+    picture.own_ink = true;
+    picture
 }
 
 pub(super) fn accents(cx: &Cx, style: Style, apply: impl Fn(Option<u32>) -> Action) -> N {
@@ -315,7 +317,9 @@ pub(super) fn preview(cx: &Cx, place: &str, id: WidgetId, size: Size, at: [f32; 
     let [w, h] = size.dimensions().map(|v| v as f32);
     let (node, fill, style) = dressed(cx, id, size, [at[0] / screen[0], at[1] / screen[1], w / screen[0], h / screen[1]]);
     let plate = Node::new(Kind::Space).size(w, h).radius(f32::from(style.corners)).fill(fill);
-    stack([plate, node]).size(w, h).inert().key(Key::at(place, id), Motion::Slide)
+    let mut picture = stack([plate, node]).size(w, h).inert().key(Key::at(place, id), Motion::Slide);
+    picture.own_ink = true;
+    picture
 }
 
 fn wrapped(s: &str, size: f32, lines: u32) -> N {
@@ -441,6 +445,8 @@ fn variant_face(cx: &Cx, id: WidgetId, size: Size, radius: f32, variant: u8) -> 
     let body = match id {
         "photo" => if let Some(pic)=&app.photo.image {
             Node::new(Kind::Space).size(w,h).radius(radius).fill(Fill::Pic(pic.clone()))
+        } else if app.photo.loading {
+            inset(row([]))
         } else {
             inset(col([icon("f-image",32.).color(accent),caption(t!("Chọn ảnh","Choose picture"))]).align(Align::Center).gap(10.))
         },
