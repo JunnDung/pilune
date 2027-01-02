@@ -997,6 +997,7 @@ pub(super) fn tile_span(cx: &Cx, id: WidgetId) -> Option<bool> {
         _ => Some(false),
     };
     match id {
+        "photo" => Some(false),
         "music" => full(app.media.is_some()),
         "weather" => full(app.config.weather.enabled()),
         "agent" => full(app.agents.is_some() || !app.coding.hooks.is_empty()),
@@ -1062,6 +1063,11 @@ pub(crate) const TILES: u64 = 2;
 pub(super) fn tile_body(cx: &Cx, id: WidgetId, full: bool) -> Node<Action> {
     let app = cx.app;
     match (id, &app.saved.timer) {
+        ("photo", _) => {
+            let n=if let Some(pic)=&app.photo.image { space().fill(Fill::Pic(pic.clone())) }
+                else { row([icon("f-image",18.),ellipsis(t!("Chọn ảnh","Choose picture"),14.,600)]).center().gap(6.).bg(TILE) };
+            n.h(Len::Px(TILE_H)).radius(17.).button(t!("Ảnh","Photos"),Action::Settings(pilune_core::settings::Do::Desktop(pilune_core::desktop::Do::Settings(id))))
+        }
         ("music", _) => app.media.as_ref().map_or_else(space, |m| home_media(cx, m, false)),
         ("weather", _) => home_weather(cx),
         ("calendar", _) => home_today(cx),
@@ -1087,7 +1093,7 @@ pub(super) fn tile_body(cx: &Cx, id: WidgetId, full: bool) -> Node<Action> {
 /// Một ô: kéo để đổi chỗ, kéo ra ngoài để bỏ, bấm phải để mở phần tuỳ chỉnh.
 fn tile(cx: &Cx, id: WidgetId, full: bool) -> Node<Action> {
     let mut body = tile_body(cx, id, full);
-    if !cx.theme().surface.light && full_art(cx) && body.fill.is_some() {
+    if id != "photo" && !cx.theme().surface.light && full_art(cx) && body.fill.is_some() {
         body = body.bg(Color::rgb(0x20222a).alpha(0.46));
     }
     let carried = cx.app.tile_sorting.as_ref().is_some_and(|s| s.id == id);

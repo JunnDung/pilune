@@ -322,11 +322,13 @@ Launch Pilune again to open Settings or return to the page you were using.
 
 <img src="docs/media/widgets-code.webp" width="100%" alt="Code widgets">
 
-Widgets go on the bar, in the pill, or on the desktop. The four marked * do not go on the bar.
+Widgets go on the bar, in the pill, or on the desktop. The five marked * do not go on the bar.
 
 **On the desktop:** put a widget right on your wallpaper in a small, medium or large size. Right-click it in the panel, or choose it in Settings → Bar → Desktop. Drag it where you like: it snaps to a grid, remembers its display and stays behind your windows. Drag widgets between the bar, pill and desktop, or from Add widget in Settings → Bar → Desktop. Drop on the closed pill for the home page. Press Esc to cancel. Turn off Drag widgets anywhere on the same settings page to use clicks. Choose a face for each widget, such as the next few hours of weather, a monthly calendar, clock dials, battery rings or a dot for each day of the year. Try six looks on your wallpaper, then choose the accent and typeface for one widget or the shared style. Hover for the menu, drag the music timeline or use the timer and month buttons directly.
 
-Dress them all alike or one by one: frosted glass, liquid glass, acrylic, a solid color, the theme, or no background at all. Set the color, blur, opacity, text color, corners, border and shadow with a live preview on your own wallpaper. They tilt toward the mouse with a soft light, and Clock, PC and Now playing have more than one face.
+Photos shows a local picture or cycles through a folder every 5 minutes, 30 minutes, hour or day. Click the widget to choose the source in Desktop settings.
+
+Dress them all alike or one by one: frosted glass, liquid glass, acrylic, a solid color, the theme, or no background at all. Set the color, blur, opacity, text color, corners, border and shadow with a live preview on your own wallpaper. They tilt toward the mouse with a soft light.
 
 | Group | Widgets |
 |---|---|
@@ -334,7 +336,7 @@ Dress them all alike or one by one: frosted glass, liquid glass, acrylic, a soli
 | PC | PC, Network, Latency, Clean up PC, Drives, Recycle bin, Battery, Device batteries, Uptime, Screen time, Shortcuts |
 | Time | Subscriptions, Clock, Calendar, World clock, Timer, Focus timer, Stopwatch, Countdown, Eye breaks, Time progress |
 | Weather | Weather, Air quality, Sun, Moon |
-| Work | Wallpaper, Apps, To-do, Teleprompter, Notes, Clipboard, File shelf, Sort files, Screenshots, Downloads, Unit converter, Daily quote, Now playing*, Notifications*, Layouts* |
+| Work | Wallpaper, Apps, To-do, Teleprompter, Notes, Clipboard, File shelf, Sort files, Screenshots, Downloads, Unit converter, Daily quote, Now playing*, Notifications*, Layouts*, Photos* |
 | Online | Exchange rates, News, Mail, Messages, Discord |
 
 #### All 29 plugins

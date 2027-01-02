@@ -418,6 +418,11 @@ fn variant_face(cx: &Cx, id: WidgetId, size: Size, radius: f32, variant: u8) -> 
     let summary = |content| if look.titles { headed(header(), content) } else { inset(content) };
     let empty = || summary(caption(t!("Mở để xem", "Open to view")));
     let body = match id {
+        "photo" => if let Some(pic)=&app.photo.image {
+            Node::new(Kind::Space).size(w,h).radius(radius).fill(Fill::Pic(pic.clone()))
+        } else {
+            inset(col([icon("f-image",32.).color(accent),caption(t!("Chọn ảnh","Choose picture"))]).align(Align::Center).gap(10.))
+        },
         "clock" => {
             let (hour, minute) = (app.clock.hour, app.clock.minute);
             let now = app.bar_time();
@@ -710,6 +715,6 @@ fn root(body: N, w: f32, h: f32, radius: f32, name: &str, open: Place, id: Widge
     col([body])
         .size(w, h)
         .radius(radius)
-        .button(name, Action::Open(open))
+        .button(name, if id=="photo" { Action::Settings(pilune_core::settings::Do::Desktop(Do::Settings(id))) } else { Action::Open(open) })
         .on(Gesture::Right, Action::Open(Place::Menu(Menu::Desktop(id))))
 }

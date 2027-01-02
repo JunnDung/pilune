@@ -267,6 +267,9 @@ pub enum Do {
     Edit(Option<WidgetId>),
     Set(Set),
     Quick(WidgetId, Set),
+    PickPhoto(bool),
+    PhotoInterval(u16),
+    ClearPhoto,
     ToggleDrag,
     Add(WidgetId),
     /// A first set for an empty desktop.
@@ -514,6 +517,19 @@ impl App {
                 if !self.saved.desktop.contains_key(id) { return; }
                 self.desktop_set(Some(id), set);
             }
+            Do::PickPhoto(folder) => { fx.push(Effect::PickPhoto(folder)); return; }
+            Do::PhotoInterval(minutes) => {
+                if !crate::photo::INTERVALS.contains(&minutes) { return }
+                let Some(source)=self.saved.photo.as_mut().filter(|s|s.folder) else { return };
+                source.minutes=minutes;
+                self.photo.clear();
+            }
+            Do::ClearPhoto => { self.saved.photo=None; self.photo.clear(); }
+            Do::Settings("photo") => {
+                self.desktop_do(mon,Do::Edit(self.saved.desktop.contains_key("photo").then_some("photo")),fx);
+                return;
+            }
+            Do::Bar("photo") => return,
             Do::ToggleDrag => self.saved.disable_widget_drag ^= true,
             Do::Settings(id) => {
                 if self.widgets.plugins.iter().any(|p| p.id == id) {

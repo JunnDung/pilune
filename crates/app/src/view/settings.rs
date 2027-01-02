@@ -685,6 +685,22 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
         out.push(row([add]).w(Len::Px(full_w())).center().pad(0., 0., 0., 16.));
     }
 
+    if edited == Some("photo") || (edited.is_none() && app.tile_page("photo").is_some()) {
+        let mut picks=vec![
+            button(t!("Chọn ảnh", "Choose picture"), action(D::PickPhoto(false))),
+            button(t!("Chọn thư mục", "Choose folder"), action(D::PickPhoto(true))),
+        ];
+        if app.saved.photo.is_some() { picks.push(button(t!("Bỏ", "Remove"),action(D::ClearPhoto))); }
+        let mut choices=vec![wrapped_row(cx,picks,full_w()-24.).pad(12.,10.,12.,10.)];
+        if let Some(source)=app.saved.photo.as_ref().filter(|s|s.folder) {
+            let min=t!("phút","min");
+            let labels=[format!("5 {min}"),format!("30 {min}"),t!("1 giờ","1 hour").into(),t!("24 giờ","24 hr").into()];
+            let options=pilune_core::photo::INTERVALS.into_iter().zip(&labels).map(|(m,label)|
+                (label.as_str(),m==source.minutes,action(D::PhotoInterval(m)))).collect::<Vec<_>>();
+            choices.push(setting(t!("Thời gian","Time"),"",segments(cx,"photo-time",&options)));
+        }
+        out.push(group(t!("Ảnh","Photos"),choices));
+    }
     use pilune_core::desktop::{Preset, Typeface};
     let width = ((full_w() - 40.) / 6.).floor();
     let presets = Preset::ALL.map(|p| {
@@ -704,7 +720,7 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
             let all: Vec<_> = all.into_iter().enumerate().map(|(i, name)| (name, i == usize::from(face), set(Set::Face(id, i as u8)))).collect();
             rows.push(setting(t!("Mặt", "Face"), "", segments(cx, "desktop-face", &all)));
         }
-        rows.push(line(vec![row(super::desktop::actions(id).into_iter().skip(4).map(|(name, d)| button(name, action(d))).collect::<Vec<_>>()).gap(8.)]).h(Len::Px(50.)));
+        rows.push(line(vec![row(super::desktop::actions(id).into_iter().skip(4).filter(|(_,d)| !matches!(d,D::Bar("photo"))).map(|(name, d)| button(name, action(d))).collect::<Vec<_>>()).gap(8.)]).h(Len::Px(50.)));
         out.push(group(app.cluster_name(id), rows));
     }
 

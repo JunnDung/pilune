@@ -4265,6 +4265,7 @@ impl Shell {
                     | Effect::Save(_)
                     | Effect::EditConfig(_)
                     | Effect::ExploreFolder(_)
+                    | Effect::PickPhoto(_) | Effect::LoadPhoto(..)
                     | Effect::PickBarFolder
                     | Effect::ShelfAdd(_)
                     | Effect::ShelfRemove(_)
@@ -4731,6 +4732,20 @@ impl Shell {
                     win.toggle_maximize();
                 }
                 self.src.plugins.ask(&what);
+            }
+            Effect::PickPhoto(folder) => {
+                let emit = self.emit.clone();
+                worker::aside(move || {
+                    if let Some(source)=pilune_platform::photo::pick(folder) { emit(Event::PhotoPicked(source)); }
+                });
+            }
+            Effect::LoadPhoto(turn,source,index,size) => {
+                let emit = self.emit.clone();
+                worker::aside(move || {
+                    let image=pilune_platform::photo::path(&source,index)
+                        .and_then(|path|pilune_ui::paint::load_photo(&path,size).ok());
+                    emit(Event::PhotoLoaded(turn,image));
+                });
             }
             Effect::PickBarFolder => {
                 let emit = self.emit.clone();

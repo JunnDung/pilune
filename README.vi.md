@@ -322,11 +322,13 @@ Mở Pilune lần nữa để vào Cài đặt hoặc quay lại trang đang xem
 
 <img src="docs/media/widgets-code.webp" width="100%" alt="Tiện ích lập trình">
 
-Tiện ích đặt được trên thanh, trong pill hoặc trên màn hình nền. Bốn mục có dấu * không đặt lên thanh.
+Tiện ích đặt được trên thanh, trong pill hoặc trên màn hình nền. Năm mục có dấu * không đặt lên thanh.
 
 **Trên màn hình nền:** đặt tiện ích ngay trên hình nền với cỡ nhỏ, vừa hoặc lớn. Bấm chuột phải vào tiện ích trong bảng, hoặc chọn trong Cài đặt → Thanh → Màn hình nền. Kéo tới đâu tuỳ bạn: tiện ích tự khớp vào lưới, nhớ màn hình của nó và nằm sau các cửa sổ. Kéo tiện ích giữa thanh, pill và màn hình nền hoặc kéo từ mục Thêm tiện ích trong Cài đặt → Thanh → Màn hình nền. Thả lên pill đang đóng để đưa vào trang chính. Nhấn Esc để huỷ. Nếu thích dùng chuột bấm, tắt Kéo tiện ích đến mọi nơi ở cùng trang cài đặt. Chọn mặt riêng cho từng tiện ích như dự báo theo giờ, lịch tháng, đồng hồ kim, vòng pin hoặc mỗi ngày trong năm là một chấm. Thử sáu kiểu ngay trên hình nền, rồi chọn màu nhấn và phông chữ cho từng tiện ích hoặc kiểu chung. Rê chuột để mở trình đơn, kéo để tua nhạc, bấm để hẹn giờ hoặc chuyển tháng.
 
-Trang trí tất cả như nhau hoặc từng cái một: kính mờ, kính lỏng, acrylic, màu đơn, theo chủ đề hoặc không có nền. Chỉnh màu, độ mờ, độ phủ, màu chữ, bo góc, viền và bóng đổ, xem trước ngay trên hình nền của bạn. Tiện ích nghiêng theo chuột với một vệt sáng dịu, còn Đồng hồ, Máy tính và Nhạc đang phát có nhiều mặt để chọn.
+Tiện ích Ảnh hiện một ảnh trên máy hoặc đổi ảnh trong thư mục mỗi 5 phút, 30 phút, một giờ hay một ngày. Bấm tiện ích để chọn nguồn trong cài đặt Màn hình nền.
+
+Trang trí tất cả như nhau hoặc từng cái một: kính mờ, kính lỏng, acrylic, màu đơn, theo chủ đề hoặc không có nền. Chỉnh màu, độ mờ, độ phủ, màu chữ, bo góc, viền và bóng đổ, xem trước ngay trên hình nền của bạn. Tiện ích nghiêng theo chuột với một vệt sáng dịu.
 
 | Nhóm | Tiện ích |
 |---|---|
@@ -334,7 +336,7 @@ Trang trí tất cả như nhau hoặc từng cái một: kính mờ, kính lỏ
 | Máy | Máy tính, Mạng, Độ trễ, Dọn máy, Ổ đĩa, Thùng rác, Pin, Pin thiết bị, Máy chạy được, Thời gian dùng máy, Nút nhanh |
 | Thời gian | Gói đăng ký, Đồng hồ, Lịch, Giờ thế giới, Hẹn giờ, Tập trung, Bấm giờ, Đếm ngược, Nghỉ mắt, Ngày tháng năm |
 | Thời tiết | Thời tiết, Không khí, Mặt trời, Mặt trăng |
-| Công việc | Hình nền, Ứng dụng, Việc cần làm, Nhắc lời, Ghi chú, Kho tạm, Kệ file, Sắp xếp file, Ảnh chụp, Tải xuống, Đổi đơn vị, Mỗi ngày một câu, Nhạc đang phát*, Thông báo*, Bố cục* |
+| Công việc | Hình nền, Ứng dụng, Việc cần làm, Nhắc lời, Ghi chú, Kho tạm, Kệ file, Sắp xếp file, Ảnh chụp, Tải xuống, Đổi đơn vị, Mỗi ngày một câu, Nhạc đang phát*, Thông báo*, Bố cục*, Ảnh* |
 | Trực tuyến | Tỷ giá, Tin tức, Thư, Tin nhắn, Discord |
 
 #### Đủ 29 plugin

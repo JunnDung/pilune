@@ -26,6 +26,8 @@ pub type Emit = Arc<dyn Fn(Event) + Send + Sync>;
 
 #[derive(Clone, Debug)]
 pub enum Event {
+    PhotoPicked(crate::photo::Source),
+    PhotoLoaded(u64, Option<Pic>),
     FocusMatch(crate::focus::Probe, String),
     FocusBlocked(crate::focus::Probe, String),
     /// Mốc hẹn bằng [`Effect::Wake`] đã tới.
@@ -870,6 +872,8 @@ pub enum Why {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Effect {
+    PickPhoto(bool),
+    LoadPhoto(u64, crate::photo::Source, usize, (u32,u32)),
     FocusRead(crate::focus::Probe, Vec<String>),
     FocusMinimize(crate::focus::Probe, String),
     Resize(snap::Source,snap::Preset),

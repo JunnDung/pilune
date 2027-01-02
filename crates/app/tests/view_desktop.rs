@@ -243,3 +243,37 @@ fn preset_sheets_and_gallery() {
         save(&ink, menu, &format!("{code}-menu"), rect.w, rect.h);
     }
 }
+
+#[test]
+fn photo_is_local_cropped_and_opens_its_settings() {
+    use pilune_core::{msg::Msg, widget};
+    assert!(widget::find("photo").is_none() && widget::find_tile("photo").is_some());
+    let ink = Ink::new().unwrap();
+    let mut app = sample::app(&|s| sample_pic(&ink, s));
+    let path = std::env::temp_dir().join(format!("pilune-025-fixture-{}.png", std::process::id()));
+    let wall = sample_pic(&ink, "cole-small");
+    save_png(&wall.0, &path).unwrap();
+    let tiny = pilune_ui::paint::load_photo(&path, (32, 20)).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!((tiny.0.w, tiny.0.h), (32, 20));
+    assert!(pilune_ui::paint::load_photo(&path, (32, 20)).is_err());
+    app.saved.desktop.entry("photo".into()).or_default();
+    let mut rows = vec![];
+    for source in [Some(wall), None] {
+        app.photo.image = source;
+        let cx = Cx::new(&app, 0, &ink);
+        let cells = [Size::Small, Size::Medium, Size::Large].map(|size| {
+            let f = frames::desktop(&cx, "photo", size, [0.; 2]);
+            f.content.fill(f.fill)
+        });
+        rows.push(row(cells).gap(16.).align(pilune_ui::node::Align::Center));
+    }
+    let n = col(rows).gap(16.).pad(16., 16., 16., 16.).size(916., 736.).bg(Color::rgb(0x263747));
+    save(&ink, n.clone(), "vi-photo", 916., 736.);
+    let action = find(&n, &|a| {
+        matches!(a, Action::Settings(pilune_core::settings::Do::Desktop(pilune_core::desktop::Do::Settings("photo"))))
+    })
+    .unwrap();
+    app.on(app.now, Msg::Do(0, action));
+    assert_eq!(app.desktop_edited(), Some("photo"));
+}

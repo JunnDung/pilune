@@ -50,6 +50,7 @@ pub mod switch;
 pub mod taskmgr;
 pub mod tiles;
 pub mod desktop;
+pub mod photo;
 pub mod update;
 pub mod when;
 pub mod widget;
