@@ -996,6 +996,18 @@ fn window_monitor(requested: usize, count: usize) -> Option<usize> {
     Some(requested.min(count.checked_sub(1)?))
 }
 
+fn settings_should_render(opening: bool, raise: bool, hidden: impl FnOnce() -> bool) -> bool {
+    opening || raise || !hidden()
+}
+
+#[test]
+fn hidden_settings_skip_frames_until_restored() {
+    assert!(!settings_should_render(false, false, || true));
+    assert!(settings_should_render(false, false, || false));
+    assert!(settings_should_render(true, false, || panic!()));
+    assert!(settings_should_render(false, true, || panic!()));
+}
+
 fn fit_settings_rect([x, y, w, h]: [i32; 4], room: Rect) -> [i32; 4] {
     let w = w.max(480).min(room.w.max(1));
     let h = h.max(320).min(room.h.max(1));
@@ -3345,6 +3357,13 @@ impl Shell {
         }
         let Some(i) = window_monitor(s.monitor, self.monitors.len()) else { return };
         let opening = !win.is_visible();
+        if !settings_should_render(opening, self.app.settings_up, || {
+            if s.tab == settings::Tab::Desktop {
+                platform_taskmgr::is_minimized_or_occluded(win.hwnd())
+            } else {
+                win.is_minimized()
+            }
+        }) { return; }
         let saved = self.app.saved.settings_rect.filter(|_| opening);
         let mon = if opening {
             saved.and_then(|[x, y, w, h]| self.monitors.iter().position(|m| {
