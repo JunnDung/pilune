@@ -1,12 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.4 (2027-01-02)
 
 - Optionally open Start from its taskbar button while keeping the pill and taskbar icons in place. Thanks to damian5602 (#153).
 - Screenshot previews fly to the pill. Drag full-size PNGs from the pill or Clipboard. Thanks to damian5602 (#154).
-
-## 0.2.4 (2027-01-02)
-
 - Keep Hijri or Jalali dates in the calendar while the bar and the pill show only Gregorian ones. Thanks to tbsagdic (#144).
 - Choose the background of Start from the wallpaper gallery or take the one of a display, and read its labels in light themes too. Thanks to tbsagdic (#142).
 - Maximized windows no longer slide under the bar when the Windows taskbar was moved to the same edge, and stale ones are fitted again when you switch to them. Thanks to tbsagdic (#146, #148).
