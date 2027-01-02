@@ -2424,6 +2424,48 @@ mod tests {
     }
 
     #[test]
+    fn reserved_bands_cover_bar_geometry_on_both_displays() {
+        use pilune_core::config::{Config, Shape, UiSize};
+        let mut app = pilune_core::app::App::new(Config::default(), Default::default());
+        let mut screens = [display(1), display(2)];
+        for (s, x) in screens.iter_mut().zip([-2560, 0]) {
+            s.info.rect = pilune_core::data::Rect { x, y: -1440, w: 2560, h: 1440 };
+        }
+        for size in [UiSize::Small, UiSize::Medium, UiSize::Large] {
+            app.config.appearance.size = size;
+            for dpi in [1., 1.25, 1.5, 1.75, 2.] {
+                let scale = size.factor() * dpi;
+                for screen in &mut screens { screen.info.scale = scale; }
+                for edge in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
+                    app.config.bar.position = edge;
+                    for height in 28..=64 {
+                        app.config.bar.height = height;
+                        app.config.bar.width = height;
+                        for gap in 0..=20 {
+                            app.config.bar.gap = gap;
+                            for shape in [Shape::Floating, Shape::Notch] {
+                                app.config.pill.shape = shape;
+                                let depth = if edge.vertical() { f32::from(app.side_width()) } else { app.bar_height() };
+                                let gap = if shape == Shape::Notch { 0. } else { f32::from(app.bar_style(true)) };
+                                let covered = ((depth + gap) * scale).round() as i32;
+                                let thickness = app.config.reserved(edge).into_iter().find(|p| p.0 == edge).unwrap().1;
+                                let bands = screens.each_ref().map(|s| Reservation { display: s.handle, edge, thickness });
+                                let targets = targets_from_screens(&screens, &bands).unwrap();
+                                assert_eq!(targets.len(), 2);
+                                for (monitor, band) in targets {
+                                    let r = strip(monitor, band);
+                                    let actual = if edge.vertical() { r.right - r.left } else { r.bottom - r.top };
+                                    assert!((covered..=covered + (4. * scale).ceil() as i32).contains(&actual));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn room_of_a_hidden_windows_taskbar_counts_for_the_bar() {
         // 4K at 150 %: the taskbar keeps 72 px and the bar needs 108.
         let m = RECT { left: -3840, top: 0, right: 0, bottom: 2160 };
