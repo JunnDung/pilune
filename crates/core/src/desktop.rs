@@ -115,9 +115,65 @@ pub enum Hover {
     Tilt,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Typeface {
+    #[default]
+    Pilune,
+    Segoe,
+    Bahnschrift,
+    Georgia,
+    Consolas,
+}
+
+impl Typeface {
+    pub const ALL: [Self; 5] = [Self::Pilune, Self::Segoe, Self::Bahnschrift, Self::Georgia, Self::Consolas];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Pilune => "Pilune",
+            Self::Segoe => "Segoe UI",
+            Self::Bahnschrift => "Bahnschrift",
+            Self::Georgia => "Georgia",
+            Self::Consolas => "Consolas",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Preset { Glass, Paper, Night, Ink, Clay, Mono }
+
+impl Preset {
+    pub const ALL: [Self; 6] = [Self::Glass, Self::Paper, Self::Night, Self::Ink, Self::Clay, Self::Mono];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Glass => crate::t!("Kính mờ", "Frosted glass"),
+            Self::Paper => crate::t!("Giấy", "Paper"),
+            Self::Night => crate::t!("Đêm", "Night"),
+            Self::Ink => crate::t!("Mực", "Ink"),
+            Self::Clay => crate::t!("Đất nung", "Clay"),
+            Self::Mono => crate::t!("Đơn cách", "Mono"),
+        }
+    }
+
+    pub fn style(self) -> Style {
+        let solid = Style { backing: Backing::Solid, scene: false, border: false, ..Style::default() };
+        match self {
+            Self::Glass => Style { scene: false, ..Style::default() },
+            Self::Paper => Style { color: Some(0xfff8e9), accent: Some(0x99502d), typeface: Typeface::Georgia, corners: 12, ..solid },
+            Self::Night => Style { color: Some(0x10213b), accent: Some(0x8dcaff), typeface: Typeface::Segoe, corners: 36, ..solid },
+            Self::Ink => Style { backing: Backing::Clear, shadow: false, typeface: Typeface::Bahnschrift, ..solid },
+            Self::Clay => Style { color: Some(0x743b2d), accent: Some(0xffd59b), corners: 28, ..solid },
+            Self::Mono => Style { color: Some(0x102824), accent: Some(0x78edc0), typeface: Typeface::Consolas, corners: 6, border: true, ..solid },
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Style {
+    pub accent: Option<u32>,
+    pub typeface: Typeface,
     pub backing: Backing,
     pub ink: Ink,
     /// 0 to 100.
@@ -138,7 +194,7 @@ pub const CORNERS: u8 = 40;
 impl Default for Style {
     fn default() -> Self {
         Self {
-            backing: Backing::Frosted, ink: Ink::Auto, blur: 50, tint: 25, color: None, corners: 24,
+            accent: None, typeface: Typeface::Pilune, backing: Backing::Frosted, ink: Ink::Auto, blur: 50, tint: 25, color: None, corners: 24,
             border: true, shadow: true, scene: true,
         }
     }
@@ -166,6 +222,9 @@ impl Default for Look {
 /// One change on the page of the desktop widgets. It goes to the widget being edited, or to all of them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Set {
+    Preset(Preset),
+    Accent(Option<u32>),
+    Typeface(Typeface),
     Backing(Backing),
     Ink(Ink),
     Color(Option<u32>),
@@ -323,6 +382,9 @@ impl App {
             None => &mut self.saved.desktop_look.style,
         };
         match set {
+            Set::Preset(preset) => *s = preset.style(),
+            Set::Accent(v) => s.accent = v,
+            Set::Typeface(v) => s.typeface = v,
             Set::Backing(v) => s.backing = v,
             Set::Ink(v) => s.ink = v,
             Set::Color(v) => s.color = v,
@@ -510,6 +572,27 @@ impl App {
 mod tests {
     use super::*;
     use crate::data::Saved;
+
+    #[test]
+    fn preset_changes_only_the_edited_style_and_old_styles_keep_their_font() {
+        let old: Style = serde_json::from_str(r#"{"corners":17}"#).unwrap();
+        assert_eq!(old, Style { corners: 17, ..Style::default() });
+        let mut app = App::new(Default::default(), Default::default());
+        let set = |app: &mut App, d| app.desktop_do(0, d, &mut vec![]);
+        set(&mut app, Do::Add("clock"));
+        set(&mut app, Do::Set(Set::Preset(Preset::Paper)));
+        set(&mut app, Do::Edit(Some("clock")));
+        for preset in Preset::ALL {
+            set(&mut app, Do::Set(Set::Preset(preset)));
+            assert_eq!(app.desktop_style("clock"), preset.style());
+            assert_eq!(app.saved.desktop_look.style, Preset::Paper.style());
+        }
+        set(&mut app, Do::Set(Set::Accent(Some(0xabcdef))));
+        set(&mut app, Do::Set(Set::Typeface(Typeface::Bahnschrift)));
+        let style = app.desktop_style("clock");
+        assert_eq!((style.accent,style.typeface),(Some(0xabcdef),Typeface::Bahnschrift));
+        assert_eq!(style, serde_json::from_str(&serde_json::to_string(&style).unwrap()).unwrap());
+    }
 
     #[test]
     fn a_widget_keeps_its_own_look_apart_from_the_shared_one() {

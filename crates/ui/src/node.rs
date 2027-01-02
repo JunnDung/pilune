@@ -149,6 +149,9 @@ impl Key {
 pub enum Font {
     #[default]
     Normal,
+    Segoe,
+    Bahnschrift,
+    Georgia,
     Math,
     Code,
     Italic,

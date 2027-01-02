@@ -571,16 +571,18 @@ fn make_layout(
         if range.length > 0 {
             let spacing = style.spacing;
             match style.font {
-                Font::Math | Font::Code => {
+                Font::Math | Font::Code | Font::Segoe | Font::Bahnschrift | Font::Georgia => {
                     let fonts = eng
                         .factory
                         .GetSystemFontCollection(false, DWRITE_FONT_FAMILY_MODEL_TYPOGRAPHIC)?;
                     layout.SetFontCollection(&fonts, range)?;
                     layout.SetFontFamilyName(
-                        if style.font == Font::Math {
-                            w!("Cambria Math")
-                        } else {
-                            w!("Consolas")
+                        match style.font {
+                            Font::Math => w!("Cambria Math"),
+                            Font::Segoe => w!("Segoe UI Variable Display"),
+                            Font::Bahnschrift => w!("Bahnschrift"),
+                            Font::Georgia => w!("Georgia"),
+                            _ => w!("Consolas"),
                         },
                         range,
                     )?;

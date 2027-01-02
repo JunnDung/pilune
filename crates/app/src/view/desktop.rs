@@ -156,6 +156,8 @@ pub(crate) fn surface(cx: &Cx, id: WidgetId, style: &Style, at: [f32; 4], plate:
         _ => luminance(under[1]) > 0.30,
     });
     if clear {
+        // On a mixed wallpaper prefer outlined light text to unprotected dark ink.
+        let dark = dark && (forced.is_some() || contrast_ratio(pilune_core::color::LIGHT_INK, under[0]) >= 4.5);
         return (Fill::Color(BLACK.alpha(0.)), dark, true);
     }
     let (top, low) = scene.or(own.map(|c| (c, c))).unwrap_or_else(|| {
@@ -192,6 +194,76 @@ fn full_cover(cx: &Cx, id: WidgetId, size: Size) -> bool {
         && app.saved.desktop.get(id).is_some_and(|w| w.face == 1)
 }
 
+fn font(face: pilune_core::desktop::Typeface) -> pilune_ui::node::Font {
+    use pilune_core::desktop::Typeface::*;
+    use pilune_ui::node::Font;
+    match face {
+        Pilune => Font::Normal, Segoe => Font::Segoe, Georgia => Font::Georgia,
+        Bahnschrift => Font::Bahnschrift, Consolas => Font::Code,
+    }
+}
+
+fn highlight(style: &Style, dark: bool, fallback: Color) -> Color {
+    let mut color = style.accent.map_or(fallback, Color::rgb);
+    let (paper, ink) = if dark { (WHITE, BLACK) } else { (BLACK, WHITE) };
+    while contrast_ratio(color, paper) < 5. {
+        color = mix_color(color, ink, 0.12);
+    }
+    color
+}
+
+fn personalize(n: &mut N, style: &Style, old: [Color; 2], accent: Color) {
+    let replace = |c: &mut Color| {
+        if style.accent.is_some() && old.contains(c) { *c = accent; }
+    };
+    if let Some(c) = &mut n.color { replace(c); }
+    if let Some(Fill::Color(c)) = &mut n.fill { replace(c); }
+    match &mut n.kind {
+        Kind::Text(_, t) if t.size >= 18. && t.font == pilune_ui::node::Font::Normal => t.font = font(style.typeface),
+        Kind::Shape(Shape::Ring {color,track,..} | Shape::Bar {color,track,..}) => { replace(color); replace(track); }
+        Kind::Row(k) | Kind::Col(k) | Kind::Stack(k) => {
+            for child in k { personalize(child, style, old, accent); }
+        }
+        _ => {}
+    }
+}
+
+pub(super) fn preset_picture(cx: &Cx, preset: pilune_core::desktop::Preset, w: f32, h: f32, selected: bool) -> N {
+    let style = preset.style();
+    let mut layers = vec![];
+    if let Some(thumb) = &cx.theme().thumb {
+        layers.push(Node::new(Kind::Space).size(w,h).radius(12.).fill(Fill::Mica(thumb.clone(), [-40., -30., 300., 170.])));
+    }
+    let pad = (w * 0.10).min(10.);
+    let (pw,ph) = (w - pad*2., h - pad*2.);
+    let (fill, dark, bare) = surface(cx, "clock", &style, [(40.+pad)/300., (30.+pad)/170., pw/300., ph/170.], [pw,ph]);
+    let size = (pw / 3.5).min(ph * 0.46);
+    let mut time = Node::new(Kind::Text("14:05".into(), TextStyle { font: font(style.typeface), ..TextStyle::new(size, 600) }))
+        .color(if dark { pilune_core::color::LIGHT_INK } else { WHITE });
+    time.outline = bare && !dark;
+    let color = highlight(&style, dark, cx.theme().accent_light);
+    let line = shape(Shape::Bar { value: 0.62, color, track: color.alpha(0.24) }, Len::Px(pw*0.62), Len::Px(3.));
+    let plate = col([time, line]).gap(3.).size(pw,ph).center().radius(style.corners as f32 * ph / 164.).fill(fill);
+    layers.push(row([plate]).pad(pad,pad,0.,0.));
+    if selected {
+        layers.push(shape(Shape::Edge { width: 2., value: 1., color: cx.theme().accent }, Len::Px(w), Len::Px(h)).radius(12.));
+    }
+    stack(layers).size(w,h).radius(12.).bg(cx.theme().deep)
+}
+
+pub(super) fn accents(cx: &Cx, style: Style, apply: impl Fn(Option<u32>) -> Action) -> N {
+    let colors = [None,Some(0x67baff),Some(0x52d8af),Some(0xffbb5c),Some(0xff816b),Some(0xf79bc1)];
+    row(colors.map(|c| {
+        let name = c.map_or(t!("Tự động", "Automatic").into(), |v| format!("#{v:06x}"));
+        let color = c.map_or(cx.theme().accent, Color::rgb);
+        let dot = if c.is_none() { row([icon("f-color", 16.)]).center() } else { row([]).bg(color) };
+        let edge = if style.accent == c { WHITE } else { WHITE.alpha(0.15) };
+        stack([row([dot.size(20.,20.).radius(10.)]).pad(4.,4.,0.,0.),
+            shape(Shape::Edge { width: 1.5, value: 1., color: edge },Len::Px(28.),Len::Px(28.)).radius(14.)])
+            .size(28.,28.).button(&name,apply(c)).tip(name)
+    })).gap(6.)
+}
+
 /// The face with its text color and rim, for the window on the desktop and for previews.
 pub(crate) fn dressed(cx: &Cx, id: WidgetId, size: Size, at: [f32; 4]) -> (N, Fill, Style) {
     let style = cx.app.desktop_style(id);
@@ -199,12 +271,16 @@ pub(crate) fn dressed(cx: &Cx, id: WidgetId, size: Size, at: [f32; 4]) -> (N, Fi
     let (fill, dark, bare) = surface(cx, id, &style, at, [w, h]);
     let (dark, bare) = if full_cover(cx, id, size) { (false, false) } else { (dark, bare) };
     let mut node = face(cx, id, size, f32::from(style.corners));
+    let accent = highlight(&style, dark, cx.theme().accent_light);
+    if style.accent.is_some() || style.typeface != pilune_core::desktop::Typeface::Pilune {
+        personalize(&mut node, &style, [cx.theme().accent, cx.theme().accent_light], accent);
+    }
     if style.border && !bare && style.backing != Backing::Liquid {
         let rim = shape(Shape::Edge { width: 1., value: 1., color: WHITE.alpha(if dark { 0.34 } else { 0.16 }) }, Len::Px(w), Len::Px(h));
         node = stack([node, rim.radius(f32::from(style.corners))]).size(w, h);
     }
     if dark {
-        crate::frames::dark_ink(&mut node, true, cx.theme().accent);
+        crate::frames::dark_ink(&mut node, true, accent);
     }
     if bare && !dark {
         crate::frames::outlined(&mut node);

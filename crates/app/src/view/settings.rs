@@ -685,6 +685,14 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
         out.push(row([add]).w(Len::Px(full_w())).center().pad(0., 0., 0., 16.));
     }
 
+    use pilune_core::desktop::{Preset, Typeface};
+    let width = ((full_w() - 40.) / 6.).floor();
+    let presets = Preset::ALL.map(|p| {
+        let sample = super::desktop::preset_picture(cx, p, width, 80., style == p.style());
+        col([sample, ellipsis(p.name(), 13., 600)]).gap(5.).align(Align::Center).w(Len::Px(width))
+            .button(p.name(), set(Set::Preset(p)))
+    });
+    out.push(row(presets).gap(8.).pad(0., 0., 0., 14.));
     if let Some(id) = edited {
         let size = app.saved.desktop[id].size;
         let sizes = [(t!("Nhỏ", "Small"), Size::Small), (t!("Vừa", "Medium"), Size::Medium), (t!("Lớn", "Large"), Size::Large)]
@@ -721,6 +729,9 @@ fn desktop_gallery(cx: &Cx) -> Vec<N> {
             .gap(6.).button(b.name(), set(Set::Backing(b)))
     });
     let mut rows = vec![row(cards).gap(8.).pad(12., 8., 12., 10.)];
+    rows.push(setting(t!("Màu nhấn", "Accent"), "", super::desktop::accents(cx, style, |c| set(Set::Accent(c)))));
+    let fonts = Typeface::ALL.map(|f| tab(f.name(), style.typeface == f, set(Set::Typeface(f))));
+    rows.push(setting(t!("Phông chữ", "Font"), "", row(fonts).gap(4.)));
     let glass = style.backing.glass().is_some();
     let tinted = glass || style.backing == Backing::Solid;
     if tinted {

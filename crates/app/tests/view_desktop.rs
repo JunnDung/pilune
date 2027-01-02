@@ -165,9 +165,9 @@ fn controls_work_without_opening_the_card() {
             &|a| matches!(a,Action::Widget(pilune_core::widget::Do::Time(pilune_core::widget::time::Do::MonthMove(v))) if *v==by),
         )
         .unwrap();
-        let before=frame(&app,"calendar").content;
+        let before = frame(&app, "calendar").content;
         app.on(app.now, Msg::Do(0, month));
-        assert!(before!=frame(&app,"calendar").content);
+        assert!(before != frame(&app, "calendar").content);
     }
     fn draggable(n: &Node<Action>) -> bool {
         n.drag.is_some()
@@ -181,5 +181,65 @@ fn controls_work_without_opening_the_card() {
     m.length = 60000;
     for size in [Size::Small, Size::Medium, Size::Large] {
         assert!(draggable(&frames::desktop(&Cx::new(&app, 0, &ink), "music", size, [0.; 2]).content));
+    }
+}
+
+#[test]
+fn preset_sheets_and_gallery() {
+    use pilune_core::{
+        data::{Bitmap, Pic},
+        desktop::{Preset, Widget},
+        msg::{Menu, Msg},
+        settings::{Do, Tab},
+    };
+    let ink = Ink::new().unwrap();
+    let mut app = sample::app(&|s| sample_pic(&ink, s));
+    for (id, face) in [("clock", 2), ("calendar", 0), ("battery", 1), ("focus", 1)] {
+        let mut w = Widget::default();
+        w.face = face;
+        w.size = Size::Small;
+        app.saved.desktop.insert(id.into(), w);
+    }
+    let wallpaper = |light| {
+        let px = (0..160 * 100)
+            .flat_map(|i| {
+                let a = if light { 184 } else { 16 };
+                let n = a + (i % 160 * 28 / 160 + i / 160 * 18 / 100) as u8;
+                [n + 16, n + 10, n, 255]
+            })
+            .collect();
+        Pic(std::sync::Arc::new(Bitmap { w: 160, h: 100, px }))
+    };
+    for code in ["vi", "de", "ja"] {
+        lang::set(code);
+        let mut rows = vec![];
+        for preset in Preset::ALL {
+            app.saved.desktop_look.style = preset.style();
+            let mut halves = vec![];
+            for light in [true, false] {
+                let wall = wallpaper(light);
+                app.themes[0].thumb = Some(wall.clone());
+                let cx = Cx::new(&app, 0, &ink);
+                let tiles = ["clock", "calendar", "battery", "focus"].map(|id| {
+                    let f = frames::desktop(&cx, id, Size::Small, [0.; 2]);
+                    let plate = Node::new(Kind::Space).size(164., 164.).radius(f.radius[0]).fill(f.fill);
+                    stack([plate, f.content]).size(164., 164.)
+                });
+                halves.push(row(tiles).gap(12.).pad(12., 12., 12., 12.).size(716., 188.).fill(pilune_ui::node::Fill::Pic(wall)));
+            }
+            rows.push(row(halves));
+        }
+        save(&ink, col(rows).size(1432., 1128.), &format!("{code}-looks"), 1432., 1128.);
+        app.themes[0].thumb = Some(sample_pic(&ink, "cole-small"));
+        app.on(app.now, Msg::Do(0, Action::Settings(Do::Open(Tab::Desktop))));
+        let cx = Cx::new(&app, 0, &ink);
+        let f = frames::settings(&cx, app.settings.as_ref().unwrap());
+        for p in Preset::ALL {
+            assert!(find(&f.content,&|a|matches!(a,Action::Settings(Do::Desktop(pilune_core::desktop::Do::Set(pilune_core::desktop::Set::Preset(q)))) if *q==p)).is_some());
+        }
+        save(&ink, f.content.fill(f.fill), &format!("{code}-desktop"), f.rect.w, f.rect.h);
+        let menu = pilune::view::cards::menu(&cx, &Menu::Desktop("clock"));
+        let rect = layout(&ink, &menu, 450., 800.).rect;
+        save(&ink, menu, &format!("{code}-menu"), rect.w, rect.h);
     }
 }
