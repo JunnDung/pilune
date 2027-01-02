@@ -44,7 +44,7 @@ Mọi đoạn động dưới đây là giao diện do chính Pilune vẽ ra. G�
 | **Thời gian và kế hoạch** | [Tập trung và thời gian](#tập-trung-và-thời-gian) · [Lịch, thư và gói đăng ký](#lịch-thư-và-gói-đăng-ký) |
 | **Chăm sóc máy** | [Trình quản lý tác vụ](#trình-quản-lý-tác-vụ) · [Dọn máy](#dọn-máy) |
 | **Công cụ khác** | [Hỏi AI](#hỏi-ai) · [Terminal](#terminal) · [Lập trình](#lập-trình) |
-| **Tiện ích và plugin** | [Đủ 50 tiện ích](#đủ-50-tiện-ích) · [Đủ 29 plugin](#đủ-29-plugin) |
+| **Tiện ích và plugin** | [Đủ 55 tiện ích](#đủ-55-tiện-ích) · [Đủ 29 plugin](#đủ-29-plugin) |
 | **Phím tắt, riêng tư và khôi phục** | [Phím tắt](#phím-tắt) · [Riêng tư và khôi phục](#riêng-tư-và-khôi-phục) |
 
 ### Dùng hằng ngày
@@ -312,7 +312,7 @@ Mở Pilune lần nữa để vào Cài đặt hoặc quay lại trang đang xem
 
 ### Tiện ích và plugin
 
-#### Đủ 50 tiện ích
+#### Đủ 55 tiện ích
 
 <img src="docs/media/widgets-time.webp" width="100%" alt="Tiện ích thời gian và thời tiết">
 

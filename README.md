@@ -44,7 +44,7 @@ Every animation below is Pilune drawing its own interface. Almost everything can
 | **Time and plans** | [Focus and time](#focus-and-time) · [Calendar, mail and subscriptions](#calendar-mail-and-subscriptions) |
 | **Looking after the PC** | [Task manager](#task-manager) · [Clean up](#clean-up) |
 | **More tools** | [Ask AI](#ask-ai) · [Terminal](#terminal) · [Coding](#coding) |
-| **Widgets and plugins** | [All 50 widgets](#all-50-widgets) · [All 29 plugins](#all-29-plugins) |
+| **Widgets and plugins** | [All 55 widgets](#all-55-widgets) · [All 29 plugins](#all-29-plugins) |
 | **Shortcuts, privacy and recovery** | [Shortcuts](#shortcuts) · [Privacy and recovery](#privacy-and-recovery) |
 
 ### Every day
@@ -312,7 +312,7 @@ Launch Pilune again to open Settings or return to the page you were using.
 
 ### Widgets and plugins
 
-#### All 50 widgets
+#### All 55 widgets
 
 <img src="docs/media/widgets-time.webp" width="100%" alt="Time and weather widgets">
 
