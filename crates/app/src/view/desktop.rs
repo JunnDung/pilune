@@ -188,10 +188,10 @@ pub(crate) fn surface(cx: &Cx, id: WidgetId, style: &Style, at: [f32; 4], plate:
 }
 
 /// Whether the song cover takes the whole widget, with its own shade under white words.
-fn full_cover(cx: &Cx, id: WidgetId, size: Size) -> bool {
+fn full_cover(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> bool {
     let app = cx.app;
     id == "music" && size != Size::Small && app.media.is_some() && app.current_cover().is_some()
-        && app.saved.desktop.get(id).is_some_and(|w| w.face == 1)
+        && variant == 1
 }
 
 fn font(face: pilune_core::desktop::Typeface) -> pilune_ui::node::Font {
@@ -269,7 +269,7 @@ pub(crate) fn dressed(cx: &Cx, id: WidgetId, size: Size, at: [f32; 4]) -> (N, Fi
     let style = cx.app.desktop_style(id);
     let [w, h] = size.dimensions().map(|v| v as f32);
     let (fill, dark, bare) = surface(cx, id, &style, at, [w, h]);
-    let (dark, bare) = if full_cover(cx, id, size) { (false, false) } else { (dark, bare) };
+    let (dark, bare) = if full_cover(cx, id, size, cx.app.saved.desktop.get(id).map_or(0, |w| w.face)) { (false, false) } else { (dark, bare) };
     let mut node = face(cx, id, size, f32::from(style.corners));
     let accent = highlight(&style, dark, cx.theme().accent_light);
     if style.accent.is_some() || style.typeface != pilune_core::desktop::Typeface::Pilune {
@@ -349,10 +349,52 @@ fn facts(cx: &Cx, id: WidgetId) -> (String, String, Option<f32>) {
     (value, label.join(" "), ring)
 }
 
+pub(super) fn quick(cx: &Cx, id: WidgetId) -> Vec<N> {
+    use pilune_core::{desktop::{Preset, Set, faces}, settings};
+    let action = |d| Action::Settings(settings::Do::Desktop(d));
+    let Some(widget) = cx.app.saved.desktop.get(id) else { return vec![] };
+    let style = cx.app.desktop_style(id);
+    let selected = |on| if on { WHITE.alpha(0.18) } else { WHITE.alpha(0.045) };
+    let sizes = actions(id).into_iter().skip(1).take(3).map(|(name,d)| {
+        let on = d == Do::Resize(id, widget.size);
+        let (w,h) = match d {
+            Do::Resize(_, Size::Small) => (12.,12.),
+            Do::Resize(_, Size::Medium) => (22.,12.),
+            _ => (20.,20.),
+        };
+        let rect = Node::new(Kind::Space).size(w,h).radius(4.).bg(if on { cx.theme().accent } else { MUTED });
+        row([rect,ellipsis(name,12.,600)]).gap(6.).size(94.,36.).center().radius(9.).bg(selected(on))
+            .hover(WHITE.alpha(0.12)).button(name,action(d))
+    }).collect::<Vec<_>>();
+    let mut rows = vec![row(sizes).gap(6.)];
+    let all = faces(id);
+    if !all.is_empty() && !(id == "music" && widget.size == Size::Small || id == "machine" && widget.size == Size::Large) {
+        let width = (300. / all.len() as f32 - 6.).floor();
+        let buttons = all.into_iter().enumerate().map(|(i,name)| {
+            let size = if id == "music" { Size::Medium } else { Size::Small };
+            let scale = ((width-8.) / size.dimensions()[0] as f32).min(0.32);
+            let picture = variant_face(cx,id,size,16.,i as u8).inert().shrink(scale);
+            let on = widget.face == i as u8;
+            col([picture,ellipsis(name,11.,600)]).gap(2.).size(width,78.).center().radius(10.).bg(selected(on))
+                .hover(WHITE.alpha(0.12)).button(name,action(Do::Quick(id,Set::Face(id,i as u8)))).tip(name)
+        }).collect::<Vec<_>>();
+        rows.push(row(buttons).gap(6.));
+    }
+    let looks = Preset::ALL.map(|p| {
+        preset_picture(cx,p,46.,46.,style==p.style()).button(p.name(),action(Do::Quick(id,Set::Preset(p)))).tip(p.name())
+    });
+    rows.push(row(looks).gap(3.5));
+    rows.push(row([ellipsis(t!("Màu nhấn", "Accent"),13.,500).grow(),accents(cx,style,|c|action(Do::Quick(id,Set::Accent(c))))]).gap(6.));
+    vec![col(rows).gap(7.).pad(6.,6.,6.,8.)]
+}
+
 pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
+    variant_face(cx,id,size,radius,cx.app.saved.desktop.get(id).map_or(0, |w| w.face))
+}
+
+fn variant_face(cx: &Cx, id: WidgetId, size: Size, radius: f32, variant: u8) -> N {
     let app = cx.app;
     let look = app.saved.desktop_look;
-    let variant = app.saved.desktop.get(id).map_or(0, |w| w.face);
     let [w, h] = size.dimensions().map(|v| v as f32);
     let open = widget::place(id);
     let small = size == Size::Small;
@@ -459,7 +501,7 @@ pub(crate) fn face(cx: &Cx, id: WidgetId, size: Size, radius: f32) -> N {
                     || row([text("♪", 48., 600).color(accent)]).size(side, side).center(),
                     |p| pic(p, side, side).radius(if small { radius } else { (radius * 0.66).min(20.) }),
                 );
-                let full = full_cover(cx, id, size);
+                let full = full_cover(cx, id, size, variant);
                 let seek = || {
                     let position = pilune_core::lyrics::media_position(m, app.now);
                     panel::seek_bar(cx, m, position as f32 / m.length.max(1) as f32, None)

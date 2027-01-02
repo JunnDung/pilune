@@ -266,6 +266,7 @@ pub enum Do {
     Hover(WidgetId, bool),
     Edit(Option<WidgetId>),
     Set(Set),
+    Quick(WidgetId, Set),
     ToggleDrag,
     Add(WidgetId),
     /// A first set for an empty desktop.
@@ -355,8 +356,7 @@ impl App {
         self.saved.desktop.contains_key(id).then_some(id)
     }
 
-    fn desktop_set(&mut self, set: Set) {
-        let target = self.desktop_edited();
+    fn desktop_set(&mut self, target: Option<WidgetId>, set: Set) {
         let shared = self.saved.desktop_look.style;
         let look = &mut self.saved.desktop_look;
         match set {
@@ -499,7 +499,7 @@ impl App {
                 return;
             }
             Do::Set(set) => {
-                self.desktop_set(set);
+                self.desktop_set(self.desktop_edited(), set);
                 fx.push(Effect::Save(Box::new(self.saved.clone())));
                 return;
             }
@@ -510,6 +510,10 @@ impl App {
         }
         match action {
             Do::Edit(_) | Do::Set(_) | Do::Hover(..) => return,
+            Do::Quick(id, set) => {
+                if !self.saved.desktop.contains_key(id) { return; }
+                self.desktop_set(Some(id), set);
+            }
             Do::ToggleDrag => self.saved.disable_widget_drag ^= true,
             Do::Settings(id) => {
                 if self.widgets.plugins.iter().any(|p| p.id == id) {
@@ -592,6 +596,20 @@ mod tests {
         let style = app.desktop_style("clock");
         assert_eq!((style.accent,style.typeface),(Some(0xabcdef),Typeface::Bahnschrift));
         assert_eq!(style, serde_json::from_str(&serde_json::to_string(&style).unwrap()).unwrap());
+    }
+
+    #[test]
+    fn quick_menu_targets_its_widget_even_while_editing_another() {
+        let mut app=App::new(Default::default(),Default::default());
+        for d in [Do::Add("clock"),Do::Add("weather"),Do::Edit(Some("clock")),
+            Do::Quick("weather",Set::Preset(Preset::Night)),Do::Quick("weather",Set::Accent(None)),
+            Do::Quick("weather",Set::Face("weather",2))] {
+            app.desktop_do(0,d,&mut vec![]);
+        }
+        assert_eq!(app.desktop_style("clock"), Style::default());
+        assert_eq!(app.desktop_style("weather"), Style {accent:None,..Preset::Night.style()});
+        assert_eq!(app.saved.desktop["weather"].face,2);
+        assert_eq!(app.desktop_edited(),Some("clock"));
     }
 
     #[test]
