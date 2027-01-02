@@ -89,14 +89,14 @@ impl Queue {
                 if self.names.len() >= 64 {
                     self.names.clear();
                 }
-                self.names.insert(id.to_owned(), title.to_owned());
+                if id.len() <= 256 && title.len() <= 512 { self.names.insert(id.to_owned(), title.to_owned()); }
             }
         } else if let Some((_, event)) = line.split_once("category=Download.QueueOperation") {
             let Some((action, rest)) = event.split_once(" download_key=game:") else { return };
             let Some(id) = rest.split_whitespace().next().and_then(|s| s.rsplit(':').next()) else { return };
             match action {
                 "Paused" | "Cancelled" => {
-                    self.paused.insert(id.to_owned());
+                    if self.paused.len() < 128 && id.len() <= 256 { self.paused.insert(id.to_owned()); }
                 }
                 "Started" | "Resumed" => {
                     self.paused.remove(id);
@@ -108,7 +108,7 @@ impl Queue {
             let Some(id) = field(" app_name=\"") else { return };
             let Some(op) = field(" operation_id=\"") else { return };
             if self.active.get(id).is_some_and(|s| s == op) {
-                self.paused.insert(id.to_owned());
+                if self.paused.len() < 128 && id.len() <= 256 { self.paused.insert(id.to_owned()); }
                 transfers.end(EPIC, &format!("egl:{id}"));
             }
         }
@@ -122,8 +122,8 @@ impl Queue {
         let data = fs::metadata(&file)
             .ok()
             .filter(|m| m.len() <= 1024 * 1024)
-            .and_then(|_| fs::read(&file).ok())
-            .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+            .and_then(|_| crate::steam::read_capped(&file, 1024 * 1024))
+            .and_then(|b| serde_json::from_str::<serde_json::Value>(&b).ok());
         let Some(ops) = data.as_ref().and_then(|v| v["operations"].as_array()) else {
             if hwnd.is_none() {
                 self.clear(t);
@@ -138,6 +138,7 @@ impl Queue {
             .into_iter()
             .flatten()
             .flatten()
+            .take(4096)
             .map(|e| e.path())
             .filter(|p| p.file_name().and_then(|s| s.to_str()).is_some_and(|n| n.starts_with("EpicGamesLauncher_") && n.ends_with(".log")))
             .max()
@@ -163,7 +164,7 @@ impl Queue {
             ops.iter().filter(|op| op["state"] == "Active" && matches!(op["kind"].as_str(), Some("Install" | "Update" | "Repair"))).take(16)
         {
             let (Some(id), Some(operation)) = (op["app_id"]["appName"].as_str(), op["operation_id"].as_str()) else { continue };
-            if self.paused.contains(id) {
+            if id.len() > 240 || operation.len() > 256 || self.paused.contains(id) {
                 continue;
             }
             let key = format!("egl:{id}");

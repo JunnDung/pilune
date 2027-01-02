@@ -22,8 +22,18 @@ fn path() -> io::Result<PathBuf> {
         .map(|root| crate::steam::library_steamapps_dirs(&root))
         .unwrap_or_default()
         .into_iter()
-        .map(|lib| lib.join("common/Counter-Strike Global Offensive/game/csgo/cfg"))
-        .find(|dir| dir.is_dir())
+        .find_map(|lib| {
+            use std::path::{Component, Prefix};
+            if !matches!(lib.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_)))
+                || !lib.is_absolute() || lib.components().any(|c| c == Component::ParentDir)
+                || !lib.join("appmanifest_730.acf").is_file()
+            {
+                return None;
+            }
+            let base = lib.canonicalize().ok()?;
+            let dir = base.join("common/Counter-Strike Global Offensive/game/csgo/cfg");
+            (dir.is_dir() && dir.canonicalize().ok()? == dir).then_some(dir)
+        })
         .map(|dir| dir.join("gamestate_integration_pilune.cfg"))
         .ok_or_else(|| io::ErrorKind::NotFound.into())
 }
@@ -54,10 +64,12 @@ fn contents(key: &str) -> String {
     )
 }
 fn key(path: &Path) -> io::Result<String> {
+    let metadata = path.symlink_metadata()?;
+    if !metadata.is_file() || metadata.len() > 4096 { return Err(io::ErrorKind::InvalidData.into()); }
     let s = crate::steam::read_capped(path, 4096).ok_or(io::ErrorKind::InvalidData)?;
     if let Some(token) = s.split_once("\"token\" \"").and_then(|(_, v)| v.split('"').next())
-        && token.len() == 32
-        && token.bytes().all(|b| b.is_ascii_hexdigit())
+        && token.len() == 43
+        && token.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
         && s == contents(token)
     {
         return Ok(token.to_string());
@@ -75,9 +87,15 @@ fn change(file: &Path, on: bool) -> io::Result<()> {
             fs::remove_file(file)?;
         }
     } else if on {
-        let token = windows::core::GUID::new().map_err(io::Error::other)?;
-        let text = contents(&format!("{:032x}", token.to_u128()));
-        fs::File::create_new(file)?.write_all(text.as_bytes())?;
+        let token = crate::oauth::random().map_err(io::Error::other)?;
+        let temp = file.with_extension(format!("{:?}.tmp", windows::core::GUID::new().map_err(io::Error::other)?));
+        let mut out = fs::File::create_new(&temp)?;
+        let result = out.write_all(contents(&token).as_bytes()).and_then(|_| out.sync_all());
+        drop(out);
+        // Publish complete bytes without replacing a competing user file.
+        let result = result.and_then(|_| fs::hard_link(&temp, file));
+        let _ = fs::remove_file(temp);
+        result?;
     }
     Ok(())
 }
@@ -252,51 +270,59 @@ fn score(v: &Value, old: Option<Score>) -> Option<Score> {
     let ace = own && player["state"]["round_kills"].as_u64().is_some_and(|k| k >= 5);
     Some(Score { ct, t, team, round, bomb, life, over: map["phase"] == "gameover", kills, ace })
 }
-fn receive(stream: &mut TcpStream, token: &str) -> Option<Value> {
-    stream.set_read_timeout(Some(Duration::from_millis(500))).ok()?;
-    stream.set_write_timeout(Some(Duration::from_millis(500))).ok()?;
-    let mut bytes = Vec::new();
-    let mut buf = [0; 4096];
-    let start = Instant::now();
-    loop {
-        let n = stream.read(&mut buf).ok()?;
-        if n == 0 || start.elapsed() > Duration::from_secs(1) {
-            return None;
-        }
-        bytes.extend_from_slice(&buf[..n]);
-        let Some(end) = bytes.windows(4).position(|w| w == b"\r\n\r\n") else {
-            if bytes.len() > 8192 {
-                return None;
+struct Client {
+    stream: TcpStream,
+    bytes: Vec<u8>,
+    started: Instant,
+}
+
+impl Client {
+    fn receive(&mut self, token: &str) -> io::Result<Option<Value>> {
+        let invalid = || io::Error::from(io::ErrorKind::InvalidData);
+        let mut buf = [0; 4096];
+        loop {
+            match self.stream.read(&mut buf) {
+                Ok(0) => return Err(invalid()),
+                Ok(n) => self.bytes.extend_from_slice(&buf[..n]),
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => return Ok(None),
+                Err(e) => return Err(e),
             }
-            continue;
-        };
-        let mut lines = std::str::from_utf8(&bytes[..end]).ok()?.lines();
-        if !matches!(lines.next()?, "POST /cs2 HTTP/1.1" | "POST /cs2 HTTP/1.0") {
-            return None;
-        }
-        let mut length = None;
-        for line in lines {
-            let (k, v) = line.split_once(':')?;
-            if k.eq_ignore_ascii_case("transfer-encoding") {
-                return None;
+            let bytes = &self.bytes;
+            let Some(end) = bytes.windows(4).position(|w| w == b"\r\n\r\n") else {
+                if bytes.len() > 8192 { return Err(invalid()); }
+                continue;
+            };
+            if end > 8192 { return Err(invalid()); }
+            let mut lines = std::str::from_utf8(&bytes[..end]).map_err(|_| invalid())?.lines();
+            if !matches!(lines.next(), Some("POST /cs2 HTTP/1.1" | "POST /cs2 HTTP/1.0")) {
+                return Err(invalid());
             }
-            if k.eq_ignore_ascii_case("content-length") && length.replace(v.trim().parse::<usize>().ok()?).is_some() {
-                return None;
+            let mut length = None;
+            for line in lines {
+                let (k, v) = line.split_once(':').ok_or_else(invalid)?;
+                if k.trim() != k || k.eq_ignore_ascii_case("transfer-encoding") { return Err(invalid()); }
+                if k.eq_ignore_ascii_case("content-length") && length.replace(v.trim().parse::<usize>().map_err(|_| invalid())?).is_some() {
+                    return Err(invalid());
+                }
             }
+            let length = length.filter(|n| *n <= 65536).ok_or_else(invalid)?;
+            let body = &bytes[end + 4..];
+            if body.len() < length { continue; }
+            if body.len() != length { return Err(invalid()); }
+            let data: Value = serde_json::from_slice(body).map_err(|_| invalid())?;
+            let supplied = data["auth"]["token"].as_str().ok_or_else(invalid)?;
+            if supplied.len() != token.len() || supplied.bytes().zip(token.bytes())
+                .fold(0u8, |diff, (a, b)| diff | std::hint::black_box(a ^ b)) != 0
+                || data["provider"]["appid"] != 730
+            {
+                return Err(invalid());
+            }
+            self.stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
+            return Ok(Some(data));
         }
-        let length = length.filter(|n| *n <= 65536)?;
-        let body = &bytes[end + 4..];
-        if body.len() < length {
-            continue;
-        }
-        let data: Value = serde_json::from_slice(body).ok()?;
-        if data["auth"]["token"].as_str() != Some(token) || data["provider"]["appid"] != 730 {
-            return None;
-        }
-        stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").ok()?;
-        return Some(data);
     }
 }
+
 pub(super) fn listen(stop: &Receiver<()>, emit: &Emit) -> io::Result<()> {
     let token = key(&path()?)?;
     let server = TcpListener::bind(ADDRESS)?;
@@ -304,33 +330,38 @@ pub(super) fn listen(stop: &Receiver<()>, emit: &Emit) -> io::Result<()> {
     let mut last = Instant::now();
     let mut current = Status::Connecting;
     emit(Event::Game(Game::Cs2, Some(label(current)), None));
-    let mut checked = Instant::now();
-    while matches!(stop.recv_timeout(Duration::from_millis(125)), Err(std::sync::mpsc::RecvTimeoutError::Timeout)) {
-        if checked.elapsed().as_secs() >= 2 {
-            if !super::running("cs2.exe") {
-                break;
-            }
-            checked = Instant::now();
-        }
-        let mut next = match server.accept() {
-            Ok((mut stream, _)) => {
-                stream.set_nonblocking(false)?;
-                let Some(v) = receive(&mut stream, &token) else { continue };
-                last = Instant::now();
-                Status::from_packet(&v, current)
-            }
-            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
-                if last.elapsed().as_secs() < 10 {
-                    current
-                } else {
-                    Status::Disconnected
+    let mut clients = Vec::<Client>::new();
+    while matches!(stop.recv_timeout(Duration::from_millis(200)), Err(std::sync::mpsc::RecvTimeoutError::Timeout)) {
+        for _ in clients.len()..8 {
+            match server.accept() {
+                Ok((stream, _)) => {
+                    stream.set_nonblocking(true)?;
+                    clients.push(Client { stream, bytes: Vec::new(), started: Instant::now() });
                 }
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+                Err(e) => return Err(e),
             }
-            Err(e) => return Err(e),
-        };
+        }
+        clients.retain_mut(|client| {
+            if client.started.elapsed() >= Duration::from_secs(1) { return false; }
+            match client.receive(&token) {
+                Ok(None) => return true,
+                Ok(Some(v)) => {
+                    last = Instant::now();
+                    let next = Status::from_packet(&v, current);
+                    if next != current {
+                        emit(Event::Game(Game::Cs2, Some(label(next)), alert(current, next)));
+                        current = next;
+                    }
+                }
+                Err(_) => {}
+            }
+            false
+        });
+        let mut next = if last.elapsed().as_secs() >= 10 { Status::Disconnected } else { current };
         next.expire(Instant::now());
         if next != current {
-            emit(Event::Game(Game::Cs2, Some(label(next)), alert(current, next)));
+            emit(Event::Game(Game::Cs2, Some(label(next)), None));
             current = next;
         }
     }
@@ -362,7 +393,8 @@ mod tests {
         let mut s = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
         let body = r#"{"auth":{"token":"other"},"provider":{"appid":730}}"#;
         write!(s, "POST /cs2 HTTP/1.1\r\nContent-Length: {}\r\n\r\n{}", body.len(), body).unwrap();
-        assert!(receive(&mut listener.accept().unwrap().0, "test").is_none());
+        let mut client = Client { stream: listener.accept().unwrap().0, bytes: Vec::new(), started: Instant::now() };
+        assert!(client.receive("right").is_err());
     }
     #[test]
     fn bomb_and_own_team_follow_the_round_while_spectating() {

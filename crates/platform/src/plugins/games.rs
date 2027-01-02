@@ -21,8 +21,37 @@ use std::{
     time::SystemTime,
 };
 
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct Activity {
+    steam: bool,
+    epic: bool,
+    cs2: bool,
+    league: bool,
+}
+
+impl Activity {
+    pub(super) fn from_apps(apps: &[pilune_core::data::AppEntry], pill: &pilune_core::config::PillConfig) -> Self {
+        let mut seen = Self::default();
+        if !(pill.cs2 || pill.league || pill.download_notices && (pill.steam_downloads || pill.epic_downloads)) {
+            return seen;
+        }
+        for app in apps.iter().filter(|a| !a.windows.is_empty()) {
+            let exe = app.id.rsplit(['/', '\\']).next().unwrap_or_default();
+            seen.steam |= exe.eq_ignore_ascii_case("steam.exe") || app.name.eq_ignore_ascii_case("Steam");
+            seen.epic |= exe.eq_ignore_ascii_case("EpicGamesLauncher.exe") || app.name.eq_ignore_ascii_case("Epic Games Launcher");
+            match Game::identify(app) {
+                Some(Game::Cs2) => seen.cs2 = true,
+                Some(Game::League) => seen.league = true,
+                None => {}
+            }
+        }
+        seen
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Sources {
+    configured: bool,
     cs2: Option<std::sync::mpsc::Sender<()>>,
     league: Option<std::sync::mpsc::Sender<()>>,
     launchers: (bool, bool),
@@ -30,23 +59,31 @@ pub(super) struct Sources {
 }
 
 impl Sources {
-    pub(super) fn sync(&mut self, entries: &[super::Entry], pill: &pilune_core::config::PillConfig, emit: &Emit) {
+    pub(super) fn sync(&mut self, entries: &[super::Entry], pill: &pilune_core::config::PillConfig, active: Activity, emit: &Emit) {
         let loaded = |id| entries.iter().any(|e| e.spec.native() == Some(id));
+        let configure = pill.cs2 && loaded("cs2");
+        if configure != self.configured {
+            self.configured = configure;
+            match cs2::configure(configure) {
+                Err(e) if configure || e.kind() != std::io::ErrorKind::NotFound => {
+                    emit(Event::Game(Game::Cs2, None, Some(Alert::SetupError)));
+                }
+                Ok(()) if configure && active.cs2 => emit(Event::Game(Game::Cs2, None, Some(Alert::Restart))),
+                _ => {}
+            }
+        }
         for (game, id, source) in [(Game::Cs2, "cs2", &mut self.cs2), (Game::League, "league", &mut self.league)] {
-            let on = game.enabled(pill) && loaded(id);
+            let on = game.enabled(pill) && loaded(id) && match game { Game::Cs2 => active.cs2, Game::League => active.league };
             if source.is_some() != on {
                 *source = on.then(|| start(game, emit.clone()));
                 if !on {
                     emit(Event::Game(game, None, None));
-                    if game == Game::Cs2 {
-                        disable_cs2(emit.clone());
-                    }
                 }
             }
         }
         let enabled = (
-            pill.download_notices && pill.steam_downloads && loaded("steam"),
-            pill.download_notices && pill.epic_downloads && loaded("epic"),
+            pill.download_notices && pill.steam_downloads && active.steam && loaded("steam"),
+            pill.download_notices && pill.epic_downloads && active.epic && loaded("epic"),
         );
         if enabled != self.launchers {
             self.launchers = enabled;
@@ -64,57 +101,17 @@ impl Sources {
     }
 }
 
-fn running(exe: &str) -> bool {
-    crate::clean::processes().is_ok_and(|all| all.iter().any(|(_, name)| name.eq_ignore_ascii_case(exe)))
-}
-
-/// Dropping the sender stops the loop, including a running match.
-pub fn start(game: Game, emit: Emit) -> std::sync::mpsc::Sender<()> {
-    use std::{sync::mpsc, time::Duration};
-    let (tx, rx) = mpsc::channel();
-    crate::worker::aside(move || {
-        let exe = match game {
-            Game::Cs2 => {
-                if cs2::configure(true).is_err() {
-                    emit(Event::Game(game, None, Some(Alert::SetupError)));
-                    return;
-                }
-                if running("cs2.exe") {
-                    emit(Event::Game(game, None, Some(Alert::Restart)));
-                }
-                "cs2.exe"
-            }
-            Game::League => "League of Legends.exe",
-        };
-        loop {
-            if running(exe) {
-                match game {
-                    Game::Cs2 => {
-                        if cs2::listen(&rx, &emit).is_err() {
-                            emit(Event::Game(game, Some("GSI !".into()), Some(Alert::SetupError)));
-                            break;
-                        }
-                    }
-                    Game::League => league::follow(&rx, &emit),
-                }
-                emit(Event::Game(game, None, None));
-            }
-            if !matches!(rx.recv_timeout(Duration::from_secs(2)), Err(mpsc::RecvTimeoutError::Timeout)) {
-                break;
+fn start(game: Game, emit: Emit) -> std::sync::mpsc::Sender<()> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    crate::worker::aside(move || match game {
+        Game::Cs2 => {
+            if cs2::listen(&rx, &emit).is_err() {
+                emit(Event::Game(game, None, Some(Alert::SetupError)));
             }
         }
+        Game::League => league::follow(&rx, &emit),
     });
     tx
-}
-
-pub fn disable_cs2(emit: Emit) {
-    crate::worker::aside(move || {
-        if let Err(e) = cs2::configure(false)
-            && e.kind() != std::io::ErrorKind::NotFound
-        {
-            emit(Event::Say(format!("CS2 · {}", Alert::SetupError.text())));
-        }
-    });
 }
 
 const STEAM: &str = "Steam";
@@ -128,18 +125,11 @@ pub fn watch(emit: Emit, pill: &pilune_core::config::PillConfig) -> Option<PollH
     let mut games = Transfers::default();
     let mut queue = egl::Queue::default();
     let mut last = Vec::new();
-    Some(Worker::start().every(1, move || {
-        let Ok(processes) = crate::clean::processes() else { return };
-        let running = |exe| processes.iter().any(|(_, name)| name.eq_ignore_ascii_case(exe));
-        if steam && running("steam.exe") {
+    Some(Worker::start().every(5, move || {
+        if steam {
             games.steam();
-        } else {
-            games.active.retain(|(source, _), _| *source != STEAM);
-            games.steam_log = Tail::default();
-            games.manifests.clear();
         }
         if epic
-            && running("EpicGamesLauncher.exe")
             && let Some(local) = std::env::var_os("LOCALAPPDATA")
         {
             let root = Path::new(&local);
@@ -156,10 +146,6 @@ pub fn watch(emit: Emit, pill: &pilune_core::config::PillConfig) -> Option<PollH
                     games.epic_line(line);
                 }
             }
-        } else {
-            games.active.retain(|(source, _), _| *source != EPIC);
-            games.epic = Tail::default();
-            queue = egl::Queue::default();
         }
         let list = games.active.values().cloned().collect::<Vec<_>>();
         if last != list {
@@ -193,7 +179,7 @@ impl Transfers {
     }
     fn steam(&mut self) {
         let Some(root) = steam::steam_path() else { return };
-        let cold = self.steam_log.offset == 0;
+        let cold = self.manifests.is_empty() && self.steam_log.offset == 0;
         let log = self.steam_log.read(&root.join("logs/content_log.txt"));
         if log.is_none() && !cold && !self.active.keys().any(|k| k.0 == STEAM) {
             return;
@@ -204,7 +190,7 @@ impl Transfers {
             }
         }
         for dir in steam::library_steamapps_dirs(&root) {
-            for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+            for entry in fs::read_dir(dir).into_iter().flatten().flatten().take(8192) {
                 let name = entry.file_name();
                 let name = name.to_string_lossy();
                 if name.starts_with("appmanifest_")
@@ -214,7 +200,7 @@ impl Transfers {
                     && let Some(text) = steam::read_capped(&entry.path(), 2_000_000)
                 {
                     self.steam_manifest(&text);
-                    self.manifests.insert(entry.path(), time);
+                    if self.manifests.len() < 8192 { self.manifests.insert(entry.path(), time); }
                 }
             }
         }

@@ -115,7 +115,7 @@ pub(super) fn follow(stop: &Receiver<()>, emit: &Emit) {
     let mut last = None;
     let mut missed = 0;
     while matches!(
-        stop.recv_timeout(Duration::from_millis(450)),
+        stop.recv_timeout(Duration::from_millis(if missed >= 4 { 5000 } else { 900 })),
         Err(std::sync::mpsc::RecvTimeoutError::Timeout)
     ) {
         let current = crate::http::league_data()
@@ -123,6 +123,7 @@ pub(super) fn follow(stop: &Receiver<()>, emit: &Emit) {
             .filter(|r| r.status == 200)
             .and_then(|r| serde_json::from_slice(&r.body).ok())
             .and_then(|v| snapshot(&v));
+        if stop.try_recv().is_err_and(|e| e == std::sync::mpsc::TryRecvError::Disconnected) { break; }
         if let Some(game) = current {
             missed = 0;
             if last != Some(game) {
@@ -131,9 +132,6 @@ pub(super) fn follow(stop: &Receiver<()>, emit: &Emit) {
             }
         } else {
             missed += 1;
-            if missed >= 4 && !super::running("League of Legends.exe") {
-                break;
-            }
             if missed == 6 {
                 last = None;
                 emit(Event::Game(Game::League, None, None));

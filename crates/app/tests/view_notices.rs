@@ -171,6 +171,37 @@ fn install_test_plugins(a: &mut App) {
 }
 
 #[test]
+fn local_plugin_previews() {
+    use pilune_core::{settings::{Settings, Tab}, widget::ics::CalendarEvent};
+    let ink = Ink::new().unwrap();
+    let mut app = base_app(&ink);
+    install_test_plugins(&mut app);
+    app.config.pill.steam_downloads = true;
+    app.config.pill.cs2 = true;
+    app.widgets.time.events.clear();
+    let day = day_number(app.clock.year, app.clock.month, app.clock.day);
+    for (i, name, title, hour) in [(0, "Studio", "Design review", 10), (1, "Home", "Dinner with friends", 18)] {
+        let cal = &mut app.widgets.time.caldav[i];
+        cal.name = name.into();
+        cal.events.push(CalendarEvent {
+            title: title.into(), source: name.into(), location: String::new(), meeting: None,
+            all_day: false, start_day: day, end_day: day, start_unix: day * 86400 + i64::from(hour) * 3600,
+            end_unix: day * 86400 + i64::from(hour + 1) * 3600, start_hm: (hour, 0), end_hm: (hour + 1, 0),
+        });
+    }
+    for (name, plugin) in [("caldav-settings", Some("caldav")), ("game-settings", None)] {
+        let s = Settings { tab: Tab::Plugins, plugin, ..Settings::default() };
+        let node = pilune::frames::settings(&Cx::new(&app, 0, &ink), &s).content;
+        look(name, &ink, &node, 1500., 1300.);
+    }
+    let node = view::card(&Cx::new(&app, 0, &ink), &Card::Widget("calendar"));
+    assert!(collect_text(&node).contains("Design review"));
+    look("caldav-calendar", &ink, &node, 380., 1200.);
+    app.pill = Pill::Download(vec![ActiveDownload { name: "Steam · Demo · 37%".into(), bytes: 0, speed: 0 }]);
+    look("steam-pill", &ink, &view::pill(&Cx::new(&app, 0, &ink)), 440., 100.);
+}
+
+#[test]
 fn calendar_switches_persist_in_the_same_plugin_account() {
     use pilune_core::{config::{edit, parse, Value}, msg::Effect, settings::{Do, Settings, Tab}};
     let ink = Ink::new().unwrap();

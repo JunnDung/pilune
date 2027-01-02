@@ -283,11 +283,11 @@ fn stream_checked(
 
         // Riot uses a local certificate. This dedicated, proxy-free session never follows redirects.
         if session.league {
-            use windows::Win32::Networking::WinHttp::{WINHTTP_OPTION_SECURITY_FLAGS, SECURITY_FLAG_IGNORE_UNKNOWN_CA, SECURITY_FLAG_IGNORE_CERT_CN_INVALID};
-            if url != LEAGUE_URL || redirects != Redirects::Never || !headers.is_empty() || method != "GET" {
+            use windows::Win32::Networking::WinHttp::{WINHTTP_OPTION_SECURITY_FLAGS, SECURITY_FLAG_IGNORE_UNKNOWN_CA};
+            if body.is_some() || url != LEAGUE_URL || redirects != Redirects::Never || !headers.is_empty() || method != "GET" {
                 return Err(io::ErrorKind::PermissionDenied.into());
             }
-            set_u32(req.0, WINHTTP_OPTION_SECURITY_FLAGS, SECURITY_FLAG_IGNORE_UNKNOWN_CA | SECURITY_FLAG_IGNORE_CERT_CN_INVALID)?;
+            set_u32(req.0, WINHTTP_OPTION_SECURITY_FLAGS, SECURITY_FLAG_IGNORE_UNKNOWN_CA)?;
         }
 
         for (k, v) in headers {

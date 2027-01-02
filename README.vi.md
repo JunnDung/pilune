@@ -339,7 +339,13 @@ Trang trí tất cả như nhau hoặc từng cái một: kính mờ, kính lỏ
 
 #### Đủ 29 plugin
 
-[Plugin cục bộ](docs/plugins.md#local-plugins-in-this-build) còn có thể hiện lượt tải Steam và Epic Games trên pill, tỉ số và thông báo trận đấu CS2 và League, cùng số tin RustCord chưa đọc trên biểu tượng ứng dụng.
+[Plugin cục bộ](docs/plugins.md#local-plugins-in-this-build)
+
+- Steam hiện tiến độ tải từ nhật ký và tệp trạng thái trên máy.
+- Epic Games hiện tiến độ từ hàng đợi và cửa sổ ứng dụng.
+- CS2 hiện tỉ số và thông báo trận đấu qua Game State Integration.
+- League of Legends hiện tỉ số và đếm ngược hồi sinh từ ứng dụng trên máy.
+- RustCord hiện số tin chưa đọc từ thông báo và tiêu đề cửa sổ.
 
 <img src="docs/media/plugins.webp" width="100%" alt="Mọi plugin có sẵn">
 

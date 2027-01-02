@@ -227,6 +227,7 @@ struct Shared {
     finished: Vec<(WidgetId, Option<&'static str>)>,
     checks: std::collections::VecDeque<PluginCheck>,
     pending_secrets: Vec<(String, String, String)>,
+    activity: games::Activity,
     paused: bool,
     stopped: bool,
 }
@@ -327,6 +328,7 @@ impl Plugins {
                 finished: Vec::new(),
                 checks: Default::default(),
                 pending_secrets: Vec::new(),
+                activity: games::Activity::default(),
                 paused: false,
                 stopped: false,
             }),
@@ -351,6 +353,15 @@ impl Plugins {
         if st.on.as_slice() != on || st.open != open {
             st.on = on.to_vec();
             st.open = open;
+            self.shared.1.notify_one();
+        }
+    }
+
+    pub fn activity(&self, apps: &[pilune_core::data::AppEntry], pill: &pilune_core::config::PillConfig) {
+        let activity = games::Activity::from_apps(apps, pill);
+        let mut st = self.shared.0.lock().unwrap();
+        if st.activity != activity {
+            st.activity = activity;
             self.shared.1.notify_one();
         }
     }
@@ -488,7 +499,7 @@ fn run_loop(
     };
     let mut entries = load(&initial_config, Vec::new());
     let mut sources = games::Sources::default();
-    sources.sync(&entries, &initial_config.pill, &emit);
+    let mut active = None;
     emit_all(&emit, &entries, &initial_config, &read_secret);
     drop(initial_config);
 
@@ -583,8 +594,17 @@ fn run_loop(
                     }
                     changed = true;
                 }
-                if changed || st.config_dirty {
-                    sources.sync(&entries, &st.config.pill, &emit);
+                let activity = if st.paused { games::Activity::default() } else { st.activity };
+                if changed || st.config_dirty || active != Some(activity) {
+                    active = Some(activity);
+                    let pill = st.config.pill.clone();
+                    drop(st);
+                    sources.sync(&entries, &pill, activity, &emit);
+                    st = shared.0.lock().unwrap();
+                    if st.stopped || st.reload || (if st.paused { games::Activity::default() } else { st.activity }) != activity || st.config.pill != pill {
+                        active = None;
+                        continue;
+                    }
                 }
                 if st.config_dirty {
                     st.config_dirty = false;
@@ -802,6 +822,7 @@ fn account<'a>(spec: &'a Spec, owner: &str) -> Option<(&'a str, crate::oauth::Fl
 
 fn secrets_for(spec: &Spec, owner: &str, read_secret: &SecretReader) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
+    if owner.is_empty() { return out; }
     for f in &spec.fields {
         if f.secret
             && let Some(v) = read_secret(owner, &f.key)

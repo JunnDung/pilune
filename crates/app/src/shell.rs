@@ -1961,6 +1961,9 @@ impl Shell {
             None => msg,
         };
         effects.extend(self.app.on(now(), msg));
+        if shown.is_some() || apps_changed {
+            self.src.plugins.activity(&self.app.apps, &self.app.config.pill);
+        }
         if had_widgets == self.app.saved.desktop.is_empty() {
             self.src.apps.desktop_widgets(!had_widgets);
         }

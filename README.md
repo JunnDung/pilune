@@ -339,7 +339,13 @@ Dress them all alike or one by one: frosted glass, liquid glass, acrylic, a soli
 
 #### All 29 plugins
 
-[Local plugins](docs/plugins.md#local-plugins-in-this-build) can also show Steam and Epic Games downloads in the pill, CS2 and League scores and match alerts, and a RustCord unread count on the app icon.
+[Local plugins](docs/plugins.md#local-plugins-in-this-build)
+
+- Steam shows download progress from local logs and manifests.
+- Epic Games shows queue progress from launcher files and its window.
+- CS2 shows scores and match alerts through Game State Integration.
+- League of Legends shows scores and respawn countdowns from the local client.
+- RustCord shows unread badges from notifications and window titles.
 
 <img src="docs/media/plugins.webp" width="100%" alt="Every bundled plugin">
 
