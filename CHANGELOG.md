@@ -6,6 +6,8 @@
 - Screenshot previews fly to the pill. Drag full-size PNGs from the pill or Clipboard. Thanks to damian5602 (#154).
 - Read selected CalDAV calendars, including meeting links and reminders. Thanks to damian5602 (#155).
 - Show Steam and Epic download progress, CS2 and League match updates and RustCord unread badges with optional local plugins. Thanks to damian5602 (#156).
+- Show the app initial instead of a blank tray button when the icon image is unavailable (#149).
+
 - Show a pill message when Windows refuses or cancels shutdown, restart or sign-out (#147).
 
 - Skip minimized Settings frames and pause Desktop previews while the window is fully covered.

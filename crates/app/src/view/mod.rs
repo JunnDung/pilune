@@ -305,14 +305,24 @@ pub(crate) fn with_count_beside(image: Node<Action>, size: f32, count: usize) ->
     .size(w, h)
 }
 
+#[test]
+fn missing_tray_bitmap_has_a_visible_fallback() {
+    let item = TrayIcon {
+        id: 1, key: "discord.exe:1".into(), app: "Discord".into(),
+        tip: String::new(), icon: None, can_kill: false,
+    };
+    assert!(!matches!(tray_image(&item, 20.).kind, Kind::Space));
+}
+
 pub(crate) const NEW_MARK_ROOM: f32 = 8.0;
 /// Deeper than `BAD`, so that the white number on it is easy to see.
 pub(crate) const NEW_MARK: Color = Color::rgb(0xe5322d);
 
-/// Icon khay thật của app. Ảnh nhỏ hơn ô thì giữ cỡ gốc, không phóng mờ. Không có ảnh thì để trống ô.
+/// Keep small images at native size. A failed copy must still leave a visible target.
 pub(crate) fn tray_image(t: &TrayIcon, max: f32) -> Node<Action> {
     let Some(p) = &t.icon else {
-        return Node::new(Kind::Space).size(max, max);
+        let initial = t.app.trim().chars().chain(t.tip.trim().chars()).next().unwrap_or('?');
+        return row([text(initial.to_string(), max * 0.7, 700)]).size(max, max).center().bg(WHITE.alpha(0.16)).radius(5.);
     };
     let (w, h) = (p.0.w as f32, p.0.h as f32);
     let s = (max / w).min(max / h).min(1.0);

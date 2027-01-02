@@ -1101,7 +1101,7 @@ fn tray_cell(t: &TrayIcon) -> Node<Action> {
         .radius(11.0)
         .hover(WHITE.alpha(0.14))
         .key(super::tray_key(t.id), Motion::Slide)
-        .button(&t.tip, click(TrayClick::Left))
+        .button(if t.tip.trim().is_empty() { &t.app } else { &t.tip }, click(TrayClick::Left))
         .on(Gesture::Right, click(TrayClick::Right))
         .on(Gesture::Middle, click(TrayClick::Middle))
         .on(Gesture::Double, click(TrayClick::Double))

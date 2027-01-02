@@ -1729,7 +1729,7 @@ fn typing_badge(cx: &Cx, code: &str) -> Node<Action> {
 
 fn tray_pin_cell(t: &TrayIcon) -> Node<Action> {
     let zero_rect = Rect { x: 0, y: 0, w: 0, h: 0 };
-    let tip = t.tip.as_str();
+    let tip = if t.tip.trim().is_empty() { t.app.as_str() } else { t.tip.as_str() };
     row([super::tray_image(t, TRAY_ICON_MAX)])
         .size(28.0, 28.0)
         .radius(8.0)
