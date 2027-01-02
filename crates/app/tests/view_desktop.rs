@@ -33,6 +33,12 @@ fn everyday_faces_are_distinct_at_every_size() {
     let ink = Ink::new().unwrap();
     let mut app = sample::control(&|s| sample_pic(&ink, s), pilune_core::msg::ControlPage::Batteries);
     app.open = None;
+    app.widgets.machine.battery = Some(pilune_core::widget::machine::BatteryDetail {
+        present: true,
+        percent: 84,
+        remaining_mins: Some(320),
+        ..Default::default()
+    });
     let c = app.clock;
     for (i, title) in ["Cà phê", "Bơi", "Họp", "Yoga", "Guitar", "Đà Lạt"].iter().enumerate() {
         app.saved.widgets.time.events.push(pilune_core::widget::time::SavedEvent {

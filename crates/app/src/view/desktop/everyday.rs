@@ -68,10 +68,17 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
             let Some(b) = &app.battery else {
                 return empty(t!("Không có pin", "No battery"));
             };
-            pair(
-                gauge(&format!("{}%", b.percent), b.percent as f32 / 100.),
-                caption(if b.charging { t!("Đang sạc", "Charging") } else { name }),
-            )
+            let value = gauge(&format!("{}%", b.percent), b.percent as f32 / 100.);
+            if small {
+                return pair(value, caption(if b.charging { t!("Đang sạc", "Charging") } else { name }));
+            }
+            let face = app.face(id).unwrap_or_default();
+            let note = match face.card.first() {
+                Some(Block::Hero(hero)) => hero.note.as_str(),
+                _ if b.charging => t!("Đang sạc", "Charging"),
+                _ => t!("đang dùng pin", "on battery"),
+            };
+            pair(value, col([caption(name), wrapped(note, 16., 2)]).gap(4.))
         }
         "timer" | "focus" => {
             let focus = id == "focus";
@@ -391,6 +398,19 @@ pub(super) fn body(cx: &Cx, id: WidgetId, size: Size, variant: u8) -> N {
                     else {
                         return empty(name);
                     };
+                    if !small
+                        && let [rise, set, ..] = times.as_slice()
+                        && let Block::Hero(hero) = &sun.card[0]
+                    {
+                        let end = |t: &widget::Tile| col([text(&t.value, 16., 600), caption(&t.label)]).align(Align::Center);
+                        let note = col([wrapped(&hero.note, 14., 2)]).center().grow();
+                        let labels = row([end(rise), note, end(set)]).gap(6.).w(Len::Px(308.));
+                        let arc = super::super::widget::sun_arc(cx, *v, 128., if large { 128. } else { 48. });
+                        return col([city, col([arc, labels]).gap(6.).align(Align::Center)])
+                            .size(w, h)
+                            .pad(18., 14., 18., 14.)
+                            .justify(Align::Between);
+                    }
                     let times = row(times
                         .iter()
                         .take(2)
